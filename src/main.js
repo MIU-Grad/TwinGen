@@ -42,6 +42,7 @@ import { CameraManager } from './scene/CameraManager.js';
 import { LightingManager } from './scene/LightingManager.js';
 import { RendererManager } from './scene/RendererManager.js';
 import { DigitalTwinViewManager } from './scene/DigitalTwinViewManager.js';
+import { EnvironmentManager } from './scene/EnvironmentManager.js';
 import { fitEnvironment } from './scene/fitEnvironment.js';
 import { ReachMarker, ToolMarkers, ViewportPicker } from './scene/RigHelpers.js';
 import { ReachPanel } from './ui/ReachPanel.js';
@@ -99,12 +100,31 @@ const viewManager = new DigitalTwinViewManager({
   toggleButton: $('[data-view-toggle]'),
   modeElement: $('[data-view-mode]'),
 });
-const lightGroups = [lightingGroup, viewManager.digitalLights];
+// Studio or Factory Hall around everything shown (header switch); switching refits it.
+const environment = new EnvironmentManager({
+  scene: sceneManager.scene,
+  renderer: rendererManager.renderer,
+  camera: cameraManager.camera,
+  controls,
+  floor,
+  studioLights: lightingGroup,
+  viewManager,
+  toggleButton: $('[data-environment-toggle]'),
+  modeElement: $('[data-environment-mode]'),
+  onChange: () => {
+    if (lastFit) fitTo(lastFit.root, lastFit.options);
+  },
+});
+const lightGroups = [lightingGroup, viewManager.digitalLights, environment.lights];
 
 // Floor, fog, grid and lights sized to what is shown. span: the size to fit when it shouldn't be
 // measured from root. tightShadows: fit the shadow area to root, so a whole cell keeps crisp shadows.
-function fitTo(root, { span, tightShadows = false } = {}) {
+let lastFit = null;
+function fitTo(root, options = {}) {
+  const { span, tightShadows = false } = options;
+  lastFit = { root, options };
   fitEnvironment({ model: root, span, scene: sceneManager.scene, floor, grid: viewManager.grid, lightGroups });
+  environment.fit(root, span);
   if (!tightShadows) return;
   const radius = new THREE.Box3().setFromObject(root).getBoundingSphere(new THREE.Sphere()).radius;
   lightGroups.forEach((group) => group.traverse((light) => {
@@ -376,6 +396,7 @@ function render(timestamp) {
   reach.update();
   viewManager.update(deltaTime);
   controls.update();
+  environment.update();
   rendererManager.renderer.render(sceneManager.scene, cameraManager.camera);
   requestAnimationFrame(render);
 }
@@ -389,6 +410,7 @@ if (import.meta.env.DEV) {
     sceneTab,
     sceneEditor,
     rendererManager,
+    environment,
     get mode() { return mode; },
     get activeAsset() { return machine.asset; },
   };

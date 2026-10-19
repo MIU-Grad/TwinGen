@@ -64,15 +64,43 @@ export class DigitalTwinViewManager {
 
   // robot: what gets the Digital Twin tint (a model, a whole scene, or null for nothing but the floor).
   captureMaterials() {
-    if (this.floor?.material) {
-      const original = this.floor.material;
-      const digital = original.clone();
-      const working = original.clone();
-      digital.color.copy(DIGITAL_FLOOR);
-      digital.roughness = 0.94;
-      this.materialSlots.push({ object: this.floor, original, digital, working });
-    }
+    this.captureFloor();
     this.syncMaterials();
+  }
+
+  captureFloor() {
+    if (!this.floor?.material) return;
+    const original = this.floor.material;
+    const digital = original.clone();
+    const working = original.clone();
+    digital.color.copy(DIGITAL_FLOOR);
+    digital.roughness = 0.94;
+    this.materialSlots.push({ object: this.floor, original, digital, working });
+  }
+
+  // The environment changed the floor's own look (studio grey or hall concrete).
+  setFloorMaterial(material) {
+    if (!this.floor || this.floor.material === material) return;
+    if (this.transition) this.finishTransition(this.isDigitalTwin);
+    const slot = this.materialSlots.find((entry) => entry.object === this.floor);
+    if (slot) {
+      if (slot.original === material) return;
+      slot.digital.dispose();
+      slot.working.dispose();
+      this.materialSlots = this.materialSlots.filter((entry) => entry !== slot);
+    }
+    this.floor.material = material;
+    this.captureFloor();
+    if (this.isDigitalTwin) this.floor.material = this.materialSlots.at(-1).digital;
+  }
+
+  // The environment's own background and fog colour, shown at once unless Digital Twin View is on.
+  setBaseColors(background, fog = background) {
+    this.originalBackground.copy(background);
+    this.originalFog?.color.copy(fog);
+    if (this.isDigitalTwin || this.transition) return;
+    this.scene.background.copy(this.originalBackground);
+    if (this.scene.fog && this.originalFog) this.scene.fog.color.copy(this.originalFog.color);
   }
 
   // One shared Digital Twin copy (and transition copy) per original material.
