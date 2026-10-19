@@ -4,13 +4,13 @@
  * scale: surfaces 10px, controls 8px. Motion is transform/opacity only.
  */
 .fx-overlay {
-  --fx-surface: rgba(22, 25, 29, 0.9);
-  --fx-surface-strong: rgba(26, 30, 35, 0.96);
-  --fx-line: rgba(255, 255, 255, 0.08);
-  --fx-line-strong: rgba(105, 199, 211, 0.55);
-  --fx-shadow: 0 14px 34px -14px rgba(8, 12, 16, 0.6), 0 2px 6px rgba(8, 12, 16, 0.18);
+  --fx-surface: var(--panel, rgba(13, 14, 17, 0.86));
+  --fx-surface-strong: var(--panel-solid, #111215);
+  --fx-line: var(--border, rgba(255, 255, 255, 0.09));
+  --fx-line-strong: var(--accent-border, rgba(0, 189, 227, 0.5));
+  --fx-shadow: 0 18px 44px -14px rgba(0, 0, 0, 0.7), 0 2px 6px rgba(0, 0, 0, 0.25);
   --fx-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.05);
-  --fx-radius: 10px;
+  --fx-radius: var(--radius-panel, 12px);
   --fx-radius-control: 8px;
   --fx-ease: cubic-bezier(0.16, 1, 0.3, 1);
   --fx-fast: 180ms;
@@ -61,7 +61,7 @@
   height: 1.25rem;
   padding: 0 0.5rem;
   border: 1px solid var(--fx-line);
-  border-radius: 999px;
+  border-radius: var(--fx-radius-control);
   color: var(--muted);
   font-size: 0.66rem;
   font-weight: 600;
@@ -143,12 +143,23 @@
 .fx-title:active { transform: translateY(0) scale(0.99); }
 
 .fx-kpi-head {
+  width: fit-content;
+  min-height: 1.9rem;
+  padding: 0 0.35rem 0 0.7rem;
+  border: 1px solid var(--fx-line);
+  border-radius: var(--fx-radius-control);
+  background: var(--fx-surface);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
   padding: 0 0.15rem;
-  color: #024388;
+  color: var(--subtle);
+  font-family: var(--font-mono, monospace);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
   font-size: 0.72rem;
   font-weight: 600;
   letter-spacing: 0.02em;
@@ -180,6 +191,7 @@
 }
 
 .fx-kpi-value {
+  font-family: var(--font-mono, monospace);
   display: flex;
   align-items: baseline;
   gap: 0.3rem;
@@ -246,7 +258,7 @@
   height: 1.85rem;
   border: 1px solid var(--fx-line-strong);
   border-radius: var(--fx-radius-control);
-  background: rgba(105, 199, 211, 0.1);
+  background: rgba(0, 189, 227, 0.1);
   color: var(--accent);
   font-size: 0.86rem;
   font-weight: 700;
@@ -314,7 +326,7 @@
 .fx-station.is-hot .fx-station-index,
 .fx-station:focus-visible .fx-station-index {
   background: var(--accent);
-  color: #10181b;
+  color: var(--on-accent, #001521);
 }
 
 .fx-station.is-hot .fx-station-reveal,
@@ -329,7 +341,7 @@
 .fx-stem {
   width: 1px;
   height: 1.6rem;
-  background: linear-gradient(rgba(105, 199, 211, 0.7), rgba(105, 199, 211, 0));
+  background: rgba(0, 189, 227, 0.6);
   transition: opacity var(--fx-slow) var(--fx-ease), visibility 0s linear 0s;
 }
 
@@ -447,7 +459,7 @@
   transition: opacity var(--fx-fast) var(--fx-ease), visibility 0s linear var(--fx-fast);
 }
 
-.fx-back { top: 0.85rem; left: 0.85rem; }
+.fx-back { top: var(--hud-top, 0.85rem); left: var(--hud-left, 0.85rem); }
 .fx-toggle { right: 0.85rem; bottom: 0.85rem; }
 .fx-can { right: 0.85rem; bottom: 3.35rem; }
 
@@ -468,3 +480,5 @@
   .fx-kpi-grid { grid-template-columns: repeat(2, minmax(8.5rem, 1fr)); }
   .fx-title-text { font-size: 1.1rem; }
 }
+
+.fx-chip:empty { display: none; }

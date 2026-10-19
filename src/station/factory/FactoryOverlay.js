@@ -449,8 +449,9 @@ export class FactoryOverlay {
   place(anchor, screen, width, height, maxBottom = Infinity) {
     const w = anchor.offsetWidth;
     const h = anchor.offsetHeight;
-    const x = THREE.MathUtils.clamp(screen.x, VIEWPORT_PADDING + w / 2, Math.max(VIEWPORT_PADDING + w / 2, width - VIEWPORT_PADDING - w / 2));
-    const bottom = Math.max(Math.min(screen.y, maxBottom, height - VIEWPORT_PADDING), VIEWPORT_PADDING + h);
+    const { top, left, right } = this.safe;
+    const x = THREE.MathUtils.clamp(screen.x, left + w / 2, Math.max(left + w / 2, width - right - w / 2));
+    const bottom = Math.max(Math.min(screen.y, maxBottom, height - VIEWPORT_PADDING), top + h);
     anchor.style.transform = `translate3d(${Math.round(x - w / 2)}px, ${Math.round(bottom - h)}px, 0)`;
     return bottom - h;
   }
@@ -458,6 +459,10 @@ export class FactoryOverlay {
   updateDom(hot) {
     const width = this.container.clientWidth;
     const height = this.container.clientHeight;
+    // The app's floating panels cover the view's edges; the page says how far (--hud-safe-*).
+    const style = getComputedStyle(this.container);
+    const inset = (side) => VIEWPORT_PADDING + (parseFloat(style.getPropertyValue(`--hud-safe-${side}`)) || 0);
+    this.safe = { top: inset('top'), left: inset('left'), right: inset('right') };
     const overviewMode = this.focused === null;
     const status = this.factory.status;
     let labelsTop = Infinity;

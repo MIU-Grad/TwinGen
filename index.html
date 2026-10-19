@@ -3,15 +3,24 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Digital Twin Demo</title>
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1' y='1' width='14' height='14' rx='3' fill='%2369c7d3'/%3E%3C/svg%3E" />
+    <title>TwinGen</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Crect x='1.5' y='1.5' width='11' height='11' rx='2' fill='none' stroke='%23eef5fb' stroke-width='1.8'/%3E%3Crect x='7.5' y='7.5' width='11' height='11' rx='2' fill='%2300bde3'/%3E%3C/svg%3E" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" />
   </head>
   <body>
     <main id="app" aria-label="Digital Twin">
+      <!-- Command bar: brand, mode, what is open, and how the world is shown. -->
       <header class="app-header">
+        <button type="button" class="sidebar-toggle" data-sidebar-toggle aria-controls="app-sidebar" aria-expanded="true" aria-label="Hide the side panel"></button>
         <div class="brand-block">
-          <h1>Digital Twin 3d Visualization Demo</h1>
-          <p class="subtitle">Interactive Demonstration</p>
+          <h1><img class="brand-logo" src="/src/assets/twingen-wordmark.png" alt="TwinGen" width="47" height="36" /></h1>
+        </div>
+        <span class="header-divider" aria-hidden="true"></span>
+        <div class="mode-tabs" role="tablist" aria-label="Mode">
+              <button type="button" role="tab" data-mode-tab="machine" aria-selected="true" title="One model at a time: joints, animations, Reach"><i data-lucide="cpu" aria-hidden="true"></i>Machine</button>
+              <button type="button" role="tab" data-mode-tab="scene" aria-selected="false" title="Whole scenes: built-in production lines, or your own made by drag and drop"><i data-lucide="layout-grid" aria-hidden="true"></i>Scene</button>
         </div>
         <div class="picker" data-asset-picker hidden>
           <button type="button" class="picker-button" data-picker-button aria-haspopup="dialog" aria-expanded="false">
@@ -55,264 +64,32 @@
           <input type="file" accept=".dtscene,.zip,.json" data-scene-file-input hidden />
         </div>
         <div class="header-meta">
-          <div class="view-mode" aria-live="polite">
-            <span>View Mode</span>
-            <strong data-view-mode>CAD View</strong>
+          <div class="hud-switch" data-hud-switch="view" role="group" aria-label="View mode">
+            <span class="hud-switch-label">View</span>
+            <div class="hud-seg">
+              <button type="button" data-hud-option="CAD View" aria-pressed="true" title="CAD View: the models as they are made"><span class="hud-pip" aria-hidden="true"></span>CAD</button>
+              <button type="button" data-hud-option="Digital Twin View" aria-pressed="false" title="Digital Twin View: tinted models on a grid"><span class="hud-pip" aria-hidden="true"></span>Digital Twin</button>
+            </div>
           </div>
-          <button class="view-toggle" type="button" data-view-toggle>Switch View</button>
-          <div class="view-mode" aria-live="polite">
-            <span>Environment</span>
-            <strong data-environment-mode>Factory Hall</strong>
+          <span class="header-divider" aria-hidden="true"></span>
+          <div class="hud-switch" data-hud-switch="environment" role="group" aria-label="Environment">
+            <span class="hud-switch-label">Space</span>
+            <div class="hud-seg">
+              <button type="button" data-hud-option="Studio" aria-pressed="false">Studio</button>
+              <button type="button" data-hud-option="Factory Hall" aria-pressed="true">Factory hall</button>
+            </div>
           </div>
-          <button class="view-toggle" type="button" data-environment-toggle>Switch Environment</button>
+          <!-- The view managers drive these; the switches above press them. -->
+          <div class="hud-source" hidden>
+            <strong data-view-mode aria-live="polite">CAD View</strong>
+            <button type="button" data-view-toggle>Switch View</button>
+            <strong data-environment-mode aria-live="polite">Factory Hall</strong>
+            <button type="button" data-environment-toggle>Switch Environment</button>
+          </div>
         </div>
       </header>
 
       <section class="workspace" aria-label="Digital twin workspace">
-        <aside class="sidebar" aria-label="Asset controls and information">
-          <div class="mode-tabs" role="tablist" aria-label="Mode">
-            <button type="button" role="tab" data-mode-tab="machine" aria-selected="true" title="One model at a time: joints, animations, Reach"><i data-lucide="cpu" aria-hidden="true"></i>Machine</button>
-            <button type="button" role="tab" data-mode-tab="scene" aria-selected="false" title="Whole scenes: built-in production lines, or your own made by drag and drop"><i data-lucide="layout-grid" aria-hidden="true"></i>Scene</button>
-          </div>
-          <div class="mode-pane" data-mode-pane="machine">
-          <details class="sidebar-card model-card" open>
-            <summary><span class="card-title"><i data-lucide="cpu" aria-hidden="true"></i><span data-asset-info-title>Asset Information</span></span><span class="summary-chevron" aria-hidden="true"></span></summary>
-            <div class="card-content model-highlight">
-              <span data-asset-label>Asset Name</span>
-              <strong data-asset-name>ABB IRB 6760</strong>
-              <small data-asset-type>Industrial Robot</small>
-              <small>Animations: <b data-asset-animation-count>0</b></small>
-            </div>
-          </details>
-
-          <details class="sidebar-card" data-commands-card open hidden>
-            <summary><span class="card-title"><i data-lucide="terminal-square" aria-hidden="true"></i>Commands</span><span class="summary-chevron" aria-hidden="true"></span></summary>
-            <div class="card-content">
-              <p class="robot-state">Status: <strong data-motion-status aria-live="polite">Idle</strong></p>
-              <div data-commands-list></div>
-              <button type="button" class="stop-button" data-motion-stop disabled>Stop</button>
-            </div>
-          </details>
-
-          <details class="sidebar-card" open>
-            <summary><span class="card-title"><i data-lucide="sliders-horizontal" aria-hidden="true"></i>Joints</span><span class="summary-chevron" aria-hidden="true"></span></summary>
-            <div class="card-content joint-list" data-joints-list></div>
-          </details>
-
-          <details class="sidebar-card rig-editor" data-rig-editor>
-            <summary><span class="card-title"><i data-lucide="wrench" aria-hidden="true"></i>Joint Setup</span><span class="summary-chevron" aria-hidden="true"></span></summary>
-            <div class="card-content rig-editor-content">
-              <section class="editor-section">
-                <div class="editor-section-head">
-                  <span class="editor-section-title">Moving parts</span>
-                  <span class="editor-count" data-selection-count>None selected</span>
-                </div>
-                <p class="editor-hint">Click the model to select what moves. Shift-click adds more parts.</p>
-                <ul class="part-chips" data-selection-list></ul>
-                <div class="button-row">
-                  <button type="button" data-select-parts aria-pressed="false">Select parts</button>
-                  <button type="button" data-clear-selection>Clear</button>
-                </div>
-                <div class="part-levels" data-part-levels hidden>
-                  <span class="editor-subtitle">Select a bigger group</span>
-                  <small class="editor-hint" data-part-levels-hint>Groups that contain the last part you clicked. Hover to see what each one holds; click to select it.</small>
-                  <ol class="part-level-list" data-part-level-list></ol>
-                </div>
-              </section>
-
-              <section class="editor-section" data-joint-form>
-                <div class="editor-section-head">
-                  <span class="editor-section-title" data-form-title>New joint</span>
-                </div>
-                <label class="editor-field">Name<input type="text" data-field="name" autocomplete="off" /></label>
-                <label class="editor-field">Type
-                  <select data-field="type">
-                    <option value="revolute">Rotate (hinge)</option>
-                    <option value="prismatic">Slide (linear)</option>
-                    <option value="aim">Rotate to follow a point (cylinder)</option>
-                    <option value="stretch">Slide to follow a point (piston rod)</option>
-                  </select>
-                </label>
-                <label class="editor-field">Mounted on<select data-field="parent"></select></label>
-
-                <div class="editor-subsection" data-link-fields hidden>
-                  <span class="editor-subtitle">Follows</span>
-                  <div class="follow-status" data-target-status role="status"></div>
-                  <div class="button-row">
-                    <button type="button" data-pick-target>Pick follow point</button>
-                  </div>
-                </div>
-
-                <span class="editor-subtitle" data-axis-title>Axis &amp; pivot</span>
-                <p class="editor-hint" data-axis-note hidden></p>
-                <div class="button-row" data-axis-pick-row>
-                  <button type="button" data-pick-surface title="Hover a round shaft, hole or flat face to preview the axis the joint turns around, then click">Select from Surface</button>
-                  <button type="button" data-pick-line title="Click two points on the model: the part slides from the first toward the second" hidden>Two points</button>
-                  <button type="button" data-part-centre>Part centre</button>
-                </div>
-                <div class="button-row axis-buttons" data-axis-buttons>
-                  <button type="button" data-direction="0"></button>
-                  <button type="button" data-direction="1"></button>
-                  <button type="button" data-direction="2"></button>
-                  <button type="button" data-flip-axis title="Make it move the other way">Reverse</button>
-                </div>
-                <div class="range-fields" data-limit-fields>
-                  <span class="editor-subtitle">Range &amp; speed</span>
-                  <small class="editor-hint" data-range-hint></small>
-                  <div class="limit-fields">
-                    <label class="editor-field"><span>Min <small data-unit>°</small></span><input type="number" data-field="min" /></label>
-                    <label class="editor-field"><span>Max <small data-unit>°</small></span><input type="number" data-field="max" /></label>
-                    <label class="editor-field" data-speed-field><span>Speed <small data-unit-speed>°/s</small></span><input type="number" min="0" data-field="speed" /></label>
-                  </div>
-                </div>
-
-                <div class="button-row">
-                  <button type="button" class="primary-button" data-save-joint>Create joint</button>
-                  <button type="button" data-cancel-edit hidden>Cancel</button>
-                </div>
-                <p class="editor-message" data-editor-message role="status" hidden></p>
-              </section>
-
-              <section class="editor-section">
-                <div class="editor-section-head">
-                  <span class="editor-section-title">Joints in this rig</span>
-                  <span class="editor-count" data-joint-count></span>
-                </div>
-                <ul class="joint-defs" data-joint-defs></ul>
-              </section>
-
-              <section class="editor-section">
-                <div class="editor-section-head"><span class="editor-section-title">Rig file</span></div>
-                <div class="button-row">
-                  <button type="button" data-export-rig>Export</button>
-                  <button type="button" data-import-rig>Import</button>
-                  <button type="button" data-reset-rig>Reset</button>
-                </div>
-                <input type="file" accept=".json,application/json" data-import-rig-input hidden />
-                <small class="editor-hint" data-save-state>Changes are saved in this browser. Export a .rig.json file to keep or share the rig.</small>
-              </section>
-            </div>
-          </details>
-
-          <details class="sidebar-card" data-animation-editor>
-            <summary><span class="card-title"><i data-lucide="clapperboard" aria-hidden="true"></i>Animation Setup</span><span class="summary-chevron" aria-hidden="true"></span></summary>
-            <div class="card-content anim-content">
-              <div class="anim-tabs" role="tablist" aria-label="Animation setup">
-                <button type="button" role="tab" data-anim-tab="poses">Poses <span data-pose-count></span></button>
-                <button type="button" role="tab" data-anim-tab="sequences">Sequences <span data-sequence-count></span></button>
-              </div>
-
-              <div class="anim-panel" role="tabpanel" data-anim-panel="poses">
-                <div class="inline-form">
-                  <input type="text" data-pose-name placeholder="Name this position…" aria-label="New pose name" title="Move the joints in the Joints panel, then save where they are as a pose." autocomplete="off" />
-                  <button type="button" class="primary-button" data-save-pose>Save pose</button>
-                </div>
-                <ul class="pose-grid" data-pose-list></ul>
-              </div>
-
-              <div class="anim-panel" role="tabpanel" data-anim-panel="sequences" hidden>
-                <div class="inline-form inline-form-3">
-                  <select data-sequence-select aria-label="Sequence to edit"></select>
-                  <button type="button" data-new-sequence>New</button>
-                  <button type="button" data-delete-sequence aria-label="Delete this sequence" title="Delete this sequence">✕</button>
-                </div>
-                <div class="sequence-editor" data-sequence-editor>
-                  <div class="inline-form">
-                    <input type="text" data-sequence-name data-focus-key="sequence-name" aria-label="Sequence name" autocomplete="off" />
-                    <label class="loop-toggle" title="Start again when it ends"><input type="checkbox" data-sequence-loop /> Loop</label>
-                  </div>
-                  <div class="steps-head">
-                    <span>Steps</span>
-                    <span data-sequence-total title="Leave a move's time empty to go as fast as the joint speeds allow."></span>
-                  </div>
-                  <ol class="step-list" data-step-list></ol>
-                  <div class="anim-toolbar">
-                    <button type="button" data-add-move>+ Pose</button>
-                    <button type="button" data-add-wait>+ Wait</button>
-                    <button type="button" class="primary-button" data-play-sequence>▶ Play</button>
-                    <button type="button" data-stop-sequence>■ Stop</button>
-                  </div>
-                </div>
-              </div>
-
-              <div class="anim-footer">
-                <button type="button" data-export-glb title="Each sequence becomes an animation clip in the .glb (plays in Blender, Unity, Unreal and web viewers). Clips start where the sequence ends, so they loop smoothly. Poses and sequences are also saved in this browser and in the rig file (Joint Setup → Export).">Export GLB with animations</button>
-              </div>
-              <p class="editor-message" data-animation-message role="status" hidden></p>
-            </div>
-          </details>
-
-          <details class="sidebar-card asset-animation-card" data-animation-card hidden>
-            <summary><span class="card-title"><i data-lucide="play-circle" aria-hidden="true"></i>Asset Animations</span><span class="summary-chevron" aria-hidden="true"></span></summary>
-            <div class="card-content animation-content">
-              <label for="animation-select">Animation</label>
-              <select id="animation-select" data-animation-select></select>
-              <div class="animation-actions">
-                <button type="button" data-animation-play>Play</button>
-                <button type="button" data-animation-pause>Pause</button>
-                <button type="button" data-animation-restart>Restart</button>
-              </div>
-            </div>
-          </details>
-
-          <p class="asset-message" data-asset-message hidden>No embedded animations detected.</p>
-
-          </div>
-
-          <div class="mode-pane" data-mode-pane="scene" hidden>
-            <div class="pane-section" data-scene-source="builtin" hidden>
-              <details class="sidebar-card station-card" data-builtin-card open hidden>
-                <summary><span class="card-title"><i data-lucide="factory" aria-hidden="true"></i><span data-builtin-title>Built-in scene</span></span><span class="summary-chevron" aria-hidden="true"></span></summary>
-                <div class="card-content">
-                  <p class="editor-hint" data-builtin-description></p>
-                  <div class="station-actions">
-                    <button type="button" class="primary-button" data-builtin-start>Start</button>
-                    <button type="button" data-builtin-reset>Reset</button>
-                    <label class="station-speed">Speed
-                      <select data-builtin-speed>
-                        <option value="1">1×</option>
-                        <option value="2">2×</option>
-                        <option value="10">10× (debug)</option>
-                      </select>
-                    </label>
-                  </div>
-                  <label class="station-debug-toggle" data-builtin-debug-row hidden><input type="checkbox" data-builtin-debug /> Show reference frames</label>
-                  <dl class="station-status" data-builtin-status></dl>
-                  <p class="editor-hint">Built-in scenes are made in code, so they run but can't be edited. To build your own, choose <strong>New scene</strong> in the scene menu above.</p>
-                </div>
-              </details>
-            </div>
-
-            <div class="pane-section scene-editor-pane" data-scene-source="editor" hidden>
-              <section class="sidebar-card scene-objects-card" aria-label="Objects in this scene">
-                <div class="scene-name-row">
-                  <input type="text" class="scene-name-input" data-scene-name autocomplete="off" aria-label="Scene name" title="Scene name: click to rename" />
-                  <button type="button" class="icon-button" data-scene-copy title="Save a copy of this scene (to try something without changing this one)"><i data-lucide="copy-plus" aria-hidden="true"></i></button>
-                  <button type="button" class="icon-button" data-scene-export title="Export: save this scene and the imported models it uses as one .dtscene file, to keep or send"><i data-lucide="download" aria-hidden="true"></i></button>
-                  <button type="button" class="icon-button" data-scene-save-project hidden title="Save to project (development only): write this scene to src/scenes so it ships with the app as a built-in scene"><i data-lucide="hard-drive-download" aria-hidden="true"></i></button>
-                  <button type="button" class="icon-button is-danger" data-scene-delete title="Delete this scene from this browser"><i data-lucide="trash-2" aria-hidden="true"></i></button>
-                </div>
-                <p class="scene-save-state" data-scene-save-state>Saved automatically</p>
-                <div class="panel-head">
-                  <span class="panel-title"><i data-lucide="list-tree" aria-hidden="true"></i>Objects</span>
-                  <span class="editor-count" data-explorer-count></span>
-                </div>
-                <input type="search" class="explorer-filter" data-explorer-filter placeholder="Find an object…" aria-label="Find an object" autocomplete="off" hidden />
-                <ul class="explorer-list" data-explorer-list role="tree" aria-label="Objects in the scene"></ul>
-              </section>
-
-              <section class="sidebar-card scene-selected-card" aria-label="Selected object">
-                <div class="panel-head">
-                  <span class="panel-title"><i data-lucide="sliders-horizontal" aria-hidden="true"></i>Selected</span>
-                </div>
-                <div class="scene-selected-body" data-properties></div>
-              </section>
-            </div>
-          </div>
-        </aside>
-
-        <div class="sidebar-resizer" data-sidebar-resizer role="separator" aria-orientation="vertical" aria-label="Sidebar width" tabindex="0" title="Drag to make the sidebar wider or narrower (double-click: back to normal)"></div>
-
         <section id="viewport" aria-label="3D viewport">
           <p class="viewport-status" data-asset-status role="status" hidden></p>
           <div class="reach-bar" data-reach-bar hidden>
@@ -475,8 +252,257 @@
             <input type="file" data-add-import-input hidden />
           </div>
         </section>
+
+        <aside class="sidebar" id="app-sidebar" aria-label="Asset controls and information">
+          <div class="mode-pane" data-mode-pane="machine">
+            <div class="inspector-head">
+              <small class="inspector-kicker" data-asset-type>Industrial Robot</small>
+              <strong class="inspector-title" data-asset-name>ABB IRB 6760</strong>
+              <span class="inspector-meta"><span data-asset-label>Animations</span> <b data-asset-animation-count>0</b></span>
+            </div>
+            <div class="inspector-tabs" role="tablist" aria-label="Machine panels">
+              <button type="button" role="tab" data-inspector-tab="operate" aria-selected="true">Operate</button>
+              <button type="button" role="tab" data-inspector-tab="rig" aria-selected="false">Rig</button>
+              <button type="button" role="tab" data-inspector-tab="animate" aria-selected="false">Animate</button>
+            </div>
+            <div class="inspector-body">
+              <div class="inspector-pane" data-inspector-pane="operate">
+              <details class="sidebar-card" data-commands-card open hidden>
+                <summary><span class="card-title"><i data-lucide="terminal-square" aria-hidden="true"></i>Commands</span><span class="summary-chevron" aria-hidden="true"></span></summary>
+                <div class="card-content">
+                  <p class="robot-state">Status: <strong data-motion-status aria-live="polite">Idle</strong></p>
+                  <div data-commands-list></div>
+                  <button type="button" class="stop-button" data-motion-stop disabled>Stop</button>
+                </div>
+              </details>
+
+              <details class="sidebar-card" open>
+                <summary><span class="card-title"><i data-lucide="sliders-horizontal" aria-hidden="true"></i>Joints</span><span class="summary-chevron" aria-hidden="true"></span></summary>
+                <div class="card-content joint-list" data-joints-list></div>
+              </details>
+
+              <details class="sidebar-card asset-animation-card" data-animation-card hidden>
+                <summary><span class="card-title"><i data-lucide="play-circle" aria-hidden="true"></i>Asset Animations</span><span class="summary-chevron" aria-hidden="true"></span></summary>
+                <div class="card-content animation-content">
+                  <label for="animation-select">Animation</label>
+                  <select id="animation-select" data-animation-select></select>
+                  <div class="animation-actions">
+                    <button type="button" data-animation-play>Play</button>
+                    <button type="button" data-animation-pause>Pause</button>
+                    <button type="button" data-animation-restart>Restart</button>
+                  </div>
+                </div>
+              </details>
+
+              <p class="asset-message" data-asset-message hidden>No embedded animations detected.</p>
+              </div>
+              <div class="inspector-pane" data-inspector-pane="rig" hidden>
+              <details class="sidebar-card rig-editor" data-rig-editor>
+                <summary><span class="card-title"><i data-lucide="wrench" aria-hidden="true"></i>Joint Setup</span><span class="summary-chevron" aria-hidden="true"></span></summary>
+                <div class="card-content rig-editor-content">
+                  <section class="editor-section">
+                    <div class="editor-section-head">
+                      <span class="editor-section-title">Moving parts</span>
+                      <span class="editor-count" data-selection-count>None selected</span>
+                    </div>
+                    <p class="editor-hint">Click the model to select what moves. Shift-click adds more parts.</p>
+                    <ul class="part-chips" data-selection-list></ul>
+                    <div class="button-row">
+                      <button type="button" data-select-parts aria-pressed="false">Select parts</button>
+                      <button type="button" data-clear-selection>Clear</button>
+                    </div>
+                    <div class="part-levels" data-part-levels hidden>
+                      <span class="editor-subtitle">Select a bigger group</span>
+                      <small class="editor-hint" data-part-levels-hint>Groups that contain the last part you clicked. Hover to see what each one holds; click to select it.</small>
+                      <ol class="part-level-list" data-part-level-list></ol>
+                    </div>
+                  </section>
+
+                  <section class="editor-section" data-joint-form>
+                    <div class="editor-section-head">
+                      <span class="editor-section-title" data-form-title>New joint</span>
+                    </div>
+                    <label class="editor-field">Name<input type="text" data-field="name" autocomplete="off" /></label>
+                    <label class="editor-field">Type
+                      <select data-field="type">
+                        <option value="revolute">Rotate (hinge)</option>
+                        <option value="prismatic">Slide (linear)</option>
+                        <option value="aim">Rotate to follow a point (cylinder)</option>
+                        <option value="stretch">Slide to follow a point (piston rod)</option>
+                      </select>
+                    </label>
+                    <label class="editor-field">Mounted on<select data-field="parent"></select></label>
+
+                    <div class="editor-subsection" data-link-fields hidden>
+                      <span class="editor-subtitle">Follows</span>
+                      <div class="follow-status" data-target-status role="status"></div>
+                      <div class="button-row">
+                        <button type="button" data-pick-target>Pick follow point</button>
+                      </div>
+                    </div>
+
+                    <span class="editor-subtitle" data-axis-title>Axis &amp; pivot</span>
+                    <p class="editor-hint" data-axis-note hidden></p>
+                    <div class="button-row" data-axis-pick-row>
+                      <button type="button" data-pick-surface title="Hover a round shaft, hole or flat face to preview the axis the joint turns around, then click">Select from Surface</button>
+                      <button type="button" data-pick-line title="Click two points on the model: the part slides from the first toward the second" hidden>Two points</button>
+                      <button type="button" data-part-centre>Part centre</button>
+                    </div>
+                    <div class="button-row axis-buttons" data-axis-buttons>
+                      <button type="button" data-direction="0"></button>
+                      <button type="button" data-direction="1"></button>
+                      <button type="button" data-direction="2"></button>
+                      <button type="button" data-flip-axis title="Make it move the other way">Reverse</button>
+                    </div>
+                    <div class="range-fields" data-limit-fields>
+                      <span class="editor-subtitle">Range &amp; speed</span>
+                      <small class="editor-hint" data-range-hint></small>
+                      <div class="limit-fields">
+                        <label class="editor-field"><span>Min <small data-unit>°</small></span><input type="number" data-field="min" /></label>
+                        <label class="editor-field"><span>Max <small data-unit>°</small></span><input type="number" data-field="max" /></label>
+                        <label class="editor-field" data-speed-field><span>Speed <small data-unit-speed>°/s</small></span><input type="number" min="0" data-field="speed" /></label>
+                      </div>
+                    </div>
+
+                    <div class="button-row">
+                      <button type="button" class="primary-button" data-save-joint>Create joint</button>
+                      <button type="button" data-cancel-edit hidden>Cancel</button>
+                    </div>
+                    <p class="editor-message" data-editor-message role="status" hidden></p>
+                  </section>
+
+                  <section class="editor-section">
+                    <div class="editor-section-head">
+                      <span class="editor-section-title">Joints in this rig</span>
+                      <span class="editor-count" data-joint-count></span>
+                    </div>
+                    <ul class="joint-defs" data-joint-defs></ul>
+                  </section>
+
+                  <section class="editor-section">
+                    <div class="editor-section-head"><span class="editor-section-title">Rig file</span></div>
+                    <div class="button-row">
+                      <button type="button" data-export-rig>Export</button>
+                      <button type="button" data-import-rig>Import</button>
+                      <button type="button" data-reset-rig>Reset</button>
+                    </div>
+                    <input type="file" accept=".json,application/json" data-import-rig-input hidden />
+                    <small class="editor-hint" data-save-state>Changes are saved in this browser. Export a .rig.json file to keep or share the rig.</small>
+                  </section>
+                </div>
+              </details>
+              </div>
+              <div class="inspector-pane" data-inspector-pane="animate" hidden>
+              <details class="sidebar-card" data-animation-editor>
+                <summary><span class="card-title"><i data-lucide="clapperboard" aria-hidden="true"></i>Animation Setup</span><span class="summary-chevron" aria-hidden="true"></span></summary>
+                <div class="card-content anim-content">
+                  <div class="anim-tabs" role="tablist" aria-label="Animation setup">
+                    <button type="button" role="tab" data-anim-tab="poses">Poses <span data-pose-count></span></button>
+                    <button type="button" role="tab" data-anim-tab="sequences">Sequences <span data-sequence-count></span></button>
+                  </div>
+
+                  <div class="anim-panel" role="tabpanel" data-anim-panel="poses">
+                    <div class="inline-form">
+                      <input type="text" data-pose-name placeholder="Name this position…" aria-label="New pose name" title="Move the joints in the Joints panel, then save where they are as a pose." autocomplete="off" />
+                      <button type="button" class="primary-button" data-save-pose>Save pose</button>
+                    </div>
+                    <ul class="pose-grid" data-pose-list></ul>
+                  </div>
+
+                  <div class="anim-panel" role="tabpanel" data-anim-panel="sequences" hidden>
+                    <div class="inline-form inline-form-3">
+                      <select data-sequence-select aria-label="Sequence to edit"></select>
+                      <button type="button" data-new-sequence>New</button>
+                      <button type="button" data-delete-sequence aria-label="Delete this sequence" title="Delete this sequence">✕</button>
+                    </div>
+                    <div class="sequence-editor" data-sequence-editor>
+                      <div class="inline-form">
+                        <input type="text" data-sequence-name data-focus-key="sequence-name" aria-label="Sequence name" autocomplete="off" />
+                        <label class="loop-toggle" title="Start again when it ends"><input type="checkbox" data-sequence-loop /> Loop</label>
+                      </div>
+                      <div class="steps-head">
+                        <span>Steps</span>
+                        <span data-sequence-total title="Leave a move's time empty to go as fast as the joint speeds allow."></span>
+                      </div>
+                      <ol class="step-list" data-step-list></ol>
+                      <div class="anim-toolbar">
+                        <button type="button" data-add-move>+ Pose</button>
+                        <button type="button" data-add-wait>+ Wait</button>
+                        <button type="button" class="primary-button" data-play-sequence>▶ Play</button>
+                        <button type="button" data-stop-sequence>■ Stop</button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="anim-footer">
+                    <button type="button" data-export-glb title="Each sequence becomes an animation clip in the .glb (plays in Blender, Unity, Unreal and web viewers). Clips start where the sequence ends, so they loop smoothly. Poses and sequences are also saved in this browser and in the rig file (Joint Setup → Export).">Export GLB with animations</button>
+                  </div>
+                  <p class="editor-message" data-animation-message role="status" hidden></p>
+                </div>
+              </details>
+              </div>
+            </div>
+          </div>
+
+          <div class="mode-pane" data-mode-pane="scene" hidden>
+            <div class="pane-section" data-scene-source="builtin" hidden>
+              <details class="sidebar-card station-card" data-builtin-card open hidden>
+                <summary><span class="card-title"><i data-lucide="factory" aria-hidden="true"></i><span data-builtin-title>Built-in scene</span></span><span class="summary-chevron" aria-hidden="true"></span></summary>
+                <div class="card-content">
+                  <p class="editor-hint" data-builtin-description></p>
+                  <div class="station-actions">
+                    <button type="button" class="primary-button" data-builtin-start>Start</button>
+                    <button type="button" data-builtin-reset>Reset</button>
+                    <label class="station-speed">Speed
+                      <select data-builtin-speed>
+                        <option value="1">1×</option>
+                        <option value="2">2×</option>
+                        <option value="10">10× (debug)</option>
+                      </select>
+                    </label>
+                  </div>
+                  <label class="station-debug-toggle" data-builtin-debug-row hidden><input type="checkbox" data-builtin-debug /> Show reference frames</label>
+                  <dl class="station-status" data-builtin-status></dl>
+                  <p class="editor-hint">Built-in scenes are made in code, so they run but can't be edited. To build your own, choose <strong>New scene</strong> in the scene menu above.</p>
+                </div>
+              </details>
+            </div>
+
+            <div class="pane-section scene-editor-pane" data-scene-source="editor" hidden>
+              <section class="sidebar-card scene-objects-card" aria-label="Objects in this scene">
+                <div class="scene-name-row">
+                  <input type="text" class="scene-name-input" data-scene-name autocomplete="off" aria-label="Scene name" title="Scene name: click to rename" />
+                  <button type="button" class="icon-button" data-scene-copy title="Save a copy of this scene (to try something without changing this one)"><i data-lucide="copy-plus" aria-hidden="true"></i></button>
+                  <button type="button" class="icon-button" data-scene-export title="Export: save this scene and the imported models it uses as one .dtscene file, to keep or send"><i data-lucide="download" aria-hidden="true"></i></button>
+                  <button type="button" class="icon-button" data-scene-save-project hidden title="Save to project (development only): write this scene to src/scenes so it ships with the app as a built-in scene"><i data-lucide="hard-drive-download" aria-hidden="true"></i></button>
+                  <button type="button" class="icon-button is-danger" data-scene-delete title="Delete this scene from this browser"><i data-lucide="trash-2" aria-hidden="true"></i></button>
+                </div>
+                <p class="scene-save-state" data-scene-save-state>Saved automatically</p>
+                <div class="panel-head">
+                  <span class="panel-title"><i data-lucide="list-tree" aria-hidden="true"></i>Objects</span>
+                  <span class="editor-count" data-explorer-count></span>
+                </div>
+                <input type="search" class="explorer-filter" data-explorer-filter placeholder="Find an object…" aria-label="Find an object" autocomplete="off" hidden />
+                <ul class="explorer-list" data-explorer-list role="tree" aria-label="Objects in the scene"></ul>
+              </section>
+            </div>
+          </div>
+        </aside>
+
+        <div class="sidebar-resizer" data-sidebar-resizer role="separator" aria-orientation="vertical" aria-label="Sidebar width" tabindex="0" title="Drag to make the sidebar wider or narrower (double-click: back to normal)"></div>
+
+        <!-- Scene editor: the selected object's properties, on the right of the view. -->
+        <aside class="props-panel" aria-label="Selected object panel">
+              <section class="sidebar-card scene-selected-card" aria-label="Selected object">
+                <div class="panel-head">
+                  <span class="panel-title"><i data-lucide="sliders-horizontal" aria-hidden="true"></i>Selected</span>
+                </div>
+                <div class="scene-selected-body" data-properties></div>
+              </section>
+        </aside>
       </section>
     </main>
     <script type="module" src="/src/main.js"></script>
+    <script type="module" src="/src/ui/HudChrome.js"></script>
   </body>
 </html>
