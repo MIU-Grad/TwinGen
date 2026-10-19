@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import { getAssetConfig } from '../assets/AssetRegistry.js';
 import { OilFillingStation } from './station-1/OilFillingStation.js';
 import { CasePackingStation } from './station-2/CasePackingStation.js';
@@ -20,6 +21,34 @@ const STATUS_REFRESH_SECONDS = 0.1;
 const xyz = (vector) => vector.toArray().slice(0, 3).map((value) => value.toFixed(2)).join(', ');
 const metres = (value) => (Number.isFinite(value) ? `${value.toFixed(3)} m` : '—');
 const words = (value) => String(value).replace(/_/g, ' ');
+
+// Factory overview: from the front corner of the line, looking down at a shallow angle. The
+// generic framing fits a sphere round the 40 m line, which puts the camera up in the hall's roof
+// trusses; fitting the line's own box from a low angle keeps it below the trusses and lamps.
+const FACTORY_VIEW = { azimuth: 50, elevation: 13, margin: 0.94 };
+
+function frameFactoryOverview(root, camera, controls) {
+  const box = new THREE.Box3().setFromObject(root);
+  const target = box.getCenter(new THREE.Vector3());
+  const azimuth = THREE.MathUtils.degToRad(FACTORY_VIEW.azimuth);
+  const elevation = THREE.MathUtils.degToRad(FACTORY_VIEW.elevation);
+  const back = new THREE.Vector3(Math.sin(azimuth) * Math.cos(elevation), Math.sin(elevation), Math.cos(azimuth) * Math.cos(elevation));
+  const right = new THREE.Vector3().crossVectors(back.clone().negate(), new THREE.Vector3(0, 1, 0)).normalize();
+  const up = new THREE.Vector3().crossVectors(right, back.clone().negate());
+  const tanVertical = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * FACTORY_VIEW.margin;
+  const tanHorizontal = tanVertical * camera.aspect;
+  // The nearest distance at which every corner of the line's box is inside the view.
+  let distance = 0;
+  const corner = new THREE.Vector3();
+  for (let i = 0; i < 8; i += 1) {
+    corner.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).sub(target);
+    const depth = corner.dot(back);
+    distance = Math.max(distance, depth + Math.abs(corner.dot(right)) / tanHorizontal, depth + Math.abs(corner.dot(up)) / tanVertical);
+  }
+  camera.position.copy(target).addScaledVector(back, distance);
+  controls.target.copy(target);
+  controls.update();
+}
 
 // Station 1 and Station 2 share one interface: show/hide/startCycle/resetCycle/setCycleSpeed.
 function cycleStation(station) {
@@ -50,7 +79,9 @@ export const BUILT_IN_SCENES = [
         get root() { return factory.root; },
         async show(robot) {
           await factory.show(robot);
+          // frameObject still sets the zoom limits and clip planes; the overview pose is the factory's own.
           cameraManager.frameObject(factory.root, controls);
+          frameFactoryOverview(factory.root, cameraManager.camera, controls);
           overlay.activate();
         },
         hide() {

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { ArrowLeft, ArrowUpRight, Eye, EyeOff, Package, createElement } from 'lucide';
+import { ArrowLeft, ArrowUpRight, ChevronLeft, ChevronRight, Eye, EyeOff, Package, createElement } from 'lucide';
 import './factoryOverlay.css';
 
 /*
@@ -55,7 +55,15 @@ const LABEL_LIFT = 0.6;
 const FLY_SECONDS = 1.15;
 const INSPECT_MIN_DISTANCE = 0.25;
 const CLICK_TOLERANCE_PX = 5;
-const ACCENT = 0x69c7d3;
+const ACCENT = 0x00bde3;
+
+const LEADER = 46; // px between a station's marker and the bottom of its tag
+const TAG_GAP = 8; // px kept between tags (and between a tag and the telemetry strip)
+const FOLLOW_RATE = 16; // how quickly tags glide to their new place (1/s)
+const BRACKET_PAD = 10; // px around a station's outline for the lock-on brackets
+const IDLE_STATES = new Set(['IDLE', 'EMPTY', 'STOPPED', 'READY', '—']);
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
 
 function el(tag, className, html) {
   const node = document.createElement(tag);
@@ -64,28 +72,49 @@ function el(tag, className, html) {
   return node;
 }
 
-function icon(node) {
-  return createElement(node, { width: 16, height: 16, 'stroke-width': 1.75, 'aria-hidden': 'true' });
+function svgEl(tag, className) {
+  const node = document.createElementNS(SVG_NS, tag);
+  if (className) node.setAttribute('class', className);
+  return node;
 }
 
-function kpiCard({ label, value, unit, meta }) {
-  const card = el('div', 'fx-kpi');
-  card.append(
+function icon(node, size = 16) {
+  return createElement(node, { width: size, height: size, 'stroke-width': 1.75, 'aria-hidden': 'true' });
+}
+
+function kpiCell({ label, value, unit, meta }, className) {
+  const cell = el('div', className);
+  cell.append(
     el('span', 'fx-kpi-label', label),
     el('span', 'fx-kpi-value', `${value}<span class="fx-kpi-unit">${unit}</span>`),
     el('span', 'fx-kpi-meta', meta),
   );
-  return card;
+  return cell;
 }
+
+/** "FILLING · Dispensing oil" → { state: 'FILLING', step: 'Dispensing oil' }. */
+function splitStatus(text = '—') {
+  const [state, ...rest] = String(text).split(' · ');
+  return { state: state.trim().toUpperCase(), step: rest.join(' · ') };
+}
+
+const overlaps = (a, b) => a.left < b.right + TAG_GAP && a.right + TAG_GAP > b.left && a.top < b.bottom + TAG_GAP && a.bottom + TAG_GAP > b.top;
 
 const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 /**
- * Interactive information layer for the Factory scene: factory title + KPIs, a
- * floating label per station, click-to-inspect camera flights with station KPI
- * panels, and a single Hide UI / Show UI switch. It never touches station
- * geometry or production state; its only 3D content is the floor brackets.
+ * Interactive information layer for the Factory scene. It never touches station geometry or
+ * production state; its only 3D content is the floor brackets.
+ *
+ *   Telemetry strip: the line's name, live state and shift KPIs, docked at the top of the view
+ *     (screen space, so it never collides with anything in the scene).
+ *   Station markers: a live dot on each station with a leader line up to a compact tag. Tags push
+ *     each other apart so they never overlap, glide when the camera moves, and fade out when their
+ *     station leaves the view instead of piling up at the edges.
+ *   Lock-on: hovering a station (in the view or its tag) frames it with corner brackets.
+ *   Inspect: clicking flies the camera to the station, keeps it locked, and docks its details on
+ *     the right with a link line from the station to the panel. Previous / next step along the line.
  */
 export class FactoryOverlay {
   constructor({ container, camera, controls, domElement, factory }) {
@@ -105,6 +134,8 @@ export class FactoryOverlay {
     this.highlights = null;
     this.raycaster = new THREE.Raycaster();
     this.projected = new THREE.Vector3();
+    this.corner = new THREE.Vector3();
+    this.size = { width: 0, height: 0 };
     this.buildDom();
     this.bindEvents();
   }
@@ -116,63 +147,99 @@ export class FactoryOverlay {
     root.hidden = true;
     this.root = root;
 
-    // Factory title + KPI block.
-    this.titleAnchor = el('div', 'fx-anchor');
-    this.titleBlock = el('div', 'fx-title-block fx-info');
-    const title = el('button', 'fx-title');
+    // Lines, markers and brackets, drawn in view pixels.
+    this.svg = svgEl('svg', 'fx-lines');
+    this.svg.setAttribute('aria-hidden', 'true');
+    this.link = svgEl('polyline', 'fx-link');
+    this.linkEnd = svgEl('circle', 'fx-link-end');
+    this.linkEnd.setAttribute('r', '3');
+    root.append(this.svg);
+
+    // Telemetry strip.
+    this.strip = el('section', 'fx-strip fx-info');
+    this.strip.setAttribute('aria-label', 'Line overview');
+    const title = el('button', 'fx-strip-title');
     title.type = 'button';
     title.title = 'Show the whole line';
-    title.append(el('span', 'fx-title-text', 'Lubricant Line 01'), el('span', 'fx-title-sub', 'Raw materials to finished pallet'));
+    title.append(el('span', 'fx-strip-name', 'Lubricant Line 01'), el('span', 'fx-strip-sub', 'Raw materials to finished pallet'));
     title.addEventListener('click', () => this.showOverview());
-    const head = el('div', 'fx-kpi-head');
-    head.append(el('span', '', 'Shift performance'), el('span', 'fx-chip', ''));
-    const grid = el('div', 'fx-kpi-grid');
-    FACTORY_KPIS.forEach((kpi) => grid.append(kpiCard(kpi)));
-    this.titleBlock.append(title, head, grid);
-    this.titleAnchor.append(this.titleBlock);
-    root.append(this.titleAnchor);
+    this.lineState = el('span', 'fx-line-state');
+    this.lineStateText = el('span', '', 'Idle');
+    this.lineState.append(el('span', 'fx-pulse'), this.lineStateText);
+    const kpis = el('div', 'fx-strip-kpis');
+    FACTORY_KPIS.forEach((kpi) => kpis.append(kpiCell(kpi, 'fx-strip-kpi')));
+    this.strip.append(title, this.lineState, kpis, el('span', 'fx-chip', 'Sample data'));
+    root.append(this.strip);
 
-    // Station labels + focus panels.
+    // One marker, tag and bracket set per station.
     this.stations = STATIONS.map((station, index) => {
-      const anchor = el('div', 'fx-anchor fx-station-anchor');
-      const label = el('button', 'fx-station fx-info');
-      label.type = 'button';
-      label.setAttribute('aria-label', `Inspect station ${index + 1}, ${station.name}`);
-      const body = el('span', 'fx-station-body');
-      const reveal = el('span', 'fx-station-reveal');
+      const n = index + 1;
+      const group = svgEl('g', 'fx-mark');
+      const brackets = svgEl('path', 'fx-brackets');
+      const leader = svgEl('line', 'fx-leader');
+      const ring = svgEl('circle', 'fx-ring');
+      ring.setAttribute('r', '9');
+      const dot = svgEl('circle', 'fx-dot');
+      dot.setAttribute('r', '3.5');
+      group.append(brackets, leader, ring, dot);
+      this.svg.append(group);
+
+      const tag = el('button', 'fx-tag fx-info is-off');
+      tag.type = 'button';
+      tag.setAttribute('aria-label', `Inspect station ${n}, ${station.name}`);
+      const stateText = el('span', 'fx-tag-state-text', '—');
+      const state = el('span', 'fx-tag-state');
+      state.append(el('span', 'fx-pulse'), stateText);
+      const reveal = el('span', 'fx-tag-reveal');
       const revealInner = el('span');
-      const cta = el('span', 'fx-station-cta', 'Inspect station');
-      cta.append(icon(ArrowUpRight));
-      revealInner.append(el('span', 'fx-station-summary', station.summary), cta);
+      const cta = el('span', 'fx-tag-cta', 'Inspect');
+      cta.append(icon(ArrowUpRight, 13));
+      revealInner.append(el('span', 'fx-tag-summary', station.summary), cta);
       reveal.append(revealInner);
-      body.append(el('span', 'fx-station-kicker', `Station ${index + 1}`), el('span', 'fx-station-name', station.name), reveal);
-      label.append(el('span', 'fx-station-index', String(index + 1)), body);
-      label.addEventListener('click', () => this.focusStation(index));
-      label.addEventListener('pointerenter', () => { this.labelHover = index; });
-      label.addEventListener('pointerleave', () => { if (this.labelHover === index) this.labelHover = null; });
-      label.addEventListener('focus', () => { this.labelHover = index; });
-      label.addEventListener('blur', () => { if (this.labelHover === index) this.labelHover = null; });
-      const stem = el('span', 'fx-stem');
-      anchor.append(label, stem);
+      const body = el('span', 'fx-tag-body');
+      body.append(el('span', 'fx-tag-name', station.name), state, reveal);
+      tag.append(el('span', 'fx-tag-index', String(n).padStart(2, '0')), body);
+      tag.addEventListener('click', () => this.focusStation(index));
+      tag.addEventListener('pointerenter', () => { this.labelHover = index; });
+      tag.addEventListener('pointerleave', () => { if (this.labelHover === index) this.labelHover = null; });
+      tag.addEventListener('focus', () => { this.labelHover = index; });
+      tag.addEventListener('blur', () => { if (this.labelHover === index) this.labelHover = null; });
 
-      const focusAnchor = el('div', 'fx-anchor');
-      const focus = el('section', 'fx-focus fx-info is-off');
-      focus.setAttribute('aria-label', `Station ${index + 1} details`);
-      const focusHead = el('header', 'fx-focus-head');
-      const titleBox = el('div');
-      titleBox.append(el('h3', '', station.name), el('p', '', `Station ${index + 1}. ${station.summary}`));
-      focusHead.append(el('span', 'fx-station-index', String(index + 1)), titleBox, el('span', 'fx-chip', 'Sample data'));
-      const live = el('div', 'fx-focus-live');
-      const liveText = el('span');
-      live.append(el('span', '', 'Live'), liveText);
-      const focusGrid = el('div', 'fx-kpi-grid fx-kpi-grid--2');
-      station.kpis.forEach((kpi) => focusGrid.append(kpiCard(kpi)));
-      focus.append(focusHead, live, focusGrid);
-      focusAnchor.append(focus);
-
-      root.append(anchor, focusAnchor);
-      return { ...station, anchor, label, stem, focusAnchor, focus, liveText, liveValue: '' };
+      const caption = el('span', 'fx-caption fx-info is-off', `Station ${String(n).padStart(2, '0')}`);
+      root.append(tag, caption);
+      return { ...station, n, group, brackets, leader, ring, dot, tag, stateText, caption, x: null, y: null, locked: false, stateValue: '' };
     });
+    this.svg.append(this.link, this.linkEnd);
+
+    // Docked details of the inspected station.
+    this.inspector = el('section', 'fx-inspector fx-info is-off');
+    this.inspector.setAttribute('aria-label', 'Station details');
+    this.inspector.setAttribute('aria-live', 'polite');
+    const head = el('header', 'fx-insp-head');
+    this.inspIndex = el('span', 'fx-insp-index');
+    const titles = el('div', 'fx-insp-titles');
+    this.inspName = el('h3');
+    this.inspSummary = el('p');
+    titles.append(this.inspName, this.inspSummary);
+    head.append(this.inspIndex, titles, el('span', 'fx-chip', 'Sample data'));
+    const live = el('div', 'fx-insp-live');
+    this.inspState = el('span', 'fx-insp-state');
+    this.inspStep = el('span', 'fx-insp-step');
+    live.append(el('span', 'fx-pulse'), this.inspState, this.inspStep);
+    this.inspGrid = el('div', 'fx-insp-grid');
+    const nav = el('footer', 'fx-insp-nav');
+    this.prevButton = el('button', 'fx-insp-step-btn');
+    this.prevButton.type = 'button';
+    this.prevButton.append(icon(ChevronLeft), el('span', '', 'Previous'));
+    this.prevButton.addEventListener('click', () => this.stepFocus(-1));
+    this.nextButton = el('button', 'fx-insp-step-btn');
+    this.nextButton.type = 'button';
+    this.nextButton.append(el('span', '', 'Next'), icon(ChevronRight));
+    this.nextButton.addEventListener('click', () => this.stepFocus(1));
+    this.inspCount = el('span', 'fx-insp-count');
+    nav.append(this.prevButton, this.inspCount, this.nextButton);
+    this.inspector.append(head, live, this.inspGrid, nav);
+    root.append(this.inspector);
 
     // Viewport controls.
     this.backButton = el('button', 'fx-btn fx-back is-off');
@@ -220,6 +287,18 @@ export class FactoryOverlay {
     this.canButton.setAttribute('aria-pressed', String(branded));
   }
 
+  renderInspector(index) {
+    const station = this.stations[index];
+    this.inspIndex.textContent = String(station.n).padStart(2, '0');
+    this.inspName.textContent = station.name;
+    this.inspSummary.textContent = station.summary;
+    this.inspGrid.replaceChildren(...station.kpis.map((kpi) => kpiCell(kpi, 'fx-insp-kpi')));
+    this.inspCount.textContent = `${station.n} / ${this.stations.length}`;
+    this.prevButton.disabled = index === 0;
+    this.nextButton.disabled = index === this.stations.length - 1;
+    this.inspLive = '';
+  }
+
   // ---- Events ----------------------------------------------------------------------------
 
   bindEvents() {
@@ -254,6 +333,10 @@ export class FactoryOverlay {
       if (event.key === 'Escape' && this.focused !== null) this.showOverview();
       if (event.key === 'h' || event.key === 'H') this.setUiVisible(!this.uiVisible);
       if (event.key === 'c' || event.key === 'C') this.toggleCanLook();
+      if (this.focused !== null && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
+        event.preventDefault();
+        this.stepFocus(event.key === 'ArrowRight' ? 1 : -1);
+      }
     });
   }
 
@@ -288,6 +371,7 @@ export class FactoryOverlay {
     this.focused = null;
     this.meshHover = null;
     this.labelHover = null;
+    this.stations.forEach((station) => { station.x = null; station.y = null; });
     this.factory.root.updateMatrixWorld(true);
     this.boxes = this.factory.stationRoots.map((root) => new THREE.Box3().setFromObject(root));
     this.lineBounds = this.boxes.reduce((all, box) => all.union(box), new THREE.Box3());
@@ -319,7 +403,14 @@ export class FactoryOverlay {
   focusStation(index) {
     this.focused = index;
     this.labelHover = null;
+    this.renderInspector(index);
     this.flyTo(this.stationPose(this.boxes[index]));
+  }
+
+  stepFocus(direction) {
+    if (this.focused === null || this.tween) return;
+    const next = this.focused + direction;
+    if (next >= 0 && next < this.stations.length) this.focusStation(next);
   }
 
   showOverview() {
@@ -410,7 +501,7 @@ export class FactoryOverlay {
     const hot = this.uiVisible && this.focused === null ? (this.labelHover ?? this.meshHover) : null;
     this.domElement.style.cursor = this.meshHover !== null && !this.tween ? 'pointer' : '';
     this.updateHighlights(delta, hot);
-    this.updateDom(hot);
+    this.updateDom(hot, delta);
   }
 
   updateTween(delta) {
@@ -438,71 +529,211 @@ export class FactoryOverlay {
     });
   }
 
-  /** Projects a world point to viewport pixels; null when behind the camera. */
+  /** Projects a world point to view pixels; null when behind the camera. */
   toScreen(point, width, height) {
     this.projected.copy(point).project(this.camera);
     if (this.projected.z > 1) return null;
     return { x: (this.projected.x + 1) / 2 * width, y: (1 - this.projected.y) / 2 * height };
   }
 
-  /** Places an element centred above `screen`, kept inside the viewport. Returns its top edge. */
-  place(anchor, screen, width, height, maxBottom = Infinity) {
-    const w = anchor.offsetWidth;
-    const h = anchor.offsetHeight;
-    const { top, left, right } = this.safe;
-    const x = THREE.MathUtils.clamp(screen.x, left + w / 2, Math.max(left + w / 2, width - right - w / 2));
-    const bottom = Math.max(Math.min(screen.y, maxBottom, height - VIEWPORT_PADDING), top + h);
-    anchor.style.transform = `translate3d(${Math.round(x - w / 2)}px, ${Math.round(bottom - h)}px, 0)`;
-    return bottom - h;
+  /** A station's outline on screen (its box's eight corners), or null if any is behind the camera. */
+  screenBounds(box, width, height) {
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+    for (let i = 0; i < 8; i += 1) {
+      this.corner.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z);
+      const screen = this.toScreen(this.corner, width, height);
+      if (!screen) return null;
+      minX = Math.min(minX, screen.x);
+      minY = Math.min(minY, screen.y);
+      maxX = Math.max(maxX, screen.x);
+      maxY = Math.max(maxY, screen.y);
+    }
+    return { left: minX - BRACKET_PAD, top: minY - BRACKET_PAD, right: maxX + BRACKET_PAD, bottom: maxY + BRACKET_PAD };
   }
 
-  updateDom(hot) {
+  /** Element rectangle in view pixels. */
+  rectOf(element) {
+    const box = element.getBoundingClientRect();
+    const origin = this.containerRect;
+    return { left: box.left - origin.left, top: box.top - origin.top, right: box.right - origin.left, bottom: box.bottom - origin.top };
+  }
+
+  updateDom(hot, delta) {
     const width = this.container.clientWidth;
     const height = this.container.clientHeight;
+    if (width !== this.size.width || height !== this.size.height) {
+      this.size = { width, height };
+      this.svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+    }
+    this.containerRect = this.container.getBoundingClientRect();
     // The app's floating panels cover the view's edges; the page says how far (--hud-safe-*).
     const style = getComputedStyle(this.container);
     const inset = (side) => VIEWPORT_PADDING + (parseFloat(style.getPropertyValue(`--hud-safe-${side}`)) || 0);
-    this.safe = { top: inset('top'), left: inset('left'), right: inset('right') };
-    const overviewMode = this.focused === null;
+    const safe = { top: inset('top'), left: inset('left'), right: inset('right') };
+    const overview = this.focused === null;
+    const visible = this.uiVisible;
     const status = this.factory.status;
-    let labelsTop = Infinity;
+    const follow = reducedMotion() ? 1 : 1 - Math.exp(-FOLLOW_RATE * delta);
 
-    this.stations.forEach((station, index) => {
+    // Telemetry strip: the line's live state.
+    const stripOn = visible && overview;
+    this.strip.classList.toggle('is-off', !stripOn);
+    const lineRunning = String(status.state).toUpperCase() === 'RUNNING';
+    if (this.lineStateText.textContent !== (lineRunning ? 'Running' : 'Idle')) this.lineStateText.textContent = lineRunning ? 'Running' : 'Idle';
+    this.lineState.classList.toggle('is-live', lineRunning);
+
+    // Where each station is on screen and what it is doing.
+    const items = this.stations.map((station, index) => {
       const box = this.boxes[index];
       const top = new THREE.Vector3((box.min.x + box.max.x) / 2, box.max.y + LABEL_LIFT, (box.min.z + box.max.z) / 2);
-      const screen = this.toScreen(top, width, height);
-      const showLabel = this.uiVisible && overviewMode && screen;
-      station.label.classList.toggle('is-off', !showLabel);
-      station.stem.classList.toggle('is-off', !showLabel);
-      station.label.classList.toggle('is-hot', hot === index);
-      if (screen) {
-        const labelTop = this.place(station.anchor, screen, width, height);
-        if (showLabel) labelsTop = Math.min(labelsTop, labelTop);
+      const point = this.toScreen(top, width, height);
+      const inView = Boolean(point) && point.x > 0 && point.x < width && point.y > 0 && point.y < height;
+      const { state, step } = splitStatus(status[station.liveKey]);
+      const live = !IDLE_STATES.has(state) && lineRunning;
+      if (station.stateValue !== state) {
+        station.stateValue = state;
+        station.stateText.textContent = state === '—' ? 'Waiting' : state.toLowerCase();
+      }
+      station.tag.classList.toggle('is-live', live);
+      station.group.classList.toggle('is-live', live);
+      return { station, index, point, inView, state, step, live };
+    });
+
+    // Tags: nearest stations first; any tag that would overlap one already placed (or the strip)
+    // moves up above it, and its leader line stretches to keep pointing at its station.
+    const placed = stripOn ? [this.rectOf(this.strip)] : [];
+    const tagged = items.filter((item) => visible && overview && item.inView).sort((a, b) => b.point.y - a.point.y);
+    const shown = new Set(tagged.map((item) => item.index));
+    tagged.forEach(({ station, point, index }) => {
+      const { tag } = station;
+      tag.classList.remove('is-off');
+      tag.classList.toggle('is-hot', hot === index);
+      const w = tag.offsetWidth;
+      const h = tag.offsetHeight;
+      const rect = { left: 0, top: 0, right: 0, bottom: 0 };
+      rect.left = THREE.MathUtils.clamp(point.x - w / 2, safe.left, Math.max(safe.left, width - safe.right - w));
+      rect.right = rect.left + w;
+      // Move off whatever it overlaps: up first; if that leaves the view, down below it instead.
+      const settle = (startTop, direction) => {
+        rect.top = startTop;
+        rect.bottom = rect.top + h;
+        for (let pass = 0; pass <= placed.length; pass += 1) {
+          const hit = placed.find((other) => overlaps(rect, other));
+          if (!hit) return true;
+          rect.top = direction < 0 ? hit.top - h - TAG_GAP : hit.bottom + TAG_GAP;
+          rect.bottom = rect.top + h;
+        }
+        return !placed.some((other) => overlaps(rect, other));
+      };
+      const desired = Math.max(point.y - LEADER - h, safe.top);
+      if (!settle(desired, -1) || rect.top < safe.top) settle(desired, 1);
+      placed.push(rect);
+      // Glide toward the new place; snap the first time it shows.
+      if (station.x === null) {
+        station.x = rect.left;
+        station.y = rect.top;
+      } else {
+        station.x += (rect.left - station.x) * follow;
+        station.y += (rect.top - station.y) * follow;
+      }
+      tag.style.transform = `translate3d(${Math.round(station.x)}px, ${Math.round(station.y)}px, 0)`;
+      // The leader meets whichever edge of the tag faces its station.
+      const endX = THREE.MathUtils.clamp(point.x, station.x + 14, station.x + w - 14);
+      const endY = point.y >= station.y + h ? station.y + h : point.y <= station.y ? station.y : point.y;
+      station.leader.setAttribute('x1', point.x.toFixed(1));
+      station.leader.setAttribute('y1', point.y.toFixed(1));
+      station.leader.setAttribute('x2', endX.toFixed(1));
+      station.leader.setAttribute('y2', endY.toFixed(1));
+    });
+
+    // Markers, lock-on brackets and the inspected station's link to its panel.
+    const inspectorOn = visible && !overview && (!this.tween || this.tween.progress > 0.55);
+    this.inspector.classList.toggle('is-off', !inspectorOn);
+    const panel = inspectorOn ? this.rectOf(this.inspector) : null;
+    // Brackets stay inside the free part of the view (clear of the panels and the back button),
+    // so a station bigger than the screen is still framed.
+    const frame = {
+      left: safe.left,
+      top: safe.top + (overview ? 0 : 52),
+      right: panel ? panel.left - 56 : width - safe.right,
+      bottom: height - VIEWPORT_PADDING - 56,
+    };
+    let link = null;
+    items.forEach(({ station, index, point, inView, state, step }) => {
+      if (!shown.has(index)) {
+        station.tag.classList.add('is-off');
+        station.x = null;
+      }
+      const isFocus = this.focused === index;
+      const markerOn = visible && inView && (overview || isFocus);
+      station.group.classList.toggle('is-off', !markerOn);
+      station.leader.classList.toggle('is-off', !shown.has(index));
+      if (markerOn) {
+        station.dot.setAttribute('cx', point.x.toFixed(1));
+        station.dot.setAttribute('cy', point.y.toFixed(1));
+        station.ring.setAttribute('cx', point.x.toFixed(1));
+        station.ring.setAttribute('cy', point.y.toFixed(1));
       }
 
-      const showFocus = this.uiVisible && this.focused === index && (!this.tween || this.tween.progress > 0.55);
-      station.focus.classList.toggle('is-off', !showFocus);
-      if (this.focused === index && screen) this.place(station.focusAnchor, screen, width, height);
-      if (showFocus) {
-        const live = status[station.liveKey] + (index === 2 ? `  ${status.palletBoxes}/${status.palletTotal} cases on pallet` : '');
-        if (live !== station.liveValue) {
-          station.liveValue = live;
-          station.liveText.textContent = live;
+      const lockOn = visible && (isFocus || (overview && hot === index));
+      let bounds = lockOn ? this.screenBounds(this.boxes[index], width, height) : null;
+      if (bounds) {
+        bounds = {
+          left: Math.max(bounds.left, frame.left),
+          top: Math.max(bounds.top, frame.top),
+          right: Math.min(bounds.right, frame.right),
+          bottom: Math.min(bounds.bottom, frame.bottom),
+        };
+        if (bounds.right - bounds.left < 48 || bounds.bottom - bounds.top < 48) bounds = null;
+      }
+      const locked = Boolean(bounds);
+      if (locked !== station.locked) {
+        station.locked = locked;
+        station.brackets.classList.toggle('is-locked', locked);
+      }
+      station.caption.classList.toggle('is-off', !(locked && isFocus && inspectorOn));
+      if (bounds) {
+        const { left, top, right, bottom } = bounds;
+        const arm = THREE.MathUtils.clamp(Math.min(right - left, bottom - top) * 0.18, 10, 30);
+        station.brackets.setAttribute('d', [
+          `M${left},${top + arm}V${top}H${left + arm}`,
+          `M${right - arm},${top}H${right}V${top + arm}`,
+          `M${right},${bottom - arm}V${bottom}H${right - arm}`,
+          `M${left + arm},${bottom}H${left}V${bottom - arm}`,
+        ].join(''));
+        station.caption.style.transform = `translate3d(${Math.round(left)}px, ${Math.round(top - 24)}px, 0)`;
+        if (isFocus) link = bounds;
+      }
+
+      if (isFocus && inspectorOn) {
+        const text = step || (index === 2 ? `${status.palletBoxes} / ${status.palletTotal} cases on pallet` : '');
+        if (this.inspLive !== state + text) {
+          this.inspLive = state + text;
+          this.inspState.textContent = state === '—' ? 'Waiting' : state.toLowerCase();
+          this.inspStep.textContent = text;
         }
+        this.inspector.classList.toggle('is-live', items[index].live);
       }
     });
 
-    // Title sits above the line, and above the station labels if they would collide.
-    const lineTop = new THREE.Vector3(
-      (this.lineBounds.min.x + this.lineBounds.max.x) / 2,
-      this.lineBounds.max.y + 3,
-      (this.lineBounds.min.z + this.lineBounds.max.z) / 2,
-    );
-    const titleScreen = this.toScreen(lineTop, width, height);
-    const showTitle = this.uiVisible && overviewMode && titleScreen;
-    this.titleBlock.classList.toggle('is-off', !showTitle);
-    if (titleScreen) this.place(this.titleAnchor, titleScreen, width, height, labelsTop - 16);
+    // Link: from the locked station's right edge to the panel, with one elbow.
+    if (link && panel && link.right < panel.left - 24) {
+      const fromY = THREE.MathUtils.clamp((link.top + link.bottom) / 2, link.top, link.bottom);
+      const toY = panel.top + 38;
+      const elbow = link.right + Math.min(48, (panel.left - link.right) / 2);
+      this.link.setAttribute('points', `${link.right},${fromY} ${elbow},${fromY} ${elbow},${toY} ${panel.left},${toY}`);
+      this.linkEnd.setAttribute('cx', String(link.right));
+      this.linkEnd.setAttribute('cy', String(fromY));
+      this.link.classList.remove('is-off');
+      this.linkEnd.classList.remove('is-off');
+    } else {
+      this.link.classList.add('is-off');
+      this.linkEnd.classList.add('is-off');
+    }
 
-    this.backButton.classList.toggle('is-off', overviewMode);
+    this.backButton.classList.toggle('is-off', overview);
   }
 }

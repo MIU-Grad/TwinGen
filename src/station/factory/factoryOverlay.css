@@ -1,20 +1,22 @@
 /*
- * Factory overlay: floating station labels, factory title + KPIs, station focus panels.
- * Built on the app tokens (--text, --muted, --subtle, --accent). One accent, one radius
- * scale: surfaces 10px, controls 8px. Motion is transform/opacity only.
+ * Factory overlay: telemetry strip, live station markers with leader lines and tags, lock-on
+ * brackets, and the docked station inspector. Built on the app tokens (--panel, --border, --text,
+ * --muted, --subtle, --accent, --font-mono). Motion is transform/opacity only and stops under
+ * reduced motion.
  */
 .fx-overlay {
-  --fx-surface: var(--panel, rgba(13, 14, 17, 0.86));
-  --fx-surface-strong: var(--panel-solid, #111215);
-  --fx-line: var(--border, rgba(255, 255, 255, 0.09));
-  --fx-line-strong: var(--accent-border, rgba(0, 189, 227, 0.5));
-  --fx-shadow: 0 18px 44px -14px rgba(0, 0, 0, 0.7), 0 2px 6px rgba(0, 0, 0, 0.25);
-  --fx-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.05);
-  --fx-radius: var(--radius-panel, 12px);
-  --fx-radius-control: 8px;
   --fx-ease: cubic-bezier(0.16, 1, 0.3, 1);
   --fx-fast: 180ms;
   --fx-slow: 320ms;
+  --fx-line: var(--border, rgba(255, 255, 255, 0.09));
+  --fx-line-strong: var(--accent-border, rgba(0, 189, 227, 0.5));
+  --fx-surface: var(--panel, rgba(13, 14, 17, 0.86));
+  --fx-surface-strong: var(--panel-solid, #111215);
+  --fx-shadow: 0 18px 44px -14px rgba(0, 0, 0, 0.7), 0 2px 6px rgba(0, 0, 0, 0.25);
+  --fx-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --fx-radius: var(--radius-panel, 12px);
+  --fx-radius-control: var(--radius-control, 8px);
+  --fx-mono: var(--font-mono, ui-monospace, monospace);
 
   position: absolute;
   inset: 0;
@@ -28,386 +30,471 @@
 
 .fx-overlay[hidden] { display: none; }
 
-/* Each anchor is positioned every frame from a projected 3D point (no transition). */
-.fx-anchor {
-  position: absolute;
-  top: 0;
-  left: 0;
-  will-change: transform;
-}
-
 /* Fading information layer. Hidden via Hide UI or by the current view. */
 .fx-info {
   transition:
     opacity var(--fx-slow) var(--fx-ease),
-    transform var(--fx-slow) var(--fx-ease),
     visibility 0s linear 0s;
 }
 
 .fx-info.is-off {
   visibility: hidden;
   opacity: 0;
-  transform: translateY(6px);
   pointer-events: none;
+  transition:
+    opacity var(--fx-fast) var(--fx-ease),
+    visibility 0s linear var(--fx-fast);
+}
+
+.fx-chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  height: 1.3rem;
+  padding: 0 0.45rem;
+  border: 1px solid var(--fx-line);
+  border-radius: 4px;
+  color: var(--muted);
+  font-family: var(--fx-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.fx-chip:empty { display: none; }
+
+/* Live indicator: a small square that breathes while its subject is running. */
+.fx-pulse {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 2px;
+  background: var(--subtle);
+}
+
+.is-live .fx-pulse {
+  background: var(--accent);
+  animation: fx-breathe 1.6s ease-in-out infinite;
+}
+
+@keyframes fx-breathe {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+/* ---- KPI cells (shared) --------------------------------------------------------------- */
+
+.fx-kpi-label { color: var(--muted); font-size: 0.68rem; white-space: nowrap; }
+
+.fx-kpi-value {
+  color: var(--text);
+  font-family: var(--fx-mono);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.fx-kpi-unit { margin-left: 0.25rem; color: var(--subtle); font-size: 0.68rem; letter-spacing: 0; }
+.fx-kpi-meta { color: var(--subtle); font-size: 0.64rem; white-space: nowrap; }
+.fx-kpi-meta strong { color: var(--accent); font-weight: 600; }
+
+/* ---- Telemetry strip: docked at the top of the view, never in the scene ------------------ */
+
+.fx-strip {
+  position: absolute;
+  top: var(--hud-top, 0.85rem);
+  right: var(--hud-right, 0.85rem);
+  left: var(--hud-left, 0.85rem);
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  max-width: calc(100% - var(--hud-left, 0.85rem) - var(--hud-right, 0.85rem));
+  margin: 0 auto;
+  padding: 0.5rem 0.55rem 0.5rem 0.95rem;
+  overflow: hidden;
+  border: 1px solid var(--fx-line);
+  border-radius: var(--fx-radius);
+  background: var(--fx-surface);
+  backdrop-filter: blur(22px) saturate(1.2);
+  -webkit-backdrop-filter: blur(22px) saturate(1.2);
+  box-shadow: var(--fx-shadow), var(--fx-highlight);
+  pointer-events: auto;
+}
+
+.fx-strip-title {
+  display: grid;
+  flex: none;
+  gap: 0.1rem;
+  padding: 0.1rem 1rem 0.1rem 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.fx-strip-name { font-size: 0.92rem; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; }
+.fx-strip-sub { color: var(--muted); font-size: 0.7rem; white-space: nowrap; }
+.fx-strip-title:hover .fx-strip-name { color: var(--accent); }
+
+.fx-line-state {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.45rem;
+  align-self: stretch;
+  padding: 0 1rem;
+  border-left: 1px solid var(--fx-line);
+  color: var(--muted);
+  font-family: var(--fx-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.fx-line-state.is-live { color: var(--accent); }
+
+.fx-strip-kpis { display: flex; min-width: 0; }
+
+.fx-strip-kpi {
+  display: grid;
+  gap: 0.1rem;
+  padding: 0 1rem;
+  border-left: 1px solid var(--fx-line);
+}
+
+.fx-strip-kpi .fx-kpi-value { font-size: 1.1rem; }
+.fx-strip .fx-chip { margin-left: 0.4rem; }
+
+@media (max-width: 1380px) {
+  .fx-strip-kpi .fx-kpi-meta { display: none; }
+}
+
+@media (max-width: 1080px) {
+  .fx-strip-sub,
+  .fx-strip-kpi:nth-child(n + 3) { display: none; }
+}
+
+/* ---- Markers, leader lines, brackets, link (SVG, in view pixels) ------------------------- */
+
+.fx-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.fx-mark,
+.fx-leader,
+.fx-link,
+.fx-link-end { transition: opacity var(--fx-fast) var(--fx-ease); }
+
+.fx-mark.is-off,
+.fx-leader.is-off,
+.fx-link.is-off,
+.fx-link-end.is-off { opacity: 0; }
+
+.fx-leader {
+  stroke: rgba(237, 238, 240, 0.55);
+  stroke-width: 1;
+}
+
+.fx-mark.is-live .fx-leader { stroke: rgba(0, 189, 227, 0.75); }
+
+.fx-dot {
+  fill: var(--text);
+  stroke: var(--fx-surface-strong);
+  stroke-width: 2;
+}
+
+.fx-mark.is-live .fx-dot { fill: var(--accent); }
+
+/* Sonar ring around a running station. */
+.fx-ring {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.25;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.fx-mark.is-live .fx-ring { animation: fx-sonar 2s cubic-bezier(0.2, 0.6, 0.4, 1) infinite; }
+
+@keyframes fx-sonar {
+  0% { opacity: 0.85; transform: scale(0.45); }
+  100% { opacity: 0; transform: scale(2.1); }
+}
+
+/* Lock-on: corner brackets close in on the station's outline. */
+.fx-brackets {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linecap: square;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: opacity var(--fx-fast) var(--fx-ease);
+}
+
+.fx-brackets.is-locked {
+  opacity: 1;
+  animation: fx-lock 420ms var(--fx-ease);
+}
+
+@keyframes fx-lock {
+  from { opacity: 0; transform: scale(1.18); }
+  60% { opacity: 1; }
+  to { transform: scale(1); }
+}
+
+/* Link from the inspected station to its docked panel: data flowing along it. */
+.fx-link {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.25;
+  stroke-dasharray: 4 5;
+  animation: fx-flow 900ms linear infinite;
+}
+
+.fx-link-end { fill: var(--accent); }
+
+@keyframes fx-flow {
+  to { stroke-dashoffset: -18; }
+}
+
+.fx-caption {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0.15rem 0.4rem;
+  border: 1px solid var(--fx-line-strong);
+  border-radius: 4px;
+  background: var(--fx-surface-strong);
+  color: var(--accent);
+  font-family: var(--fx-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  will-change: transform;
+}
+
+/* ---- Station tags ------------------------------------------------------------------------- */
+
+.fx-tag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: stretch;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--fx-line);
+  border-radius: 10px;
+  background: var(--fx-surface);
+  backdrop-filter: blur(18px) saturate(1.2);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+  box-shadow: var(--fx-shadow), var(--fx-highlight);
+  color: var(--text);
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+  pointer-events: auto;
+  will-change: transform;
+  transition:
+    opacity var(--fx-slow) var(--fx-ease),
+    border-color var(--fx-fast) var(--fx-ease),
+    background-color var(--fx-fast) var(--fx-ease),
+    visibility 0s linear 0s;
+}
+
+.fx-tag.is-hot,
+.fx-tag:focus-visible {
+  border-color: var(--fx-line-strong);
+  background: var(--fx-surface-strong);
+}
+
+.fx-tag-index {
+  display: grid;
+  place-items: center;
+  min-width: 2.3rem;
+  padding: 0 0.45rem;
+  border-right: 1px solid var(--fx-line);
+  color: var(--muted);
+  font-family: var(--fx-mono);
+  font-size: 0.72rem;
+}
+
+.fx-tag.is-live .fx-tag-index,
+.fx-tag.is-hot .fx-tag-index { color: var(--accent); }
+
+.fx-tag-body {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.42rem 0.75rem 0.45rem 0.6rem;
+}
+
+.fx-tag-name { font-size: 0.8rem; font-weight: 600; letter-spacing: -0.005em; white-space: nowrap; }
+
+.fx-tag-state {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--subtle);
+  font-family: var(--fx-mono);
+  font-size: 0.64rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.fx-tag.is-live .fx-tag-state { color: var(--accent); }
+
+/* Hover / focus opens the tag a little: what the station does, and the way in. */
+.fx-tag-reveal {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows var(--fx-slow) var(--fx-ease), opacity var(--fx-slow) var(--fx-ease);
+}
+
+.fx-tag-reveal > span { display: grid; gap: 0.3rem; min-height: 0; overflow: hidden; }
+
+.fx-tag.is-hot .fx-tag-reveal,
+.fx-tag:focus-visible .fx-tag-reveal { grid-template-rows: 1fr; opacity: 1; }
+
+.fx-tag-summary { max-width: 15rem; padding-top: 0.3rem; color: var(--muted); font-size: 0.7rem; line-height: 1.35; }
+.fx-tag-cta { display: inline-flex; align-items: center; gap: 0.25rem; color: var(--accent); font-size: 0.7rem; font-weight: 600; }
+
+/* ---- Station inspector, docked on the right ----------------------------------------------- */
+
+.fx-inspector {
+  position: absolute;
+  top: var(--hud-top, 0.85rem);
+  right: var(--hud-right, 0.85rem);
+  display: grid;
+  gap: 0.85rem;
+  width: min(23rem, calc(100% - 2rem));
+  max-height: calc(100% - var(--hud-top, 0.85rem) - 5rem);
+  padding: 1rem;
+  overflow-y: auto;
+  border: 1px solid var(--fx-line);
+  border-radius: var(--fx-radius);
+  background: var(--fx-surface);
+  backdrop-filter: blur(22px) saturate(1.2);
+  -webkit-backdrop-filter: blur(22px) saturate(1.2);
+  box-shadow: var(--fx-shadow), var(--fx-highlight);
+  pointer-events: auto;
+  transform: none;
+  transition:
+    opacity var(--fx-slow) var(--fx-ease),
+    transform var(--fx-slow) var(--fx-ease),
+    visibility 0s linear 0s;
+}
+
+.fx-inspector.is-off {
+  transform: translateX(16px);
   transition:
     opacity var(--fx-fast) var(--fx-ease),
     transform var(--fx-fast) var(--fx-ease),
     visibility 0s linear var(--fx-fast);
 }
 
-.fx-chip {
-  display: inline-flex;
-  align-items: center;
-  height: 1.25rem;
-  padding: 0 0.5rem;
-  border: 1px solid var(--fx-line);
-  border-radius: var(--fx-radius-control);
-  color: var(--muted);
-  font-size: 0.66rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  white-space: nowrap;
-}
-
-/* ---- Factory title + KPI block ------------------------------------------------------ */
-
-.fx-title-block {
+.fx-insp-head {
   display: grid;
-  gap: 0.6rem;
-  width: max-content;
-  pointer-events: auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.8rem;
 }
 
-.fx-title {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  gap: 0.2rem;
-  margin: 0 auto;
-  padding: 0.55rem 1.1rem 0.7rem;
-  border: 1px solid var(--fx-line);
-  border-radius: var(--fx-radius);
-  background: var(--fx-surface);
-  box-shadow: var(--fx-shadow), var(--fx-highlight);
-  color: var(--text);
-  font: inherit;
-  cursor: pointer;
-  transition:
-    transform var(--fx-fast) var(--fx-ease),
-    border-color var(--fx-fast) var(--fx-ease),
-    background-color var(--fx-fast) var(--fx-ease);
-}
-
-.fx-title-text {
-  font-size: 1.32rem;
-  font-weight: 650;
-  letter-spacing: -0.01em;
-  line-height: 1.15;
-}
-
-.fx-title-sub {
-  color: var(--muted);
-  font-size: 0.78rem;
-  letter-spacing: 0.01em;
-}
-
-/* Accent rule under the title grows on hover. */
-.fx-title::after {
-  content: "";
-  position: absolute;
-  left: 1.1rem;
-  right: 1.1rem;
-  bottom: 0.35rem;
-  height: 2px;
-  border-radius: 2px;
-  background: var(--accent);
-  transform: scaleX(0.16);
-  transform-origin: center;
-  opacity: 0.7;
-  transition: transform var(--fx-slow) var(--fx-ease), opacity var(--fx-slow) var(--fx-ease);
-}
-
-.fx-title:hover,
-.fx-title:focus-visible {
-  border-color: var(--fx-line-strong);
-  background: var(--fx-surface-strong);
-  transform: translateY(-2px);
-}
-
-.fx-title:hover::after,
-.fx-title:focus-visible::after {
-  transform: scaleX(1);
-  opacity: 1;
-}
-
-.fx-title:active { transform: translateY(0) scale(0.99); }
-
-.fx-kpi-head {
-  width: fit-content;
-  min-height: 1.9rem;
-  padding: 0 0.35rem 0 0.7rem;
-  border: 1px solid var(--fx-line);
-  border-radius: var(--fx-radius-control);
-  background: var(--fx-surface);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0 0.15rem;
-  color: var(--subtle);
-  font-family: var(--font-mono, monospace);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-}
-
-.fx-kpi-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(9.25rem, 1fr));
-  gap: 0.5rem;
-}
-
-.fx-kpi-grid--2 { grid-template-columns: repeat(2, minmax(9.75rem, 1fr)); }
-
-.fx-kpi {
-  display: grid;
-  gap: 0.3rem;
-  padding: 0.7rem 0.85rem 0.75rem;
-  border: 1px solid var(--fx-line);
-  border-radius: var(--fx-radius);
-  background: var(--fx-surface);
-  box-shadow: var(--fx-shadow), var(--fx-highlight);
-}
-
-.fx-kpi-label {
-  color: var(--muted);
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-}
-
-.fx-kpi-value {
-  font-family: var(--font-mono, monospace);
-  display: flex;
-  align-items: baseline;
-  gap: 0.3rem;
-  font-size: 1.55rem;
-  font-weight: 650;
-  letter-spacing: -0.02em;
+.fx-insp-index {
+  color: var(--accent);
+  font-family: var(--fx-mono);
+  font-size: 1.9rem;
+  font-weight: 500;
+  letter-spacing: -0.04em;
   line-height: 1;
 }
 
-.fx-kpi-unit {
-  color: var(--muted);
-  font-size: 0.78rem;
-  font-weight: 500;
-  letter-spacing: 0;
-}
+.fx-insp-titles h3 { margin: 0; font-size: 1.02rem; font-weight: 600; letter-spacing: -0.01em; line-height: 1.2; }
+.fx-insp-titles p { margin: 0.2rem 0 0; color: var(--muted); font-size: 0.74rem; line-height: 1.4; }
 
-.fx-kpi-meta {
-  color: var(--subtle);
-  font-size: 0.7rem;
-  line-height: 1.35;
-}
-
-.fx-kpi-meta strong {
-  color: var(--accent);
-  font-weight: 600;
-}
-
-/* ---- Station labels ------------------------------------------------------------------- */
-
-.fx-station-anchor {
-  display: grid;
-  justify-items: center;
-}
-
-.fx-station {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  align-items: start;
-  gap: 0.6rem;
-  min-width: 12.5rem;
-  max-width: 17rem;
-  padding: 0.55rem 0.8rem 0.55rem 0.55rem;
+.fx-insp-live {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 2.2rem;
+  padding: 0 0.75rem;
   border: 1px solid var(--fx-line);
-  border-radius: var(--fx-radius);
-  background: var(--fx-surface);
-  box-shadow: var(--fx-shadow), var(--fx-highlight);
-  color: var(--text);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  pointer-events: auto;
-  transition:
-    opacity var(--fx-slow) var(--fx-ease),
-    transform var(--fx-fast) var(--fx-ease),
-    border-color var(--fx-fast) var(--fx-ease),
-    background-color var(--fx-fast) var(--fx-ease),
-    visibility 0s linear 0s;
-}
-
-.fx-station-index {
-  display: grid;
-  place-items: center;
-  width: 1.85rem;
-  height: 1.85rem;
-  border: 1px solid var(--fx-line-strong);
   border-radius: var(--fx-radius-control);
-  background: rgba(0, 189, 227, 0.1);
-  color: var(--accent);
-  font-size: 0.86rem;
-  font-weight: 700;
-  transition: background-color var(--fx-fast) var(--fx-ease), color var(--fx-fast) var(--fx-ease);
-}
-
-.fx-station-body {
-  display: grid;
-  min-width: 0;
-}
-
-.fx-station-kicker {
-  color: var(--subtle);
-  font-size: 0.66rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-}
-
-.fx-station-name {
-  font-size: 0.95rem;
-  font-weight: 650;
-  line-height: 1.25;
-  white-space: nowrap;
-}
-
-/* Detail row expands on hover / focus. */
-.fx-station-reveal {
-  display: grid;
-  grid-template-rows: 0fr;
-  opacity: 0;
-  transition: grid-template-rows var(--fx-slow) var(--fx-ease), opacity var(--fx-fast) var(--fx-ease);
-}
-
-.fx-station-reveal > span {
-  display: grid;
-  gap: 0.35rem;
-  overflow: hidden;
-}
-
-.fx-station-summary {
-  padding-top: 0.3rem;
-  color: var(--muted);
+  background: var(--raise-deep, rgba(0, 0, 0, 0.3));
   font-size: 0.74rem;
-  line-height: 1.4;
 }
 
-.fx-station-cta {
+.fx-insp-state {
+  flex: none;
+  color: var(--muted);
+  font-family: var(--fx-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.fx-inspector.is-live .fx-insp-state { color: var(--accent); }
+.fx-insp-step { overflow: hidden; color: var(--muted); text-overflow: ellipsis; white-space: nowrap; }
+
+.fx-insp-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  overflow: hidden;
+  border: 1px solid var(--fx-line);
+  border-radius: var(--fx-radius-control);
+  background: var(--fx-line);
+}
+
+.fx-insp-kpi {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.7rem 0.8rem;
+  background: var(--fx-surface-strong);
+}
+
+.fx-insp-kpi .fx-kpi-value { font-size: 1.35rem; }
+
+.fx-insp-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.fx-insp-count { color: var(--subtle); font-family: var(--fx-mono); font-size: 0.7rem; }
+
+.fx-insp-step-btn {
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
-  color: var(--accent);
-  font-size: 0.74rem;
-  font-weight: 600;
-}
-
-.fx-station-cta svg { width: 0.85rem; height: 0.85rem; }
-
-.fx-station.is-hot,
-.fx-station:focus-visible {
-  border-color: var(--fx-line-strong);
-  background: var(--fx-surface-strong);
-  transform: translateY(-3px);
-}
-
-.fx-station.is-hot .fx-station-index,
-.fx-station:focus-visible .fx-station-index {
-  background: var(--accent);
-  color: var(--on-accent, #001521);
-}
-
-.fx-station.is-hot .fx-station-reveal,
-.fx-station:focus-visible .fx-station-reveal {
-  grid-template-rows: 1fr;
-  opacity: 1;
-}
-
-.fx-station:active { transform: translateY(-1px) scale(0.99); }
-
-/* Leader line from the label down to the station. */
-.fx-stem {
-  width: 1px;
-  height: 1.6rem;
-  background: rgba(0, 189, 227, 0.6);
-  transition: opacity var(--fx-slow) var(--fx-ease), visibility 0s linear 0s;
-}
-
-.fx-stem.is-off {
-  visibility: hidden;
-  opacity: 0;
-  transition: opacity var(--fx-fast) var(--fx-ease), visibility 0s linear var(--fx-fast);
-}
-
-/* ---- Station focus panel (zoomed view) -------------------------------------------- */
-
-.fx-focus {
-  display: grid;
-  gap: 0.55rem;
-  width: max-content;
-  max-width: min(27rem, calc(100vw - 2rem));
-  pointer-events: auto;
-}
-
-.fx-focus-head {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: 0.65rem;
-  padding: 0.6rem 0.75rem 0.6rem 0.6rem;
-  border: 1px solid var(--fx-line-strong);
-  border-radius: var(--fx-radius);
-  background: var(--fx-surface-strong);
-  box-shadow: var(--fx-shadow), var(--fx-highlight);
-}
-
-.fx-focus-head h3 {
-  margin: 0;
-  font-size: 1.05rem;
-  font-weight: 650;
-  line-height: 1.2;
-}
-
-.fx-focus-head p {
-  margin: 0.15rem 0 0;
-  color: var(--muted);
-  font-size: 0.74rem;
-}
-
-.fx-focus-live {
-  display: flex;
-  align-items: baseline;
-  gap: 0.5rem;
-  padding: 0.45rem 0.75rem;
+  gap: 0.3rem;
+  height: 2rem;
+  padding: 0 0.6rem;
   border: 1px solid var(--fx-line);
-  border-radius: var(--fx-radius);
-  background: var(--fx-surface);
+  border-radius: var(--fx-radius-control);
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  font: inherit;
   font-size: 0.74rem;
+  font-weight: 500;
 }
 
-.fx-focus-live span:first-child {
-  color: var(--accent);
-  font-weight: 650;
-}
-
-.fx-focus-live span:last-child {
-  overflow: hidden;
-  color: var(--muted);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+.fx-insp-step-btn:hover:not(:disabled) { border-color: var(--fx-line-strong); }
+.fx-insp-step-btn:disabled { cursor: default; opacity: 0.35; }
 
 /* ---- Viewport controls ------------------------------------------------------------- */
 
@@ -416,40 +503,39 @@
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
-  height: 2.1rem;
+  height: 2.2rem;
   padding: 0 0.8rem 0 0.65rem;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid var(--fx-line);
   border-radius: var(--fx-radius-control);
-  background: var(--fx-surface-strong);
+  background: var(--fx-surface);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
   box-shadow: var(--fx-shadow);
   color: var(--text);
   font: inherit;
   font-size: 0.78rem;
-  font-weight: 600;
+  font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
   pointer-events: auto;
   transition:
-    transform var(--fx-fast) var(--fx-ease),
     border-color var(--fx-fast) var(--fx-ease),
     opacity var(--fx-slow) var(--fx-ease),
     visibility 0s linear 0s;
 }
 
 .fx-btn svg { width: 1rem; height: 1rem; }
-
 .fx-btn:hover,
 .fx-btn:focus-visible { border-color: var(--fx-line-strong); }
-
-.fx-btn:active { transform: translateY(1px); }
 
 .fx-btn kbd {
   padding: 0 0.3rem;
   border: 1px solid var(--fx-line);
   border-radius: 4px;
+  background: transparent;
   color: var(--subtle);
-  font: inherit;
-  font-size: 0.66rem;
+  font-family: var(--fx-mono);
+  font-size: 0.64rem;
 }
 
 .fx-btn.is-off {
@@ -461,7 +547,7 @@
 
 .fx-back { top: var(--hud-top, 0.85rem); left: var(--hud-left, 0.85rem); }
 .fx-toggle { right: 0.85rem; bottom: 0.85rem; }
-.fx-can { right: 0.85rem; bottom: 3.35rem; }
+.fx-can { right: 0.85rem; bottom: 3.5rem; }
 
 .fx-overlay :focus-visible {
   outline: 2px solid var(--accent);
@@ -471,14 +557,8 @@
 @media (prefers-reduced-motion: reduce) {
   .fx-overlay *,
   .fx-overlay *::after {
+    animation: none !important;
     transition-duration: 0s !important;
     transition-delay: 0s !important;
   }
 }
-
-@media (max-width: 900px) {
-  .fx-kpi-grid { grid-template-columns: repeat(2, minmax(8.5rem, 1fr)); }
-  .fx-title-text { font-size: 1.1rem; }
-}
-
-.fx-chip:empty { display: none; }
