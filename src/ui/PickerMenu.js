@@ -2,7 +2,10 @@
 // Machine mode uses it for models, Scene mode for scenes.
 //
 // groups() returns [{ title, items, empty }]; an item is
-//   { id, name, type, badge?: { text, title, muted }, remove?: { title, run } }.
+//   { id, name, type, tag?, variant?, keywords?, badge?: { text, title, muted }, remove?: { title, run } }.
+// `tag` is a short code chip before the name (e.g. "ST2"); `variant` is a space-separated list of
+// row styles ('line' for a production line, 'station' for a station listed under it, 'last' for
+// the last station of a line). `keywords` are matched by the search but not shown.
 // `empty` is shown when a group has nothing in it (without one, the empty group is left out).
 export class PickerMenu {
   constructor({ root, groups, onChoose, noun = 'item' }) {
@@ -62,7 +65,7 @@ export class PickerMenu {
 
   render() {
     const query = this.search.value.trim().toLowerCase();
-    const matches = (item) => !query || `${item.name} ${item.type || ''}`.toLowerCase().includes(query);
+    const matches = (item) => !query || `${item.name} ${item.type || ''} ${item.tag || ''} ${item.keywords || ''}`.toLowerCase().includes(query);
     this.list.replaceChildren();
     let shown = 0;
     this.groups().forEach(({ title, items, empty }) => {
@@ -92,6 +95,7 @@ export class PickerMenu {
   createItem(item) {
     const row = document.createElement('div');
     row.className = 'picker-item';
+    (item.variant || '').split(' ').filter(Boolean).forEach((variant) => row.classList.add(`picker-item--${variant}`));
     const current = item.id === this.currentId;
     row.classList.toggle('is-current', current);
 
@@ -106,6 +110,12 @@ export class PickerMenu {
     const text = document.createElement('span');
     text.className = 'picker-item-text';
     text.append(name, type);
+    if (item.tag) {
+      const tag = document.createElement('span');
+      tag.className = 'picker-item-tag';
+      tag.textContent = item.tag;
+      choose.appendChild(tag);
+    }
     choose.appendChild(text);
     if (item.badge) {
       const badge = document.createElement('span');

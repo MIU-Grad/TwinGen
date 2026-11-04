@@ -1444,6 +1444,44 @@ canvas { display: block; }
 
 .picker-item-badge.is-unsaved { border-color: #8a6a3b; color: #f0c58a; }
 
+/* Production lines in the scene menu: the full line, then its stations as a tree. */
+.picker-item-tag {
+  flex: 0 0 auto;
+  min-width: 2.3rem;
+  padding: 0.12rem 0.3rem;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  color: var(--muted);
+  font-size: 0.56rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.picker-item--line .picker-item-tag {
+  min-width: 0;
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.picker-item--line .picker-item-text strong { font-size: 0.8rem; font-weight: 700; }
+
+.picker-item--station { position: relative; margin-left: 1.05rem; }
+
+/* Tree connector from the line down to each of its stations. */
+.picker-item--station::before,
+.picker-item--station::after {
+  position: absolute;
+  left: -0.6rem;
+  content: "";
+  pointer-events: none;
+}
+.picker-item--station::before { top: -2px; bottom: -2px; border-left: 1px solid var(--border); }
+.picker-item--station.picker-item--last::before { bottom: 50%; }
+.picker-item--station::after { top: 50%; width: 0.45rem; border-top: 1px solid var(--border); }
+
 .picker-item-remove {
   width: 1.7rem;
   height: 1.7rem;

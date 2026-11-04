@@ -96,7 +96,7 @@ const printerStation = ({ id, name, type, description, Station, fields }) => ({
 const PRINTER_SCENES = [
   {
     id: 'printer-line',
-    name: '3D Printer Line · Assembly',
+    name: '3D Printer Line · Full line',
     type: 'ST1 → ST6: kitting to dispatch as one production line',
     description: 'Component kitting → frame assembly → electronics wiring → calibration & testing → quality inspection → packaging & dispatch. A run of 8 printers; click a station to inspect it.',
     create: ({ scene, renderer, cameraManager, controls, container }) => {
@@ -228,7 +228,7 @@ const PRINTER_SCENES = [
 export const BUILT_IN_SCENES = [
   {
     id: 'factory',
-    name: 'Factory · Lubricant Line',
+    name: 'Lubricant Line · Full line',
     type: 'Station 1 → 2 → 3 as one continuous production line',
     description: 'Raw materials → filling → capping → case packing → palletizing → wrapping → finished pallet. Click a station to inspect it.',
     robot: true,
@@ -274,7 +274,7 @@ export const BUILT_IN_SCENES = [
   },
   {
     id: 'oil-station',
-    name: 'Station 1 · Oil Filling & Capping',
+    name: 'S1 · Oil Filling & Capping',
     type: 'Procedural lubricant filling and capping line',
     description: 'Procedural lubricant line: conveyor, 4-head filler, oil tank and servo capper.',
     create: ({ scene, renderer, cameraManager, controls }) => cycleStation(new OilFillingStation({ scene, renderer, cameraManager, controls })),
@@ -294,7 +294,7 @@ export const BUILT_IN_SCENES = [
   },
   {
     id: 'packing-station',
-    name: 'Station 2 · Jerry Can Case Packing',
+    name: 'S2 · Jerry Can Case Packing',
     type: 'Gantry robot packs 4 jerry cans per case',
     description: 'Two-lane can infeed, gantry pick-and-place with 2×2 handle grippers, carton line and case taper.',
     create: ({ scene, renderer, cameraManager, controls }) => cycleStation(new CasePackingStation({ scene, renderer, cameraManager, controls })),
@@ -312,7 +312,7 @@ export const BUILT_IN_SCENES = [
   },
   {
     id: 'station-3',
-    name: 'Station 3 · Palletizing & Wrapping',
+    name: 'S3 · Palletizing & Wrapping',
     type: 'Robot cell: conveyor, ABB robot and wrapping machine',
     description: 'ABB robot, procedural conveyor, pallet and stretch wrapper in a metre-based layout.',
     robot: true,
@@ -359,6 +359,47 @@ export const BUILT_IN_SCENES = [
 ];
 
 export const getBuiltInScene = (id) => BUILT_IN_SCENES.find((entry) => entry.id === id) || null;
+
+/**
+ * Production lines and their stations, for the scene menu: each line is listed as one section,
+ * its full-line scene first, then its stations. `tag` is the short code shown in the menu,
+ * `short` the station's name inside its line's section.
+ */
+export const PRODUCTION_LINES = [
+  {
+    id: 'lubricant',
+    name: 'Lubricant Line',
+    full: 'factory',
+    stations: [
+      { id: 'oil-station', tag: 'S1', short: 'Oil Filling & Capping' },
+      { id: 'packing-station', tag: 'S2', short: 'Jerry Can Case Packing' },
+      { id: 'station-3', tag: 'S3', short: 'Palletizing & Wrapping' },
+    ],
+  },
+  {
+    id: 'printer',
+    name: '3D Printer Assembly Line',
+    full: 'printer-line',
+    stations: [
+      { id: 'printer-st1', tag: 'ST1', short: 'Component Kitting' },
+      { id: 'printer-st2', tag: 'ST2', short: 'Frame Assembly' },
+      { id: 'printer-st3', tag: 'ST3', short: 'Electronics Wiring' },
+      { id: 'printer-st4', tag: 'ST4', short: 'Calibration & Testing' },
+      { id: 'printer-st5', tag: 'ST5', short: 'Quality Inspection' },
+      { id: 'printer-st6', tag: 'ST6', short: 'Packaging & Dispatch' },
+    ],
+  },
+];
+
+/** Where a built-in scene sits: { line, kind: 'line' | 'station', station? }. */
+export function builtInPlace(id) {
+  for (const line of PRODUCTION_LINES) {
+    if (line.full === id) return { line, kind: 'line' };
+    const station = line.stations.find((candidate) => candidate.id === id);
+    if (station) return { line, kind: 'station', station };
+  }
+  return null;
+}
 
 export class BuiltInScenes {
   // context: { scene, renderer, cameraManager, controls, container, floor } for building scenes.

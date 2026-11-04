@@ -1,5 +1,5 @@
 import { PickerMenu } from '../ui/PickerMenu.js';
-import { BUILT_IN_SCENES, BuiltInScenes, getBuiltInScene } from '../station/BuiltInScenes.js';
+import { BUILT_IN_SCENES, BuiltInScenes, PRODUCTION_LINES, builtInPlace, getBuiltInScene } from '../station/BuiltInScenes.js';
 import { lastSceneId, listScenes, rememberLastScene } from '../studio/SceneStore.js';
 import { isFileScene, SCENE_FILES } from '../scenes/index.js';
 
@@ -63,11 +63,37 @@ export class SceneTab {
     const current = opened && !isFileScene(opened.id) ? opened : null;
     const saved = this.saved.filter((scene) => !isFileScene(scene.id)).map((scene) => (scene.id === current?.id ? { ...scene, name: current.name, itemCount: current.items.length } : scene));
     if (current && !saved.some((scene) => scene.id === current.id)) saved.unshift({ id: current.id, name: current.name, itemCount: current.items.length });
-    return [
-      {
-        title: 'Built-in scenes',
+    // One section per production line: the full line first, then its stations as a tree under it.
+    const lineGroups = PRODUCTION_LINES.map((line) => {
+      const full = getBuiltInScene(line.full);
+      return {
+        title: `${line.name} · ${line.stations.length} stations`,
         items: [
-          ...BUILT_IN_SCENES.map((entry) => ({ id: `${BUILT_IN_PREFIX}${entry.id}`, name: entry.name, type: entry.type })),
+          { id: `${BUILT_IN_PREFIX}${full.id}`, name: line.name, type: full.type, tag: 'Full line', variant: 'line' },
+          ...line.stations.map((station, index) => {
+            const entry = getBuiltInScene(station.id);
+            return {
+              id: `${BUILT_IN_PREFIX}${entry.id}`,
+              name: station.short,
+              type: entry.type,
+              tag: station.tag,
+              variant: index === line.stations.length - 1 ? 'station last' : 'station',
+              // Searching "lubricant" or "printer" still finds a line's stations.
+              keywords: line.name,
+            };
+          }),
+        ],
+      };
+    });
+    // Built-in scenes that belong to no line (none today) still get listed.
+    const placed = new Set(PRODUCTION_LINES.flatMap((line) => [line.full, ...line.stations.map((station) => station.id)]));
+    const loose = BUILT_IN_SCENES.filter((entry) => !placed.has(entry.id));
+    return [
+      ...lineGroups,
+      {
+        title: 'Other built-in scenes',
+        items: [
+          ...loose.map((entry) => ({ id: `${BUILT_IN_PREFIX}${entry.id}`, name: entry.name, type: entry.type })),
           ...SCENE_FILES.map((entry) => ({ id: entry.id, name: entry.name, type: entry.description || 'Scene file · open it to play or change it' })),
         ],
       },
@@ -88,7 +114,11 @@ export class SceneTab {
   showCurrent() {
     if (this.source === 'builtin') {
       const entry = getBuiltInScene(this.builtIn.activeId);
-      if (entry) this.picker.setCurrent({ id: `${BUILT_IN_PREFIX}${entry.id}`, name: entry.name, type: 'Built-in scene · runs in code' });
+      const place = entry && builtInPlace(entry.id);
+      let type = 'Built-in scene · runs in code';
+      if (place?.kind === 'line') type = `Production line · ${place.line.stations.length} stations`;
+      if (place?.kind === 'station') type = `Station of the ${place.line.name}`;
+      if (entry) this.picker.setCurrent({ id: `${BUILT_IN_PREFIX}${entry.id}`, name: entry.name, type });
     } else if (this.source === 'editor' && this.editor.opened) {
       const scene = this.editor.editor.document;
       const kind = isFileScene(scene.id) ? 'Built-in scene' : 'My scene';
