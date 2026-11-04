@@ -32,8 +32,9 @@ The sidebar has two tabs that share one 3D view. The menu in the header follows 
 - **Machine**: one model at a time (built-in or imported), with its joints, poses, sequences,
   Joint Setup, Animation Setup and Reach. The header menu picks the model.
 - **Scene**: whole scenes. The header menu has two kinds:
-  - **Built-in scenes**: the lubricant line (Factory, and Stations 1, 2 and 3 on their own), made in
-    code. Start, Reset and Speed run them; a live status shows in the sidebar. They can't be edited.
+  - **Built-in scenes**: the lubricant line (Factory, and Stations 1, 2 and 3 on their own) and the
+    3D printer assembly line (the whole line, and ST1–ST6 on their own), made in code. Start, Reset
+    and Speed run them; a live status shows in the sidebar. They can't be edited.
   - **My scenes**: scenes you build by drag and drop (Add, move, turn, mount tools, Play with
     physics). Each robot can have a **Program** (reach, grip, release, wait for a box, repeat
     across a grid…) that it runs when you press Play; **Pick & place** writes a whole palletizing
@@ -45,6 +46,35 @@ header menus). Details: [`docs/SCENE_PLAN.md`](docs/SCENE_PLAN.md),
 [`docs/LUBRICANT_LINE.md`](docs/LUBRICANT_LINE.md).
 
 ---
+
+## 3D printer assembly line
+
+A second production line built the same way as the lubricant line (procedural Three.js, one
+definition file per station, timed step queues), in `src/station/printer-line/`. It assembles an
+open-frame, i3-style desktop FDM printer (the layout of common "Ender-3 class" machines) from 14
+kit positions. Every part is modelled with its real mounting: T-slot extrusions, NEMA 17 motors
+on brackets, a lead screw through a brass nut, V-wheels on the rails, a PSU and a mainboard box
+hung from tabs on the base rails, cap screws that appear when driven, connectors and cable clips.
+Nothing floats: each part rests on what carries it.
+
+| Station | Function | Input port → output port |
+|---|---|---|
+| ST1 | Component Kitting: line-side supermarket (labelled totes, long-part cradle, bed and base-frame nests) with pick-to-light; a SCARA (analytic IK) places one of each into its foam cut-out in the kit tray | empty carrier → kitted carrier |
+| ST2 | Frame Assembly in real build order: Z and Y motors, bed on its V-wheels, uprights, X-axis slid down the uprights, lead screw threaded into the nut, top bar. A gantry gripper places each part, its automatic screwdriver drives all 12 screws | kitted → framed |
+| ST3 | Electronics Wiring: mainboard box, PSU, hotend (slid in under its shelf) and LCD fastened; 7 cables plugged at the device, laid through the frame clips and plugged into the mainboard; continuity test | framed → wired |
+| ST4 | Calibration & Testing: enclosure with shutters, docking connector; self test, homing X/Y/Z, belt-tension and resonance tests, 3 × 3 bed mesh with the probe, heat-up, purge line, 40 mm test cube | wired → tested (bed flatness on the unit record) |
+| ST5 | Quality Inspection: vision bridge (cameras, light bars, laser line) and QC checklist, QC PASS / REJECT label, out-of-spec units diverted to the reject lane | tested → inspected (or reject lane) |
+| ST6 | Packaging & Dispatch: printer lifted by its top bar onto bottom foam in a carton, dust bag, top foam with accessory box, flaps folded, taped, labelled, palletised 2 × 2 × 2 | inspected → carton on pallet, empty carrier to the return line |
+
+Each station works on its own (it feeds itself and retires its output down a lift) or in the line.
+The line connects stations only through their **ports** (`cycle.ports.input.take()`,
+`cycle.ports.output.ready()` / `put()`), with a one-carrier transfer conveyor between neighbours
+and back-pressure when it is occupied. A run is 8 printers; with the built-in test results two of
+them fail inspection.
+
+Layout: `common/` (shared definition, materials, product model, conveyor, robots, station shell,
+cycle base and pick-and-place), `st1-kitting/` … `st6-packaging/` (Definition, Equipment, Cycle,
+Station per station), `line/` (layout, line controller, overlay content).
 
 ## Joints and animations
 

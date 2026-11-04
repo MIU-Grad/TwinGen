@@ -50,6 +50,16 @@ const STATIONS = [
   },
 ];
 
+/** The lubricant line's overlay content; other lines pass their own `config`. */
+export const LUBRICANT_OVERLAY = {
+  title: 'Lubricant Line 01',
+  subtitle: 'Raw materials to finished pallet',
+  overviewLabel: 'Factory overview',
+  kpis: FACTORY_KPIS,
+  stations: STATIONS,
+  productToggle: true,
+};
+
 const VIEWPORT_PADDING = 12;
 const LABEL_LIFT = 0.6;
 const FLY_SECONDS = 1.15;
@@ -61,7 +71,7 @@ const LEADER = 46; // px between a station's marker and the bottom of its tag
 const TAG_GAP = 8; // px kept between tags (and between a tag and the telemetry strip)
 const FOLLOW_RATE = 16; // how quickly tags glide to their new place (1/s)
 const BRACKET_PAD = 10; // px around a station's outline for the lock-on brackets
-const IDLE_STATES = new Set(['IDLE', 'EMPTY', 'STOPPED', 'READY', '—']);
+const IDLE_STATES = new Set(['IDLE', 'EMPTY', 'STOPPED', 'READY', 'WAITING', '—']);
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -117,7 +127,8 @@ const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce
  *     the right with a link line from the station to the panel. Previous / next step along the line.
  */
 export class FactoryOverlay {
-  constructor({ container, camera, controls, domElement, factory }) {
+  constructor({ container, camera, controls, domElement, factory, config = LUBRICANT_OVERLAY }) {
+    this.config = config;
     this.container = container;
     this.camera = camera;
     this.controls = controls;
@@ -161,18 +172,18 @@ export class FactoryOverlay {
     const title = el('button', 'fx-strip-title');
     title.type = 'button';
     title.title = 'Show the whole line';
-    title.append(el('span', 'fx-strip-name', 'Lubricant Line 01'), el('span', 'fx-strip-sub', 'Raw materials to finished pallet'));
+    title.append(el('span', 'fx-strip-name', this.config.title), el('span', 'fx-strip-sub', this.config.subtitle));
     title.addEventListener('click', () => this.showOverview());
     this.lineState = el('span', 'fx-line-state');
     this.lineStateText = el('span', '', 'Idle');
     this.lineState.append(el('span', 'fx-pulse'), this.lineStateText);
     const kpis = el('div', 'fx-strip-kpis');
-    FACTORY_KPIS.forEach((kpi) => kpis.append(kpiCell(kpi, 'fx-strip-kpi')));
+    this.config.kpis.forEach((kpi) => kpis.append(kpiCell(kpi, 'fx-strip-kpi')));
     this.strip.append(title, this.lineState, kpis, el('span', 'fx-chip', 'Sample data'));
     root.append(this.strip);
 
     // One marker, tag and bracket set per station.
-    this.stations = STATIONS.map((station, index) => {
+    this.stations = this.config.stations.map((station, index) => {
       const n = index + 1;
       const group = svgEl('g', 'fx-mark');
       const brackets = svgEl('path', 'fx-brackets');
@@ -244,7 +255,7 @@ export class FactoryOverlay {
     // Viewport controls.
     this.backButton = el('button', 'fx-btn fx-back is-off');
     this.backButton.type = 'button';
-    this.backButton.append(icon(ArrowLeft), el('span', '', 'Factory overview'), el('kbd', '', 'Esc'));
+    this.backButton.append(icon(ArrowLeft), el('span', '', this.config.overviewLabel), el('kbd', '', 'Esc'));
     this.backButton.addEventListener('click', () => this.showOverview());
 
     this.toggleButton = el('button', 'fx-btn fx-toggle');
@@ -259,7 +270,9 @@ export class FactoryOverlay {
     this.canButton.addEventListener('click', () => this.toggleCanLook());
     this.renderCanButton();
 
-    root.append(this.backButton, this.canButton, this.toggleButton);
+    root.append(this.backButton);
+    if (this.config.productToggle) root.append(this.canButton);
+    root.append(this.toggleButton);
     this.container.append(root);
   }
 
@@ -332,7 +345,7 @@ export class FactoryOverlay {
       if (event.target.closest?.('input, textarea, select, [contenteditable="true"]')) return;
       if (event.key === 'Escape' && this.focused !== null) this.showOverview();
       if (event.key === 'h' || event.key === 'H') this.setUiVisible(!this.uiVisible);
-      if (event.key === 'c' || event.key === 'C') this.toggleCanLook();
+      if ((event.key === 'c' || event.key === 'C') && this.config.productToggle) this.toggleCanLook();
       if (this.focused !== null && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
         event.preventDefault();
         this.stepFocus(event.key === 'ArrowRight' ? 1 : -1);

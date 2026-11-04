@@ -5,6 +5,14 @@ import { CasePackingStation } from './station-2/CasePackingStation.js';
 import { StationScene } from './station-3/StationScene.js';
 import { LubricantFactory } from './factory/LubricantFactory.js';
 import { FactoryOverlay } from './factory/FactoryOverlay.js';
+import { PrinterAssemblyLine } from './printer-line/line/PrinterAssemblyLine.js';
+import { PRINTER_LINE_OVERLAY } from './printer-line/line/PrinterLineOverlay.js';
+import { KittingStation } from './printer-line/st1-kitting/KittingStation.js';
+import { FrameAssemblyStation } from './printer-line/st2-frame/FrameAssemblyStation.js';
+import { WiringStation } from './printer-line/st3-wiring/WiringStation.js';
+import { CalibrationStation } from './printer-line/st4-calibration/CalibrationStation.js';
+import { InspectionStation } from './printer-line/st5-inspection/InspectionStation.js';
+import { PackagingStation } from './printer-line/st6-packaging/PackagingStation.js';
 import { LoadingScreen } from './LoadingScreen.js';
 
 // Built-in scenes: production lines built in code (this folder). Unlike scenes made in the
@@ -64,6 +72,158 @@ function cycleStation(station) {
     listen: (report) => station.setCycleUpdateHandler(({ status, running }) => report(status, running)),
   };
 }
+
+// Fields every printer-line station shows first and last; each adds its own in between.
+const printerStationFields = (own) => [
+  ['Process State', (s) => words(s.state)],
+  ['Current Step', (s) => s.step],
+  ['Unit', (s) => s.unit],
+  ['Conveyor', (s) => s.conveyor],
+  ...own,
+  ['Units Completed', (s) => s.completed],
+  ['Machine Cycles', (s) => s.cycles],
+];
+
+const printerStation = ({ id, name, type, description, Station, fields }) => ({
+  id,
+  name,
+  type,
+  description,
+  create: ({ scene, renderer, cameraManager, controls }) => cycleStation(new Station({ scene, renderer, cameraManager, controls })),
+  fields: printerStationFields(fields),
+});
+
+const PRINTER_SCENES = [
+  {
+    id: 'printer-line',
+    name: '3D Printer Line · Assembly',
+    type: 'ST1 → ST6: kitting to dispatch as one production line',
+    description: 'Component kitting → frame assembly → electronics wiring → calibration & testing → quality inspection → packaging & dispatch. A run of 8 printers; click a station to inspect it.',
+    create: ({ scene, renderer, cameraManager, controls, container }) => {
+      const line = new PrinterAssemblyLine({ scene, renderer });
+      const overlay = new FactoryOverlay({ container, camera: cameraManager.camera, controls, domElement: renderer.domElement, factory: line, config: PRINTER_LINE_OVERLAY });
+      return {
+        get root() { return line.root; },
+        async show() {
+          await line.show();
+          cameraManager.frameObject(line.root, controls);
+          frameFactoryOverview(line.root, cameraManager.camera, controls);
+          overlay.activate();
+        },
+        hide() {
+          overlay.deactivate();
+          line.hide();
+        },
+        start: () => line.start(),
+        reset: () => line.reset(),
+        setSpeed: (speed) => line.setSpeed(speed),
+        update(delta) {
+          line.update(delta);
+          overlay.update(delta);
+        },
+        listen: (report) => { line.onUpdate = (current) => report(current.status, current.running); },
+      };
+    },
+    fields: [
+      ['Line State', (s) => words(s.state)],
+      ['Units Released', (s) => `${s.released} / ${s.runSize}`],
+      ['ST1 Kitting', (s) => s.station1],
+      ['ST2 Frame', (s) => s.station2],
+      ['ST3 Wiring', (s) => s.station3],
+      ['ST4 Testing', (s) => s.station4],
+      ['ST5 Inspection', (s) => s.station5],
+      ['ST6 Packaging', (s) => s.station6],
+      ['In Process', (s) => s.inProcess],
+      ['Dispatched / Rejected', (s) => `${s.dispatched} / ${s.rejected}`],
+      ['Dispatch Pallet', (s) => s.pallet],
+    ],
+  },
+  printerStation({
+    id: 'printer-st1',
+    name: 'ST1 · Component Kitting',
+    type: 'Supermarket kitting with pick-to-light and a SCARA robot',
+    description: 'Parts are presented in labelled totes, a long-part cradle and nests. For each part number the pick light comes on and the SCARA places one part into its foam cut-out in the kit tray; the base frame goes onto the carrier locators.',
+    Station: KittingStation,
+    fields: [
+      ['SCARA Robot', (s) => s.robot],
+      ['Gripper', (s) => s.gripper],
+      ['Pick Light', (s) => s.pickLight],
+      ['Kit Progress', (s) => `${s.picked} / ${s.total}`],
+    ],
+  }),
+  printerStation({
+    id: 'printer-st2',
+    name: 'ST2 · Frame Assembly',
+    type: 'Gantry builds the frame in real order and screws every joint',
+    description: 'Real build order: Z and Y motors, bed on its V-wheels, uprights, X-axis slid down the uprights, lead screw threaded into the nut, top bar. A gantry gripper places each part and its automatic screwdriver drives every screw.',
+    Station: FrameAssemblyStation,
+    fields: [
+      ['Gantry', (s) => s.robot],
+      ['Gripper', (s) => s.gripper],
+      ['Parts Installed', (s) => `${s.installed} / ${s.total}`],
+      ['Screws Driven', (s) => `${s.screws} / ${s.screwTotal}`],
+      ['Adjustment', (s) => s.fastening],
+    ],
+  }),
+  printerStation({
+    id: 'printer-st3',
+    name: 'ST3 · Electronics Wiring',
+    type: 'Modules fastened, harness plugged and clipped, continuity tested',
+    description: 'Mainboard enclosure, PSU, hotend and LCD are placed and screwed down. Each cable: end A out of the harness bag into its device, then laid through the frame clips and plugged into the mainboard. Continuity test through the dock port.',
+    Station: WiringStation,
+    fields: [
+      ['Gantry', (s) => s.robot],
+      ['Modules Installed', (s) => `${s.installed} / ${s.modules}`],
+      ['Cables Routed', (s) => `${s.cables} / ${s.cableTotal}`],
+      ['Continuity', (s) => s.circuit],
+    ],
+  }),
+  printerStation({
+    id: 'printer-st4',
+    name: 'ST4 · Calibration & Testing',
+    type: 'End-of-line functional test in an enclosure',
+    description: 'Docked to power and data: self test and fan check, homing X/Y/Z, belt-tension and resonance tests, 3 × 3 bed mesh with the probe, heat-up, purge line and a 40 mm calibration cube. Results go to the unit record.',
+    Station: CalibrationStation,
+    fields: [
+      ['Test', (s) => s.test],
+      ['Hotend / Bed', (s) => `${Math.round(s.hotend)} / ${Math.round(s.bed)} °C`],
+      ['Bed Mesh Points', (s) => `${s.probed} / 9`],
+      ['Belts', (s) => s.belts],
+      ['Resonance', (s) => s.resonance],
+      ['Bed Flatness', (s) => s.flatness],
+      ['Test Print', (s) => `${Math.round(s.print * 100)} %`],
+      ['Result', (s) => s.result],
+    ],
+  }),
+  printerStation({
+    id: 'printer-st5',
+    name: 'ST5 · Quality Inspection',
+    type: 'Vision scan, QC label and reject diversion',
+    description: 'Vision bridge (4 cameras, light bars, laser line) scans in two passes; QC PASS label or REJECT tag; failed units go to the reject lane.',
+    Station: InspectionStation,
+    fields: [
+      ['Vision', (s) => s.scan],
+      ['Features', (s) => `${s.checked} / ${s.total}`],
+      ['Bed Flatness', (s) => s.flatness],
+      ['Verdict', (s) => s.verdict ?? '—'],
+      ['Passed / Rejected', (s) => `${s.passed} / ${s.rejected}`],
+    ],
+  }),
+  printerStation({
+    id: 'printer-st6',
+    name: 'ST6 · Packaging & Dispatch',
+    type: 'Boxed, taped, labelled and palletised',
+    description: 'Gantry lifts the printer by its top bar into a carton on bottom foam, the dust bag and top foam with the accessory box go in, flaps are folded, taped and labelled, then the carton is stacked 2 × 2 × 2 on the dispatch pallet.',
+    Station: PackagingStation,
+    fields: [
+      ['Gantry', (s) => s.robot],
+      ['Carton', (s) => s.carton],
+      ['Pallet', (s) => `${s.pallet} / ${s.capacity}`],
+      ['Dispatched', (s) => s.dispatched],
+      ['Pallets Shipped', (s) => s.pallets],
+    ],
+  }),
+];
 
 export const BUILT_IN_SCENES = [
   {
@@ -195,6 +355,7 @@ export const BUILT_IN_SCENES = [
       ['Box Rotation', (c) => xyz(c.rotation)],
     ],
   },
+  ...PRINTER_SCENES,
 ];
 
 export const getBuiltInScene = (id) => BUILT_IN_SCENES.find((entry) => entry.id === id) || null;
