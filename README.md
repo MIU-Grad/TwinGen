@@ -1,4 +1,4 @@
-# 3D Digital Twin Visualization Demo
+# TWINGEN
 
 > **Proof-of-concept visualization layer for the Agentic Digital Twin Framework**
 
