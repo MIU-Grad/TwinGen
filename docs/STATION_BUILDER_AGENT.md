@@ -1,0 +1,801 @@
+# Station Builder Agent — Design Notes
+
+*Last updated: 2026-12-08. Records everything discussed and decided so far about turning the project's hardcoded scenes into agent-generated stations.*
+
+> **For a new Claude session:** read this whole file before answering questions about the Station Builder Agent. Sections 2 and 3 hold the decisions and the open questions. Section 16 lists the next steps in order. Section 19 holds the decisions of 2026-12-08 (layout, spec review, part editing, imports, security). File paths are relative to the repository root.
+
+---
+
+## Contents
+
+1. Where the project stands
+2. Decisions made
+3. Open questions
+4. The goal, and what was wrong with the first version of the idea
+5. The shared base that exists today
+6. Robots and kinematics: SCARA, gantry, 6-axis arm, rigs
+7. Prep work 1: move the shared base into `src/station/kit/`
+8. Prep work 2: station manifests (automatic station discovery)
+9. The handbook (Option B), and how to make sure it is complete
+10. How the agent is put together
+11. How the agent checks its own work
+12. SimPy and discrete-event simulation
+13. API, models and cost
+14. Prompt caching, and Vite
+15. Where the agent lives (repository decision)
+16. Next steps, in order
+17. Glossary
+18. File index
+19. Layout, spec review, part editing, imports and security (decided 2026-12-08)
+
+---
+
+## 1. Where the project stands
+
+The project has three areas:
+
+| Area | What it is | Status for this discussion |
+|---|---|---|
+| **Machine tab** | Import a model, then set it up: rigs, kinematics, forward kinematics, sequences, animations, inverse kinematics. It was a learning step towards scenes. | Set aside as a UI. Its **kinematics code** is still used (see section 6). |
+| **Build your own (Drag & Drop)** | The scene editor in `src/studio/`: it puts together catalogue parts (`src/studio/catalog/`) and saves JSON scenes. | Set aside for now. |
+| **Hardcoded scenes** | Production lines written in code, in `src/station/`. Each scene folder has a `manifest.js`; `src/station/registry.js` finds them (section 8). | **The focus.** These are what the agent should learn to produce. |
+
+The hardcoded scenes today:
+
+- **Oil line:** `station-1/` (oil filling and capping), `station-2/` (case packing), `station-3/` (palletising and wrapping, using the imported ABB robot), and `factory/` (all three as one continuous line, the "Lubricant" factory).
+- **3D printer assembly line:** `printer-line/` with six stations: ST1 kitting, ST2 frame assembly, ST3 wiring, ST4 calibration, ST5 inspection, ST6 packaging. There is also `line/`, the whole line together.
+- In total about **12,950 lines** of station code.
+
+**Git state (updated 2026-12-08):** the `.gitignore` rules for Python environments are committed. `sim/out/` (a 1 MB JSON file) is git-ignored and stays local. `docs/*.md` stays git-ignored **except this file**, which is shared with the team through GitHub. `CLAUDE.md` at the repo root is git-ignored and shared by sending copies.
+
+---
+
+## 2. Decisions made
+
+| # | Decision | Notes |
+|---|---|---|
+| D1 | Build a **Station Builder Agent** that turns plain text into hardcoded-style stations, at the quality of the existing ones or better. | Hardcoded-style only. Drag & Drop is out of scope for now. |
+| D2 | **Flow:** text → clarifying questions or written assumptions → **a spec the user approves** → the build. | Spec-driven development. The spec is the single source of truth. Later edits change the spec first, then the code. |
+| D3 | **No catalogue of finished models** (no LEGO-style assembly of ready-made machines). Equipment is **written from scratch in code**. | **Revised 2026-12-08 (D13):** the agent never fetches or picks models on its own, but **the user may import their own** (e.g. their real ABB robot) to be placed in a station. |
+| D4 | **A shared base ("kit") of generic, size-adjustable building blocks is allowed:** geometry helpers, materials, generic equipment such as tables and conveyors, robot builders, motion recipes, the sequencer. | Rule: *generic and sized by numbers → kit. Anything that makes a station that station → written fresh.* |
+| D5 | **The Machine side's kinematics code is allowed; its models are not.** Forward and inverse calculations and the joint-setup format (`src/motion/Rig.js`, `src/motion/InverseKinematics.js`) may be used. Imported GLB/STEP models (e.g. the ABB IRB 6760 in `src/assets/robot.glb`) may not be used as building material. | A 6-axis arm is built from boxes and cylinders, its joints are described in the Rig format, and the existing solver moves it. **Not yet tested:** whether the solver works with an arm built in code (section 6). |
+| D6 | **Station manifests:** each station folder carries a small file describing itself, and the app scans the folders at startup. | The user explicitly liked this. **Done 2026-12-08** (section 8): `manifest.js` per folder, format in `kit/StationManifest.js`, station code loaded only when its scene opens. |
+| D7 | **The project needs analysis** (what-ifs, bottlenecks), so **SimPy (discrete-event simulation) will be added.** | Section 12. The user still wanted a clearer explanation, which section 12 gives. |
+| D8 | **Option B: a complete handbook** (about 5,000 tokens) describing the kit, instead of letting the agent read 13,000 lines of examples. **It must be all-inclusive and leave no important note behind.** | Section 9 covers how to guarantee that. |
+| D9 | **Same repository**, in a new top-level `agent/` folder (not inside `src/`). Generated stations go to `src/station/generated/<slug>/`. A human reviews the diff and commits it. | Recommended. The user didn't object. |
+| D10 | Do the prep work first: move the shared base into `src/station/kit/`, then add manifests. | The reasons are in sections 7 and 8. |
+| D11 | **Two levels: station and line.** A station is built without knowing the layout and has an input and an output point. The **line** places the stations and joins them with conveyors. The layout comes from an imported **DXF** (user draws a labelled box per station on a `STATIONS` layer), else a **template** (straight, L, U, loop/rectangle, parallel), else the agent's suggestion. | Section 19.1. **Layout affects KPIs** through distances and buffer sizes, so it is a real what-if in SimPy. |
+| D12 | **The spec is the constitution.** Changes go mainly **through chat** (agent edits the spec, shows a before/after, user approves); **quick edits** only in validated form fields (numbers, dropdowns, toggles), **never free text**; **version history** with undo. Shown as **cards**, not a wall of text. | Section 19.2. |
+| D13 | **Users may import their own models** (GLB, STEP) into a station. They are rigged once in the Machine tab ("prepare your model" step) and moved with the Rig + IK solver, as in station 3. | Section 19.3. Revises D3. |
+| D14 | **Edit a part of a built station in natural language:** click a part (e.g. the gripper), describe the change, and optionally click another part as a reference. The change goes through the spec, then only that part is rewritten. | Section 19.3. Needs swappable end tools in the kit. |
+| D15 | **Security guardrails** following the OWASP Top 10 for LLM Applications: prompt injection (direct and indirect), RAG / data poisoning, unsafe output, excessive agency, unbounded cost, no secrets in prompts. Plus a **sandbox** for the agent and a **forensic log** of everything it does. | Section 19.4. |
+| D16 | **The clarifier is a real conversational agent, scoped to the station: off-topic messages get a flat redirect.** It doesn't answer them, not even in one line; it says it can only help design the station and returns to the open question. Tangents that help define the station (e.g. "what's a normal filling speed?") are in scope and get answered. | Decided 2026-12-08. Section 10. Keeps cost down, keeps the conversation focused, and leaves less room for steering it elsewhere (D15). |
+| D17 | **Per-role model selection:** the user can choose the Claude model for each agent role (clarifier, spec writer, planner, builder, visual reviewer, fixer). | Decided 2026-12-08. A **settings page** (not a mandatory page before the app opens) with a recommended default for each role; **only models the benchmark has tested**; **presets** ("Best quality", "Balanced"); **effort level per role** as an advanced option; a **cost hint** per choice; every run **logs** which models and effort levels it used. A screenshot from the user serves as inspiration (`docs/design/settings-reference.png`); the final design is decided when it is built, with step 12. Section 13. |
+| D18 | **Mock mode:** every agent role can run on saved answers (recorded from a real run) instead of calling Claude, chosen per role in the settings page's "Runs on" column. | Decided 2026-12-08, built with step 12. For screen development, automated tests, demos and teammates without an API key; free and repeatable. Never used to judge quality. Section 13. |
+
+---
+
+## 3. Open questions
+
+1. ~~**Missing SimPy source code.**~~ **Closed 2026-12-08: not needed.** `sim/` holds only a virtual environment (SimPy 4.1.2), a compiled `twinlog.cpython-312.pyc` and the output `sim/out/lubricant_line.simlog.json`; the `.py` files are gone. The agent writes a fresh SimPy model per station from its spec, so the old script isn't a dependency. When the SimPy step comes, the models (including one for the lubricant line, as a test case) are written fresh, and the existing JSON serves as the **format reference**. Not worth chasing teammates for.
+2. **How SimPy connects to the 3D scene:** generate the log beforehand (simplest), run a small local Python server, or use Pyodide (Python in the browser; SimPy is plain Python so it should work, but this is untested).
+3. **Does the existing IK solver work on a robot built in code?** It needs a test (section 6).
+4. **Which model to use, decided by measurement:** run the benchmark from section 10 on Opus 5.5 and Sonnet 5.5 (and other providers if wanted) and compare.
+5. **Actual cost per station:** the estimate is $5–12. Measure it with a pilot run (section 13).
+6. **Does headless Chrome render the stations well enough to check?** It draws 3D in software, which is slower and gives weaker shadows. Test early.
+7. ~~**What the project is graded on:** confirm with the supervisor that the analysis side (SimPy, KPIs, what-ifs) is expected.~~ **Answered 2026-12-08: yes, the analysis side is graded.** D7 (SimPy) is confirmed and deserves real effort.
+8. **The DXF station convention in detail:** layer name, how a box is labelled (text inside it, or a CAD block named `ST1`…), how the input/output side of each station is marked, and what happens when a box is too small for the station.
+9. **Sandbox type:** a container (e.g. Docker) or a separate git worktree with locked-down permissions. A worktree is simpler; a container is stronger.
+10. ~~**Background on the missing SimPy source (question 1, closed):**~~ the compiled leftover shows the logger was `twinlog.py`, originally at `/home/antoni/Desktop/3D-Digital-Twin-Visualization-Tool/sim/twinlog.py` (a folder that no longer exists). A second script that imported it, name unknown, probably built the model. No copy was found on this machine.
+
+---
+
+## 4. The goal, and what was wrong with the first version of the idea
+
+**Goal:** a Station Builder Agent that takes pure text and, through spec-driven development, produces stations and their operations like the hardcoded ones, at the same quality or better. No catalogue of models; code written from scratch.
+
+An honest review of the original idea gave five corrections:
+
+1. **"From scratch, no catalogue" doesn't describe the existing scenes either.** They reuse a lot of shared code (section 5). There are two different things here:
+    - a **catalogue of finished models**, which was rejected
+    - a **shared base of building blocks**, which is required for consistent quality and is how the printer line was actually built
+
+    Decision D4 follows from this.
+
+2. **"Pure text in, scene out" is not spec-driven development.** One sentence like "a bottle-filling station" leaves hundreds of decisions open: dimensions, cycle time, layout, number of heads, how parts get in and out. SDD makes those decisions visible, and the user approves the spec. Decision D2 follows from this.
+3. **"Same quality or better" will not happen in one attempt.** Each existing station was improved through many rounds of looking at it and fixing it. Writing the code is not the hard part; **checking it is.** The agent needs a way to see what it built (section 11).
+4. **The Machine side can't be fully set aside.** Station 3 and the factory use its rig and IK solver with the imported ABB robot. Decision D5 follows from this.
+5. **Stations are easy to register by hand, not by an agent.** Adding a station means editing the shared `BuiltInScenes.js` in two places. Decision D6 follows from this (section 8).
+
+---
+
+## 5. The shared base that exists today
+
+Since Prep 1 (section 7) the shared base lives in `src/station/kit/`. The original locations are in brackets.
+
+| Layer | File(s) | What it is |
+|---|---|---|
+| **Building blocks** | `kit/Geometry.js` (was `station-1/OilGeometry.js`) | One-line helpers on top of three.js: `group`, `addMesh`, `box`, `roundedBox`, `roundedBoxGeometry`, `cylinder`, `cylinderGeometry`, `cylinderBetween` (a rod between two points), `pipeRun`, `flange`, `canvasTexture`. Each one means "make this shape, this size, at this spot, in this material, with this name." About 40 files use it. |
+| **Materials** | `kit/Materials.js` (new: `createKitMaterials`, `createLampMaterial`, `setLamp`, `textLabel`) | Named generic finishes: `stainless`, `brushed`, `chrome`, `aluminium`, `frame`, `frameDark`, `motor`, `machineBlue`, `machineGrey`, `machineWhite`, `gantryOrange`, `darkPanel`, `safetyYellow`, `floor`, `floorLine`, `rubber`, `plasticBlack`, `guide`, `belt`, `beltReturn`, `hose`, `airLine`, `guard`, `sightGlass`, `lens`, `fence`, `emergency`, `buttonGreen`. Also lamps that switch on and off, and text drawn as images. Stations extend the set: `createOilStationMaterials()` = kit + HDPE/oil/cap/label; `createPrinterLineMaterials()` = kit + printer finishes. |
+| **Motion** | `kit/Motion.js` (new) | `smoother` (quintic easing), `lerpTool`, `trapezoidDuration` / `trapezoidTravel` (conveyor motion profile, speed and ramp are required inputs), `queueToolMove(cycle, robot, to, …)` (the standard eased robot tool move). |
+| **Generic equipment** | `kit/Equipment.js` (was `printer-line/common/LineEquipment.js`) | Size-adjustable parts: `createPalletConveyor`, `createLiftUnit`, `createStackLight`, `createStationSign`, `createTable`, `createStatusMonitor`. Conveyor sizes (belt height, strand spacing and width, carrier length) are now inputs. |
+| **Control panel** | `kit/ControlPanel.js` (was `station-1/ControlPanel.js`) | `createControlPanel({ materials, title, describe, stateColors })`: the HMI cabinet with a live screen. The station supplies the title, the state colours and a `describe(status)` that returns the screen rows and the progress bar. |
+| **Robot builders** | `kit/Robots.js` (was `printer-line/common/Robots.js`) | `createScaraRobot`, `createCartesianGantry` (optionally with a screwdriver). Both robots are moved the same way: `setTool({x,y,z,yaw})`, `setGrip(gap)`, `tool`, `toolPoint()`. |
+| **Motion recipes** | `kit/PickPlace.js` (was `printer-line/common/PickPlace.js`) | `queuePickPlace`, `queueDriveScrew`. Each turns "pick this part and put it there" into about 8 timed moves: approach, descend, grip, lift, transfer, place, release, return. (`queueInstallPart`, which knows the printer model, moved to `printer-line/common/InstallPart.js`.) |
+| **Sequencer** | `kit/StepSequencer.js` (was `common/StepSequencer.js`) | A timed to-do list. A step is `{ state, label, duration, status, onStart, onUpdate(progress, previous), onEnd }`. `advance(time)` uses up time across as many steps as it covers, so at 10× speed no step is skipped. `printer-line/common/AssemblyCycle.js` builds on it (ports, carriers, printer conveyor defaults). |
+| **Station floor** | `kit/StationBase.js` (was `station-1/StationBase.js`) | Floor slab and markings. |
+| **Lighting** | `kit/StationEnvironment.js` (was `common/StationEnvironment.js`) | Studio reflections (`apply()` / `restore()`) so painted metal doesn't look flat. |
+
+**Limits of the sharing:** the geometry helpers and materials are used everywhere. Robots, equipment and motion recipes are used only by the printer line so far. Station 3 has its own separate set: `ProceduralConveyor`, `ProceduralPallet`, `ProceduralBox`, `ProceduralWorker`, `ProceduralBoxSourceMachine`.
+
+**Printer-specific code (not kit):** `PrinterModel.js` (the printer product and its parts, shared by all six printer stations because it is the product), `PrinterLineDefinition.js` (line constants, states, serial numbers).
+
+### Example: ST2 Frame Assembly
+
+**Written new for ST2:**
+
+- **The screw presenter** (`st2-frame/FrameAssemblyEquipment.js`): vibratory feeder bowls, escapements and feed hoses, about 15 lines made only from `cylinder`, `box` and `roundedBox`.
+- **The numbers** (`st2-frame/FrameAssemblyDefinition.js`): gantry span, timings (`approach 0.6, descend 0.35, grip 0.2 …`), grip width per part, how high to lift each part to clear what's already built, lead-screw turns.
+- **The process** (`st2-frame/FrameAssemblyCycle.js`): the real build order (Z motor, Y motor and belt, bed, uprights, X axis, lead screw, top bar), which screws go into each part, belt tensioning, eccentric nuts, Z-coupler set screws, the squareness check.
+
+**Reused from the shared base:**
+
+- the bench (`createTable`)
+- the robot (`createCartesianGantry({ screwdriver: true })`)
+- every motion (`queueInstallPart`, `queueDriveScrew`)
+- the timing (`AssemblyCycle` and `StepSequencer`)
+- the materials
+
+**The analogy:** a carpenter builds each piece of furniture from scratch but doesn't make their own saw and screws.
+
+---
+
+## 6. Robots and kinematics: SCARA, gantry, 6-axis arm, rigs
+
+| Robot | What it is | Kinematics |
+|---|---|---|
+| **Cartesian gantry** | An overhead frame that moves in straight lines along X, Y and Z, like a claw machine or a 3D printer. | Each motor moves along one axis, so IK is trivial: to put the tool at x = 0.3, move the bridge to 0.3 (`Robots.js`, `setTool` in `createCartesianGantry`). |
+| **SCARA** | A two-joint arm that swings flat, like a human arm on a table, plus a vertical slide and a wrist roll. Common in fast electronics assembly. | The textbook two-link IK problem, solved with the law of cosines: `cosElbow = (d² − l1² − l2²) / (2·l1·l2)`. One formula, no iteration (`Robots.js`, `setTool` in `createScaraRobot`). It sets `state.reachable = false` when a target is out of reach, which the checker can use. |
+| **6-axis arm** (e.g. the ABB IRB 6760) | The articulated arm studied in the Machine tab. | No simple general formula. The project's solver finds the answer by repeated trial: `solveReach` in `src/motion/InverseKinematics.js`, up to 150 iterations. Also `resolveTool`, `chainFor`, `diagnoseReach`. |
+
+**SCARA and gantry don't replace kinematics. They are its easy cases.**
+
+**Rigs and robots built in code:**
+
+- The Machine-side rig (`src/motion/Rig.js`) exists because an imported model arrives frozen. It tells the program which parts turn, around which pivot, along which axis, within which limits, at what speed, and lists poses and sequences. It finds parts by name and path, and moves them under pivot groups.
+- A robot built in code is **already jointed when it is built**: the shoulder is a `THREE.Group` at its pivot, the elbow group sits inside it, and so on. **How it is assembled is the rig.**
+- What's lost compared to the rig format: limits and speeds aren't stored as data, there's no pose or sequence editor, and each robot has its own hand-written `setTool`.
+
+**The rule for the agent (D5):**
+
+- Gantry and SCARA: keep the formulas.
+- 6-axis arm: build it in code, describe its joints in the Rig format, and drive it with `solveReach`.
+- Because the Rig finds parts by name, it will probably work with code-built meshes. **Test this before relying on it.**
+
+**Today's use of the Machine side by stations:** only `station-3/StationScene.js` (imports `resolveTool`) and the factory, through `BuiltInScenes.js`, which loads `abb_irb6760` from `src/assets/AssetRegistry.js` with `ABB_IRB6760_RIG` from `src/rigs/abbIrb6760.js`. **By rule D3, station 3 is not built from scratch,** because it uses an imported model. The printer line uses nothing from the Machine side.
+
+---
+
+## 7. Prep work 1: move the shared base into `src/station/kit/`
+
+**Why:**
+
+1. **It turns the rule into a folder.** The instruction becomes "you may use anything in `kit/`, and write everything else yourself."
+2. **A script can check the rule.** A test can confirm that a generated station imports only from `kit/` and its own folder. Importing from `station-1/` would mean reusing another station's work, which is the catalogue approach.
+3. **Generated stations won't break when hand-written stations change.** Today 39 files depend on a file inside `station-1/`.
+4. **The handbook (section 9) describes `kit/` and nothing else.**
+
+**Status: done and pushed** (commit `7cecdb0`, 2026-12-08). The prototype before it is archived as tag `v1.0-prototype`, branch `archive/prototype-v1` and the GitHub Release "Prototype". The repository is now `Yehiahany2005/TwinGen`; new work continues on `main`.
+
+**What is in `src/station/kit/` now:** `Geometry.js`, `Materials.js`, `Motion.js`, `Equipment.js`, `ControlPanel.js`, `Robots.js`, `PickPlace.js`, `StepSequencer.js`, `StationBase.js`, `StationEnvironment.js`. Section 5 lists what each holds. `src/station/common/` no longer exists.
+
+**What stayed in the stations:** oil-specific parts and finishes (`OilMaterials.js` = kit materials + HDPE, oil, caps, brand labels; jerry can, tank, hoses…), `PrinterMaterials.js` (kit materials + printer finishes), `PrinterModel.js`, `PrinterLineDefinition.js`, `AssemblyCycle.js` and `AssemblyStation.js` (printer cycle and station controller, now built on kit), and every station's own files.
+
+**The ties that were untangled** (kit files import nothing outside `kit/` and `three`):
+
+| Tie | Before | After |
+|---|---|---|
+| Conveyor sizes | `LineEquipment` read belt height, strand spacing/width and carrier length from `PRINTER_LINE`. | `createPalletConveyor` / `createLiftUnit` take them as inputs. The printer line passes `PALLET_CONVEYOR` (new, in `PrinterLineDefinition.js`). |
+| Conveyor motion profile | `trapezoidDuration` / `trapezoidTravel` in `AssemblyCycle` defaulted to `PRINTER_LINE` speed and ramp. | The kit versions in `Motion.js` need speed and ramp. `AssemblyCycle` keeps thin wrappers with the printer defaults, so the printer code didn't change. |
+| Materials | `PrinterMaterials` extended `OilMaterials`, so the printer line depended on station 1. | Generic finishes moved to `createKitMaterials()`. Oil and printer sets both extend it. The machine paints, lamps and `textLabel` moved into kit. |
+| Control panel | `ControlPanel` hard-coded the oil title, oil state colours and the oil screen text. | `createControlPanel({ materials, title, describe, stateColors })`. The oil station supplies its own (`describeOilStation`, `PANEL_STATE_COLORS`). |
+| Robot tool moves | `lerpTool` sat in `Robots.js`, `queueToolMove` was a method of the printer `AssemblyCycle`, and `PickPlace` called it through the cycle. | `lerpTool` and `queueToolMove(cycle, robot, …)` are in `Motion.js` and work with any cycle that has `queue()`. `smoother` moved there from the geometry file. |
+| Printer knowledge in motion recipes | `PickPlace.js` had `queueInstallPart`, which needs `PrinterModel`. | Moved to `printer-line/common/InstallPart.js`. `PickPlace.js` is generic. |
+
+**How it was verified:**
+
+1. **Tests:** `vitest` 64/64 pass, and `vite build` succeeds.
+2. **Scene fingerprint, before vs after, all 11 built-in scenes:** a script opened each scene in a fresh headless browser on the old code (a git worktree of HEAD) and on the new code. It drove the cycle with fixed steps to 0, 5, 15, 40 and 100 sim-seconds and recorded every object's world transform, geometry, material, texture pixels and the station status. Result: no structural, motion, material or status change anywhere. The only differences are the pixels of the random-noise textures (belt speckle, kit foam). three.js gives every material an id from `Math.random`, and the kit creates its materials in a slightly different order, so the noise comes out differently. In normal use the noise is random on every page load anyway.
+3. **Screenshots:** 22 before/after pairs. At most 0.07% of pixels differ: belt speckle, plus the pulsing ring of the factory's station-card overlay, which runs on the wall clock.
+
+**Leftovers for later (not part of Prep 1):**
+
+- Private copies of `trapezoidTravel` are still in `factory/LubricantFactory.js` and `station-2/CasePackingCycle.js`. They could use `kit/Motion.js`, but that's a behaviour-neutral clean-up for another day.
+- Stations still reuse each other's parts: station 2 uses station 1's `OilConveyor`, `OilSensors` and `JerryCan`; printer ST6 uses station 2's `CardboardCase` and station 3's `ProceduralPallet`. These are hand-written stations, so it's allowed. Generated stations must not do this (rule in section 9).
+- `AssemblyStation`'s controller class (the printer station controller) stays in `printer-line/`. A generic station shell can be pulled out of it when the agent's first station needs one.
+
+**Notes for the visual checker (section 11), learned here:**
+
+- Station 3 reports its whole cycle object as status, which references meshes and geometry. Never serialise a station's status blindly; keep only plain values.
+- In Factory Hall mode the camera is clamped under the roof once the hall has compiled asynchronously. A snapshot taken too soon after opening sees the unclamped camera. Wait for the hall before the first screenshot.
+- Run the heavy checks one scene per fresh browser, under a memory and CPU cap. Opening every scene in one tab crashed the laptop.
+
+---
+
+## 8. Prep work 2: station manifests (automatic station discovery)
+
+**Status: done and pushed** (commit `db1c076`, 2026-12-08).
+
+**Before:** adding a station meant editing the shared `src/station/BuiltInScenes.js` in two places (an import line and an entry with `id`, `name`, `type`, `description`, `create` and `fields`), plus a third place, `PRODUCTION_LINES`, to put it in a line's menu section. With an agent building 20 stations, one bad edit would break every station, and two stations built at the same time would collide.
+
+**Now:** every scene is a folder with a `manifest.js`. `src/station/registry.js` finds them at startup with `import.meta.glob('./**/manifest.js')` (the same mechanism `src/scenes/index.js` uses for the JSON scenes) and builds the scene list and the production lines from them. `BuiltInScenes.js` no longer names any station; it only runs the scene that is open (card, Start/Reset/Speed, robot loading, loading screen).
+
+- adding a station means adding a folder; deleting one means deleting a folder
+- nothing shared is touched, so parallel builds can't collide
+- the checker can load any station by its id
+- **a broken station can't take the app down:** a manifest with a problem (missing field, bad id, duplicate id) is left out and reported in the console. The station's own code is imported only when its scene is opened (`await import(...)` inside `create`), so a station that fails to load shows "Couldn't open …" and the rest of the app keeps working.
+
+**The manifest format** (full description at the top of `src/station/kit/StationManifest.js`):
+
+```js
+// src/station/generated/bottle-filler/manifest.js
+import { cycleStation, defineStation, words } from '../../kit/StationManifest.js';
+
+export default defineStation({
+  id: 'bottle-filler',                 // stable: browsers remember it as the last scene used
+  name: 'S1 · Bottle Filling',          // sidebar card and loading screen
+  type: 'Four-head bottle filler',      // one line in the menu
+  description: 'A few sentences for the sidebar card.',
+  line: { id: 'bottles', tag: 'S1', short: 'Bottle Filling', order: 1 },   // optional
+  async create({ scene, renderer, cameraManager, controls }) {
+    const { BottleFillerStation } = await import('./BottleFillerStation.js');
+    return cycleStation(new BottleFillerStation({ scene, renderer, cameraManager, controls }));
+  },
+  fields: [
+    ['Process State', (s) => words(s.state)],
+    ['Bottles Filled', (s) => s.filled],
+  ],
+});
+```
+
+- `line` places the scene in a production line's menu section. A line's full-line scene uses `{ id, name, order, full: true }`; `order` sorts the lines and the stations within a line. A station whose line has no full-line scene, or with no `line` at all, is listed under "Other built-in scenes". That is where a generated station built on its own (D11) appears.
+- Optional `robot: true` (load the shared ABB robot) and `debug: true` (offer the debug toggle) are kept for station 3 and the factory.
+
+**The station interface, now standardised:** `cycleStation(station)` in `kit/StationManifest.js` turns a station class with `show / hide / startCycle / resetCycle / setCycleSpeed / update(delta)`, a `root`, and `setCycleUpdateHandler(handler)` (calling `handler({ status, running })`) into the runtime the app expects. Stations 1 and 2 and the six printer stations use it. Station 3 and the two full lines have their own runtimes in their manifests. A generated station should implement this interface and use `cycleStation`.
+
+**Where the 11 manifests are:**
+
+| Scene id | Manifest |
+|---|---|
+| `factory` | `factory/manifest.js` (full Lubricant line) |
+| `oil-station`, `packing-station`, `station-3` | `station-1/`, `station-2/`, `station-3/manifest.js` |
+| `printer-line` | `printer-line/line/manifest.js` (full printer line) |
+| `printer-st1` … `printer-st6` | `printer-line/st1-kitting/` … `st6-packaging/manifest.js`, built with `printer-line/common/PrinterStationManifest.js` (adds the printer line's shared first/last fields) |
+
+The two full lines share their runtime (station overlay plus overview camera) through `factory/LineScene.js`, which took over `frameFactoryOverview` from `BuiltInScenes.js`. It stays outside `kit/` for now because it depends on `FactoryOverlay`. The line builder step (D11) decides whether a generic version belongs in the kit.
+
+**How it was verified (same check as Prep 1):**
+
+1. **Tests:** `vitest` 72/72 pass (64 before, plus 8 new in `src/station/registry.test.js`). The new tests pin the discovered scenes, the menu order and the production lines to exactly what the hand-written lists held, and check that broken, duplicate and line-less manifests are handled. `vite build` succeeds; each station is now its own chunk, loaded when first opened.
+2. **Scene fingerprint, before (git worktree of HEAD) vs after, all 11 scenes:** one fresh headless browser per scene, under a 4 GB / 4-core cap, cycle driven with fixed steps to 0, 5, 15, 40 and 100 sim-seconds. This time the harness also recorded the scene menu, the header and the sidebar card (field labels, values at open, and values after the run, read through each field's function). Result: **no structural, motion, material or status change; menu, header and card identical in all 11 scenes.** As in Prep 1, the only differences are the pixels of the random-noise textures (belt speckle, kit foam): the station code now loads when its scene opens rather than at startup, so the random numbers are drawn in a different order. No console errors in either run.
+3. **Screenshots:** 22 before/after pairs, at most 0.11% of pixels differ: the factory overlay's pulsing rings (wall clock) and anti-aliasing of the ST1 title text (the web font finished loading at a slightly different moment; the text itself is identical).
+
+**What a generated station still needs (later steps):** the import-rule check (a generated folder imports only `kit/`, its own folder and `three`) belongs with the security code check (D15). The handbook (step 5) must describe the manifest format and `cycleStation`.
+
+---
+
+## 9. The handbook (Option B), and how to make sure it is complete
+
+**Why it exists:** before writing a station, the agent needs to know what's available. There are two options:
+
+- **A. Let it read the real files.** About 13,000 lines, roughly 150,000 tokens, all of it re-sent at every step after.
+- **B. A handbook** of about 300–400 lines (roughly 5,000 tokens). That's about 30× less text re-sent per step, and more consistent output because the rules are written down. **Chosen.**
+
+**Requirement from the user:** it must be all-inclusive and leave no important note behind.
+
+### What the handbook must contain (checklist)
+
+1. **Every `kit/` export:** name, inputs with units and defaults, what it returns, and a one-line example.
+2. **Coordinate conventions:**
+    - metres and seconds; Y is up
+    - where the station's origin is and which way is "front"
+    - rotation sign: rotation about +Y turns +X towards −Z, so heading = `atan2(−dz, dx)`, as noted in `Robots.js`
+    - positions are `[x, y, z]` arrays
+
+3. **Naming conventions:** every mesh and group gets a readable name (the rig and the checks depend on names).
+4. **Materials:** the full list and what each is meant for (frames, guards, rubber, chrome…), and when to create a new material.
+5. **The robot interface:** `setTool`, `setGrip`, `tool`, `toolPoint()`, `state.reachable`. The tool point is the centre between the fingertips. How a held part is attached to the tool and released.
+6. **The sequencer:** the step fields; `onUpdate(progress, previous)`; `plan()` when the list is empty; how speed-up works; how status values reach the sidebar.
+7. **Motion recipes:** what each one queues, its timing keys (`approach, descend, grip, lift, transfer, place, release, home`), and clearance heights.
+8. **Station structure:** the files a station has (`*Definition.js`, `*Equipment.js`, `*Cycle.js`, `*Station.js`, manifest), what goes in each, the station interface (`show/hide/startCycle/resetCycle/setCycleSpeed`), the status fields, and the manifest format.
+9. **Kinematics:** when to use a formula (gantry, SCARA) versus the Rig format plus `solveReach` (6-axis), the Rig JSON format (joints, axis, pivot, limits, tools), and how to use `diagnoseReach`.
+10. **SimPy link (once built):** the event log format and how a station plays events (section 12).
+11. **The quality bar:** bevelled edges with `roundedBox`, segment counts for cylinders, shadows on, real-world proportions, the level of detail of existing stations, and a triangle budget.
+12. **Hard rules:** import only from `kit/`, your own folder and `three`. No GLB/STEP models. No edits outside your own folder. Don't change `kit/` without asking.
+13. **Lessons already written in code comments**, collected in one place. Examples:
+    - rounded-box radii are clamped so thin plates stay valid
+    - the factory camera is kept below the roof trusses
+    - status read-outs refresh every 0.1 s
+    - a station built inside the factory has no renderer, so `StationEnvironment` does nothing there
+
+14. **A compact example station** that follows every rule above.
+15. **A pitfalls section** that grows over time (see below).
+
+### How to guarantee it is complete
+
+Reading the handbook alone can't prove it's complete. These four mechanisms can:
+
+1. **A coverage test:** a test fails if any `kit/` export isn't mentioned in the handbook.
+2. **The rebuild test:** the agent rebuilds existing stations (ST2 first) from a spec, **using only the handbook.** Log every time it tries to open another file or gets something wrong. Each one points to a gap in the handbook. Repeat until it rebuilds cleanly.
+3. **The same-commit rule:** any change to `kit/` updates the handbook in the same commit. Put this rule in the project's `CLAUDE.md`.
+4. **A growing pitfalls list:** every mistake the reviewer catches in a generated station adds a line to the pitfalls section, so it isn't repeated.
+
+---
+
+## 10. How the agent is put together
+
+```
+  Intake / clarifier
+        │
+        ▼
+  Spec agent
+        │
+        ▼
+  [ USER APPROVES THE SPEC ]
+        │
+        ▼
+  Planner (to-do list + agreements between pieces)
+        │
+        ▼
+  Builder(s)  ◄──────────────────────┐
+        │                            │
+        ▼                            │
+  Automatic checks (free, no AI)     │  loop, max N rounds
+        │                            │
+        ▼                            │
+  Visual reviewer (separate context) │
+        │                            │
+        ▼                            │
+  Fixer ─────────────────────────────┘
+```
+
+| Role | What it does |
+|---|---|
+| **Intake / clarifier** | A real conversation, not a fixed list: compares the user's description with the spec format and asks only about gaps that would change the build (5–10 at most, each with a suggested default). Everything else it decides itself and writes down as an assumption. Scope (D16): anything that helps define the station is answered; anything else gets a flat redirect back to the open question. During the conversation its only tools are reading the kit summary and updating the draft spec (no code writing, no commands), so talking it into misbehaving gets nowhere. Tested with a fixed set of conversations (vague request, detailed request, off-topic, useful tangent, "you decide", contradictions, injection attempt). |
+| **Spec agent** | Writes the station spec, following the shape of the existing `*Definition.js` files. It covers: the products, the equipment with dimensions, the layout, the process steps with timings and states, the connections to neighbouring stations, the KPIs, and **testable acceptance criteria** (e.g. "cycle time 18 s ±10%", "the gripper reaches the part within 5 mm"). Once SimPy is in place, it also covers the process model inputs (section 12). A schema check runs on it. |
+| **Planner** | Makes the to-do list before coding: which machines, the product, the cycle, the status card, the manifest. It also fixes the **agreements between pieces** (where each machine sits, what a pickup point is called, what each function is called and returns) so pieces written separately fit together. Like an architect's plan before the electrician and plumber start. With one builder, this is just a step, not a separate agent. |
+| **Builder(s)** | Writes the code on top of `kit/`. |
+| **Automatic checks** | Plain code, no AI (section 11). |
+| **Visual reviewer** | Compares the screenshots with the spec and returns a structured list of fixes. **It must run in a separate context from the builder**, because reviewing its own work in the same context makes it go easy on itself. |
+| **Fixer** | Applies the fixes. The loop repeats with a cap on rounds. |
+
+**Build order (start small):**
+
+1. A single agent with good tools and the automatic checks.
+2. Split off the reviewer.
+3. Add parallel builders only if speed becomes a problem.
+
+Coordination overhead is how multi-agent systems usually fail.
+
+**Benchmark:** write specs for ST1–ST6 and the lubricant line, have the agent rebuild them, and compare against the hand-written originals. Use this to choose models and to measure progress.
+
+---
+
+## 11. How the agent checks its own work
+
+Four pieces. **Only the last one uses the API.**
+
+1. **Headless browser:** a real Chrome with no window, driven by a script (Playwright). It opens the app on the local machine. Free.
+2. **A test address:** for example `localhost:5173/?station=printer-st2&t=12.5&cam=front`. It loads only that station, jumps the clock to 12.5 s, points the camera at a preset view, and Playwright takes a screenshot. This is easy because `StepSequencer` always produces the same result for the same time. Camera views and times come from the spec (front, side, top, close-up of each key machine, at the middle of each step). Free.
+3. **Automatic checks:** plain code. The station exposes its live numbers, for example through a debug hook such as `window.__station`, and the script reads them:
+    - no console errors and no invalid (NaN) positions
+    - the cycle time is within ±10% of the spec
+    - every planned step ran
+    - each part ends within 5 mm of its target
+    - nothing sits below the floor or floats
+    - nothing sticks out of the footprint
+    - the triangle count stays under budget
+    - robot targets are reachable (`state.reachable`, `diagnoseReach`)
+
+    Free, and it catches most bugs before any AI looks.
+
+4. **Visual review (AI):** a 1280×720 screenshot is about 1,200 tokens, so 8 screenshots are about 10,000 tokens, **roughly $0.04 per round** on Opus 5.5. The AI can't watch video, so to check a motion, send a short series of frames across one move, like a flipbook.
+
+**Caveat:** headless Chrome draws 3D in software, which is slower and gives weaker shadows. It should be enough for checking. Test early.
+
+---
+
+## 12. SimPy and discrete-event simulation
+
+### The two questions about a factory
+
+- **A. What does it look like when it runs?** The hardcoded scenes answer this.
+- **B. How does it actually perform?** Units per hour, where the bottleneck is, what happens if a machine jams 2% of the time, whether a second filler is worth it, how full the buffers get.
+
+The hardcoded scenes answer B only for a perfect world. Timings were chosen by hand so everything lines up, nothing is random, nothing breaks, and material never runs out. The KPIs are just arithmetic on that loop. Asking "what if 2 fillers?" means rewriting animation code.
+
+### What SimPy is
+
+A Python library for question B. You describe:
+
+- **resources:** "a filler with 4 heads, a conveyor that holds 12 cans"
+- **rules:** "a can arrives every 3 s, give or take; it waits for a free head; filling takes 8–10 s"
+
+**Discrete event** means SimPy works like a diary rather than a video. It only records the moments when something changes and skips the time in between. So one hour takes under a second to simulate, and it can run 100 times with different random numbers to get averages. **No graphics.** The output is a list of timestamped events.
+
+Small example (simplified):
+
+```python
+import simpy, random
+
+def can(env, name, filler, capper, log):
+    log(env.now, name, "arrives")
+    with filler.request() as slot:          # wait for a free filling head
+        yield slot
+        log(env.now, name, "fill start")
+        yield env.timeout(random.uniform(8, 10))   # filling takes 8–10 s
+        log(env.now, name, "fill end")
+    with capper.request() as slot:
+        yield slot
+        yield env.timeout(3)
+        log(env.now, name, "capped")
+
+def supply(env, filler, capper, log):
+    n = 0
+    while True:
+        n += 1
+        env.process(can(env, f"can-{n}", filler, capper, log))
+        yield env.timeout(random.expovariate(1 / 3))   # a new can roughly every 3 s
+
+env = simpy.Environment()
+filler = simpy.Resource(env, capacity=4)   # 4 heads  ← change to 6 for a what-if
+capper = simpy.Resource(env, capacity=1)
+events = []
+log = lambda t, who, what: events.append({"t": round(t, 2), "entity": who, "event": what})
+env.process(supply(env, filler, capper, log))
+env.run(until=3600)   # one hour of production
+```
+
+### Terms
+
+- **The process model** is the SimPy code you write.
+- **The event log** is what comes out when you run it.
+
+They are the input side and output side of the same thing.
+
+### The existing log in the project: `sim/out/lubricant_line.simlog.json`
+
+- Format `digital-twin-simlog`, version 1, "Lubricant line 01", 3,600 s, random seed 7.
+- It has `entityTypes` (can, carton, pallet, with sizes and how many each holds), **15 `resources`** (e.g. `can_rack` source, `infeed` conveyor 3 m at 0.25 m/s, `filler` station with capacity 4, `capper`…, each with `next`), a `summary`, and **14,043 `events`**.
+- Event types: `create`, `enter`, `leave`, `start`, `finish`, `state` (idle/busy/blocked), `tag` (e.g. "filled"), `join` (can into carton), `exit`.
+- **Can 17's journey:**
+    - t=37.3 enters the infeed
+    - t=49.3 reaches the end of the conveyor, **then waits 35 s** because the filler is busy
+    - t=84.3 enters the filler
+    - t=101.6 filled and moves to the capper
+
+- **Summary:**
+    - 444 cans, 111 cases, 3 pallets, **111 cases/hour**
+    - utilisation: filler 0.548, capper 0.304, **case packer 0.855**, palletiser 0.439, wrapper 0.049
+    - downtime: filler 192 s, capper 247.8 s, case packer 120.8 s
+    - So **the case packer is the bottleneck.** The hardcoded scenes can't produce that finding.
+
+- Steps 1–2 (model and log) were done once, in October. **Nothing in `src/` reads this log**, and the `.py` source is gone. It won't be recovered: the models get written fresh at the SimPy step, using this JSON as the format reference (question 1, closed).
+
+### Who does what (the film analogy)
+
+- **SimPy is the screenwriter:** what happens when, and why something waits.
+- **The event log is the script.**
+- **The 3D scene is the actors:** it performs each moment, e.g. "fill can 17 between 84.3 s and 101.6 s."
+- Today each `*Cycle.js` file is both screenwriter and actor. With SimPy, the cycles only act.
+
+### What adding SimPy looks like
+
+1. `sim/<line>.py` (the SimPy model) → run it → `sim/out/<line>.simlog.json`.
+2. The app loads the log. A **log player** moves each station by the timestamps, instead of each cycle deciding its own timing.
+3. The KPI card shows real throughput, utilisation, waiting times and downtime from the log.
+4. **What-if:** change a number in the Python (e.g. filler capacity 4 → 6), run it again, and the 3D and the KPIs change.
+
+### Practical notes
+
+- **The main piece of work:** station cycles must change from "I decide my timing" to "I play what the log says, stretched to fit the time it gives me."
+- **SimPy must never ask for impossible speed** (e.g. a robot crossing 3 m in 0.1 s). The current Definition timings become SimPy's minimum and typical durations, and the spec must state them.
+- SimPy runs in Python, not in the browser. Start by generating the log beforehand. A live in-browser what-if needs a local Python server or Pyodide (untested).
+- "Discrete-event simulation" is the general idea and SimPy is one library for it. A JavaScript version would also work. SimPy was chosen because it's the standard, well documented and widely recognised academically.
+- **For the agent:** the spec includes the process model inputs (resources, capacities, time distributions, breakdowns), and the agent writes both the SimPy model and the 3D station.
+
+---
+
+## 13. API, models and cost
+
+**Recommended setup:** the **Claude Agent SDK (TypeScript)**. It provides file editing, bash, subagents and hooks out of the box, matches the JS stack, and runs locally, which matters because it needs Vite and a headless browser on this repo.
+
+*Disclosure: this recommendation came from Claude. The design works with any model. Choose using the benchmark in section 10.*
+
+**Models and prices** (per million tokens, as of 2026-12):
+
+| Model | Input | Output | Cached input re-read |
+|---|---|---|---|
+| Claude Opus 5.5 (`claude-opus-5-5`) | $4 | $20 | $0.20 |
+| Claude Sonnet 5.5 (`claude-sonnet-5-5`) | $2 | $10 | $0.10 |
+| Claude Haiku 5.5 (`claude-haiku-5-5`) | $0.10 | $0.50 | — |
+
+- Opus 5.5 for the spec, the build and the visual review (the reviewer needs strong image understanding).
+- Try Sonnet 5.5 for the fix rounds once the benchmark shows whether quality holds.
+- The clarifier: Opus 5.5 by default. Sonnet 5.5 is a candidate because the conversation is short and replies should come quickly; the benchmark decides.
+
+**Choosing the model per role (D17):**
+
+- **While the agent runs inside Claude Code** (steps 5–11): each role is a subagent file in `.claude/agents/`, and its `model` field sets the model. Changing a role's model means editing one line. There is no UI.
+- **Once the agent is standalone** (step 12 onwards): a settings page lists each role with a dropdown, pre-filled with the recommended default. Rules (decided 2026-12-08):
+    - not a mandatory page before the app opens: defaults work out of the box, and the page is there to change them
+    - only models the benchmark has tested appear, because models differ in API details (e.g. on Opus 5.5 and Sonnet 5.5 thinking can't be switched off the old way and forced tool choice is refused), so an untested model can break a role
+    - effort level per role as an advanced option; it changes quality and cost as much as the model does
+    - a cost hint next to each choice
+    - presets such as "Best quality" and "Balanced"
+    - the choice is saved in the agent's config in `agent/`, never in `src/`; the app only shows and edits it through the local agent process
+    - every run records the models and effort levels it used (forensic log, spec history), so benchmark results can be reproduced
+
+**How the settings page could look.** The user's screenshot `docs/design/settings-reference.png` (2026-12-08) is **inspiration only, not a template**: the final design will differ and is decided when the page is built (step 12). The ideas taken from it so far: one table of the agents, called "the crew":
+
+- **Header:** small label "SETTINGS", the title "Meet the crew", and one line explaining that the agents write the spec and the station code on top of the kit, and the user approves the spec before anything is built.
+- **Preset bar** above the table: "Best quality", "Balanced"; it shows "Custom" once a row is changed by hand.
+- **Columns:** Agent (icon tile, name, one-line description of its job) · Runs on · Model · Effort (shown only with an "Advanced" toggle) · Spent.
+- **Groups**, shown as section rows:
+    - **BUILD CREW:** Clarifier, Spec writer, Planner, Builder, Fixer, Part editor (D14).
+    - **OVERSIGHT:** Visual reviewer, and the Automatic checks shown as "Local · free" with no model, so the user sees which parts cost nothing.
+- **Model dropdown:** only benchmark-tested models; each option carries its cost hint (price per million tokens, and the estimated cost per station once the pilot has measured it). Prices sit in one table in `agent/` with the date they were checked.
+- **Spent column:** real spend per role, read from the run log (tracing), with a total at the bottom. Clicking a row opens the per-run breakdown.
+
+**Already known to differ from the screenshot:**
+
+- It is a settings page, not "Step 1 of 4" of a wizard.
+- Choices are saved in the agent's config (`agent/`), not in `.env`. `.env` only holds the API key.
+- The reference says its agents only write JSON and markdown while code comes from templates. TwinGen's agents write station code on top of the kit, so the wording differs.
+- **"Runs on":** "Claude API" or "Mock" (decided 2026-12-08, built with step 12; see Mock mode below).
+
+**Mock mode (D18):** each agent role can run on saved answers instead of calling Claude. The saved answers are the recorded outputs of a real run (the pilot's ST2 rebuild is the first set), replayed in order. Mock mode:
+
+- tests everything around the AI: the app's screens (chat panel, spec cards, settings page), the pipeline from spec to build to checks to review, the forensic log and the Spent column
+- runs in `npm test`, which can't call a paid API or log into Claude Code, and gives the same answer every time, so tests are repeatable
+- keeps demos working without internet or API access, and lets teammates without an API key run the app
+- costs nothing and takes seconds instead of minutes
+
+It cannot build anything new or judge the agent's quality: benchmarks and real stations always use Claude. Until step 12, the agent runs inside Claude Code on the user's subscription (no extra money, but it uses the plan's usage limits), so mock mode isn't needed before then.
+
+### Cost estimate for one new station on Opus 5.5
+
+| Stage | What's sent | Rough cost |
+|---|---|---|
+| Clarifying questions | user text, instructions, kit summary | ~$0.10 |
+| Writing the spec | example definitions, the answers; writes the spec | ~$0.50 |
+| **Building** | ~80 steps, each re-sending ~100k tokens, so ~8M tokens read (mostly cached) plus ~120k written (code and reasoning) | **~$5–6** |
+| Visual review ×4 rounds | 8 screenshots plus the spec per round | ~$0.60 |
+| Fix rounds ×4 | smaller runs re-reading the files involved | ~$3 |
+| Rendering, screenshots, automatic checks | local | $0 |
+| **Total** | | **~$5–12** |
+
+- An earlier figure of $10–30 was a loose upper guess. **These are estimates. Measure with a pilot run:** rebuild ST2 from a spec and read the usage report.
+- Editing an existing station later costs about $0.50–2.
+- **Most of the bill is re-reading, not writing.** Without caching, the build stage alone would be about $30.
+
+**Why ~80 steps:** a step is one action followed by a look at the result (read a file, write a file, run the build, read the errors). Rough count:
+
+- guide and spec: ~3
+- writing files: ~10
+- build and fix: ~10
+- checks and fix: ~10
+- screenshots and adjustments: ~20–40
+
+It could be 40 or 150.
+
+### Ways to cut the cost
+
+- The handbook instead of reading the code (section 9).
+- Free automatic checks catch bugs, so there are fewer AI fix rounds.
+- Bigger writes per step mean fewer steps.
+- Sonnet 5.5 for fix rounds, if quality holds.
+- **While prototyping, run the pipeline inside Claude Code** (skills and subagents). It counts against the plan's usage limits instead of being billed per token. Move to the API when it becomes a standalone tool.
+
+---
+
+## 14. Prompt caching, and Vite
+
+**Prompt caching:** the API remembers nothing between calls. At every step, the agent re-sends the whole conversation: instructions, every file read, everything written so far. Caching lets the provider recognise the start of the conversation it already processed, and charges about **5% of the normal price** for that repeated part. It's the biggest cost lever.
+
+**Vite:** the tool the project already runs on. `npm run dev` serves the app at `localhost:5173`, and `npm run build` packs it for release.
+
+**Security:** anything imported into the app's code ends up in the files sent to the browser. **Never put an API key in the frontend.** The agent runs separately from the app, in `agent/`.
+
+---
+
+## 15. Where the agent lives (repository decision)
+
+**Same repository**, in a new top-level `agent/` folder (a command-line tool). Generated output goes to `src/station/generated/<slug>/`, and a human reviews the diff and commits it.
+
+**Why the same repo:**
+
+- the agent's output is code in this repo
+- it imports `kit/` and runs this repo's tests and dev server
+- the existing stations are its examples and its benchmark
+
+A separate repo would let the kit and the agent's instructions drift apart. Only split it out if it later serves more than one app.
+
+**Not inside `src/`:** `src/` is bundled into the browser app, and the agent holds the API key.
+
+---
+
+## 16. Next steps, in order
+
+1. ~~**Look for the missing SimPy source.**~~ Dropped 2026-12-08: not needed (open question 1, closed).
+2. **Tidy git:** mostly done (2026-12-08): the Python ignore rules are committed and this file is shared through git. `sim/out/` is git-ignored (kept local); a small sample log will be committed on purpose as test data when the log player is built.
+3. **Prep 1: done and pushed** (section 7, commit `7cecdb0`).
+4. **Prep 2: done and pushed** (section 8, commit `db1c076`): station manifests and automatic discovery.
+5. **Write the handbook** for `kit/` using the checklist in section 9, add the coverage test, and add the same-commit rule to `CLAUDE.md`.
+6. **Verification harness:** the test address (`?station=…&t=…&cam=…`), the debug hook, the Playwright screenshot script, and the automatic checks. Test headless rendering quality early.
+7. **IK test:** build a simple 6-axis arm in code, describe it in the Rig format, and drive it with `solveReach`.
+8. **Spec format:** define the station spec (layout, equipment, process, timings, KPIs, acceptance criteria, SimPy inputs) and write specs for ST2 and then the other existing stations.
+9. **Pilot:** a single agent (inside Claude Code first) rebuilds ST2 from its spec using only the handbook. Measure quality, steps and tokens. Fix handbook gaps.
+10. **Split off the visual reviewer** into its own context.
+11. **SimPy integration:** write the SimPy models fresh (the lubricant line first, as a test case), define the log format (the existing `digital-twin-simlog` v1 in `sim/out/` is the reference), build the log player, and switch stations from self-timed to log-driven.
+12. **Move to the Agent SDK** as a standalone `agent/` CLI once the pipeline works.
+
+**Added 2026-12-08 (place in the order when planning each):**
+
+- **Station shell:** when step 9 (the pilot) starts, pull a generic station shell out of `printer-line/common/AssemblyStation.js` into `kit/`. Not before: with one user of it, the shape would be guessed.
+- **Line builder and layout (D11):** input/output points on stations, conveyors with corners and transfers in the kit, layout templates, and reading the `STATIONS` layer from the DXF. Feed conveyor lengths and buffer sizes into SimPy.
+- **Spec viewer (D12):** the card page, the before/after view of changes, validated quick-edit fields, version history.
+- **Part editing (D14):** click-to-select parts in the 3D view, swappable end tools in the kit.
+- **Imported models in stations (D13):** compression on import, rig records reach and tool point.
+- **Security (D15):** the code check on generated files, tool permissions, the sandbox and the forensic log. Build these together with the first agent, not after.
+- **Clarifier (D16):** its instructions and the fixed test conversations, after the spec format (step 8) and before the pilot (step 9).
+- **Model per role (D17):** subagent `model` fields during steps 5–11; the settings page with step 12.
+- **Mock mode (D18):** with step 12. Keep the pilot's recorded outputs (step 9) as the first set of saved answers.
+
+---
+
+## 17. Glossary
+
+| Term | Meaning |
+|---|---|
+| **Spec-driven development (SDD)** | Write and approve a detailed spec first. Code is generated from it, and changes go through the spec. |
+| **Kit / shared base** | Generic, size-adjustable building blocks the agent may reuse (section 5). |
+| **Catalogue** | Ready-made finished models put together like LEGO. Rejected. |
+| **Manifest** | A small file in each station folder describing the station, so the app finds it automatically. |
+| **Handbook** | A short, complete document describing the kit and the rules, given to the agent instead of the whole codebase. |
+| **Headless browser** | A browser with no window, controlled by a script (Playwright), used to render and screenshot stations. |
+| **Forward kinematics (FK)** | Joint angles → where the tool ends up. |
+| **Inverse kinematics (IK)** | Where the tool should be → which joint angles get it there. |
+| **Rig** | The JSON description that makes parts of an imported model movable (joints, axes, pivots, limits, tools, poses, sequences). |
+| **SCARA** | A two-joint arm that swings flat, plus a vertical slide. IK by one formula. |
+| **Cartesian gantry** | A robot that moves in straight lines along X, Y and Z. IK is trivial. |
+| **Discrete-event simulation** | A simulation that jumps from one event to the next instead of running frame by frame. |
+| **SimPy** | A Python library for discrete-event simulation. |
+| **Event log** | The timestamped list of events a simulation produces. |
+| **Token** | The unit APIs bill by, roughly ¾ of a word. A 1280×720 image is about 1,200 tokens. |
+| **Prompt caching** | Re-sent conversation text is charged at about 5% of the normal price. |
+| **Vite** | The project's dev server and build tool. |
+| **Agent SDK** | Claude Code packaged as a library, used to build the agent. |
+
+---
+
+## 18. File index
+
+| Path | Relevance |
+|---|---|
+| `src/station/BuiltInScenes.js` | Runs the open built-in scene (card, Start/Reset/Speed, loading screen). Loads the ABB robot for station 3 and the factory. Names no stations. |
+| `src/station/registry.js`, `src/station/*/manifest.js`, `src/station/kit/StationManifest.js` | Station discovery, the 11 manifests, and the manifest format plus `cycleStation()` (section 8). |
+| `src/scenes/index.js` | Existing example of automatic discovery with `import.meta.glob`. |
+| `docs/design/settings-reference.png` | Inspiration for the model settings page (D17, section 13); not a template. |
+| `src/station/kit/` | The shared base (section 5): `Geometry`, `Materials`, `Motion`, `Equipment`, `ControlPanel`, `Robots`, `PickPlace`, `StepSequencer`, `StationBase`, `StationEnvironment`. |
+| `src/station/station-1/OilMaterials.js`, `src/station/printer-line/common/PrinterMaterials.js` | Station material sets (kit materials + their own finishes). |
+| `src/station/printer-line/common/AssemblyCycle.js`, `AssemblyStation.js`, `InstallPart.js` | Printer cycle base, station controller, install-part recipe (built on kit). |
+| `src/scene/EnvironmentManager.js` | Studio / Factory Hall switch. Clamps the camera inside the hall (matters for screenshots). |
+| `src/station/printer-line/st2-frame/*` | The worked example (section 5). |
+| `src/motion/Rig.js`, `src/motion/InverseKinematics.js` | Kinematics code that may be reused (D5). |
+| `src/rigs/abbIrb6760.js`, `src/assets/AssetRegistry.js`, `src/assets/robot.glb` | The imported ABB robot (may not be reused). |
+| `src/station/station-3/StationScene.js` | The only station importing the IK code (with the imported robot). |
+| `sim/out/lubricant_line.simlog.json` | The existing SimPy output (section 12). |
+| `sim/__pycache__/twinlog.cpython-312.pyc` | The only trace of the missing SimPy source. |
+| `src/station/printer-line/line/PrinterLine.test.js`, `src/scenes/scenes.test.js` | Tests to run after the `kit/` move. |
+
+---
+
+## 19. Layout, spec review, part editing, imports and security (decided 2026-12-08)
+
+### 19.1 Layout (D11)
+
+**Two levels:**
+
+- **Station:** built by the agent, doesn't know the layout, exposes an **input point** and an **output point**.
+- **Line:** places the stations and joins them with conveyors (straight runs, corners, transfers).
+
+**Where the layout comes from, in order:**
+
+1. **An imported DXF.** The Studio already reads DXF plans (`src/studio/plan/dxf.js`, `FloorPlan.js`): it draws them on the floor and can raise walls. New: the user draws a **box per station on a layer called `STATIONS`** and labels it (`ST1`, `ST2`…). Guessing station positions from arbitrary CAD lines is unreliable, so the user marks them. (The user especially liked this.)
+2. **A template** the user picks: straight, L, U, loop/rectangle, parallel.
+3. **The agent's suggestion**, fitted to the floor space.
+
+**Why layout matters for KPIs (the user stressed this is important):** the shape itself doesn't change the numbers. These do:
+
+- **distance between stations** → travel time
+- **how many products fit on the conveyor between two stations (the buffer)**. When one station stalls, a longer buffer keeps the next one working, so throughput rises. This is the biggest effect.
+- corners and transfers → extra time
+- U-shapes → one worker can tend both ends (labour KPIs)
+
+With today's perfectly timed cycles none of this shows. With SimPy's random variation and breakdowns it does. So **layout is a real what-if** ("does a U with longer buffers beat a straight line?"). The line builder must pass conveyor lengths and buffer capacities to the SimPy model.
+
+### 19.2 The spec: changes and display (D12)
+
+**The spec is the constitution:** nothing is built or changed without going through it.
+
+**The spec has a fixed set of sections** (the content differs per station):
+
+1. Products (what moves through, sizes)
+2. Machines (dimensions, positions)
+3. Layout (footprint, input and output)
+4. Process steps (order, timings)
+5. States (what the control panel shows)
+6. Connections to neighbouring stations
+7. KPIs
+8. Acceptance criteria (testable pass/fail rules)
+9. Simulation inputs (capacities, variation, breakdowns), once SimPy is in
+10. Assumptions (everything the user didn't specify)
+
+**When the user rejects or wants to change the spec:**
+
+- **Main path, chat:** "make it faster", "use a vacuum gripper". The agent edits the spec and shows a **before/after** ("Cycle time 3.0 s → 2.5 s"). The user approves.
+- **Quick edits, form fields only:** numbers, dropdowns and toggles, each checked as typed (units, min/max, "the robot can't reach that"). **No free-text editing,** to avoid human error.
+- **Version history** with undo.
+
+**How it is shown** (the user wants it inviting and easy to read, not a wall of text): the spec is stored as data and rendered as a page of cards:
+
+1. **Summary card:** one sentence plus 4–5 big numbers (throughput, cycle time, footprint, robot type).
+2. **A top-down sketch** of the layout, drawn from the spec.
+3. **"Things I guessed — please check"**, highlighted. The one part the user must read.
+4. **The process** as a horizontal timeline of steps with durations.
+5. Everything else in **collapsed** cards.
+6. Plain words, no code names, short lines, generous spacing.
+7. Two buttons: **Approve** and **Change something**.
+
+### 19.3 Part editing and imported models (D13, D14)
+
+**Editing a part in natural language (D14):**
+
+- Every mesh has a readable name (a handbook rule), so clicking the claw selects `gripper`.
+- The user says, e.g., "make this a vacuum gripper like the big robot's", and may click another part as a **reference**. The agent gets screenshots of both.
+- The change goes through the spec ("End tool: 2-finger gripper → vacuum, 4 cups"), then only that part is rewritten. Roughly $0.50–2 per edit.
+- Needs **swappable end tools** in the kit (finger gripper, vacuum, screwdriver; the gantry already has a screwdriver option).
+
+**Robot types:** SCARA, gantry and 6-axis are **categories, not fixed models.** Each robot is still built fresh with its own sizes, colours and tool; the kit only supplies the motion maths and a skeleton. New kinds (delta robot, cobot, linear axis…) can be added to the kit.
+
+**Importing the user's own models (D13):** for a digital twin, showing the customer's real equipment is valuable. None of the following is a red flag:
+
+| Point | What it means | Handling |
+|---|---|---|
+| Needs rigging | An imported model is one frozen piece; someone marks the joints once. | The Machine tab already does this ("prepare your model" step). ~30–60 min per model, once, reused everywhere. The only real effort. |
+| Proven path | Station 3 already drives the imported ABB with the IK solver. | A plus. |
+| Large files | 5–49 MB each today (e.g. the IRB1300 picker is 49 MB). | Compress on import; load each model once even if many stations use it. |
+| STEP files | Browsers can't read STEP. | Already solved: the app converts on import (`occt-import-js`). |
+| Agent sees only the outside | It doesn't know reach or tool mount unless the rig says so, and can't reshape the model. | The rig records reach and tool point. Edits on imported models are limited to position, colour and tool swap. |
+
+### 19.4 Security (D15)
+
+Follows the **OWASP Top 10 for LLM Applications (2025 list)**. The risks that matter here:
+
+| Risk | Where it shows up in this project | Guardrail |
+|---|---|---|
+| **Prompt injection (direct)** | The user's chat text. | System rules the chat can't override; the agent's tools are limited regardless of what it is told. |
+| **Prompt injection (indirect)** | Text inside a DXF label, a model's part names, an imported file, a SimPy log. | Anything read from files is **data, never instructions**. Wrap it and say so in the prompt. |
+| **RAG / data poisoning** | The agent doesn't use a search database (the handbook is given whole), so the closest risk is a corrupted **handbook or pitfalls list**. | Changes to the handbook and pitfalls list always need human approval. |
+| **Unsafe output** (the biggest real risk) | The agent writes JavaScript that runs in the browser. | A script check on generated files: imports only from `kit/`, its own folder and `three`; no network calls, `eval`, storage or page access. Writes only inside its own folder. Human review before commit. |
+| **Excessive agency** | The agent has file and shell tools. | Strict tool permissions: no git push, no internet, an allowlist of shell commands. |
+| **Unbounded consumption** | Fix loops can run long. | Maximum fix rounds and a spending cap per station. |
+| **Secrets in prompts** | The API key. | Lives only in `agent/` settings, never in a prompt or in `src/`. |
+| **Sensitive information** | A customer's factory DXF is sent to the API. | Tell the user what is sent; no personal data in prompts. |
+
+**Sandbox:** the agent runs isolated (a container, or a separate git worktree with locked-down permissions; open question 9), so it can't touch anything outside its task.
+
+**Forensic log:** every prompt, model reply, tool call, file change and check result is recorded with time and cost, per station build. Used to trace what happened when something goes wrong, to spot injection attempts, and as evidence for the thesis.
+
+**Build security with the first agent, not after it.**

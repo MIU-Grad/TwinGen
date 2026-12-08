@@ -20,9 +20,16 @@ floor-plan-shots/
 
 # Local-only planning docs
 docs/*.md
+!docs/STATION_BUILDER_AGENT.md
 
 # Python virtual envs and bytecode
 .venv/
 venv/
 __pycache__/
 *.pyc
+
+# Claude Code instructions (local only, shared by hand)
+CLAUDE.md
+
+# SimPy output (generated; kept local)
+sim/out/
