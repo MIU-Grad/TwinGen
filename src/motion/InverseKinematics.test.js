@@ -165,6 +165,67 @@ describe('solveReach on different kinds of machines', () => {
   });
 });
 
+// Built in code the way a station builds a robot: each link a named group already nested inside
+// the one it is mounted on (not a flat imported file). The Rig still finds the parts by name.
+function nestedCodeBuiltArm() {
+  const content = new THREE.Group();
+  const material = new THREE.MeshBasicMaterial();
+  const link = (parent, name, at, size) => {
+    const part = new THREE.Group();
+    part.name = name;
+    part.position.set(...at);
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), material);
+    mesh.name = `${name} body`;
+    part.add(mesh);
+    parent.add(part);
+    return part;
+  };
+  // Positions are relative to the parent link, as code-built robots are written.
+  const turret = link(content, 'turret', [0, 0.5, 0], [0.4, 0.3, 0.4]);
+  const upper = link(turret, 'upperArm', [0.15, 0.15, 0], [0.15, 0.7, 0.15]);
+  const forearm = link(upper, 'forearm', [0, 0.7, 0], [0.7, 0.12, 0.12]);
+  const wrist = link(forearm, 'wrist', [0.7, 0, 0], [0.1, 0.1, 0.1]);
+  const hand = link(wrist, 'hand', [0.08, 0, 0], [0.08, 0.08, 0.08]);
+  link(hand, 'flange', [0.06, 0, 0], [0.02, 0.1, 0.1]);
+  const root = new THREE.Group();
+  root.add(content);
+  root.updateMatrixWorld(true);
+  // Pivots in the model frame: shoulder (0.15, 0.65), elbow (0.15, 1.35), wrist (0.85, 1.35).
+  const joints = [
+    { id: 'a1', type: 'revolute', parent: null, parts: [{ name: 'turret' }], axis: [0, 1, 0], pivot: [0, 0, 0], min: -170, max: 170 },
+    { id: 'a2', type: 'revolute', parent: 'a1', parts: [{ name: 'upperArm' }], axis: [0, 0, -1], pivot: [0.15, 0.65, 0], min: -65, max: 110 },
+    { id: 'a3', type: 'revolute', parent: 'a2', parts: [{ name: 'forearm' }], axis: [0, 0, -1], pivot: [0.15, 1.35, 0], min: -110, max: 70 },
+    { id: 'a4', type: 'revolute', parent: 'a3', parts: [{ name: 'wrist' }], axis: [1, 0, 0], pivot: [0.55, 1.35, 0], min: -200, max: 200 },
+    { id: 'a5', type: 'revolute', parent: 'a4', parts: [{ name: 'hand' }], axis: [0, 0, -1], pivot: [0.85, 1.35, 0], min: -125, max: 125 },
+    { id: 'a6', type: 'revolute', parent: 'a5', parts: [{ name: 'flange' }], axis: [1, 0, 0], pivot: [0.99, 1.35, 0], min: -360, max: 360 },
+  ];
+  const tools = [{ id: 'tool', joint: 'a6', point: [1.15, 1.35, 0], direction: [1, 0, 0] }];
+  return new Rig({ root, content, definition: { version: 1, joints, tools, poses: [], sequences: [] } });
+}
+
+describe('a six-axis arm built in code (parts already nested)', () => {
+  it('rigs without warnings and moves each link with its joint', () => {
+    const rig = nestedCodeBuiltArm();
+    expect(rig.warnings).toEqual([]);
+    const flange = rig.content.getObjectByName('flange');
+    const before = flange.getWorldPosition(new THREE.Vector3());
+    rig.setValues({ a1: 90 });
+    const after = flange.getWorldPosition(new THREE.Vector3());
+    // A quarter turn about the base axis: (x, z) → (z, −x) for a turn from +X towards −Z.
+    expect(after.x).toBeCloseTo(before.z, 6);
+    expect(after.z).toBeCloseTo(-before.x, 6);
+    expect(after.y).toBeCloseTo(before.y, 6);
+  });
+
+  it('reaches points and tool directions it can physically reach', () => {
+    const rig = nestedCodeBuiltArm();
+    const resolved = resolveTool(rig, rig.definition.tools[0]);
+    const targets = reachableTargets(rig, resolved, 60);
+    expect(successRate(rig, resolved, targets, false)).toBeGreaterThanOrEqual(0.97);
+    expect(successRate(rig, resolved, targets, true)).toBeGreaterThanOrEqual(0.95);
+  });
+});
+
 describe('chainFor', () => {
   it('includes the joint a follower follows', () => {
     const rig = MACHINES.linkage();

@@ -11,7 +11,7 @@
 3. **Write only inside your own folder.** Don't edit `kit/` or other stations. If the kit lacks something generic, say so instead of copying it into your folder.
 4. **Every object gets a readable name** (`'Gripper body'`, `'Feeder bowl M3'`). Checks and future rigs find parts by name, and an unnamed object fails the tests.
 5. **Everything that moves, moves inside a sequencer step** (section 6). No `setTimeout`, no `Date.now()`, no free-running animation.
-6. **The station must pass the automatic checks** (section 3.4, `npm run verify -- <id>`): every object named, within the triangle budget, no invalid positions, nothing below the floor or outside the footprint, every robot target reachable, and a cycle that runs. Only imports from `kit/`, its own folder and `three` are allowed, and every status field must read cleanly.
+6. **The station must pass the automatic checks** (section 3.4, `npm run verify -- <id>`): every object named, within the triangle budget, no invalid positions, nothing below the floor or outside the footprint, every robot target reachable, no six-axis arm jumping between configurations, and a cycle that runs. Only imports from `kit/`, its own folder and `three` are allowed, and every status field must read cleanly.
 
 ## 2. Conventions
 
@@ -90,6 +90,7 @@ Open any station at a chosen moment and view with the **test address**:
 | `belowFloor` | A visible mesh reaches more than 5 mm below the floor (the slab of `createStationBase` is exempt). |
 | `outside` | A visible mesh reaches more than 5 cm past the footprint given to `createStationBase`. |
 | `unreachable` | A kit robot is sent to a target it can't reach (`state.reachable` false), even for one moment of a move. |
+| `jump` | A six-axis arm jumped: in one move a joint turned far more than the tool moved (a flip to another configuration). The message names the joint and where. |
 | `noProgress` | Fewer than 3 steps in the first 10 s: the cycle doesn't run. |
 | `stalled` (warning) | One step shows for more than 60 s. |
 | console | Any error in the browser console. |
@@ -168,7 +169,9 @@ Every export, by file. "`parent`" is the group the new object is added to; posit
 
 `createCartesianGantry({ materials, x: [x0, x1], z: [z0, z1], beamY = 2.4, maxGap = 0.2, fingerLength = 0.12, minToolY = 0.85, name = 'CartesianGantry', frameMaterial = materials.gantryOrange, extras = null, screwdriver = false })`: an overhead gantry whose tool travels over `x × z`. Its four posts stand 0.3 m outside the X range and 0.32 m outside the Z range. `minToolY` is the lowest tool height the ram is built long enough for. `extras(tool)` adds your own items to the tool. `screwdriver: true` adds an automatic screwdriver beside the gripper.
 
-Both return the robot interface of section 5. `robotOf(group)` returns the robot interface built on a robot's `root` (or `null`); the checks use it to find every robot in a station.
+`createSixAxisArm({ materials, position = [0, 0, 0], heading = 0, shoulderHeight = 0.65, shoulderOffset = 0.15, upperArm = 0.7, elbowOffset = 0.1, forearm = 0.72, wrist = 0.1, maxGap = 0.2, fingerLength = 0.12, name = 'SixAxisArm', bodyMaterial = materials.gantryOrange, jointMaterial = materials.frameDark })`: a six-axis industrial arm on a floor base at `position`, facing `heading` (radians, 0 faces +X; a heading towards `(dx, dz)` is `Math.atan2(-dz, dx)`). The tool always points straight down. Section 5 gives its reach; section 8 how it moves. About 8,300 triangles and 31 meshes.
+
+All three return the robot interface of section 5. `robotOf(group)` returns the robot interface built on a robot's `root` (or `null`); the checks use it to find every robot in a station.
 
 ### `PickPlace.js`: motion recipes
 
@@ -203,7 +206,7 @@ Both return the robot interface of section 5. `robotOf(group)` returns the robot
 
 ## 5. The robot interface
 
-`createScaraRobot` and `createCartesianGantry` return the same interface, so recipes drive either:
+`createScaraRobot`, `createCartesianGantry` and `createSixAxisArm` return the same interface, so recipes drive any of them:
 
 | Member | Meaning |
 |---|---|
@@ -219,6 +222,9 @@ Both return the robot interface of section 5. `robotOf(group)` returns the robot
 - **The fingers close along the tool's local Z.** At `yaw = 0` they close along station Z, so the grip gap is the part's size along Z. Turn the tool with `yaw` to grip across another direction.
 - **SCARA reach:** a target outside the ring sets `state.reachable = false` and the arm stops at the edge. Check `reachable` for every target. Keep the tool between `armHeight − 0.72` and `armHeight − 0.18` m above the robot's base (0.73–1.27 m with the default `armHeight`), so the quill stays in its housing.
 - **Gantry range:** `gantry.range` holds `{ x, z, y }`. X and Z stop at the ends of their travel (the range ±5 cm) and the tool falls short. `state.reachable` turns false for a target outside X ± 5 cm, Z ± 5 cm, or a height outside `minToolY` to `beamY − 0.1`.
+- **Six-axis arm reach** (default sizes): the tool can point straight down at targets **0.5 to 1.3 m from the base axis** (measured on the floor plan) at tool heights from 0.1 to 1.1 m. Further out it reaches 1.5 m at heights of 0.2–0.6 m, but only 1.1 m at 1.4 m high. Behind the base it is stopped by A1's ±170°. Every target on the way counts, **including the travel height `clearY`**: a slot that is reachable at the bottom can be out of reach at `clearY` above it. A target out of reach sets `state.reachable = false` and the arm stops as close as it gets.
+- **Six-axis arm extras:** `arm.joints()` gives the joint values in degrees (`{ a1, …, a6 }`) for a panel or a status read-out. `arm.rig` is its Rig (`src/motion/Rig.js`): read it, don't set joints through it.
+- **Six-axis arm jumps:** `state.jumps` counts the moves where a joint turned far more than the tool moved (a flip to another configuration), and `state.lastJump` says which joint, how far and where. The `jump` check fails on any. A move longer than 0.5 m in one call (a reset, a first pose) is a **placement**: it is solved from the arm's starting pose, never counts as a jump, and the same target always gives the same pose.
 - **Gantry screwdriver** (`screwdriver: true`): `gantry.screwdriver` has `offset` (a Vector3 from the tool point to the bit, in tool space), `tipY(extend)`, `set(extend 0–1, spin)` and `showScrew(visible)`. Use it through `queueDriveScrew`.
 - **Holding a part:** let the recipe's `carry(point, yaw, swing)` set the part's position from the tool point every frame (section 7). The part stays a child of the station root, so part and gripper can never drift apart. When placed, `newParent.attach(part)` moves it into whatever carries it next (a tote, a carrier) while keeping its world position.
 
@@ -281,7 +287,8 @@ For every other move: home, park, wait positions, carrying something with `onUpd
 
 - **Cartesian gantry:** each axis moves directly, so there is no calculation: `setTool` places the bridge, carriage, ram and wrist.
 - **SCARA:** two-link inverse kinematics in the XZ plane by the law of cosines (elbow right-handed), done inside `setTool`. `state.reachable` reports targets outside the ring.
-- **6-axis arm: not available yet.** It will be built in code, described in the Rig format and driven by the project's IK solver once that is tested on a code-built arm (plan step 7). **Until then, don't build a 6-axis arm.** Use a gantry or a SCARA.
+- **Six-axis arm (`createSixAxisArm`):** built in code, its six joints described in the Rig format (`src/motion/Rig.js`) and moved by the project's IK solver (`solveReach` in `src/motion/InverseKinematics.js`; tested in plan step 7). Each `setTool` solves from the arm's current pose, so a smooth move gives a smooth arm motion; about 1–2 ms per call. It holds the tool straight down, turns A6 for `yaw`, and keeps one configuration: **elbow up and wrist not flipped**. Don't write your own solver for it, and don't import from `src/motion/` (rule 1): use the kit arm.
+- **Choosing a robot:** a gantry for work spread over a rectangle beneath a frame, a SCARA for fast moves within a ring at one working height, the six-axis arm for reaching round itself (conveyor to a table beside it, a pallet, a machine door) and over larger height differences.
 
 ## 9. SimPy link
 
@@ -321,6 +328,9 @@ For every other move: home, park, wait positions, carrying something with `onUpd
 - A SCARA target outside its ring stops at the edge: the checks report it (`unreachable`).
 - **A SCARA can't reach the middle of its ring either:** nothing closer to its axis than `|l1 − l2|` (5 cm with the default links). A straight move between two reachable points can pass through that dead zone, even though both points are fine. Place the robot so its moves don't cross its own base, or add a waypoint around it. (Found in ST1's transfer of the Y motor assembly.)
 - A gantry target outside its range stops at the end of the travel: the checks report it.
+- **A six-axis arm's straight move that passes close to its base axis spins A1 very fast**, as the tool sweeps past the axis (the same problem as the SCARA's dead zone). Keep moves at least 0.5 m from the base axis, or add a waypoint round it.
+- **A six-axis arm target can be in reach at the bottom and out of reach at `clearY`**: the reach shrinks with height (section 5). Check the far slots at travel height. (Found in EX2: the far corner of the tray at `clearY` = 1.15 m.)
+- **The six-axis arm doesn't avoid collisions**, not even with its own base. Keep targets at least 0.5 m from the base axis, and keep everything it swings past lower than the tool's travel height.
 - The gripper closes along the tool's local Z: at `yaw = 0` the grip gap is the part's size along Z.
 - `clearY` must clear obstacles with the part hanging below the tool, not just the tool point.
 - A conveyor move shorter than `speed × ramp` has no clean trapezoid profile; lower the ramp for short moves.
@@ -330,6 +340,8 @@ For every other move: home, park, wait positions, carrying something with `onUpd
 - Positions are relative to the station root. Don't assume it sits at the world origin.
 
 ## 13. Example station
+
+A second example, `src/station/examples/arm-demo/` ("EX2 · Six-Axis Arm Demo"), has the same five files with the six-axis arm in place of the SCARA: the arm moves parts from the conveyor into a tray beside it, turned a quarter turn. It isn't copied here; read it when you use the arm.
 
 `src/station/examples/pick-demo/` ("EX1 · Pick & Place Demo" in the app's menu) follows every rule above: parts ride a conveyor to a pick point, a SCARA places each one in a 2 × 2 tote, and a full tote is swapped for an empty one. Its five files, exactly as they are in the repository:
 

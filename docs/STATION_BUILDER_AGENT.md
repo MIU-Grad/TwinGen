@@ -1,6 +1,6 @@
 # Station Builder Agent — Design Notes
 
-*Last updated: 2026-12-08. Records everything discussed and decided so far about turning the project's hardcoded scenes into agent-generated stations.*
+*Last updated: 2026-12-08 (step 7 done). Records everything discussed and decided so far about turning the project's hardcoded scenes into agent-generated stations.*
 
 > **For a new Claude session:** read this whole file before answering questions about the Station Builder Agent. Sections 2 and 3 hold the decisions and the open questions. Section 16 lists the next steps in order. Section 19 holds the decisions of 2026-12-08 (layout, spec review, part editing, imports, security). File paths are relative to the repository root.
 
@@ -58,7 +58,7 @@ The hardcoded scenes today:
 | D2 | **Flow:** text → clarifying questions or written assumptions → **a spec the user approves** → the build. | Spec-driven development. The spec is the single source of truth. Later edits change the spec first, then the code. |
 | D3 | **No catalogue of finished models** (no LEGO-style assembly of ready-made machines). Equipment is **written from scratch in code**. | **Revised 2026-12-08 (D13):** the agent never fetches or picks models on its own, but **the user may import their own** (e.g. their real ABB robot) to be placed in a station. |
 | D4 | **A shared base ("kit") of generic, size-adjustable building blocks is allowed:** geometry helpers, materials, generic equipment such as tables and conveyors, robot builders, motion recipes, the sequencer. | Rule: *generic and sized by numbers → kit. Anything that makes a station that station → written fresh.* |
-| D5 | **The Machine side's kinematics code is allowed; its models are not.** Forward and inverse calculations and the joint-setup format (`src/motion/Rig.js`, `src/motion/InverseKinematics.js`) may be used. Imported GLB/STEP models (e.g. the ABB IRB 6760 in `src/assets/robot.glb`) may not be used as building material. | A 6-axis arm is built from boxes and cylinders, its joints are described in the Rig format, and the existing solver moves it. **Not yet tested:** whether the solver works with an arm built in code (section 6). |
+| D5 | **The Machine side's kinematics code is allowed; its models are not.** Forward and inverse calculations and the joint-setup format (`src/motion/Rig.js`, `src/motion/InverseKinematics.js`) may be used. Imported GLB/STEP models (e.g. the ABB IRB 6760 in `src/assets/robot.glb`) may not be used as building material. | A 6-axis arm is built from boxes and cylinders, its joints are described in the Rig format, and the existing solver moves it. **Tested 2026-12-08 (step 7): it works** (section 6, D23). |
 | D6 | **Station manifests:** each station folder carries a small file describing itself, and the app scans the folders at startup. | The user explicitly liked this. **Done 2026-12-08** (section 8): `manifest.js` per folder, format in `kit/StationManifest.js`, station code loaded only when its scene opens. |
 | D7 | **The project needs analysis** (what-ifs, bottlenecks), so **SimPy (discrete-event simulation) will be added.** | Section 12. The user still wanted a clearer explanation, which section 12 gives. |
 | D8 | **Option B: a complete handbook** (about 5,000 tokens) describing the kit, instead of letting the agent read 13,000 lines of examples. **It must be all-inclusive and leave no important note behind.** | Section 9 covers how to guarantee that. |
@@ -75,6 +75,8 @@ The hardcoded scenes today:
 | D19 | **The handbook is `src/station/kit/HANDBOOK.md`, next to the code it describes,** with a worked example station (`src/station/examples/pick-demo/`, "EX1 · Pick & Place Demo") whose five files are copied into it verbatim. | Done 2026-12-08 (step 5). The example is a real station, so it runs in the app and in the tests; a test fails if the handbook's copy differs from the files. It shows in the menu under "Other built-in scenes" (can be hidden later if wanted). Section 9. |
 | D20 | **Station budget: at most 150,000 triangles and 800 meshes; aim for 30,000–90,000 triangles.** | Decided 2026-12-08 from measuring the hand-written stations (34k–171k triangles, 144–708 meshes, equipment only). Enforced by the handbook test for the example and, later, by the automatic checks for generated stations (step 6). |
 | D21 | **Verification harness:** the test address `?station=<id>&t=<s>&cam=<view>` (plus `env`, `seed`, `clean`) holds the station's clock and runs it at speed 1 in fixed 1/30 s steps, so an address always shows the same moment; `window.__station` lets a script seek, change views and read the report. The automatic checks are plain code in `src/verify/StationChecks.js`, the same in Node tests and in the browser. `npm run verify -- <id>` takes the screenshots and writes `verify-out/<id>/report.json`. | Done 2026-12-08 (step 6). Screenshots default to the studio (faster, plainer background); `--env hall` is available. One fresh browser per station, capped at 4 GB and 4 cores on Linux. Playwright is now a dev dependency (`npx playwright install chromium` on a new machine). Section 11. |
+| D22 | **LangGraph (TypeScript) for the outer pipeline, the Claude Agent SDK inside the builder step.** The pipeline of section 10 (clarify → spec → approve → plan → build → checks → review → fix, with the capped fix loop) is a LangGraph graph; the build and fix steps call the Agent SDK, which does the actual code writing (files, commands, subagents, permissions, hooks). | Decided 2026-12-08 by the team. LangGraph gives the pause for spec approval (a human-in-the-loop interrupt), saved progress so a run can resume after a crash, and a diagram of the pipeline for the thesis; it also makes other providers easier to add later for the simpler roles. The Agent SDK stays because rebuilding its tools would be more work and likely worse code. No LangSmith (prompts and code would go to a third-party cloud, D15); tracing stays in our own forensic log. Replacing the Agent SDK entirely is only reconsidered if the builder has to run on a non-Claude model. Still open: whether to add other providers (open question 11). Built in step 12; the pilot (step 9) still runs inside Claude Code. |
+| D23 | **The six-axis arm is a kit robot, `createSixAxisArm` in `kit/Robots.js`:** built in code, its joints described in the Rig format, moved by `solveReach`, with the same tool interface as the SCARA and the gantry (`setTool`, `setGrip`, `state.reachable`). Generated stations use it and never write their own Rig or solver (they can't import `src/motion/` anyway). | Decided 2026-12-08 (step 7). Sizes (link lengths, gripper) and colours are options; the tool always points straight down for now. `setTool` solves from the current pose and holds one configuration (elbow up, wrist not flipped), so motion is smooth and has no flips; a move over 0.5 m in one call (a reset) is solved from a fixed start pose, so it is repeatable. A new automatic check, `jump`, fails if an arm flips between configurations anyway. A second example station, `examples/arm-demo/` (EX2), shows it working. Section 6. |
 
 ---
 
@@ -82,7 +84,7 @@ The hardcoded scenes today:
 
 1. ~~**Missing SimPy source code.**~~ **Closed 2026-12-08: not needed.** `sim/` holds only a virtual environment (SimPy 4.1.2), a compiled `twinlog.cpython-312.pyc` and the output `sim/out/lubricant_line.simlog.json`; the `.py` files are gone. The agent writes a fresh SimPy model per station from its spec, so the old script isn't a dependency. When the SimPy step comes, the models (including one for the lubricant line, as a test case) are written fresh, and the existing JSON serves as the **format reference**. Not worth chasing teammates for.
 2. **How SimPy connects to the 3D scene:** generate the log beforehand (simplest), run a small local Python server, or use Pyodide (Python in the browser; SimPy is plain Python so it should work, but this is untested).
-3. **Does the existing IK solver work on a robot built in code?** It needs a test (section 6). Until then the handbook tells the agent not to build a 6-axis arm (gantry or SCARA only); its 6-axis section is written after step 7.
+3. ~~**Does the existing IK solver work on a robot built in code?**~~ **Answered 2026-12-08: yes** (step 7, D23). The Rig finds code-built parts by name, whether they are flat or already nested, and `solveReach` reaches 95–100% of reachable targets on them, the same as on the existing test machines. The kit now has a six-axis arm and the handbook describes it (section 6).
 4. **Which model to use, decided by measurement:** run the benchmark from section 10 on Opus 5.5 and Sonnet 5.5 (and other providers if wanted) and compare.
 5. **Actual cost per station:** the estimate is $5–12. Measure it with a pilot run (section 13).
 6. ~~**Does headless Chrome render the stations well enough to check?**~~ **Answered 2026-12-08: yes.** Software rendering (SwiftShader) gives clear pictures with shadows, in the studio and in the Factory Hall. A 1280×720 screenshot of a single station takes about 6–14 s and opening a station about 20–35 s, so a typical check (4 screenshots) takes about a minute. The full factory is much slower (about 35 s per frame).
@@ -90,6 +92,7 @@ The hardcoded scenes today:
 8. **The DXF station convention in detail:** layer name, how a box is labelled (text inside it, or a CAD block named `ST1`…), how the input/output side of each station is marked, and what happens when a box is too small for the station.
 9. **Sandbox type:** a container (e.g. Docker) or a separate git worktree with locked-down permissions. A worktree is simpler; a container is stronger.
 10. ~~**Background on the missing SimPy source (question 1, closed):**~~ the compiled leftover shows the logger was `twinlog.py`, originally at `/home/antoni/Desktop/3D-Digital-Twin-Visualization-Tool/sim/twinlog.py` (a folder that no longer exists). A second script that imported it, name unknown, probably built the model. No copy was found on this machine.
+11. **Other AI providers (OpenAI, Google…) besides Claude?** Possible for the simpler roles (clarifier, spec writer, visual reviewer) through LangGraph/LangChain adapters (D22); the builder stays on Claude (Agent SDK). Needs one API key per provider, or one router key (e.g. OpenRouter). Up to the team; decide by step 12.
 
 ---
 
@@ -173,7 +176,22 @@ Since Prep 1 (section 7) the shared base lives in `src/station/kit/`. The origin
 
 - Gantry and SCARA: keep the formulas.
 - 6-axis arm: build it in code, describe its joints in the Rig format, and drive it with `solveReach`.
-- Because the Rig finds parts by name, it will probably work with code-built meshes. **Test this before relying on it.**
+- ~~Because the Rig finds parts by name, it will probably work with code-built meshes. Test this before relying on it.~~ **Tested, works (step 7, 2026-12-08).** See the results below.
+
+**Step 7 results (2026-12-08, D23):**
+
+- **The Rig works on code-built arms.** It finds the parts by name whether they sit flat in the model or are already nested inside each other, as a station would build them. `solveReach` reaches 95–100% of reachable targets on them (position, and position plus pointing direction), as it does on the existing test machines. Tests: `src/motion/InverseKinematics.test.js` ("a six-axis arm built in code").
+- **The kit now has the arm:** `createSixAxisArm` in `kit/Robots.js` (about 8,300 triangles, 31 meshes). It uses the same tool interface as the SCARA and the gantry, so `queuePickPlace` and `queueToolMove` drive it unchanged. The tool points straight down, and A6 turns for `yaw`.
+- **Measured on the default sizes:** within 1 mm and 0.5° of every target in its zone. Its tool-down reach is 0.5–1.3 m from the base axis at tool heights of 0.1–1.1 m, up to 1.5 m at 0.2–0.6 m high, and 1.1 m at 1.4 m high. Each `setTool` takes about 1–2 ms. Tests: `src/station/kit/Robots.test.js`.
+- **What had to be added around the solver,** and why:
+    - **Solve from the current pose only, never from random restarts.** A restart can land in another configuration (wrist flipped, elbow down), and the arm then keeps it. A target out of reach now leaves the arm as close as it gets, with `state.reachable = false`.
+    - **Hold one configuration** (elbow up, wrist within a quarter turn) by narrowing two joints' ranges while solving. This removed no reachable target.
+    - **Placements:** a move of more than 0.5 m in one call (a reset, a first pose) is solved from a fixed start pose, so the same target always gives the same pose. The verify harness relies on that when it seeks backwards.
+    - **The Rig owns the transform of the group it is given** (its "base" joints set its position and turn), so the arm puts the Rig on an inner group and the station places the outer one.
+    - **A `jump` check** in the automatic checks: a joint turning far more than the tool moved in one call means the arm flipped. It never fires on smooth paths.
+- **Found on the way** (all now handbook pitfalls): a straight move that passes close to the arm's base axis spins A1 very fast, the same problem as the SCARA's dead zone; a target can be in reach at the bottom and out of reach at the travel height `clearY` (the checks caught this in EX2's first layout); and the arm doesn't avoid collisions, not even with its own base.
+- **EX2 · Six-Axis Arm Demo** (`src/station/examples/arm-demo/`): conveyor → arm → a 2 × 3 tray, parts turned a quarter turn. It passes every check over 90 simulated seconds in the headless browser (30,800 triangles, 117 meshes) and in the handbook test.
+- **Not done (not needed yet):** tilted tools (the tool always points down), other end tools such as a vacuum (D14), collision avoidance, and joint speed limits (`setTool` moves the joints as fast as the tool path asks, like the SCARA).
 
 **Today's use of the Machine side by stations:** only `station-3/StationScene.js` (imports `resolveTool`) and the factory, through `BuiltInScenes.js`, which loads `abb_irb6760` from `src/assets/AssetRegistry.js` with `ABB_IRB6760_RIG` from `src/rigs/abbIrb6760.js`. **By rule D3, station 3 is not built from scratch,** because it uses an imported model. The printer line uses nothing from the Machine side.
 
@@ -311,7 +329,7 @@ The two full lines share their runtime (station overlay plus overview camera) th
 6. **The sequencer:** the step fields; `onUpdate(progress, previous)`; `plan()` when the list is empty; how speed-up works; how status values reach the sidebar.
 7. **Motion recipes:** what each one queues, its timing keys (`approach, descend, grip, lift, transfer, place, release, home`), and clearance heights.
 8. **Station structure:** the files a station has (`*Definition.js`, `*Equipment.js`, `*Cycle.js`, `*Station.js`, manifest), what goes in each, the station interface (`show/hide/startCycle/resetCycle/setCycleSpeed`), the status fields, and the manifest format.
-9. **Kinematics:** when to use a formula (gantry, SCARA) versus the Rig format plus `solveReach` (6-axis), the Rig JSON format (joints, axis, pivot, limits, tools), and how to use `diagnoseReach`.
+9. **Kinematics:** when to use a formula (gantry, SCARA) versus the Rig format plus `solveReach` (6-axis), the Rig JSON format (joints, axis, pivot, limits, tools), and how to use `diagnoseReach`. *(Changed by D23: the kit arm wraps the Rig and the solver, so the handbook describes the arm, its reach and its pitfalls instead of the Rig JSON format.)*
 10. **SimPy link (once built):** the event log format and how a station plays events (section 12).
 11. **The quality bar:** bevelled edges with `roundedBox`, segment counts for cylinders, shadows on, real-world proportions, the level of detail of existing stations, and a triangle budget.
 12. **Hard rules:** import only from `kit/`, your own folder and `three`. No GLB/STEP models. No edits outside your own folder. Don't change `kit/` without asking.
@@ -337,7 +355,7 @@ Reading the handbook alone can't prove it's complete. These four mechanisms can:
 
 - **Where:** `src/station/kit/HANDBOOK.md` (D19). All 15 checklist items are covered, in 13 sections: hard rules, conventions, a station's files (with the station interface, the manifest and the status rules), every kit export by file, the robot interface, the sequencer, the motion recipes, kinematics, SimPy, the quality bar, lessons from code comments, pitfalls, and the example station.
 - **Size:** about 11,000 tokens (≈7,000 of prose, ≈4,000 of example code), more than the 5,000 estimated, still about 14× less than the code. The worked example was judged worth the extra.
-- **Not complete yet, on purpose:** the 6-axis part of item 9 waits for the IK test (step 7); item 10 (SimPy) is a placeholder until step 11.
+- **Not complete yet, on purpose:** item 10 (SimPy) is a placeholder until step 11. The 6-axis part of item 9 was added with step 7 (D23).
 - **Mechanism 1 is in place, stronger than planned:** `src/station/kit/handbook.test.js` checks that every kit file and export is named in the handbook, that the example code in the handbook equals the real files, that the example imports only what generated stations may, and that it builds and runs 120 simulated seconds within the rules (every object named, no invalid positions, nothing below the floor, within the budget of D20, status fields readable, reset clears everything).
 - **Mechanism 3 is active** in `CLAUDE.md`. Mechanisms 2 (rebuild test) and 4 (pitfalls from the reviewer) come with the pilot (step 9).
 
@@ -388,6 +406,8 @@ Reading the handbook alone can't prove it's complete. These four mechanisms can:
 
 Coordination overhead is how multi-agent systems usually fail.
 
+**How it is built (D22):** the boxes above are the nodes of a **LangGraph** graph (TypeScript), and its arrows are the graph's edges: "user approves the spec" is an interrupt that waits for you, and the fix loop is an edge back with a round counter. Inside the builder and fixer nodes, the **Claude Agent SDK** does the work (writing files, running `npm run verify`, subagents). The automatic checks are a plain-code node (no AI).
+
 **Benchmark:** write specs for ST1–ST6 and the lubricant line, have the agent rebuild them, and compare against the hand-written originals. Use this to choose models and to measure progress.
 
 ---
@@ -425,6 +445,7 @@ Four pieces. **Only the last one uses the API.**
     - nothing below the floor
     - nothing outside the footprint
     - no robot sent out of reach (the gantry now reports this too)
+    - no six-axis arm jumping between configurations (`jump`, added with step 7)
     - the cycle runs; a step shown for over 60 s is a warning
     - no console errors
   The report lists every step with its start time, so cycle times can be measured.
@@ -536,7 +557,7 @@ They are the input side and output side of the same thing.
 
 ## 13. API, models and cost
 
-**Recommended setup:** the **Claude Agent SDK (TypeScript)**. It provides file editing, bash, subagents and hooks out of the box, matches the JS stack, and runs locally, which matters because it needs Vite and a headless browser on this repo.
+**Recommended setup:** the **Claude Agent SDK (TypeScript)**. It provides file editing, bash, subagents and hooks out of the box, matches the JS stack, and runs locally, which matters because it needs Vite and a headless browser on this repo. **Decided (D22):** it runs inside the builder and fixer steps of a **LangGraph** pipeline (TypeScript), which handles the order of the steps, the approval pause and saved progress.
 
 *Disclosure: this recommendation came from Claude. The design works with any model. Choose using the benchmark in section 10.*
 
@@ -661,12 +682,12 @@ A separate repo would let the kit and the agent's instructions drift apart. Only
 4. **Prep 2: done and pushed** (section 8, commit `db1c076`): station manifests and automatic discovery.
 5. **Handbook: done** (2026-12-08, section 9, D19): `src/station/kit/HANDBOOK.md`, the example station `src/station/examples/pick-demo/`, the test `kit/handbook.test.js`, and the same-commit rule in `CLAUDE.md`.
 6. **Verification harness: done** (2026-12-08, section 11, D21): the test address, `window.__station`, the automatic checks (`src/verify/`), `npm run verify`, and their tests. Headless rendering is good enough (open question 6).
-7. **IK test:** build a simple 6-axis arm in code, describe it in the Rig format, and drive it with `solveReach`.
+7. **IK test: done** (2026-12-08, section 6, D23). The solver works on code-built arms; the kit has `createSixAxisArm`, the `jump` check, the example station `examples/arm-demo/` (EX2), and the handbook describes the arm.
 8. **Spec format:** define the station spec (layout, equipment, process, timings, KPIs, acceptance criteria, SimPy inputs) and write specs for ST2 and then the other existing stations.
 9. **Pilot:** a single agent (inside Claude Code first) rebuilds ST2 from its spec using only the handbook. Measure quality, steps and tokens. Fix handbook gaps.
 10. **Split off the visual reviewer** into its own context.
 11. **SimPy integration:** write the SimPy models fresh (the lubricant line first, as a test case), define the log format (the existing `digital-twin-simlog` v1 in `sim/out/` is the reference), build the log player, and switch stations from self-timed to log-driven.
-12. **Move to the Agent SDK** as a standalone `agent/` CLI once the pipeline works.
+12. **Build the real program** as a standalone `agent/` CLI once the pipeline works: the pipeline as a LangGraph graph, the Agent SDK inside the builder and fixer steps (D22).
 
 **Added 2026-12-08 (place in the order when planning each):**
 
@@ -703,7 +724,8 @@ A separate repo would let the kit and the agent's instructions drift apart. Only
 | **Token** | The unit APIs bill by, roughly ¾ of a word. A 1280×720 image is about 1,200 tokens. |
 | **Prompt caching** | Re-sent conversation text is charged at about 5% of the normal price. |
 | **Vite** | The project's dev server and build tool. |
-| **Agent SDK** | Claude Code packaged as a library, used to build the agent. |
+| **Agent SDK** | Claude Code packaged as a library: does the code writing inside the builder and fixer steps. |
+| **LangGraph** | A library that runs a pipeline as a graph of steps: their order, loops, pauses for a human, and saved progress (D22). |
 
 ---
 
@@ -718,6 +740,7 @@ A separate repo would let the kit and the agent's instructions drift apart. Only
 | `src/station/kit/HANDBOOK.md`, `src/station/kit/handbook.test.js` | The kit handbook the agent reads instead of the code, and the test that keeps it complete and true (section 9). |
 | `src/verify/StationChecks.js`, `src/verify/TestAddress.js`, `scripts/verify-station.mjs` | The verification harness: automatic checks, test address and debug hook, screenshot script (`npm run verify`). Section 11. |
 | `src/station/examples/pick-demo/` | The handbook's example station (D19); also a real scene in the menu. |
+| `src/station/examples/arm-demo/`, `src/station/kit/Robots.test.js` | EX2, the six-axis arm's example station, and the arm's tests (step 7, D23). |
 | `src/station/kit/` | The shared base (section 5): `Geometry`, `Materials`, `Motion`, `Equipment`, `ControlPanel`, `Robots`, `PickPlace`, `StepSequencer`, `StationBase`, `StationEnvironment`. |
 | `src/station/station-1/OilMaterials.js`, `src/station/printer-line/common/PrinterMaterials.js` | Station material sets (kit materials + their own finishes). |
 | `src/station/printer-line/common/AssemblyCycle.js`, `AssemblyStation.js`, `InstallPart.js` | Printer cycle base, station controller, install-part recipe (built on kit). |
@@ -725,7 +748,7 @@ A separate repo would let the kit and the agent's instructions drift apart. Only
 | `src/station/printer-line/st2-frame/*` | The worked example (section 5). |
 | `src/motion/Rig.js`, `src/motion/InverseKinematics.js` | Kinematics code that may be reused (D5). |
 | `src/rigs/abbIrb6760.js`, `src/assets/AssetRegistry.js`, `src/assets/robot.glb` | The imported ABB robot (may not be reused). |
-| `src/station/station-3/StationScene.js` | The only station importing the IK code (with the imported robot). |
+| `src/station/station-3/StationScene.js` | The only station importing the IK code directly (with the imported robot). Generated stations get it through the kit arm. |
 | `sim/out/lubricant_line.simlog.json` | The existing SimPy output (section 12). |
 | `sim/__pycache__/twinlog.cpython-312.pyc` | The only trace of the missing SimPy source. |
 | `src/station/printer-line/line/PrinterLine.test.js`, `src/scenes/scenes.test.js` | Tests to run after the `kit/` move. |

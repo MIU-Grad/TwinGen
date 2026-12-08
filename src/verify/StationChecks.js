@@ -8,7 +8,8 @@ import { robotOf } from '../station/kit/Robots.js';
  *
  *   structureProblems(root)   once: every object named, triangle and mesh budget
  *   sceneProblems(root)       at one moment: invalid positions, below the floor, outside the
- *                             station's footprint, robots asked for targets they can't reach
+ *                             station's footprint, robots asked for targets they can't reach,
+ *                             six-axis arms that jumped between configurations
  *   StationRun                drives a station's runtime with fixed time steps, samples
  *                             sceneProblems along the way and records the steps it went through
  *
@@ -27,6 +28,7 @@ export const CHECKS = Object.freeze({
   belowFloor: 'Nothing below the floor',
   outside: 'Nothing outside the station footprint',
   unreachable: 'Every robot target is reachable',
+  jump: 'No robot jumps between configurations',
   noProgress: 'The cycle runs',
   stalled: 'No step takes suspiciously long',
 });
@@ -142,6 +144,12 @@ export function sceneProblems(root, { floorY = 0, tolerance = 0.005, bounds = fi
     if (state?.reachable === false) {
       const target = ['x', 'y', 'z'].map((key) => state[key].toFixed(3)).join(', ');
       problems.push({ check: 'unreachable', message: `target (${target}) is out of reach`, object: name });
+    }
+    // Six-axis arms count the moves where a joint turned far more than the tool moved.
+    if (state?.jumps > 0) {
+      const { joint, degrees, at } = state.lastJump;
+      const where = at.map((value) => value.toFixed(3)).join(', ');
+      problems.push({ check: 'jump', message: `jumped ${state.jumps}× (last: ${joint} turned ${degrees}° in one move, near ${where})`, object: name });
     }
   });
   return problems;

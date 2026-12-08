@@ -1,11 +1,15 @@
 import * as THREE from 'three';
+import { Rig } from '../../motion/Rig.js';
+import { resolveTool, solveReach } from '../../motion/InverseKinematics.js';
 import { box, cylinder, group, roundedBox } from './Geometry.js';
 import { createLampMaterial, setLamp } from './Materials.js';
 
 /*
- * Procedural robots: a SCARA arm and a Cartesian gantry, built from the Geometry helpers.
+ * Procedural robots: a SCARA arm, a Cartesian gantry and a six-axis arm, built from the Geometry
+ * helpers. The six-axis arm is described in the Rig format (src/motion/Rig.js) and moved by the
+ * project's IK solver (solveReach in src/motion/InverseKinematics.js).
  *
- * Both expose the same tool interface, so a station cycle can move either one the same way:
+ * All three expose the same tool interface, so a station cycle can move any of them the same way:
  *   setTool({ x, y, z, yaw })  tool point in the robot's parent space (the station frame)
  *   setGrip(gap)               finger gap in metres (clamping across the tool's local Z)
  *   tool                       the tool group (things held are attached to it)
@@ -221,4 +225,209 @@ export function createCartesianGantry({ materials, x: [x0, x1], z: [z0, z1], bea
   gantry.setTool(state);
   ROBOTS.set(root, gantry);
   return gantry;
+}
+
+// Six-axis arm: a joint moving more than this in one setTool call, beyond what the tool's own
+// travel and turn explain, counts as a jump (the arm flipping to another configuration).
+const JUMP_DEGREES = 30;
+const JUMP_DEGREES_PER_METRE = 300;
+// A target further than this from the last one is a placement (a reset, a first pose), not a
+// move: the arm solves it from its starting pose, so the same target always gives the same pose.
+const PLACEMENT_METRES = 0.5;
+const ARM_START_POSE = Object.freeze({ a1: 0, a2: 15, a3: 15, a4: 0, a5: 60, a6: 0 });
+// setTool keeps the arm in one configuration: elbow up (A3 not folded back past the straight
+// arm) and wrist not flipped (A4 within a quarter turn). Narrower than the joints' real ranges.
+const ARM_CONFIGURATION = Object.freeze({ a3: [-80, 70], a4: [-90, 90] });
+
+/** Runs fn with some joints' ranges narrowed to { id: [min, max] }, then restores them. */
+function withLimits(rig, limits, fn) {
+  const saved = Object.keys(limits).map((id) => {
+    const joint = rig.jointsById.get(id);
+    const previous = [joint.min, joint.max];
+    [joint.min, joint.max] = limits[id];
+    return [joint, previous];
+  });
+  try {
+    return fn();
+  } finally {
+    saved.forEach(([joint, previous]) => { [joint.min, joint.max] = previous; });
+  }
+}
+
+/**
+ * Six-axis industrial arm (A1 turret, A2 shoulder, A3 elbow, A4 forearm roll, A5 wrist bend,
+ * A6 flange) standing at `position`, facing `heading` (radians; 0 faces +X). Built at its zero
+ * pose: upper arm straight up, forearm and flange pointing forward. Its joints are described in
+ * the Rig format and `setTool` moves them with the IK solver, holding the tool straight down.
+ *
+ * Positive A2 leans the upper arm forward, positive A3 and A5 tip the forearm and the flange down.
+ */
+export function createSixAxisArm({
+  materials, position = [0, 0, 0], heading = 0,
+  shoulderHeight = 0.65, shoulderOffset = 0.15, upperArm = 0.7, elbowOffset = 0.1, forearm = 0.72, wrist = 0.1,
+  maxGap = 0.2, fingerLength = 0.12, name = 'SixAxisArm',
+  bodyMaterial = materials.gantryOrange, jointMaterial = materials.frameDark,
+}) {
+  const root = group(null, name, position);
+  root.rotation.y = heading;
+  // The Rig owns this group's transform (its base joints), so the station places `root` instead.
+  const rigRoot = group(root, 'Arm mount');
+  const content = group(rigRoot, 'Arm model');
+
+  const [S, H, L2, E, L3, W] = [shoulderOffset, shoulderHeight, upperArm, elbowOffset, forearm, wrist];
+  const elbowY = H + L2;
+  const wristY = elbowY + E;
+  const rollX = S + 0.2;
+  const flangeX = S + L3 + W;
+  const toolLength = fingerLength + 0.05;
+
+  // Fixed base.
+  const base = group(content, 'Arm base');
+  roundedBox(base, [0.5, 0.04, 0.5], [0, 0.02, 0], materials.frameDark, 'Base plate', 0.008);
+  cylinder(base, 0.19, 0.26, [0, 0.17, 0], bodyMaterial, 'Base housing', { segments: 28 });
+  [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(([sx, sz]) => {
+    cylinder(base, 0.022, 0.03, [sx * 0.2, 0.055, sz * 0.2], materials.chrome, 'Anchor bolt', { segments: 8 });
+  });
+
+  // A1: turret with the shoulder fork.
+  const turret = group(content, 'A1 Turret');
+  cylinder(turret, 0.2, 0.1, [0, 0.35, 0], jointMaterial, 'A1 bearing', { segments: 28 });
+  roundedBox(turret, [0.36, 0.16, 0.38], [S * 0.5, 0.46, 0], bodyMaterial, 'Turret body', 0.04);
+  [-1, 1].forEach((side) => {
+    roundedBox(turret, [0.24, H - 0.42, 0.06], [S, (H + 0.5) / 2, side * 0.16], bodyMaterial, 'Shoulder cheek', 0.02);
+  });
+  cylinder(turret, 0.07, 0.14, [S - 0.02, H, -0.26], materials.motor, 'A2 motor', { axis: 'z', segments: 20 });
+  cylinder(turret, 0.06, 0.12, [-0.12, 0.47, 0.12], materials.motor, 'A1 motor', { segments: 18 });
+
+  // A2: upper arm.
+  const upper = group(content, 'A2 Upper arm');
+  cylinder(upper, 0.12, 0.26, [S, H, 0], jointMaterial, 'Shoulder hub', { axis: 'z', segments: 28 });
+  roundedBox(upper, [0.17, L2, 0.15], [S, H + L2 / 2, 0], bodyMaterial, 'Upper arm link', 0.04);
+  cylinder(upper, 0.1, 0.24, [S, elbowY, 0], jointMaterial, 'Elbow hub', { axis: 'z', segments: 26 });
+
+  // A3: elbow housing with the forearm's rear motor.
+  const elbow = group(content, 'A3 Elbow');
+  roundedBox(elbow, [0.34, E + 0.15, 0.2], [S + 0.01, elbowY + (E + 0.02) / 2, 0], bodyMaterial, 'Elbow housing', 0.04);
+  cylinder(elbow, 0.065, 0.16, [S - 0.22, wristY, 0], materials.motor, 'A3 motor', { axis: 'x', segments: 20 });
+  cylinder(elbow, 0.09, 0.04, [rollX - 0.02, wristY, 0], jointMaterial, 'A4 bearing', { axis: 'x', segments: 24 });
+
+  // A4: forearm tube and wrist fork.
+  const forearmPart = group(content, 'A4 Forearm');
+  const tubeEnd = S + L3 - 0.08;
+  cylinder(forearmPart, 0.068, tubeEnd - rollX, [(rollX + tubeEnd) / 2, wristY, 0], bodyMaterial, 'Forearm tube', { axis: 'x', segments: 24 });
+  [-1, 1].forEach((side) => {
+    roundedBox(forearmPart, [0.13, 0.1, 0.025], [S + L3 - 0.03, wristY, side * 0.06], bodyMaterial, 'Wrist fork', 0.01);
+  });
+
+  // A5: wrist.
+  const wristPart = group(content, 'A5 Wrist');
+  cylinder(wristPart, 0.05, 0.095, [S + L3, wristY, 0], jointMaterial, 'Wrist hub', { axis: 'z', segments: 22 });
+  roundedBox(wristPart, [W - 0.01, 0.085, 0.085], [S + L3 + (W - 0.01) / 2, wristY, 0], bodyMaterial, 'Wrist body', 0.02);
+
+  // A6: flange and the tool on it.
+  const flangePart = group(content, 'A6 Flange');
+  cylinder(flangePart, 0.045, 0.02, [flangeX - 0.01, wristY, 0], materials.aluminium, 'Tool flange', { axis: 'x', segments: 22 });
+  // The tool group's origin is the tool point (fingertip centre); its local −Y points along the
+  // flange, so the gripper hangs from the flange exactly as on the SCARA and the gantry.
+  const tool = group(flangePart, 'Tool', [flangeX + toolLength, wristY, 0]);
+  tool.rotation.z = Math.PI / 2;
+  const gripper = createFingerGripper(tool, materials, { fingerLength, maxGap });
+
+  const joint = (id, jointName, parent, part, axis, pivot, min, max, speed) => ({
+    id, name: jointName, type: 'revolute', parent, parts: [{ name: part }], axis, pivot, min, max, speed,
+  });
+  const definition = {
+    version: 1,
+    joints: [
+      joint('a1', 'A1 turret', null, 'A1 Turret', [0, 1, 0], [0, 0, 0], -170, 170, 150),
+      joint('a2', 'A2 shoulder', 'a1', 'A2 Upper arm', [0, 0, -1], [S, H, 0], -65, 110, 150),
+      joint('a3', 'A3 elbow', 'a2', 'A3 Elbow', [0, 0, -1], [S, elbowY, 0], -110, 70, 150),
+      joint('a4', 'A4 forearm roll', 'a3', 'A4 Forearm', [1, 0, 0], [rollX, wristY, 0], -200, 200, 250),
+      joint('a5', 'A5 wrist bend', 'a4', 'A5 Wrist', [0, 0, -1], [S + L3, wristY, 0], -125, 125, 250),
+      joint('a6', 'A6 flange', 'a5', 'A6 Flange', [1, 0, 0], [flangeX, wristY, 0], -360, 360, 360),
+    ],
+    tools: [{ id: 'gripper', name: 'Gripper', joint: 'a6', point: [flangeX + toolLength, wristY, 0], direction: [1, 0, 0] }],
+    poses: [],
+    sequences: [],
+  };
+  const rig = new Rig({ root: rigRoot, content, definition });
+  const resolved = resolveTool(rig, definition.tools[0]);
+  const a6 = rig.jointsById.get('a6');
+
+  // Station space (the robot's parent) ↔ world.
+  const parentMatrix = () => {
+    if (!root.parent) return new THREE.Matrix4();
+    root.parent.updateWorldMatrix(true, false);
+    return root.parent.matrixWorld;
+  };
+  const toWorld = (point) => point.clone().applyMatrix4(parentMatrix());
+  const toStation = (point) => point.clone().applyMatrix4(parentMatrix().clone().invert());
+
+  // Turns A6 (its axis runs through the tool point) until the fingers close along `yaw`.
+  const applyYaw = (yaw) => {
+    const matrix = parentMatrix();
+    const wanted = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)).transformDirection(matrix);
+    tool.updateWorldMatrix(true, false);
+    const axis = resolved.direction();
+    const fingers = new THREE.Vector3(0, 0, 1).transformDirection(tool.matrixWorld);
+    const turn = THREE.MathUtils.radToDeg(Math.atan2(new THREE.Vector3().crossVectors(fingers, wanted).dot(axis), fingers.dot(wanted)));
+    let value = a6.value + turn;
+    if (value > a6.max) value -= 360;
+    if (value < a6.min) value += 360;
+    rig.setValues({ a6: value });
+  };
+
+  // Starting pose: elbow up, wrist bent down. setTool works from wherever the arm is, so this
+  // decides which of the arm's configurations it uses.
+  rig.setValues(ARM_START_POSE);
+  const start = toStation(resolved.position());
+  const state = { x: start.x, y: start.y, z: start.z, yaw: 0, reachable: true, jumps: 0, lastJump: null };
+  const ids = rig.joints.map((item) => item.id);
+
+  const arm = {
+    root,
+    tool,
+    gripper,
+    state,
+    rig,
+    /** Tool point in the robot's parent space; yaw is the tool's heading. The tool points down. */
+    setTool({ x = state.x, y = state.y, z = state.z, yaw = state.yaw }) {
+      const travel = Math.hypot(x - state.x, y - state.y, z - state.z);
+      const turn = Math.abs(Math.atan2(Math.sin(yaw - state.yaw), Math.cos(yaw - state.yaw)));
+      Object.assign(state, { x, y, z, yaw });
+      const before = arm.joints();
+      const target = toWorld(new THREE.Vector3(x, y, z));
+      const down = new THREE.Vector3(0, -1, 0).transformDirection(parentMatrix());
+      const placement = travel > PLACEMENT_METRES;
+      if (placement) rig.setValues(ARM_START_POSE);
+      // From the current pose (a few iterations when the target moved a little), never from
+      // random poses: a miss leaves the arm as close as it gets instead of in another configuration.
+      const result = withLimits(rig, ARM_CONFIGURATION, () => solveReach(rig, resolved, target, { orient: down, quick: true }));
+      rig.setValues(result.values);
+      state.reachable = result.reached;
+      applyYaw(yaw);
+
+      const after = arm.joints();
+      const allowed = JUMP_DEGREES + JUMP_DEGREES_PER_METRE * travel + THREE.MathUtils.radToDeg(turn);
+      const worst = ids.reduce((a, b) => (Math.abs(after[b] - before[b]) > Math.abs(after[a] - before[a]) ? b : a));
+      const degrees = Math.abs(after[worst] - before[worst]);
+      if (!placement && degrees > allowed) {
+        state.jumps += 1;
+        state.lastJump = { joint: worst, degrees: Math.round(degrees), at: [x, y, z] };
+      }
+    },
+    setGrip(gap) { gripper.setGap(gap); },
+    toolPoint() {
+      return new THREE.Vector3(state.x, state.y, state.z);
+    },
+    /** Joint values in degrees: { a1, …, a6 }. */
+    joints() {
+      return Object.fromEntries(ids.map((id) => [id, rig.getValue(id)]));
+    },
+  };
+  // The first call only turns the fingers to yaw 0: not a jump.
+  arm.setTool(state);
+  Object.assign(state, { jumps: 0, lastJump: null });
+  ROBOTS.set(root, arm);
+  return arm;
 }

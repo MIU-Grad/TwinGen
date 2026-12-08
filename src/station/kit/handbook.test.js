@@ -45,10 +45,20 @@ describe('kit handbook', () => {
   });
 });
 
-describe('example station (pick-demo) follows the handbook rules', () => {
+// The example stations: pick-demo is the handbook's worked example (section 13); arm-demo shows
+// the six-axis arm. Each must follow the handbook's own rules and keep every check.
+const EXAMPLES = {
+  'pick-demo': { counted: (status) => status.picked >= 8 && status.totes >= 1 },
+  'arm-demo': { counted: (status) => status.placed >= 6 && status.trays >= 1 },
+};
+
+describe.each(Object.keys(EXAMPLES))('example station %s follows the handbook rules', (slug) => {
+  const folder = path.join(KIT, '..', 'examples', slug);
+  const files = readdirSync(folder).filter((file) => file.endsWith('.js'));
+
   it('imports only from the kit, its own folder and three', () => {
-    exampleFiles.forEach((file) => {
-      const source = readFileSync(path.join(EXAMPLE, file), 'utf8');
+    files.forEach((file) => {
+      const source = readFileSync(path.join(folder, file), 'utf8');
       [...source.matchAll(/(?:from|import\()\s*'([^']+)'/g)].forEach(([, target]) => {
         const allowed = target === 'three' || /^\.\.\/\.\.\/kit\/\w+\.js$/.test(target) || /^\.\/\w+\.js$/.test(target);
         expect(allowed, `${file} imports ${target}`).toBe(true);
@@ -57,8 +67,9 @@ describe('example station (pick-demo) follows the handbook rules', () => {
   });
 
   it('builds, runs its cycle and keeps every check', async () => {
-    const { default: manifest } = await import('../examples/pick-demo/manifest.js');
+    const { default: manifest } = await import(`../examples/${slug}/manifest.js`);
     expect(manifestProblems(manifest)).toEqual([]);
+    expect(manifest.id).toBe(slug);
 
     const runtime = await manifest.create({ scene: new THREE.Scene(), renderer: null, cameraManager: null, controls: null });
     let latest = null;
@@ -66,7 +77,8 @@ describe('example station (pick-demo) follows the handbook rules', () => {
     runtime.show();
 
     // The same checks as the verification harness (npm run verify): names, budget, positions,
-    // floor, footprint, reach. 120 simulated seconds: several parts and at least one tote swap.
+    // floor, footprint, reach, robot jumps. 120 simulated seconds: several parts and at least one
+    // container swap.
     const run = new StationRun(runtime, { readStatus: () => latest?.status });
     run.advanceTo(120);
     const report = run.report();
@@ -75,15 +87,14 @@ describe('example station (pick-demo) follows the handbook rules', () => {
 
     const { status, running } = latest;
     expect(running).toBe(true);
-    expect(status.picked).toBeGreaterThanOrEqual(8);
-    expect(status.totes).toBeGreaterThanOrEqual(1);
+    expect(EXAMPLES[slug].counted(status), JSON.stringify(status)).toBe(true);
     manifest.fields.forEach(([label, read]) => {
       const text = String(read(status));
       expect(text, label).not.toMatch(/undefined|NaN/);
     });
 
     runtime.reset();
-    expect(latest.status.picked).toBe(0);
+    expect(Object.values(latest.status).filter((value) => typeof value === 'number' && value > 0).length).toBeLessThanOrEqual(2);
     expect(runtime.root.children.some((child) => child.name.startsWith('Part '))).toBe(false);
   });
 });

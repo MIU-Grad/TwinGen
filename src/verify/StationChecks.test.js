@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { createKitMaterials } from '../station/kit/Materials.js';
-import { createCartesianGantry, createScaraRobot } from '../station/kit/Robots.js';
+import { createCartesianGantry, createScaraRobot, createSixAxisArm } from '../station/kit/Robots.js';
 import { createStationBase } from '../station/kit/StationBase.js';
 import { getBuiltInScene } from '../station/registry.js';
 import { STATION_BUDGET, StationRun, plainStatus, sceneProblems, structureProblems } from './StationChecks.js';
@@ -91,6 +91,21 @@ describe('station checks', () => {
     scara.setTool({ x: 0.01, y: 1, z: -0.5 }); // inside the ring it can't fold into
     gantry.setTool({ x: 0.6 }); // past the end of the X travel
     expect(sceneProblems(root).filter((problem) => problem.check === 'unreachable').map((problem) => problem.object)).toEqual(['ScaraRobot', 'CartesianGantry']);
+  });
+
+  it('report a six-axis arm sent out of reach, and one that jumped', () => {
+    const arm = createSixAxisArm({ materials: createKitMaterials(), position: [0, 0, -0.5] });
+    const root = station(arm.root);
+    const checked = (check) => sceneProblems(root).filter((problem) => problem.check === check).map((problem) => problem.object);
+    arm.setTool({ x: 1.0, y: 0.9, z: -0.5 });
+    expect(checked('unreachable')).toEqual([]);
+    arm.setTool({ x: 2.5, y: 0.9, z: -0.5 });
+    expect(checked('unreachable')).toEqual(['SixAxisArm']);
+    arm.setTool({ x: 1.0, y: 0.9, z: -0.5 });
+    expect(checked('jump')).toEqual([]);
+    arm.rig.setValues({ a4: 170 }); // the wrist flipped behind the solver's back
+    arm.setTool({ x: 1.0, y: 0.91, z: -0.5 });
+    expect(checked('jump')).toEqual(['SixAxisArm']);
   });
 
   it('keep only plain values of a status', () => {
