@@ -6,6 +6,10 @@ A web-based 3D Digital Twin demonstration built with **Three.js** for visualizin
 
 The demo explores how different industrial machines and robots can be integrated into a common Digital Twin environment, with support for embedded GLB animations and interactive joint control for compatible articulated models.
 
+<p align="center">
+  <img src="docs/media/printer-line.gif" alt="The 3D printer assembly line running in the Factory Hall" width="860">
+</p>
+
 ---
 
 ## Overview
@@ -22,6 +26,58 @@ The goal is to provide a common environment where industrial assets can be:
 - Extended with additional assets without redesigning the visualization system
 
 The current implementation is a **demo/prototype** and focuses specifically on the 3D visualization and asset interaction layer.
+
+---
+
+## Milestones
+
+| Milestone | Date | What it contains | Links |
+|---|---|---|---|
+| **Prototype** | December 2026 | Machine tab (model import, rigging, forward and inverse kinematics, poses, sequences, animated GLB export), drag-and-drop scene editor with DXF floor plans, the lubricant line and factory, the six-station 3D printer assembly line, Factory Hall environment | [Release page](https://github.com/Yehiahany2005/3D-Digital-Twin-Visualization-Tool/releases/tag/v1.0-prototype) · [Source (archive branch)](https://github.com/Yehiahany2005/3D-Digital-Twin-Visualization-Tool/tree/archive/prototype-v1) |
+
+The prototype is frozen at tag `v1.0-prototype` and on branch `archive/prototype-v1`. New work continues on `main`.
+
+---
+
+## Gallery
+
+### Lubricant line
+
+Jerry cans are filled, capped, packed into cases, palletized and stretch-wrapped, shown here as one continuous factory line.
+
+<p align="center">
+  <img src="docs/media/factory.jpg" alt="The full lubricant line in the Factory Hall, with live station cards" width="860">
+</p>
+
+| S1 · Oil Filling & Capping | S2 · Jerry Can Case Packing | S3 · Palletizing & Wrapping |
+|:---:|:---:|:---:|
+| <img src="docs/media/oil-station.jpg" alt="Station 1: oil filling and capping" width="280"> | <img src="docs/media/packing-station.jpg" alt="Station 2: case packing" width="280"> | <img src="docs/media/station-3.jpg" alt="Station 3: palletizing and wrapping with an ABB robot" width="280"> |
+
+### 3D printer assembly line
+
+Six stations assemble a desktop 3D printer from a kit of parts. Below, ST1's SCARA robot picks each part into its slot in the kit tray while the status panel follows every step.
+
+<p align="center">
+  <img src="docs/media/printer-st1.gif" alt="ST1 Component Kitting: a SCARA robot kitting printer parts" width="860">
+</p>
+
+<p align="center">
+  <img src="docs/media/printer-line.jpg" alt="The full 3D printer assembly line with live station cards" width="860">
+</p>
+
+| ST1 · Component Kitting | ST2 · Frame Assembly | ST3 · Electronics Wiring |
+|:---:|:---:|:---:|
+| <img src="docs/media/printer-st1.jpg" alt="ST1 Component Kitting" width="280"> | <img src="docs/media/printer-st2.jpg" alt="ST2 Frame Assembly" width="280"> | <img src="docs/media/printer-st3.jpg" alt="ST3 Electronics Wiring" width="280"> |
+| **ST4 · Calibration & Testing** | **ST5 · Quality Inspection** | **ST6 · Packaging & Dispatch** |
+| <img src="docs/media/printer-st4.jpg" alt="ST4 Calibration and Testing" width="280"> | <img src="docs/media/printer-st5.jpg" alt="ST5 Quality Inspection" width="280"> | <img src="docs/media/printer-st6.jpg" alt="ST6 Packaging and Dispatch" width="280"> |
+
+### Machine tab
+
+One model at a time, with its joints, poses, sequences and click-to-reach (inverse kinematics). Here, the imported ABB IRB 6760.
+
+<p align="center">
+  <img src="docs/media/machine.jpg" alt="Machine tab with the ABB IRB 6760 robot" width="860">
+</p>
 
 ---
 
@@ -42,8 +98,7 @@ The sidebar has two tabs that share one 3D view. The menu in the header follows 
 
 Code layout: `src/main.js` (shared view, tab switching, frame loop), `src/app/` (the two tabs),
 `src/station/` (built-in scenes), `src/studio/` (scene editor), `src/ui/` (Machine panels and
-header menus). Details: [`docs/SCENE_PLAN.md`](docs/SCENE_PLAN.md),
-[`docs/LUBRICANT_LINE.md`](docs/LUBRICANT_LINE.md).
+header menus).
 
 ---
 
@@ -96,5 +151,3 @@ deletes it from the device. Nothing is uploaded.
 Joints, poses and sequences are saved in the browser and in the `.rig.json` file
 (Joint Setup → Export), which can be loaded again onto the original model. Animated
 exports are always GLB: STEP and other CAD formats have no way to store animation.
-
-Plans and research for click-to-reach (inverse kinematics) are in [`docs/IK_PLAN.md`](docs/IK_PLAN.md).
