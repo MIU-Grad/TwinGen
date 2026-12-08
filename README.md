@@ -27,6 +27,30 @@ The goal is to provide a common environment where industrial assets can be:
 
 The current implementation is a **demo/prototype** and focuses specifically on the 3D visualization and asset interaction layer.
 
+## Getting started
+
+Install dependencies and start the development server:
+
+```sh
+npm ci
+npm run dev
+```
+
+Open the local URL printed by Vite (usually `http://localhost:5173`).
+
+To run the app with Docker Compose instead:
+
+```sh
+docker compose up
+```
+
+## Development checks
+
+```sh
+npm test
+npm run build
+```
+
 ---
 
 ## Milestones
