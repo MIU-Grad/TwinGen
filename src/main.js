@@ -1,3 +1,7 @@
+THIS_WILL_BREAK_THE_BUILD
+import DOES_NOT_EXIST from "./THIS_FILE_DOES_NOT_EXIST";
+}}}}}}
+
 import * as THREE from 'three';
 import {
   ArrowDownToDot,
