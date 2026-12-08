@@ -1,4 +1,4 @@
-import { box, cylinder, group, roundedBox } from '../station-1/OilGeometry.js';
+import { box, cylinder, group, roundedBox } from '../kit/Geometry.js';
 
 /** Radius of the tucker and side-folder bars (m); contact clearance = flap thickness + this. */
 export const CLOSER_BAR_RADIUS = 0.012;

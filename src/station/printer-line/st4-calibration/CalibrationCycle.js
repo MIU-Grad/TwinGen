@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { smoother } from '../../station-1/OilGeometry.js';
+import { smoother } from '../../kit/Motion.js';
 import { AssemblyCycle } from '../common/AssemblyCycle.js';
 import { ELECTRONICS_REAR_Z, PRINTER_AXES } from '../common/PrinterModel.js';
 import { PRINTER_LINE, qualityFor } from '../common/PrinterLineDefinition.js';

@@ -1,20 +1,43 @@
 import * as THREE from 'three';
-import { StationEnvironment } from '../common/StationEnvironment.js';
+import { StationEnvironment } from '../kit/StationEnvironment.js';
 import { OIL_STATION_DEFINITION, OIL_STATION_STATES, getSlotX } from './OilFillingDefinition.js';
 import { createOilStationMaterials } from './OilMaterials.js';
-import { group } from './OilGeometry.js';
+import { group } from '../kit/Geometry.js';
 import { createBeltConveyor, createConveyorTunnel } from './OilConveyor.js';
 import { createFillingMachine } from './FillingMachine.js';
 import { createCappingMachine } from './CappingMachine.js';
 import { createOilTank, createTransferPump } from './OilTank.js';
 import { createHoses } from './OilHoses.js';
 import { createSensors } from './OilSensors.js';
-import { createControlPanel } from './ControlPanel.js';
-import { createStationBase } from './StationBase.js';
+import { createControlPanel } from '../kit/ControlPanel.js';
+import { createStationBase } from '../kit/StationBase.js';
 import { createCapFactory, createJerryCanFactory } from './JerryCan.js';
 import { OilFillingCycle } from './OilFillingCycle.js';
 
 const PANEL_REFRESH_SECONDS = 0.1;
+
+const PANEL_TITLE = 'STATION 1 · OIL FILLING & CAPPING';
+const PANEL_STATE_COLORS = {
+  IDLE: '#f2a516',
+  FILLING: '#e3a52b',
+  TRANSPORTING: '#4fb3e8',
+  CAPPING: '#5d8de0',
+  OUTPUT: '#39c46a',
+};
+
+/** What the HMI screen shows for Station 1. */
+function describeOilStation(status) {
+  return {
+    rows: [
+      ['Conveyor', status.mainConveyor],
+      ['Outfeed', status.outfeedConveyor],
+      ['Filling head', status.fillingHead],
+      ['Capping head', status.cappingHead],
+      ['Filled / capped', `${status.filledCount} / ${status.cappedCount}`],
+    ],
+    bar: { fraction: status.fillLevel ?? 0, label: `Fill ${Math.round((status.fillLevel ?? 0) * 100)} %   ·   Speed ${status.speed}×` },
+  };
+}
 
 /**
  * Builds the complete Station 1 hierarchy from a definition:
@@ -136,7 +159,7 @@ export function buildOilFillingStation(definition = OIL_STATION_DEFINITION) {
 
   const canGroup = group(root, 'JerryCans');
 
-  const controlPanel = createControlPanel({ materials });
+  const controlPanel = createControlPanel({ materials, title: PANEL_TITLE, describe: describeOilStation, stateColors: PANEL_STATE_COLORS });
   controlPanel.root.position.set(positions.staging - 0.5, 0, 1.35);
   controlPanel.root.rotation.y = 0.35;
   root.add(controlPanel.root);

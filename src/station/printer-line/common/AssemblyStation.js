@@ -1,12 +1,12 @@
 import * as THREE from 'three';
-import { StationEnvironment } from '../../common/StationEnvironment.js';
-import { group } from '../../station-1/OilGeometry.js';
-import { createStationBase } from '../../station-1/StationBase.js';
-import { createControlPanel } from '../../station-1/ControlPanel.js';
-import { createLiftUnit, createPalletConveyor, createStackLight, createStationSign } from './LineEquipment.js';
+import { StationEnvironment } from '../../kit/StationEnvironment.js';
+import { group } from '../../kit/Geometry.js';
+import { createStationBase } from '../../kit/StationBase.js';
+import { createControlPanel } from '../../kit/ControlPanel.js';
+import { createLiftUnit, createPalletConveyor, createStackLight, createStationSign } from '../../kit/Equipment.js';
 import { createPrinterLineMaterials } from './PrinterMaterials.js';
 import { createProductFactory } from './PrinterModel.js';
-import { PRINTER_LINE } from './PrinterLineDefinition.js';
+import { PALLET_CONVEYOR, PRINTER_LINE } from './PrinterLineDefinition.js';
 
 const PANEL_REFRESH_SECONDS = 0.1;
 
@@ -25,11 +25,11 @@ export function createStationShell({ code, title, color, minZ, maxZ = 1.6, descr
   const base = createStationBase({ materials, bounds: { minX: -slabHalfLength, maxX: slabHalfLength, minZ, maxZ }, walkwayZ: 1.05 });
   root.add(base.root);
 
-  const conveyor = createPalletConveyor({ materials, name: 'MainConveyor', start: conveyorDef.start, end: conveyorDef.end, stopX: ports.work });
+  const conveyor = createPalletConveyor({ materials, ...PALLET_CONVEYOR, name: 'MainConveyor', start: conveyorDef.start, end: conveyorDef.end, stopX: ports.work });
   root.add(conveyor.root);
 
   // Return-line lifts. A line only shows the first station's input and the last station's output.
-  const lifts = { input: createLiftUnit(materials), output: createLiftUnit(materials) };
+  const lifts = { input: createLiftUnit(materials, PALLET_CONVEYOR), output: createLiftUnit(materials, PALLET_CONVEYOR) };
   lifts.input.position.x = ports.input;
   lifts.output.position.x = ports.output;
   root.add(lifts.input, lifts.output);

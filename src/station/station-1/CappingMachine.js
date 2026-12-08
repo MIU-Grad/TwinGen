@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { addMesh, box, cylinder, cylinderBetween, group, roundedBox } from './OilGeometry.js';
+import { addMesh, box, cylinder, cylinderBetween, group, roundedBox } from '../kit/Geometry.js';
 import { buildPortalFrame } from './FillingMachine.js';
 
 const FRAME_HALF_X = 0.85;

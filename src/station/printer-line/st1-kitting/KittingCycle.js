@@ -1,5 +1,5 @@
 import { AssemblyCycle } from '../common/AssemblyCycle.js';
-import { queuePickPlace } from '../common/PickPlace.js';
+import { queuePickPlace } from '../../kit/PickPlace.js';
 import { PART_LABELS, PART_NUMBERS, PART_ORDER, placeByGrasp } from '../common/PrinterModel.js';
 import { KITTING_DEFINITION, KITTING_STATES } from './KittingDefinition.js';
 

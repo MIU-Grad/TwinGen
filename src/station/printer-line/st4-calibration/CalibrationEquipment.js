@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { addMesh, box, cylinder, group, roundedBox } from '../../station-1/OilGeometry.js';
+import { addMesh, box, cylinder, group, roundedBox } from '../../kit/Geometry.js';
 import { PRINTER_LINE } from '../common/PrinterLineDefinition.js';
 import { DOCK_PORT } from '../common/PrinterModel.js';
-import { createStatusMonitor } from '../common/LineEquipment.js';
+import { createStatusMonitor } from '../../kit/Equipment.js';
 import { CALIBRATION_DEFINITION } from './CalibrationDefinition.js';
 
 function drawTestMonitor(context, width, height, data) {

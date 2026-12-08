@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { smoother } from '../../station-1/OilGeometry.js';
+import { smoother } from '../../kit/Motion.js';
 import { AssemblyCycle } from '../common/AssemblyCycle.js';
-import { queuePickPlace } from '../common/PickPlace.js';
+import { queuePickPlace } from '../../kit/PickPlace.js';
 import { placeByGrasp } from '../common/PrinterModel.js';
 import { PACKAGING_DEFINITION, PACKAGING_STATES } from './PackagingDefinition.js';
 

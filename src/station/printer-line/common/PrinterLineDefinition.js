@@ -46,6 +46,14 @@ export const PRINTER_LINE = {
   qa: { flatnessLimit: 0.12 },
 };
 
+/** Size of the line's pallet conveyors and lift units (kit `createPalletConveyor` / `createLiftUnit`). */
+export const PALLET_CONVEYOR = Object.freeze({
+  beltHeight: PRINTER_LINE.beltHeight,
+  strandZ: PRINTER_LINE.conveyor.strandZ,
+  strandWidth: PRINTER_LINE.conveyor.strandWidth,
+  carrierLength: PRINTER_LINE.carrier.length,
+});
+
 export const PRINTER_LINE_SPEEDS = Object.freeze([1, 2, 10]);
 
 /** Generic cycle states shared by every station (each adds its own work state). */

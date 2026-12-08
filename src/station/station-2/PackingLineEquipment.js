@@ -1,4 +1,4 @@
-import { box, cylinder, group, roundedBox } from '../station-1/OilGeometry.js';
+import { box, cylinder, group, roundedBox } from '../kit/Geometry.js';
 import { createBeltConveyor, createConveyorTunnel } from '../station-1/OilConveyor.js';
 
 /**

@@ -1,11 +1,11 @@
 import * as THREE from 'three';
-import { addMesh, box, cylinder, group, roundedBox } from '../../station-1/OilGeometry.js';
+import { addMesh, box, cylinder, group, roundedBox } from '../../kit/Geometry.js';
 import { createCardboardCaseFactory, getCardboardMaterials } from '../../station-2/CardboardCase.js';
 import { createProceduralPallet } from '../../station-3/ProceduralPallet.js';
-import { createCartesianGantry } from '../common/Robots.js';
-import { createTable } from '../common/LineEquipment.js';
+import { createCartesianGantry } from '../../kit/Robots.js';
+import { createTable } from '../../kit/Equipment.js';
 import { serialLabel } from '../common/PrinterLineDefinition.js';
-import { textLabel } from '../common/PrinterMaterials.js';
+import { textLabel } from '../../kit/Materials.js';
 import { PACKAGING_DEFINITION } from './PackagingDefinition.js';
 
 /** Roller conveyor along +X (carton line). */

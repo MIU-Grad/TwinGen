@@ -1,25 +1,16 @@
-import { StepSequencer } from '../../common/StepSequencer.js';
-import { smoother } from '../../station-1/OilGeometry.js';
+import { StepSequencer } from '../../kit/StepSequencer.js';
+import { queueToolMove, smoother, trapezoidDuration as kitTrapezoidDuration, trapezoidTravel as kitTrapezoidTravel } from '../../kit/Motion.js';
 import { CYCLE_STATES, PRINTER_LINE, serialLabel } from './PrinterLineDefinition.js';
-import { lerpTool } from './Robots.js';
 
 const HOLD_SECONDS = 0.25;
 
-/** Accelerate, cruise, decelerate over an exact distance (same profile as the lubricant line). */
+/** The kit's conveyor motion profile at the printer line's conveyor speed and ramp. */
 export function trapezoidDuration(distance, speed = PRINTER_LINE.conveyor.speed, ramp = PRINTER_LINE.conveyor.ramp) {
-  return Math.abs(distance) / speed + ramp;
+  return kitTrapezoidDuration(distance, speed, ramp);
 }
 
 export function trapezoidTravel(t, distance, speed = PRINTER_LINE.conveyor.speed, ramp = PRINTER_LINE.conveyor.ramp) {
-  const sign = Math.sign(distance);
-  const d = Math.abs(distance);
-  const total = d / speed + ramp;
-  const a = speed / ramp;
-  let s;
-  if (t <= ramp) s = 0.5 * a * t * t;
-  else if (t >= total - ramp) s = d - 0.5 * a * Math.max(total - t, 0) ** 2;
-  else s = 0.5 * speed * ramp + speed * (t - ramp);
-  return sign * Math.min(s, d);
+  return kitTrapezoidTravel(t, distance, speed, ramp);
 }
 
 /**
@@ -226,17 +217,9 @@ export class AssemblyCycle {
     });
   }
 
-  /** Queues a tool move of a robot (SCARA or gantry) with the quintic ease. */
+  /** Queues a tool move of a robot (SCARA or gantry) with the quintic ease (kit `queueToolMove`). */
   queueToolMove(robot, to, state, label, duration, status = {}, onUpdate = null) {
-    let from = null;
-    this.queue(state, label, duration, status, {
-      onStart: () => { from = { ...robot.state }; },
-      onUpdate: (progress) => {
-        const pose = lerpTool(from, { ...from, ...to }, smoother(progress));
-        robot.setTool(pose);
-        onUpdate?.(progress, pose);
-      },
-    });
+    queueToolMove(this, robot, to, state, label, duration, status, onUpdate);
   }
 
   // ---- Ports (stand-alone defaults) ------------------------------------------------------------

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { addMesh, box, cylinder, group, roundedBox } from './OilGeometry.js';
-import { createLampMaterial, setLamp } from './OilMaterials.js';
+import { addMesh, box, cylinder, group, roundedBox } from '../kit/Geometry.js';
+import { createLampMaterial, setLamp } from '../kit/Materials.js';
 
 const FRAME_HALF_X = 0.95;
 const FRAME_HALF_Z = 0.5;

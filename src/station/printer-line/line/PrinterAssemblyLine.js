@@ -1,9 +1,9 @@
-import { StationEnvironment } from '../../common/StationEnvironment.js';
-import { group } from '../../station-1/OilGeometry.js';
+import { StationEnvironment } from '../../kit/StationEnvironment.js';
+import { group } from '../../kit/Geometry.js';
 import { trapezoidDuration, trapezoidTravel } from '../common/AssemblyCycle.js';
-import { createPalletConveyor } from '../common/LineEquipment.js';
+import { createPalletConveyor } from '../../kit/Equipment.js';
 import { createPrinterLineMaterials } from '../common/PrinterMaterials.js';
-import { PRINTER_LINE } from '../common/PrinterLineDefinition.js';
+import { PALLET_CONVEYOR, PRINTER_LINE } from '../common/PrinterLineDefinition.js';
 import { KittingStation } from '../st1-kitting/KittingStation.js';
 import { FrameAssemblyStation } from '../st2-frame/FrameAssemblyStation.js';
 import { WiringStation } from '../st3-wiring/WiringStation.js';
@@ -73,7 +73,7 @@ export class PrinterAssemblyLine {
     });
 
     this.transfers = LAYOUT.transfers.map((layout, index) => {
-      const conveyor = createPalletConveyor({ materials, name: `Transfer ${index + 1}→${index + 2}`, start: layout.start, end: layout.end, drive: index % 2 === 0 });
+      const conveyor = createPalletConveyor({ materials, ...PALLET_CONVEYOR, name: `Transfer ${index + 1}→${index + 2}`, start: layout.start, end: layout.end, drive: index % 2 === 0 });
       root.add(conveyor.root);
       return { ...layout, conveyor, product: null, elapsed: 0, duration: trapezoidDuration(layout.toX - layout.fromX), staged: false };
     });

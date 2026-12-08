@@ -1,7 +1,8 @@
 import * as THREE from 'three';
-import { smoother } from '../../station-1/OilGeometry.js';
+import { smoother } from '../../kit/Motion.js';
 import { AssemblyCycle } from '../common/AssemblyCycle.js';
-import { queueDriveScrew, queueInstallPart } from '../common/PickPlace.js';
+import { queueDriveScrew } from '../../kit/PickPlace.js';
+import { queueInstallPart } from '../common/InstallPart.js';
 import { CABLE_NAMES, DOCK_PORT, PART_LABELS, PART_ORDER, partScrews, screwPoint } from '../common/PrinterModel.js';
 import { WIRING_DEFINITION, WIRING_STATES } from './WiringDefinition.js';
 

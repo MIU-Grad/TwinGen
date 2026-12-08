@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
-// Small procedural-modelling helpers shared by every oil-station component.
+// Procedural-modelling helpers: every station is built from these. Metres; Y is up.
+// Each helper makes one named mesh (or group) and adds it to `parent` at `position` ([x, y, z]).
 
 const UP = new THREE.Vector3(0, 1, 0);
 
@@ -84,10 +85,4 @@ export function canvasTexture(width, height, draw) {
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 4;
   return texture;
-}
-
-/** Quintic ease: zero velocity and acceleration at both ends (smooth start/stop). */
-export function smoother(t) {
-  const x = THREE.MathUtils.clamp(t, 0, 1);
-  return x * x * x * (x * (x * 6 - 15) + 10);
 }

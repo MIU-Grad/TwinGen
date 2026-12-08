@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { createProceduralBox } from '../station-3/ProceduralBox.js';
-import { addMesh, group } from '../station-1/OilGeometry.js';
+import { addMesh, group } from '../kit/Geometry.js';
 
 /** Erected-case flap angle (rad from closed). */
 export const OPEN_ANGLE = THREE.MathUtils.degToRad(110);

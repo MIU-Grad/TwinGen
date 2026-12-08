@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { addMesh, box, cylinder, group, roundedBox } from '../../station-1/OilGeometry.js';
+import { addMesh, box, cylinder, group, roundedBox } from '../../kit/Geometry.js';
 import { PRINTER_LINE } from '../common/PrinterLineDefinition.js';
-import { createStatusMonitor, createStationSign } from '../common/LineEquipment.js';
+import { createStationSign, createStatusMonitor } from '../../kit/Equipment.js';
 import { INSPECTION_DEFINITION } from './InspectionDefinition.js';
 
 function drawVisionMonitor(context, width, height, data) {

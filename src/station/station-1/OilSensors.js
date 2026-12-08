@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { addMesh, box, cylinder, group, roundedBox } from './OilGeometry.js';
-import { createLampMaterial, setLamp } from './OilMaterials.js';
+import { addMesh, box, cylinder, group, roundedBox } from '../kit/Geometry.js';
+import { createLampMaterial, setLamp } from '../kit/Materials.js';
 
 /** Retro-reflective photo-eye across the belt with a status LED. */
 function createPhotoEye(parent, materials, { name, x, beltHeight, frameZ }) {

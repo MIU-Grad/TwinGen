@@ -20,3 +20,9 @@ floor-plan-shots/
 
 # Local-only planning docs
 docs/*.md
+
+# Python virtual envs and bytecode
+.venv/
+venv/
+__pycache__/
+*.pyc

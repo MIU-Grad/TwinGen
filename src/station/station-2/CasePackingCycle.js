@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { StepSequencer } from '../common/StepSequencer.js';
-import { smoother } from '../station-1/OilGeometry.js';
+import { StepSequencer } from '../kit/StepSequencer.js';
+import { smoother } from '../kit/Motion.js';
 import { CASE_PACKING_SPEEDS, CASE_PACKING_STATES as STATES } from './CasePackingDefinition.js';
 import { OPEN_ANGLE as FLAP_OPEN_ANGLE } from './CardboardCase.js';
 import { CLOSER_BAR_RADIUS } from './CaseCloser.js';

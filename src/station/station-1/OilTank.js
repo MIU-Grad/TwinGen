@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { addMesh, canvasTexture, cylinder, cylinderBetween, group, roundedBox } from './OilGeometry.js';
+import { addMesh, canvasTexture, cylinder, cylinderBetween, group, roundedBox } from '../kit/Geometry.js';
 
 function tankPlateTexture() {
   return canvasTexture(512, 256, (context, width, height) => {

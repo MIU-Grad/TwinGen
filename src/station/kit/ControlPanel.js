@@ -1,27 +1,10 @@
 import * as THREE from 'three';
-import { addMesh, cylinder, group, roundedBox } from './OilGeometry.js';
+import { addMesh, cylinder, group, roundedBox } from './Geometry.js';
 
-const STATE_COLORS = {
+// Colour of the state marker for states a station gives no colour of its own.
+const DEFAULT_STATE_COLORS = {
   IDLE: '#f2a516',
-  FILLING: '#e3a52b',
-  TRANSPORTING: '#4fb3e8',
-  CAPPING: '#5d8de0',
-  OUTPUT: '#39c46a',
 };
-
-/** Station 1 screen content; other stations pass their own `describe`. */
-function describeOilStation(status) {
-  return {
-    rows: [
-      ['Conveyor', status.mainConveyor],
-      ['Outfeed', status.outfeedConveyor],
-      ['Filling head', status.fillingHead],
-      ['Capping head', status.cappingHead],
-      ['Filled / capped', `${status.filledCount} / ${status.cappedCount}`],
-    ],
-    bar: { fraction: status.fillLevel ?? 0, label: `Fill ${Math.round((status.fillLevel ?? 0) * 100)} %   ·   Speed ${status.speed}×` },
-  };
-}
 
 function drawScreen(context, width, height, status, title, describe, stateColors = {}) {
   context.fillStyle = '#0d171e';
@@ -33,7 +16,7 @@ function drawScreen(context, width, height, status, title, describe, stateColors
   context.textAlign = 'left';
   context.fillText(title, 18, 36);
 
-  const color = stateColors[status.state] || STATE_COLORS[status.state] || '#d6e4ec';
+  const color = stateColors[status.state] || DEFAULT_STATE_COLORS[status.state] || '#d6e4ec';
   context.fillStyle = color;
   context.fillRect(18, 72, 12, 64);
   context.font = 'bold 46px Arial, sans-serif';
@@ -52,7 +35,7 @@ function drawScreen(context, width, height, status, title, describe, stateColors
     context.fillText(String(value ?? '—'), 250, y);
   });
 
-  // Fill level bar.
+  // Progress bar.
   const barX = 18;
   const barY = height - 46;
   const barWidth = width - 36;
@@ -65,8 +48,14 @@ function drawScreen(context, width, height, status, title, describe, stateColors
   context.fillText(bar.label, barX + 6, barY - 8);
 }
 
-/** Pedestal HMI with live process screen, E-stop and push buttons. Faces +Z. */
-export function createControlPanel({ materials, title = 'STATION 1 · OIL FILLING & CAPPING', describe = describeOilStation, stateColors = {} }) {
+/**
+ * Pedestal HMI with live process screen, E-stop and push buttons. Faces +Z.
+ *
+ * `update(status)` redraws the screen (only when the status changed): the title, `status.state`
+ * with its colour (`stateColors[state]`), `status.step`, then `describe(status)` →
+ * `{ rows: [[label, value], …], bar: { fraction: 0–1, label } }`.
+ */
+export function createControlPanel({ materials, title, describe, stateColors = {} }) {
   const root = group(null, 'ControlPanel');
   roundedBox(root, [0.36, 0.02, 0.3], [0, 0.01, 0], materials.brushed, 'Pedestal base', 0.006);
   roundedBox(root, [0.12, 1.0, 0.12], [0, 0.52, 0], materials.stainless, 'Pedestal column', 0.02);

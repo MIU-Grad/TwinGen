@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { canvasTexture, group, roundedBox } from '../station-1/OilGeometry.js';
+import { canvasTexture, group, roundedBox } from '../kit/Geometry.js';
 
 const UPRIGHT = new THREE.MeshStandardMaterial({ color: 0x1f4f8f, metalness: 0.35, roughness: 0.5 });
 const BEAM = new THREE.MeshStandardMaterial({ color: 0xe0662a, metalness: 0.3, roughness: 0.5 });

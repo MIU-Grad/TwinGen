@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { addMesh, cylinder, flange, group, pipeRun } from './OilGeometry.js';
+import { addMesh, cylinder, flange, group, pipeRun } from '../kit/Geometry.js';
 
 /**
  * Hoses and product piping. Rigid runs are built once; flexible hoses are

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { OIL_STATION_SPEEDS, OIL_STATION_STATES as STATES, getIndexDistance, getSlotX } from './OilFillingDefinition.js';
-import { smoother } from './OilGeometry.js';
+import { smoother } from '../kit/Motion.js';
 
 const POSITION_TOLERANCE = 0.01;
 

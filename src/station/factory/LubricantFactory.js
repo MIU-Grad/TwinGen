@@ -1,7 +1,8 @@
 import * as THREE from 'three';
-import { StationEnvironment } from '../common/StationEnvironment.js';
-import { StepSequencer } from '../common/StepSequencer.js';
-import { group, smoother } from '../station-1/OilGeometry.js';
+import { StationEnvironment } from '../kit/StationEnvironment.js';
+import { StepSequencer } from '../kit/StepSequencer.js';
+import { group } from '../kit/Geometry.js';
+import { smoother } from '../kit/Motion.js';
 import { OilFillingStation } from '../station-1/OilFillingStation.js';
 import { CAN_STATES as OIL_CAN_STATES, OilFillingCycle } from '../station-1/OilFillingCycle.js';
 import { OIL_STATION_STATES } from '../station-1/OilFillingDefinition.js';

@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { box, cylinder, group, roundedBox } from '../../station-1/OilGeometry.js';
-import { createLampMaterial, setLamp } from '../../station-1/OilMaterials.js';
+import { box, cylinder, group, roundedBox } from './Geometry.js';
+import { createLampMaterial, setLamp } from './Materials.js';
 
 /*
- * Robots of the printer line, procedural like the rest of the line.
+ * Procedural robots: a SCARA arm and a Cartesian gantry, built from the Geometry helpers.
  *
  * Both expose the same tool interface, so a station cycle can move either one the same way:
  *   setTool({ x, y, z, yaw })  tool point in the robot's parent space (the station frame)
@@ -207,15 +207,4 @@ export function createCartesianGantry({ materials, x: [x0, x1], z: [z0, z1], bea
   };
   gantry.setTool(state);
   return gantry;
-}
-
-/** Quintic-eased interpolation between two tool poses. */
-export function lerpTool(from, to, t) {
-  const yawDelta = Math.atan2(Math.sin(to.yaw - from.yaw), Math.cos(to.yaw - from.yaw));
-  return {
-    x: THREE.MathUtils.lerp(from.x, to.x, t),
-    y: THREE.MathUtils.lerp(from.y, to.y, t),
-    z: THREE.MathUtils.lerp(from.z, to.z, t),
-    yaw: from.yaw + yawDelta * t,
-  };
 }

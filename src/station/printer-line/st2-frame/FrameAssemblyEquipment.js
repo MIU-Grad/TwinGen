@@ -1,6 +1,6 @@
-import { box, cylinder, group, roundedBox } from '../../station-1/OilGeometry.js';
-import { createCartesianGantry } from '../common/Robots.js';
-import { createTable } from '../common/LineEquipment.js';
+import { box, cylinder, group, roundedBox } from '../../kit/Geometry.js';
+import { createCartesianGantry } from '../../kit/Robots.js';
+import { createTable } from '../../kit/Equipment.js';
 import { FRAME_DEFINITION } from './FrameAssemblyDefinition.js';
 
 /** Screw presenter: vibratory feeder bowls with feed hoses up to the gantry (one per size). */

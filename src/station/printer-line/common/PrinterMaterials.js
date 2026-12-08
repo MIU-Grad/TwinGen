@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { createOilStationMaterials } from '../../station-1/OilMaterials.js';
-import { canvasTexture } from '../../station-1/OilGeometry.js';
+import { canvasTexture } from '../../kit/Geometry.js';
+import { createKitMaterials } from '../../kit/Materials.js';
 
 const standard = (parameters) => new THREE.MeshStandardMaterial(parameters);
 
@@ -45,21 +45,14 @@ function perforatedTexture() {
 }
 
 /**
- * Material library for the printer line: the oil stations' industrial PBR set (stainless,
- * aluminium, belts, fence, safety yellow…) plus the 3D printer's own finishes.
+ * Material library for the printer line: the kit's industrial PBR set (stainless, aluminium,
+ * machine paint, belts, fence, safety yellow…) plus the line's and the 3D printer's own finishes.
  * One library is shared by every product of a station, so materials are never per unit,
  * except the few that glow per printer (see PrinterModel).
  */
 export function createPrinterLineMaterials() {
-  const base = createOilStationMaterials();
   return {
-    ...base,
-    // Machine finishes.
-    machineBlue: standard({ color: 0x2c5d8f, metalness: 0.35, roughness: 0.45 }),
-    machineGrey: standard({ color: 0xc7ccd0, metalness: 0.3, roughness: 0.5 }),
-    machineWhite: standard({ color: 0xe9ecee, metalness: 0.15, roughness: 0.5 }),
-    gantryOrange: standard({ color: 0xe0782a, metalness: 0.3, roughness: 0.45 }),
-    darkPanel: standard({ color: 0x23282d, metalness: 0.3, roughness: 0.5 }),
+    ...createKitMaterials(),
     // Work carrier and kit tray.
     carrierPlate: standard({ color: 0x9aa3a9, metalness: 0.75, roughness: 0.35 }),
     carrierTag: standard({ color: 0xf2c21b, metalness: 0.1, roughness: 0.4 }),
@@ -98,31 +91,4 @@ export function createPrinterLineMaterials() {
     laser: new THREE.MeshBasicMaterial({ color: 0xff2a2a, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }),
     rejectRed: standard({ color: 0xb8302a, metalness: 0.25, roughness: 0.5 }),
   };
-}
-
-/** Text label texture (signs, QC stickers, shipping labels). */
-export function textLabel({ width = 512, height = 256, background = '#ffffff', color = '#111', lines = [], border = null }) {
-  return canvasTexture(width, height, (context) => {
-    context.fillStyle = background;
-    context.fillRect(0, 0, width, height);
-    if (border) {
-      context.strokeStyle = border;
-      context.lineWidth = 10;
-      context.strokeRect(5, 5, width - 10, height - 10);
-    }
-    context.fillStyle = color;
-    context.textAlign = 'center';
-    context.textBaseline = 'middle';
-    lines.forEach(({ text, size = 48, y, bold = true }) => {
-      // Shrink to fit the width (with a margin) rather than clip.
-      let fontSize = size;
-      context.font = `${bold ? 'bold ' : ''}${fontSize}px Arial, sans-serif`;
-      const fit = (width * 0.92) / Math.max(context.measureText(text).width, 1);
-      if (fit < 1) {
-        fontSize = Math.floor(size * fit);
-        context.font = `${bold ? 'bold ' : ''}${fontSize}px Arial, sans-serif`;
-      }
-      context.fillText(text, width / 2, y * height);
-    });
-  });
 }

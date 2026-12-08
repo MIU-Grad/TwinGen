@@ -1,5 +1,6 @@
 import { AssemblyCycle } from '../common/AssemblyCycle.js';
-import { queueDriveScrew, queueInstallPart } from '../common/PickPlace.js';
+import { queueDriveScrew } from '../../kit/PickPlace.js';
+import { queueInstallPart } from '../common/InstallPart.js';
 import { CABLE_NAMES, PART_LABELS, PART_ORDER, partScrews, screwPoint } from '../common/PrinterModel.js';
 import { FRAME_DEFINITION, FRAME_STATES } from './FrameAssemblyDefinition.js';
 

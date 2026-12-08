@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { addMesh, box, canvasTexture, cylinder, group, roundedBoxGeometry } from '../../station-1/OilGeometry.js';
+import { addMesh, box, canvasTexture, cylinder, group, roundedBoxGeometry } from '../../kit/Geometry.js';
 import { PRINTER_LINE, PRODUCT_STAGES, qualityFor, serialLabel } from './PrinterLineDefinition.js';
-import { textLabel } from './PrinterMaterials.js';
+import { textLabel } from '../../kit/Materials.js';
 
 /*
  * The product: an open-frame, i3-style desktop FDM printer (the layout of the very common

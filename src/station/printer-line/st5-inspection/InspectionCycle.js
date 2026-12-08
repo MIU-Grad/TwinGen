@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { smoother } from '../../station-1/OilGeometry.js';
+import { smoother } from '../../kit/Motion.js';
 import { AssemblyCycle, trapezoidDuration, trapezoidTravel } from '../common/AssemblyCycle.js';
 import { PRINTER_LINE, qualityFor } from '../common/PrinterLineDefinition.js';
 import { INSPECTION_DEFINITION, INSPECTION_STATES } from './InspectionDefinition.js';

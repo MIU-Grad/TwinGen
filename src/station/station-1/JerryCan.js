@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { addMesh, group, roundedBoxGeometry } from './OilGeometry.js';
+import { addMesh, group, roundedBoxGeometry } from '../kit/Geometry.js';
 
 const LABEL_SIZE = [0.17, 0.2];
 // Width / height of the branded label picture (src/assets/can-label.png).

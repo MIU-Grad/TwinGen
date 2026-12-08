@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { box, cylinder, group, roundedBox } from '../../station-1/OilGeometry.js';
-import { createLampMaterial, setLamp } from '../../station-1/OilMaterials.js';
-import { createCartesianGantry } from '../common/Robots.js';
+import { box, cylinder, group, roundedBox } from '../../kit/Geometry.js';
+import { createLampMaterial, setLamp } from '../../kit/Materials.js';
+import { createCartesianGantry } from '../../kit/Robots.js';
 import { WIRING_DEFINITION } from './WiringDefinition.js';
 
 /** Harness test board behind the cell: the pre-made harness kits are built and tested here. */

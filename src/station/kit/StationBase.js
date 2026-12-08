@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { addMesh, group, roundedBox } from './OilGeometry.js';
+import { addMesh, group, roundedBox } from './Geometry.js';
 
 /**
  * Epoxy floor slab with safety-yellow walkway lines and a mesh guard fence

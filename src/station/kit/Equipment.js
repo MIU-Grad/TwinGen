@@ -1,7 +1,6 @@
 import * as THREE from 'three';
-import { addMesh, box, canvasTexture, cylinder, cylinderGeometry, group, roundedBox } from '../../station-1/OilGeometry.js';
-import { createLampMaterial, setLamp } from '../../station-1/OilMaterials.js';
-import { PRINTER_LINE } from './PrinterLineDefinition.js';
+import { addMesh, box, canvasTexture, cylinder, cylinderGeometry, group, roundedBox } from './Geometry.js';
+import { createLampMaterial, setLamp } from './Materials.js';
 
 const BELT_TILE = 0.5;
 const PULLEY_RADIUS = 0.035;
@@ -10,14 +9,14 @@ const PULLEY_RADIUS = 0.035;
  * Twin-strand pallet conveyor (the standard transport of assembly lines): two narrow belts on
  * aluminium profiles carry the work carrier by its edges. Runs along +X from `start` to `end`.
  *
+ * Size: `beltHeight` (belt top above the floor), `strandZ` (strand centre lines at ±strandZ),
+ * `strandWidth`, and `carrierLength` (sets where the stop and the index pins sit).
  * Options: `stopX` adds a pneumatic stop and a lift-and-locate unit at that X (the station's
  * work position); `lifts` adds lift units at the given X (carrier to / from the return line);
  * `returnLine` draws the empty-carrier return strands underneath.
  * `advance(distance)` scrolls both belts and turns the pulleys by the distance a carrier moved.
  */
-export function createPalletConveyor({ materials, name = 'PalletConveyor', start, end, stopX = null, lifts = [], returnLine = true, drive = true }) {
-  const { beltHeight, conveyor } = PRINTER_LINE;
-  const { strandZ, strandWidth } = conveyor;
+export function createPalletConveyor({ materials, name = 'PalletConveyor', start, end, beltHeight, strandZ, strandWidth, carrierLength, stopX = null, lifts = [], returnLine = true, drive = true }) {
   const length = end - start;
   const half = length / 2;
   const root = group(null, name, [(start + end) / 2, 0, 0]);
@@ -66,7 +65,7 @@ export function createPalletConveyor({ materials, name = 'PalletConveyor', start
   let locator = null;
   if (stopX !== null) {
     const localX = stopX - (start + end) / 2;
-    const stopRoot = group(root, 'CarrierStop', [localX + PRINTER_LINE.carrier.length / 2 + 0.03, 0, 0]);
+    const stopRoot = group(root, 'CarrierStop', [localX + carrierLength / 2 + 0.03, 0, 0]);
     cylinder(stopRoot, 0.03, 0.14, [0, beltHeight - 0.13, 0], materials.stainless, 'Stop cylinder', { segments: 16 });
     const pin = roundedBox(stopRoot, [0.03, 0.06, 0.08], [0, beltHeight - 0.03, 0], materials.safetyYellow, 'Stop pin', 0.004);
     stop = {
@@ -78,7 +77,7 @@ export function createPalletConveyor({ materials, name = 'PalletConveyor', start
     cylinder(locate, 0.035, 0.16, [0, beltHeight - 0.2, 0], materials.stainless, 'Lift cylinder', { segments: 16 });
     const plate = group(locate, 'LocatePlate', [0, 0, 0]);
     box(plate, [0.6, 0.014, 0.3], [0, beltHeight - 0.03, 0], materials.frameDark, 'Lift plate');
-    [-1, 1].forEach((side) => cylinder(plate, 0.008, 0.04, [side * (PRINTER_LINE.carrier.length / 2 - 0.05), beltHeight - 0.005, 0], materials.chrome, 'Index pin', { segments: 10 }));
+    [-1, 1].forEach((side) => cylinder(plate, 0.008, 0.04, [side * (carrierLength / 2 - 0.05), beltHeight - 0.005, 0], materials.chrome, 'Index pin', { segments: 10 }));
     locator = {
       /** 0 = lowered, 1 = carrier lifted off the belts and pinned (8 mm). */
       set(raised) { plate.position.y = -0.03 + raised * 0.03; },
@@ -88,7 +87,7 @@ export function createPalletConveyor({ materials, name = 'PalletConveyor', start
   }
 
   lifts.forEach((x) => {
-    const lift = createLiftUnit(materials);
+    const lift = createLiftUnit(materials, { beltHeight, strandZ });
     lift.position.x = x - (start + end) / 2;
     root.add(lift);
   });
@@ -106,13 +105,12 @@ export function createPalletConveyor({ materials, name = 'PalletConveyor', start
   };
 }
 
-/** Yellow lift-unit frame that carries carriers between the line and the return line below. */
-export function createLiftUnit(materials) {
-  const { beltHeight, conveyor } = PRINTER_LINE;
+/** Yellow lift-unit frame that carries carriers between the line and the return line below (sized to a pallet conveyor). */
+export function createLiftUnit(materials, { beltHeight, strandZ }) {
   const lift = group(null, 'LiftUnit');
   const height = beltHeight + 0.15;
   [-1, 1].forEach((side) => {
-    const z = side * (conveyor.strandZ + 0.11);
+    const z = side * (strandZ + 0.11);
     [-0.63, 0.63].forEach((x) => roundedBox(lift, [0.06, height, 0.06], [x, height / 2, z], materials.safetyYellow, 'Lift column', 0.006));
     box(lift, [1.32, 0.05, 0.05], [0, height, z], materials.safetyYellow, 'Lift header');
   });

@@ -1,11 +1,10 @@
 import * as THREE from 'three';
-import { box, cylinder, group, roundedBox } from '../../station-1/OilGeometry.js';
-import { createLampMaterial, setLamp } from '../../station-1/OilMaterials.js';
-import { createTable } from '../common/LineEquipment.js';
+import { box, cylinder, group, roundedBox } from '../../kit/Geometry.js';
+import { createLampMaterial, setLamp, textLabel } from '../../kit/Materials.js';
+import { createTable } from '../../kit/Equipment.js';
 import { PART_NUMBERS, PART_LABELS, createPartCopy, partPose, rotationFor } from '../common/PrinterModel.js';
-import { textLabel } from '../common/PrinterMaterials.js';
 import { PRINTER_LINE } from '../common/PrinterLineDefinition.js';
-import { createScaraRobot } from '../common/Robots.js';
+import { createScaraRobot } from '../../kit/Robots.js';
 import { KITTING_DEFINITION } from './KittingDefinition.js';
 
 const BIN_COLORS = [0x2d62ad, 0xd9a81e, 0xb8302a, 0x2f9a4a];

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { addMesh, box, cylinder, cylinderGeometry, group, roundedBox } from './OilGeometry.js';
+import { addMesh, box, cylinder, cylinderGeometry, group, roundedBox } from '../kit/Geometry.js';
 
 const BELT_TILE = 0.5;
 const DRUM_RADIUS = 0.045;

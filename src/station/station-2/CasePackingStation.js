@@ -1,12 +1,12 @@
 import * as THREE from 'three';
-import { StationEnvironment } from '../common/StationEnvironment.js';
+import { StationEnvironment } from '../kit/StationEnvironment.js';
 import { CASE_PACKING_DEFINITION, CASE_PACKING_STATES } from './CasePackingDefinition.js';
 import { createOilStationMaterials } from '../station-1/OilMaterials.js';
-import { group } from '../station-1/OilGeometry.js';
+import { group } from '../kit/Geometry.js';
 import { createCapFactory, createJerryCanFactory } from '../station-1/JerryCan.js';
 import { createSensors } from '../station-1/OilSensors.js';
-import { createControlPanel } from '../station-1/ControlPanel.js';
-import { createStationBase } from '../station-1/StationBase.js';
+import { createControlPanel } from '../kit/ControlPanel.js';
+import { createStationBase } from '../kit/StationBase.js';
 import { createCardboardCaseFactory, getCardboardMaterials } from './CardboardCase.js';
 import { createPickAndPlaceRobot } from './PickAndPlaceRobot.js';
 import { createBoxConveyors, createInputConveyor } from './PackingLineEquipment.js';

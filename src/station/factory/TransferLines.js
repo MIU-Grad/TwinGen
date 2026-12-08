@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { addMesh, box, cylinder, group, roundedBox } from '../station-1/OilGeometry.js';
+import { addMesh, box, cylinder, group, roundedBox } from '../kit/Geometry.js';
 import { createBeltConveyor } from '../station-1/OilConveyor.js';
 
 const BELT_WIDTH = 0.52;
