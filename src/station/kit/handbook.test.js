@@ -4,6 +4,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { manifestProblems } from './StationManifest.js';
+import { StationRun } from '../../verify/StationChecks.js';
 
 // The kit handbook (HANDBOOK.md) is what the Station Builder Agent reads instead of the code, so
 // these tests keep it honest: every kit export is described, the example station's code in the
@@ -22,9 +23,6 @@ const context = new Proxy({}, {
   set: (target, key, value) => { target[key] = value; return true; },
 });
 globalThis.document ??= { createElement: () => ({ width: 1, height: 1, getContext: () => context }) };
-
-/** Station budget (handbook "Quality bar"): the hand-written stations use 34k–171k triangles. */
-const BUDGET = { triangles: 150_000, meshes: 800 };
 
 describe('kit handbook', () => {
   it('describes every kit file and every kit export', () => {
@@ -62,39 +60,19 @@ describe('example station (pick-demo) follows the handbook rules', () => {
     const { default: manifest } = await import('../examples/pick-demo/manifest.js');
     expect(manifestProblems(manifest)).toEqual([]);
 
-    const scene = new THREE.Scene();
-    const runtime = await manifest.create({ scene, renderer: null, cameraManager: null, controls: null });
+    const runtime = await manifest.create({ scene: new THREE.Scene(), renderer: null, cameraManager: null, controls: null });
     let latest = null;
     runtime.listen((status, running) => { latest = { status, running }; });
     runtime.show();
-    runtime.setSpeed(1);
-    runtime.start();
 
-    const root = runtime.root;
-    let triangles = 0;
-    let meshes = 0;
-    root.traverse((object) => {
-      expect(object.name, `unnamed ${object.type} under ${object.parent?.name}`).not.toBe('');
-      if (!object.isMesh) return;
-      meshes += 1;
-      triangles += (object.geometry.index?.count ?? object.geometry.attributes.position.count) / 3;
-    });
-    expect(triangles).toBeLessThan(BUDGET.triangles);
-    expect(meshes).toBeLessThan(BUDGET.meshes);
+    // The same checks as the verification harness (npm run verify): names, budget, positions,
+    // floor, footprint, reach. 120 simulated seconds: several parts and at least one tote swap.
+    const run = new StationRun(runtime, { readStatus: () => latest?.status });
+    run.advanceTo(120);
+    const report = run.report();
+    expect(report.problems).toEqual([]);
+    expect(report.warnings).toEqual([]);
 
-    // 120 simulated seconds at 30 frames per second: several parts and at least one tote swap.
-    const robot = root.getObjectByName('ScaraRobot');
-    const position = new THREE.Vector3();
-    for (let frame = 0; frame < 120 * 30; frame += 1) {
-      runtime.update(1 / 30);
-      if (frame % 15) continue;
-      root.traverse((object) => {
-        object.getWorldPosition(position);
-        expect(Number.isFinite(position.x + position.y + position.z), `${object.name} has an invalid position`).toBe(true);
-        if (object.isMesh && object.name === 'Part body') expect(position.y, `${object.parent.name} below the floor`).toBeGreaterThan(0);
-      });
-    }
-    expect(robot).toBeTruthy();
     const { status, running } = latest;
     expect(running).toBe(true);
     expect(status.picked).toBeGreaterThanOrEqual(8);
@@ -106,6 +84,6 @@ describe('example station (pick-demo) follows the handbook rules', () => {
 
     runtime.reset();
     expect(latest.status.picked).toBe(0);
-    expect(root.children.some((child) => child.name.startsWith('Part '))).toBe(false);
+    expect(runtime.root.children.some((child) => child.name.startsWith('Part '))).toBe(false);
   });
 });

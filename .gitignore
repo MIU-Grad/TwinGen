@@ -17,6 +17,7 @@ Thumbs.db
 .env
 .env.local
 floor-plan-shots/
+verify-out/
 
 # Local-only planning docs
 docs/*.md

@@ -28,6 +28,9 @@ export class BuiltInScenes {
     this.robot = null;
     this.opening = 0;
     this.refreshTimer = 0;
+    // The test address (src/verify/TestAddress.js) holds the clock: the open scene then moves
+    // only when the harness advances it, not with the frame loop.
+    this.held = false;
     this.loading = typeof document !== 'undefined' ? new LoadingScreen(context.container) : null;
 
     // Start and Reset show their effect at once rather than at the next status refresh.
@@ -163,7 +166,7 @@ export class BuiltInScenes {
 
   update(deltaTime) {
     if (!this.active) return;
-    this.active.runtime.update(deltaTime);
+    if (!this.held) this.active.runtime.update(deltaTime);
     this.refreshTimer += deltaTime;
     if (this.refreshTimer >= STATUS_REFRESH_SECONDS) {
       this.refreshTimer = 0;

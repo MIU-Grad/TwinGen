@@ -74,6 +74,7 @@ The hardcoded scenes today:
 | D18 | **Mock mode:** every agent role can run on saved answers (recorded from a real run) instead of calling Claude, chosen per role in the settings page's "Runs on" column. | Decided 2026-12-08, built with step 12. For screen development, automated tests, demos and teammates without an API key; free and repeatable. Never used to judge quality. Section 13. |
 | D19 | **The handbook is `src/station/kit/HANDBOOK.md`, next to the code it describes,** with a worked example station (`src/station/examples/pick-demo/`, "EX1 · Pick & Place Demo") whose five files are copied into it verbatim. | Done 2026-12-08 (step 5). The example is a real station, so it runs in the app and in the tests; a test fails if the handbook's copy differs from the files. It shows in the menu under "Other built-in scenes" (can be hidden later if wanted). Section 9. |
 | D20 | **Station budget: at most 150,000 triangles and 800 meshes; aim for 30,000–90,000 triangles.** | Decided 2026-12-08 from measuring the hand-written stations (34k–171k triangles, 144–708 meshes, equipment only). Enforced by the handbook test for the example and, later, by the automatic checks for generated stations (step 6). |
+| D21 | **Verification harness:** the test address `?station=<id>&t=<s>&cam=<view>` (plus `env`, `seed`, `clean`) holds the station's clock and runs it at speed 1 in fixed 1/30 s steps, so an address always shows the same moment; `window.__station` lets a script seek, change views and read the report. The automatic checks are plain code in `src/verify/StationChecks.js`, the same in Node tests and in the browser. `npm run verify -- <id>` takes the screenshots and writes `verify-out/<id>/report.json`. | Done 2026-12-08 (step 6). Screenshots default to the studio (faster, plainer background); `--env hall` is available. One fresh browser per station, capped at 4 GB and 4 cores on Linux. Playwright is now a dev dependency (`npx playwright install chromium` on a new machine). Section 11. |
 
 ---
 
@@ -84,7 +85,7 @@ The hardcoded scenes today:
 3. **Does the existing IK solver work on a robot built in code?** It needs a test (section 6). Until then the handbook tells the agent not to build a 6-axis arm (gantry or SCARA only); its 6-axis section is written after step 7.
 4. **Which model to use, decided by measurement:** run the benchmark from section 10 on Opus 5.5 and Sonnet 5.5 (and other providers if wanted) and compare.
 5. **Actual cost per station:** the estimate is $5–12. Measure it with a pilot run (section 13).
-6. **Does headless Chrome render the stations well enough to check?** It draws 3D in software, which is slower and gives weaker shadows. Test early.
+6. ~~**Does headless Chrome render the stations well enough to check?**~~ **Answered 2026-12-08: yes.** Software rendering (SwiftShader) gives clear pictures with shadows, in the studio and in the Factory Hall. A 1280×720 screenshot of a single station takes about 6–14 s and opening a station about 20–35 s, so a typical check (4 screenshots) takes about a minute. The full factory is much slower (about 35 s per frame).
 7. ~~**What the project is graded on:** confirm with the supervisor that the analysis side (SimPy, KPIs, what-ifs) is expected.~~ **Answered 2026-12-08: yes, the analysis side is graded.** D7 (SimPy) is confirmed and deserves real effort.
 8. **The DXF station convention in detail:** layer name, how a box is labelled (text inside it, or a CAD block named `ST1`…), how the input/output side of each station is marked, and what happens when a box is too small for the station.
 9. **Sandbox type:** a container (e.g. Docker) or a separate git worktree with locked-down permissions. A worktree is simpler; a container is stronger.
@@ -413,6 +414,23 @@ Four pieces. **Only the last one uses the API.**
 
 **Caveat:** headless Chrome draws 3D in software, which is slower and gives weaker shadows. It should be enough for checking. Test early.
 
+### Status (2026-12-08): pieces 1–3 built (step 6, D21)
+
+- **Test address:** `?station=<id>&t=<seconds>&cam=<view>`. Views: `iso`, `front`, `back`, `left`, `right`, `top`, `focus:<object name>`, all in the station's own frame. Also `env=studio|hall`, `seed=1` (repeatable noise textures) and `clean=1` (3D view only). `src/verify/TestAddress.js`.
+- **Debug hook:** `window.__station` with `seek(t)`, `setView(cam)`, `settled()` (loading screen gone, hall compiled, a frame drawn), `report()` and `fields()`.
+- **Automatic checks** (`src/verify/StationChecks.js`), sampled every 0.5 simulated seconds:
+    - every object named
+    - triangle and mesh budget (D20)
+    - no invalid positions
+    - nothing below the floor
+    - nothing outside the footprint
+    - no robot sent out of reach (the gantry now reports this too)
+    - the cycle runs; a step shown for over 60 s is a warning
+    - no console errors
+  The report lists every step with its start time, so cycle times can be measured.
+- **Not yet:** the checks that need a spec (cycle time against the spec, every planned step ran, parts within 5 mm of their targets, floating objects) come with the spec format (step 8). The visual reviewer (piece 4) comes with the pilot and step 10.
+- **Calibration:** the checks pass on the packing station, ST2–ST6 and the example (a test keeps it that way). The oil station is over the budget, which is expected: D20 applies to generated stations. **Real finding in ST1:** while transferring the Y motor assembly (at 29.5 s), the straight path takes the SCARA 3.6 cm from its own axis, inside the 5 cm it can't reach, so the tool falls about 1.4 cm short for a moment. This is now a pitfall in the handbook; fixing ST1 itself is optional.
+
 ---
 
 ## 12. SimPy and discrete-event simulation
@@ -642,7 +660,7 @@ A separate repo would let the kit and the agent's instructions drift apart. Only
 3. **Prep 1: done and pushed** (section 7, commit `7cecdb0`).
 4. **Prep 2: done and pushed** (section 8, commit `db1c076`): station manifests and automatic discovery.
 5. **Handbook: done** (2026-12-08, section 9, D19): `src/station/kit/HANDBOOK.md`, the example station `src/station/examples/pick-demo/`, the test `kit/handbook.test.js`, and the same-commit rule in `CLAUDE.md`.
-6. **Verification harness:** the test address (`?station=…&t=…&cam=…`), the debug hook, the Playwright screenshot script, and the automatic checks. Test headless rendering quality early.
+6. **Verification harness: done** (2026-12-08, section 11, D21): the test address, `window.__station`, the automatic checks (`src/verify/`), `npm run verify`, and their tests. Headless rendering is good enough (open question 6).
 7. **IK test:** build a simple 6-axis arm in code, describe it in the Rig format, and drive it with `solveReach`.
 8. **Spec format:** define the station spec (layout, equipment, process, timings, KPIs, acceptance criteria, SimPy inputs) and write specs for ST2 and then the other existing stations.
 9. **Pilot:** a single agent (inside Claude Code first) rebuilds ST2 from its spec using only the handbook. Measure quality, steps and tokens. Fix handbook gaps.
@@ -698,6 +716,7 @@ A separate repo would let the kit and the agent's instructions drift apart. Only
 | `src/scenes/index.js` | Existing example of automatic discovery with `import.meta.glob`. |
 | `docs/design/settings-reference.png` | Inspiration for the model settings page (D17, section 13); not a template. |
 | `src/station/kit/HANDBOOK.md`, `src/station/kit/handbook.test.js` | The kit handbook the agent reads instead of the code, and the test that keeps it complete and true (section 9). |
+| `src/verify/StationChecks.js`, `src/verify/TestAddress.js`, `scripts/verify-station.mjs` | The verification harness: automatic checks, test address and debug hook, screenshot script (`npm run verify`). Section 11. |
 | `src/station/examples/pick-demo/` | The handbook's example station (D19); also a real scene in the menu. |
 | `src/station/kit/` | The shared base (section 5): `Geometry`, `Materials`, `Motion`, `Equipment`, `ControlPanel`, `Robots`, `PickPlace`, `StepSequencer`, `StationBase`, `StationEnvironment`. |
 | `src/station/station-1/OilMaterials.js`, `src/station/printer-line/common/PrinterMaterials.js` | Station material sets (kit materials + their own finishes). |

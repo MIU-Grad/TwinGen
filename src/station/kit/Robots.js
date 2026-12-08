@@ -10,7 +10,16 @@ import { createLampMaterial, setLamp } from './Materials.js';
  *   setGrip(gap)               finger gap in metres (clamping across the tool's local Z)
  *   tool                       the tool group (things held are attached to it)
  * The tool point is the centre between the fingertips.
+ * state.reachable turns false when the last setTool target was out of the robot's reach.
  */
+
+// Robot interface by its root group, so checks can find the robots in a station (robotOf).
+const ROBOTS = new WeakMap();
+
+/** The robot interface built on this group (a robot's `root`), or null. */
+export function robotOf(object) {
+  return ROBOTS.get(object) ?? null;
+}
 
 function createFingerGripper(parent, materials, { fingerLength = 0.12, maxGap = 0.2, name = 'Gripper' } = {}) {
   const root = group(parent, name);
@@ -135,6 +144,7 @@ export function createScaraRobot({ materials, position, links = [0.55, 0.5], arm
     },
   };
   robot.setTool(state);
+  ROBOTS.set(root, robot);
   return robot;
 }
 
@@ -185,7 +195,8 @@ export function createCartesianGantry({ materials, x: [x0, x1], z: [z0, z1], bea
   // Energy chain along the bridge.
   box(bridge, [0.08, 0.04, bridgeLength * 0.8], [0.11, beamY + 0.36, (railZ[0] + railZ[1]) / 2], materials.plasticBlack, 'Energy chain');
 
-  const state = { x: (x0 + x1) / 2, y: beamY - 0.8, z: (z0 + z1) / 2, yaw: 0 };
+  const state = { x: (x0 + x1) / 2, y: beamY - 0.8, z: (z0 + z1) / 2, yaw: 0, reachable: true };
+  const within = (value, low, high) => value >= low - 1e-6 && value <= high + 1e-6;
   const gantry = {
     root,
     tool,
@@ -195,6 +206,8 @@ export function createCartesianGantry({ materials, x: [x0, x1], z: [z0, z1], bea
     range: { x: [x0, x1], z: [z0, z1], y: [0.2, beamY - 0.1] },
     setTool({ x = state.x, y = state.y, z = state.z, yaw = state.yaw }) {
       Object.assign(state, { x, y, z, yaw });
+      // Out of travel: the axes stop at their ends (5 cm past the range), the target is missed.
+      state.reachable = within(x, x0 - 0.05, x1 + 0.05) && within(z, z0 - 0.05, z1 + 0.05) && within(y, minToolY - 0.01, beamY - 0.1);
       bridge.position.x = THREE.MathUtils.clamp(x, x0 - 0.05, x1 + 0.05);
       carriage.position.z = THREE.MathUtils.clamp(z, z0 - 0.05, z1 + 0.05);
       ram.position.y = y + toolDrop;
@@ -206,5 +219,6 @@ export function createCartesianGantry({ materials, x: [x0, x1], z: [z0, z1], bea
     },
   };
   gantry.setTool(state);
+  ROBOTS.set(root, gantry);
   return gantry;
 }

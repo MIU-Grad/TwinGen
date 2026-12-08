@@ -11,7 +11,7 @@
 3. **Write only inside your own folder.** Don't edit `kit/` or other stations. If the kit lacks something generic, say so instead of copying it into your folder.
 4. **Every object gets a readable name** (`'Gripper body'`, `'Feeder bowl M3'`). Checks and future rigs find parts by name, and an unnamed object fails the tests.
 5. **Everything that moves, moves inside a sequencer step** (section 6). No `setTimeout`, no `Date.now()`, no free-running animation.
-6. **The station must pass the automatic checks** in `kit/handbook.test.js`: allowed imports only, every object named, no invalid positions, nothing below the floor, within the triangle budget, the cycle runs, and every status field reads cleanly.
+6. **The station must pass the automatic checks** (section 3.4, `npm run verify -- <id>`): every object named, within the triangle budget, no invalid positions, nothing below the floor or outside the footprint, every robot target reachable, and a cycle that runs. Only imports from `kit/`, its own folder and `three` are allowed, and every status field must read cleanly.
 
 ## 2. Conventions
 
@@ -65,6 +65,36 @@ The controller class exposes:
 ### 3.3 Status
 
 `status` is one plain object of strings and numbers, created in full in `reset()`: `state`, `step`, `speed`, the equipment states (`conveyor`, `robot`, `gripper`…) and the counters. **Never put three.js objects in it**: it is copied, compared and shown as text. Every key the fields read must exist from `reset()` on, or the card shows "undefined".
+
+### 3.4 Checking your station
+
+Open any station at a chosen moment and view with the **test address**:
+
+`http://localhost:5173/?station=<id>&t=12.5&cam=front`
+
+- `t`: simulated seconds since Start. The station runs at speed 1 in fixed steps of 1/30 s, so the same address always shows the same moment.
+- `cam`: `iso` (default), `front`, `back`, `left`, `right`, `top`, or `focus:<object name>` to frame one named object.
+- Optional: `env=studio` or `env=hall`, `seed=1` (repeatable noise textures), `clean=1` (3D view only, without the header and side panel).
+
+`npm run verify -- <id> --t 5,20 --cam iso,front,focus:ScaraRobot` opens the station in a headless browser, saves the screenshots and a `report.json` to `verify-out/<id>/`, and runs the automatic checks for 60 simulated seconds (`--run` changes that). A failed check prints what, where and when:
+
+```
+✗ unreachable: ScaraRobot: target (0.136, 1.086, -0.587) is out of reach (at 29.5 s)
+```
+
+| Check | Fails when |
+|---|---|
+| `unnamed` | An object has no name (its path is given). |
+| `budget` | More than 150,000 triangles or 800 meshes. |
+| `invalid` | A position is not a number (NaN or infinite). |
+| `belowFloor` | A visible mesh reaches more than 5 mm below the floor (the slab of `createStationBase` is exempt). |
+| `outside` | A visible mesh reaches more than 5 cm past the footprint given to `createStationBase`. |
+| `unreachable` | A kit robot is sent to a target it can't reach (`state.reachable` false), even for one moment of a move. |
+| `noProgress` | Fewer than 3 steps in the first 10 s: the cycle doesn't run. |
+| `stalled` (warning) | One step shows for more than 60 s. |
+| console | Any error in the browser console. |
+
+The report also lists every step with the time it started (`transitions`): use it to check the cycle's timing. Checks against a spec (cycle time, every planned step ran, each part within 5 mm of its target) come with the spec format.
 
 ## 4. Kit reference
 
@@ -138,7 +168,7 @@ Every export, by file. "`parent`" is the group the new object is added to; posit
 
 `createCartesianGantry({ materials, x: [x0, x1], z: [z0, z1], beamY = 2.4, maxGap = 0.2, fingerLength = 0.12, minToolY = 0.85, name = 'CartesianGantry', frameMaterial = materials.gantryOrange, extras = null, screwdriver = false })`: an overhead gantry whose tool travels over `x × z`. Its four posts stand 0.3 m outside the X range and 0.32 m outside the Z range. `minToolY` is the lowest tool height the ram is built long enough for. `extras(tool)` adds your own items to the tool. `screwdriver: true` adds an automatic screwdriver beside the gripper.
 
-Both return the robot interface of section 5.
+Both return the robot interface of section 5. `robotOf(group)` returns the robot interface built on a robot's `root` (or `null`); the checks use it to find every robot in a station.
 
 ### `PickPlace.js`: motion recipes
 
@@ -161,7 +191,7 @@ Both return the robot interface of section 5.
 
 ### `StationBase.js`: the floor
 
-`createStationBase({ materials, bounds: { minX, maxX, minZ, maxZ }, walkwayZ = 0.9 })`: the floor slab with yellow edge markings, a walkway line at `z = walkwayZ` and a wire-mesh guard fence along the back (`z = minZ + 0.25`, 2 m high). Returns `{ root }`. `bounds` is the station's footprint; everything else should fit inside it.
+`createStationBase({ materials, bounds: { minX, maxX, minZ, maxZ }, walkwayZ = 0.9 })`: the floor slab with yellow edge markings, a walkway line at `z = walkwayZ` and a wire-mesh guard fence along the back (`z = minZ + 0.25`, 2 m high). Returns `{ root }`. `bounds` is the station's footprint; everything else must fit inside it. The root keeps a copy in `userData.stationBounds` and the slab is marked `userData.floor`: the checks use both (section 3.4).
 
 ### `StationEnvironment.js`: reflections
 
@@ -179,7 +209,7 @@ Both return the robot interface of section 5.
 |---|---|
 | `root` | The robot's group; add it to the station root. |
 | `setTool({ x, y, z, yaw })` | Moves the **tool point** to a station-space position; missing keys keep their value. |
-| `state` | The current `{ x, y, z, yaw }` (SCARA adds `reachable`). Read it; change it only through `setTool`. |
+| `state` | The current `{ x, y, z, yaw, reachable }`. `reachable` is false when the last target was out of reach. Read it; change it only through `setTool`. |
 | `toolPoint()` | The tool point as a `THREE.Vector3`. |
 | `setGrip(gap)` | Finger gap in metres. |
 | `tool` | The tool group (its origin is the tool point). |
@@ -188,7 +218,7 @@ Both return the robot interface of section 5.
 - **The tool point is the centre between the fingertips.** To grip a part by its middle, put the tool point at the part's centre.
 - **The fingers close along the tool's local Z.** At `yaw = 0` they close along station Z, so the grip gap is the part's size along Z. Turn the tool with `yaw` to grip across another direction.
 - **SCARA reach:** a target outside the ring sets `state.reachable = false` and the arm stops at the edge. Check `reachable` for every target. Keep the tool between `armHeight − 0.72` and `armHeight − 0.18` m above the robot's base (0.73–1.27 m with the default `armHeight`), so the quill stays in its housing.
-- **Gantry range:** `gantry.range` holds `{ x, z, y }`. X and Z are **clamped silently** to the range ±5 cm, with no flag, so check targets against the range yourself. Keep `y` at or above `minToolY`.
+- **Gantry range:** `gantry.range` holds `{ x, z, y }`. X and Z stop at the ends of their travel (the range ±5 cm) and the tool falls short. `state.reachable` turns false for a target outside X ± 5 cm, Z ± 5 cm, or a height outside `minToolY` to `beamY − 0.1`.
 - **Gantry screwdriver** (`screwdriver: true`): `gantry.screwdriver` has `offset` (a Vector3 from the tool point to the bit, in tool space), `tipY(extend)`, `set(extend 0–1, spin)` and `showScrew(visible)`. Use it through `queueDriveScrew`.
 - **Holding a part:** let the recipe's `carry(point, yaw, swing)` set the part's position from the tool point every frame (section 7). The part stays a child of the station root, so part and gripper can never drift apart. When placed, `newParent.attach(part)` moves it into whatever carries it next (a tote, a carrier) while keeping its world position.
 
@@ -288,8 +318,9 @@ For every other move: home, park, wait positions, carrying something with `onUpd
 *A growing list: every mistake found in a generated station adds a line here.*
 
 - A status key a field reads but `reset()` doesn't create shows "undefined" on the card.
-- A SCARA target outside its ring silently stops at the edge: check `state.reachable`.
-- A gantry target outside `range` is clamped without warning.
+- A SCARA target outside its ring stops at the edge: the checks report it (`unreachable`).
+- **A SCARA can't reach the middle of its ring either:** nothing closer to its axis than `|l1 − l2|` (5 cm with the default links). A straight move between two reachable points can pass through that dead zone, even though both points are fine. Place the robot so its moves don't cross its own base, or add a waypoint around it. (Found in ST1's transfer of the Y motor assembly.)
+- A gantry target outside its range stops at the end of the travel: the checks report it.
 - The gripper closes along the tool's local Z: at `yaw = 0` the grip gap is the part's size along Z.
 - `clearY` must clear obstacles with the part hanging below the tool, not just the tool point.
 - A conveyor move shorter than `speed × ramp` has no clean trapezoid profile; lower the ramp for short moves.

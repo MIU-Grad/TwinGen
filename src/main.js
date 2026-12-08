@@ -53,9 +53,10 @@ import { isPlanFile } from './studio/plan/PlanLibrary.js';
 import { ModelTemplates } from './studio/ModelTemplates.js';
 import { SceneMode } from './studio/SceneMode.js';
 import { SelectionHighlight } from './studio/SelectionHighlight.js';
-import { lastMode, rememberLastMode } from './studio/SceneStore.js';
+import { lastMode, rememberLastMode, rememberLastScene } from './studio/SceneStore.js';
 import { MachineTab } from './app/MachineTab.js';
 import { SceneTab } from './app/SceneTab.js';
+import { readTestAddress, seedRandom, StationProbe } from './verify/TestAddress.js';
 import './style.css';
 
 // The app has two tabs that share one 3D view:
@@ -65,6 +66,11 @@ import './style.css';
 // puts away everything it owns, so nothing of one tab shows or reacts in the other.
 
 createIcons({ icons: { ArrowDownToDot, Box, CircleHelp, Clapperboard, CopyPlus, Cpu, Crosshair, Download, Factory, Focus, Grid3x3, HardDriveDownload, LandPlot, LayoutGrid, ListTree, Maximize, MousePointer2, Move, Pause, Play, PlayCircle, Plus, RectangleHorizontal, Redo2, Rotate3d, RotateCw, SlidersHorizontal, Square, TerminalSquare, Trash2, Undo2, Upload, Wrench, X } });
+
+// Test address (?station=…&t=…&cam=…, src/verify/TestAddress.js): one station at one moment,
+// for the verification harness. Seeded first, so every noise texture comes out the same.
+const testAddress = readTestAddress(window.location.search);
+if (testAddress?.seed != null) seedRandom(testAddress.seed);
 
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
@@ -372,6 +378,15 @@ async function startUp() {
     // Floor plans (DXF) are kept with the models but are only used in scenes.
     if (!isPlanFile(file.name) && !getAssetConfig(id)) registerImportedAsset(file, { id, stored: true });
   });
+  if (testAddress) {
+    // Straight into the station: Scene mode opens the scene used last, so that is set first.
+    const probe = new StationProbe({ address: testAddress, sceneTab, cameraManager, controls, environment });
+    await probe.start(() => {
+      rememberLastScene(`builtin:${testAddress.station}`);
+      return setMode('scene');
+    });
+    return;
+  }
   await setMode(lastMode() === 'scene' ? 'scene' : 'machine');
 }
 

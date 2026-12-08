@@ -3156,3 +3156,11 @@ body.is-resizing .workspace { transition: none; }
   .sidebar,
   .workspace.is-sidebar-closed .sidebar { transition: none; }
 }
+
+/* Test address with clean=1 (src/verify/TestAddress.js): screenshots of the 3D view only. */
+body.is-test-shot .app-header,
+body.is-test-shot .sidebar,
+body.is-test-shot .sidebar-resizer,
+body.is-test-shot .viewport-status {
+  display: none !important;
+}

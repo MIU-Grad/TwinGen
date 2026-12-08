@@ -4,9 +4,12 @@ import { addMesh, group, roundedBox } from './Geometry.js';
 /**
  * Epoxy floor slab with safety-yellow walkway lines and a mesh guard fence
  * along the rear of the cell. `bounds` = { minX, maxX, minZ, maxZ } in station space.
+ * The root keeps a copy in userData.stationBounds and the slab is marked userData.floor, for
+ * the automatic checks (src/verify/StationChecks.js).
  */
 export function createStationBase({ materials, bounds, walkwayZ = 0.9 }) {
   const root = group(null, 'StationBase');
+  root.userData.stationBounds = { minX: bounds.minX, maxX: bounds.maxX, minZ: bounds.minZ, maxZ: bounds.maxZ };
   const width = bounds.maxX - bounds.minX;
   const depth = bounds.maxZ - bounds.minZ;
   const centerX = (bounds.minX + bounds.maxX) / 2;
@@ -14,6 +17,7 @@ export function createStationBase({ materials, bounds, walkwayZ = 0.9 }) {
 
   const slab = addMesh(root, new THREE.BoxGeometry(width, 0.02, depth), materials.floor, 'Floor slab', [centerX, -0.01, centerZ], { castShadow: false });
   slab.receiveShadow = true;
+  slab.userData.floor = true;
 
   // Walkway / keep-out markings (slightly above the slab to avoid z-fighting).
   const lineY = 0.001;
