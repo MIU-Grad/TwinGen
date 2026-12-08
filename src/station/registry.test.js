@@ -14,6 +14,7 @@ describe('station manifests', () => {
     expect(BUILT_IN_SCENES.map((entry) => entry.id)).toEqual([
       'factory', 'oil-station', 'packing-station', 'station-3',
       'printer-line', 'printer-st1', 'printer-st2', 'printer-st3', 'printer-st4', 'printer-st5', 'printer-st6',
+      'pick-demo',
     ]);
   });
 

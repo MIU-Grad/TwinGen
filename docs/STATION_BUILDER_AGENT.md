@@ -72,6 +72,8 @@ The hardcoded scenes today:
 | D16 | **The clarifier is a real conversational agent, scoped to the station: off-topic messages get a flat redirect.** It doesn't answer them, not even in one line; it says it can only help design the station and returns to the open question. Tangents that help define the station (e.g. "what's a normal filling speed?") are in scope and get answered. | Decided 2026-12-08. Section 10. Keeps cost down, keeps the conversation focused, and leaves less room for steering it elsewhere (D15). |
 | D17 | **Per-role model selection:** the user can choose the Claude model for each agent role (clarifier, spec writer, planner, builder, visual reviewer, fixer). | Decided 2026-12-08. A **settings page** (not a mandatory page before the app opens) with a recommended default for each role; **only models the benchmark has tested**; **presets** ("Best quality", "Balanced"); **effort level per role** as an advanced option; a **cost hint** per choice; every run **logs** which models and effort levels it used. A screenshot from the user serves as inspiration (`docs/design/settings-reference.png`); the final design is decided when it is built, with step 12. Section 13. |
 | D18 | **Mock mode:** every agent role can run on saved answers (recorded from a real run) instead of calling Claude, chosen per role in the settings page's "Runs on" column. | Decided 2026-12-08, built with step 12. For screen development, automated tests, demos and teammates without an API key; free and repeatable. Never used to judge quality. Section 13. |
+| D19 | **The handbook is `src/station/kit/HANDBOOK.md`, next to the code it describes,** with a worked example station (`src/station/examples/pick-demo/`, "EX1 · Pick & Place Demo") whose five files are copied into it verbatim. | Done 2026-12-08 (step 5). The example is a real station, so it runs in the app and in the tests; a test fails if the handbook's copy differs from the files. It shows in the menu under "Other built-in scenes" (can be hidden later if wanted). Section 9. |
+| D20 | **Station budget: at most 150,000 triangles and 800 meshes; aim for 30,000–90,000 triangles.** | Decided 2026-12-08 from measuring the hand-written stations (34k–171k triangles, 144–708 meshes, equipment only). Enforced by the handbook test for the example and, later, by the automatic checks for generated stations (step 6). |
 
 ---
 
@@ -79,7 +81,7 @@ The hardcoded scenes today:
 
 1. ~~**Missing SimPy source code.**~~ **Closed 2026-12-08: not needed.** `sim/` holds only a virtual environment (SimPy 4.1.2), a compiled `twinlog.cpython-312.pyc` and the output `sim/out/lubricant_line.simlog.json`; the `.py` files are gone. The agent writes a fresh SimPy model per station from its spec, so the old script isn't a dependency. When the SimPy step comes, the models (including one for the lubricant line, as a test case) are written fresh, and the existing JSON serves as the **format reference**. Not worth chasing teammates for.
 2. **How SimPy connects to the 3D scene:** generate the log beforehand (simplest), run a small local Python server, or use Pyodide (Python in the browser; SimPy is plain Python so it should work, but this is untested).
-3. **Does the existing IK solver work on a robot built in code?** It needs a test (section 6).
+3. **Does the existing IK solver work on a robot built in code?** It needs a test (section 6). Until then the handbook tells the agent not to build a 6-axis arm (gantry or SCARA only); its 6-axis section is written after step 7.
 4. **Which model to use, decided by measurement:** run the benchmark from section 10 on Opus 5.5 and Sonnet 5.5 (and other providers if wanted) and compare.
 5. **Actual cost per station:** the estimate is $5–12. Measure it with a pilot run (section 13).
 6. **Does headless Chrome render the stations well enough to check?** It draws 3D in software, which is slower and gives weaker shadows. Test early.
@@ -329,6 +331,14 @@ Reading the handbook alone can't prove it's complete. These four mechanisms can:
 2. **The rebuild test:** the agent rebuilds existing stations (ST2 first) from a spec, **using only the handbook.** Log every time it tries to open another file or gets something wrong. Each one points to a gap in the handbook. Repeat until it rebuilds cleanly.
 3. **The same-commit rule:** any change to `kit/` updates the handbook in the same commit. Put this rule in the project's `CLAUDE.md`.
 4. **A growing pitfalls list:** every mistake the reviewer catches in a generated station adds a line to the pitfalls section, so it isn't repeated.
+
+### Status (2026-12-08): written
+
+- **Where:** `src/station/kit/HANDBOOK.md` (D19). All 15 checklist items are covered, in 13 sections: hard rules, conventions, a station's files (with the station interface, the manifest and the status rules), every kit export by file, the robot interface, the sequencer, the motion recipes, kinematics, SimPy, the quality bar, lessons from code comments, pitfalls, and the example station.
+- **Size:** about 11,000 tokens (≈7,000 of prose, ≈4,000 of example code), more than the 5,000 estimated, still about 14× less than the code. The worked example was judged worth the extra.
+- **Not complete yet, on purpose:** the 6-axis part of item 9 waits for the IK test (step 7); item 10 (SimPy) is a placeholder until step 11.
+- **Mechanism 1 is in place, stronger than planned:** `src/station/kit/handbook.test.js` checks that every kit file and export is named in the handbook, that the example code in the handbook equals the real files, that the example imports only what generated stations may, and that it builds and runs 120 simulated seconds within the rules (every object named, no invalid positions, nothing below the floor, within the budget of D20, status fields readable, reset clears everything).
+- **Mechanism 3 is active** in `CLAUDE.md`. Mechanisms 2 (rebuild test) and 4 (pitfalls from the reviewer) come with the pilot (step 9).
 
 ---
 
@@ -631,7 +641,7 @@ A separate repo would let the kit and the agent's instructions drift apart. Only
 2. **Tidy git:** mostly done (2026-12-08): the Python ignore rules are committed and this file is shared through git. `sim/out/` is git-ignored (kept local); a small sample log will be committed on purpose as test data when the log player is built.
 3. **Prep 1: done and pushed** (section 7, commit `7cecdb0`).
 4. **Prep 2: done and pushed** (section 8, commit `db1c076`): station manifests and automatic discovery.
-5. **Write the handbook** for `kit/` using the checklist in section 9, add the coverage test, and add the same-commit rule to `CLAUDE.md`.
+5. **Handbook: done** (2026-12-08, section 9, D19): `src/station/kit/HANDBOOK.md`, the example station `src/station/examples/pick-demo/`, the test `kit/handbook.test.js`, and the same-commit rule in `CLAUDE.md`.
 6. **Verification harness:** the test address (`?station=…&t=…&cam=…`), the debug hook, the Playwright screenshot script, and the automatic checks. Test headless rendering quality early.
 7. **IK test:** build a simple 6-axis arm in code, describe it in the Rig format, and drive it with `solveReach`.
 8. **Spec format:** define the station spec (layout, equipment, process, timings, KPIs, acceptance criteria, SimPy inputs) and write specs for ST2 and then the other existing stations.
@@ -687,6 +697,8 @@ A separate repo would let the kit and the agent's instructions drift apart. Only
 | `src/station/registry.js`, `src/station/*/manifest.js`, `src/station/kit/StationManifest.js` | Station discovery, the 11 manifests, and the manifest format plus `cycleStation()` (section 8). |
 | `src/scenes/index.js` | Existing example of automatic discovery with `import.meta.glob`. |
 | `docs/design/settings-reference.png` | Inspiration for the model settings page (D17, section 13); not a template. |
+| `src/station/kit/HANDBOOK.md`, `src/station/kit/handbook.test.js` | The kit handbook the agent reads instead of the code, and the test that keeps it complete and true (section 9). |
+| `src/station/examples/pick-demo/` | The handbook's example station (D19); also a real scene in the menu. |
 | `src/station/kit/` | The shared base (section 5): `Geometry`, `Materials`, `Motion`, `Equipment`, `ControlPanel`, `Robots`, `PickPlace`, `StepSequencer`, `StationBase`, `StationEnvironment`. |
 | `src/station/station-1/OilMaterials.js`, `src/station/printer-line/common/PrinterMaterials.js` | Station material sets (kit materials + their own finishes). |
 | `src/station/printer-line/common/AssemblyCycle.js`, `AssemblyStation.js`, `InstallPart.js` | Printer cycle base, station controller, install-part recipe (built on kit). |
