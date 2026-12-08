@@ -1,5 +1,6 @@
 import { PickerMenu } from '../ui/PickerMenu.js';
-import { BUILT_IN_SCENES, BuiltInScenes, PRODUCTION_LINES, builtInPlace, getBuiltInScene } from '../station/BuiltInScenes.js';
+import { BuiltInScenes } from '../station/BuiltInScenes.js';
+import { BUILT_IN_SCENES, PRODUCTION_LINES, builtInPlace, getBuiltInScene } from '../station/registry.js';
 import { lastSceneId, listScenes, rememberLastScene } from '../studio/SceneStore.js';
 import { isFileScene, SCENE_FILES } from '../scenes/index.js';
 
