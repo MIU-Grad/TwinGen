@@ -1,0 +1,562 @@
+{
+  "$schema": "../../../spec/station-spec.schema.json",
+  "format": "twingen-station-spec",
+  "formatVersion": 1,
+  "meta": {
+    "id": "printer-st2",
+    "code": "ST2",
+    "name": "Frame Assembly",
+    "summary": "An overhead gantry builds a desktop 3D printer's frame from its kit tray in the real build order, and its automatic screwdriver drives every screw.",
+    "status": "draft",
+    "revision": 1,
+    "line": { "id": "printer", "name": "3D printer assembly line", "order": 2 },
+    "color": "#e0782a",
+    "units": { "length": "m", "time": "s", "angle": "deg" },
+    "notes": [
+      "Describes the existing hand-written ST2, so the pilot (step 9) can rebuild it from this spec and the kit handbook alone.",
+      "Timings and sizes were measured from the running station on 2026-12-08."
+    ]
+  },
+
+  "layout": {
+    "footprint": { "shape": "rectangle", "center": [0, 0.05], "size": [4.7, 3.1] },
+    "maxHeight": 3.34,
+    "flowDirection": "+X",
+    "operatorSide": "+Z",
+    "workPosition": [0, 0.888, 0],
+    "ports": {
+      "input": { "at": [-1.6, 0.85, 0], "edge": [-2.2, 0.85, 0], "details": ["Carrier centre where a carrier arrives (alone: where it rises from the return line)."] },
+      "output": { "at": [1.6, 0.85, 0], "edge": [2.2, 0.85, 0], "details": ["Carrier centre where a carrier leaves (alone: where it is lowered to the return line)."] }
+    },
+    "zones": [
+      { "id": "Walkway", "name": "Operator walkway", "x": [-2.35, 2.35], "z": [1.05, 1.6] },
+      { "id": "BehindLine", "name": "Equipment area behind the conveyor", "x": [-2.35, 2.35], "z": [-1.5, -0.45] }
+    ],
+    "details": [
+      "The conveyor runs along the station's centre line (z = 0) at belt height 0.85 m; the work position is at x = 0.",
+      "The control panel stands at the front left, angled towards the operator; the stack light at the rear right.",
+      "The screw presenter stands behind the conveyor on the output side, inside the rear guard fence."
+    ]
+  },
+
+  "products": [
+    {
+      "id": "Printer",
+      "name": "Desktop FDM 3D printer (open-frame, i3 style)",
+      "description": "An open-frame desktop printer of the very common 'Ender-3 class' layout, modelled part by part with real mounting. Every part rests on what carries it; nothing floats. Fasteners are vertical cap screws, driven from above, that appear once driven.",
+      "size": [0.55, 0.48, 0.44],
+      "arrives": { "stage": "kitted", "description": "The base frame stands on the carrier's build zone; every other part lies in its foam cut-out in the kit tray beside it." },
+      "leaves": { "stage": "framed", "description": "Frame complete: both motors, bed, uprights, X axis, lead screw and top bar fitted and screwed. Electronics, hotend, LCD and harness are still in the tray." },
+      "carrier": {
+        "id": "WorkCarrier",
+        "name": "Work carrier (pallet)",
+        "size": [1.2, 0.03, 0.62],
+        "details": [
+          "Grey plate with rounded edges; wear strips underneath over the two conveyor strands (z = ±0.24).",
+          "Build zone centred at carrier x = −0.31, kit tray centred at x = +0.29.",
+          "Four chrome locating bushings near the corners; four black frame locators the base frame's feet sit in.",
+          "RFID tag and a serial plate (P1-0001, P1-0002, …) on the front edge."
+        ]
+      },
+      "frame": {
+        "description": "Printer space: origin at the bottom centre of the printer on the carrier's top, at the build zone. Axes as the station's; the product never rotates.",
+        "originAtWork": [-0.31, 0.888, 0]
+      },
+      "containers": [
+        {
+          "id": "KitTray",
+          "name": "Kit tray",
+          "size": [0.6, 0.045, 0.6],
+          "pose": { "at": [0.6, 0, 0] },
+          "details": [
+            "Blue tray: 12 mm floor, 6 mm walls, 45 mm high. Its origin is the centre of its underside.",
+            "A foam insert covers the floor, printed with a darker cut-out and the part number under each part."
+          ]
+        }
+      ],
+      "parts": [
+        {
+          "id": "BaseFrame",
+          "name": "Base frame (Y-axis sub-assembly)",
+          "partNumber": "P1-100",
+          "size": [0.455, 0.088, 0.433],
+          "looks": "Two 4040 aluminium side rails and two 2040 cross members on rubber feet with corner gussets, a 4040 centre rail for the bed's V-wheels, front Y idler, the Y belt tied off at the rear, LCD bracket and cable clips.",
+          "handledHere": false,
+          "start": { "place": "assembled", "at": [0, 0.032, 0] },
+          "end": { "place": "assembled", "at": [0, 0.032, 0] },
+          "details": ["Pre-assembled upstream. The top of the base rails is 0.052 m above the carrier."]
+        },
+        {
+          "id": "Motor_Z",
+          "name": "Z motor assy",
+          "partNumber": "P1-210",
+          "size": [0.066, 0.068, 0.05],
+          "looks": "NEMA 17 stepper on a bent bracket plate, shaft coupler on top with two set screws, motor socket.",
+          "handledHere": true,
+          "start": { "place": "KitTray", "at": [0.69, 0.037, -0.025] },
+          "end": { "place": "assembled", "at": [-0.135, 0.077, 0.03] },
+          "grasp": [0, 0.021, 0],
+          "gripWidth": 0.047,
+          "travelHeight": 0.22,
+          "screws": [
+            { "size": "M4", "at": [-0.035, -0.021, -0.018] },
+            { "size": "M4", "at": [-0.035, -0.021, 0.018] }
+          ],
+          "details": ["Fitted onto the left base rail, its coupler right under where the lead screw goes."]
+        },
+        {
+          "id": "Motor_Y",
+          "name": "Y motor assy",
+          "partNumber": "P1-220",
+          "size": [0.087, 0.05, 0.042],
+          "looks": "NEMA 17 stepper on its bracket plate with a GT2 pulley, motor socket.",
+          "handledHere": true,
+          "start": { "place": "KitTray", "at": [0.77, 0.037, -0.025] },
+          "end": { "place": "assembled", "at": [-0.045, 0.077, -0.19] },
+          "grasp": [0, 0.021, 0],
+          "gripWidth": 0.047,
+          "travelHeight": 0.22,
+          "screws": [
+            { "size": "M4", "at": [-0.03, -0.021, 0] },
+            { "size": "M4", "at": [0.033, -0.021, 0] }
+          ],
+          "details": ["Fitted onto the rear cross member. Afterwards the Y belt is looped over its pulley and tensioned."]
+        },
+        {
+          "id": "Bed",
+          "name": "Bed assy",
+          "partNumber": "P1-400",
+          "size": [0.235, 0.083, 0.247],
+          "looks": "Y carriage plate on four V-wheels with a belt clamp, four levelling springs and knobs, heated bed and build sheet; its heater cable is attached.",
+          "handledHere": true,
+          "start": { "place": "KitTray", "at": [0.7725, 0.081, -0.1775] },
+          "end": { "place": "assembled", "at": [0, 0.09, 0] },
+          "grasp": [0.07, 0.017, 0],
+          "gripWidth": 0.24,
+          "travelHeight": 0.3,
+          "screws": [
+            { "size": "M3", "at": [-0.018, 0.002, 0.12] },
+            { "size": "M3", "at": [0.018, 0.002, 0.12] }
+          ],
+          "details": [
+            "Lowered onto the centre rail with its V-wheels either side; the two screws fix the belt clamp.",
+            "Once placed, its heater cable lies coiled behind the printer."
+          ]
+        },
+        {
+          "id": "Upright_L",
+          "name": "Left upright",
+          "partNumber": "P1-110",
+          "size": [0.04, 0.404, 0.08],
+          "looks": "2040 aluminium extrusion on a foot plate with a gusset, two cable clips.",
+          "handledHere": true,
+          "start": { "place": "KitTray", "at": [0.34, 0.032, 0], "yaw": 90, "swing": 90 },
+          "end": { "place": "assembled", "at": [-0.16, 0.256, -0.035] },
+          "grasp": [0, 0.17, 0],
+          "gripWidth": 0.045,
+          "travelHeight": 0.53,
+          "screws": [
+            { "size": "M5", "at": [0, -0.2, -0.03] },
+            { "size": "M5", "at": [0, -0.2, 0.03] }
+          ],
+          "details": ["Lies flat in the tray; picked lying and swung upright while carried (swing 90° → 0°), then stood on its foot on the left base rail."]
+        },
+        {
+          "id": "Upright_R",
+          "name": "Right upright",
+          "partNumber": "P1-111",
+          "size": [0.04, 0.404, 0.08],
+          "looks": "2040 aluminium extrusion on a foot plate with a gusset, and a QC label.",
+          "handledHere": true,
+          "start": { "place": "KitTray", "at": [0.43, 0.032, 0], "yaw": 90, "swing": 90 },
+          "end": { "place": "assembled", "at": [0.16, 0.256, -0.035] },
+          "grasp": [0, 0.17, 0],
+          "gripWidth": 0.045,
+          "travelHeight": 0.53,
+          "screws": [
+            { "size": "M5", "at": [0, -0.2, -0.03] },
+            { "size": "M5", "at": [0, -0.2, 0.03] }
+          ],
+          "details": ["Handled like the left upright, onto the right base rail."]
+        },
+        {
+          "id": "XGantry",
+          "name": "X-axis assy",
+          "partNumber": "P1-300",
+          "size": [0.423, 0.08, 0.12],
+          "looks": "2020 X rail with end plates and V-wheels around each upright, a carriage with the hotend shelf, X motor, X belt, and the brass lead-screw nut on an arm.",
+          "handledHere": true,
+          "start": { "place": "KitTray", "at": [0.605, 0.052, 0], "yaw": 90 },
+          "end": { "place": "assembled", "at": [0, 0.245, 0.001] },
+          "grasp": [0.09, 0.015, 0],
+          "gripWidth": 0.025,
+          "travelHeight": 0.56,
+          "details": ["Slid down over both uprights; no screws. Its V-wheel eccentric nuts are set afterwards."]
+        },
+        {
+          "id": "LeadScrew",
+          "name": "Z lead screw",
+          "partNumber": "P1-230",
+          "size": [0.008, 0.33, 0.008],
+          "looks": "Stainless T8 lead screw, 330 mm long.",
+          "handledHere": true,
+          "start": { "place": "KitTray", "at": [0.525, 0.016, 0], "yaw": 90, "swing": 90 },
+          "end": { "place": "assembled", "at": [-0.135, 0.275, 0.03] },
+          "grasp": [0, 0.13, 0],
+          "gripWidth": 0.012,
+          "travelHeight": 0.62,
+          "details": [
+            "Picked lying, carried hanging vertically.",
+            "Threaded down through the brass nut into the Z coupler: it turns 5 times while it is lowered into place (8 mm per turn over the last 40 mm). The coupler's set screws are tightened afterwards."
+          ]
+        },
+        {
+          "id": "TopBar",
+          "name": "Top bar",
+          "partNumber": "P1-120",
+          "size": [0.36, 0.092, 0.1],
+          "looks": "2020 extrusion with a spool holder post and spindle.",
+          "handledHere": true,
+          "start": { "place": "KitTray", "at": [0.49, 0.022, 0], "yaw": 90 },
+          "end": { "place": "assembled", "at": [0, 0.466, -0.035] },
+          "grasp": [0.09, 0, 0],
+          "gripWidth": 0.025,
+          "travelHeight": 0.55,
+          "screws": [
+            { "size": "M5", "at": [-0.16, 0.01, 0] },
+            { "size": "M5", "at": [0.16, 0.01, 0] }
+          ],
+          "details": ["Laid across the tops of both uprights."]
+        },
+        {
+          "id": "ElectronicsBox",
+          "name": "Mainboard enclosure",
+          "partNumber": "P1-500",
+          "size": [0.118, 0.047, 0.162],
+          "looks": "Black enclosure with mounting tabs, fan grille, vent slots and a row of board sockets on top.",
+          "handledHere": false,
+          "start": { "place": "KitTray", "at": [0.775, 0.032, 0.05], "yaw": 90 },
+          "end": { "place": "KitTray", "at": [0.775, 0.032, 0.05], "yaw": 90 },
+          "details": ["Fitted at ST3; only rides along here."]
+        },
+        {
+          "id": "PSU",
+          "name": "Power supply",
+          "partNumber": "P1-510",
+          "size": [0.136, 0.047, 0.206],
+          "looks": "Metal housing with mounting tabs, terminal block cover, mains inlet and DC output; its power cable is attached.",
+          "handledHere": false,
+          "start": { "place": "KitTray", "at": [0.775, 0.032, 0.155], "yaw": 90 },
+          "end": { "place": "KitTray", "at": [0.775, 0.032, 0.155], "yaw": 90 },
+          "details": ["Fitted at ST3; only rides along here."]
+        },
+        {
+          "id": "PrintHead",
+          "name": "Hotend assy",
+          "partNumber": "P1-600",
+          "size": [0.059, 0.081, 0.038],
+          "looks": "Mount block, finned heatsink, heat break, fan shroud and fan, heater block, nozzle and bed probe; its cable is attached.",
+          "handledHere": false,
+          "start": { "place": "KitTray", "at": [0.85, 0.058, -0.025] },
+          "end": { "place": "KitTray", "at": [0.85, 0.058, -0.025] },
+          "details": ["Fitted at ST3; only rides along here."]
+        },
+        {
+          "id": "Display",
+          "name": "LCD module",
+          "partNumber": "P1-520",
+          "size": [0.122, 0.058, 0.03],
+          "looks": "LCD housing with screen, encoder knob and mounting tabs.",
+          "handledHere": false,
+          "start": { "place": "KitTray", "at": [0.72, 0.0395, 0.255] },
+          "end": { "place": "KitTray", "at": [0.72, 0.0395, 0.255] },
+          "details": ["Fitted at ST3; only rides along here."]
+        },
+        {
+          "id": "Harness",
+          "name": "Cable harness",
+          "partNumber": "P1-530",
+          "size": [0.06, 0.03, 0.055],
+          "looks": "Four coiled cables in a clear bag.",
+          "handledHere": false,
+          "start": { "place": "KitTray", "at": [0.84, 0.015, 0.255] },
+          "end": { "place": "KitTray", "at": [0.84, 0.015, 0.255] },
+          "details": ["Used at ST3; only rides along here."]
+        }
+      ]
+    }
+  ],
+
+  "equipment": [
+    {
+      "id": "StationBase",
+      "name": "Floor slab",
+      "kind": "floor",
+      "kit": "createStationBase",
+      "position": [0, 0, 0.05],
+      "size": [4.7, 0.02, 3.1],
+      "options": { "bounds": { "minX": -2.35, "maxX": 2.35, "minZ": -1.5, "maxZ": 1.6 }, "walkwayZ": 1.05 },
+      "details": [
+        "The slab's centre; the kit builder takes the bounds below and its own origin stays at the station origin.",
+        "Epoxy slab with a safety-yellow walkway line and a 2 m wire-mesh guard fence along the rear (the kit draws both)."
+      ]
+    },
+    {
+      "id": "MainConveyor",
+      "name": "Pallet conveyor",
+      "kind": "palletConveyor",
+      "kit": "createPalletConveyor",
+      "position": [0, 0, 0],
+      "size": [4.4, 0.9, 0.7],
+      "options": { "start": -2.2, "end": 2.2, "beltHeight": 0.85, "strandZ": 0.24, "strandWidth": 0.06, "carrierLength": 1.2, "stopX": 0 },
+      "details": ["Twin-strand belt conveyor. At the work position: a pneumatic stop and a lift-and-locate plate that raises the carrier 8 mm onto two index pins."]
+    },
+    {
+      "id": "InputLift",
+      "name": "Input lift",
+      "kind": "lift",
+      "kit": "createLiftUnit",
+      "position": [-1.6, 0, 0],
+      "size": [1.32, 1.03, 0.76],
+      "details": ["Yellow lift frame. Alone, it raises each new carrier 0.5 m from the return line to the belt in 0.9 s."]
+    },
+    {
+      "id": "OutputLift",
+      "name": "Output lift",
+      "kind": "lift",
+      "kit": "createLiftUnit",
+      "position": [1.6, 0, 0],
+      "size": [1.32, 1.03, 0.76],
+      "details": ["Alone, it lowers each finished carrier 0.5 m to the return line in 0.9 s."]
+    },
+    {
+      "id": "StationSign",
+      "name": "Station sign",
+      "kind": "sign",
+      "kit": "createStationSign",
+      "position": [0, 0, -1.05],
+      "size": [2.0, 3.33, 0.08],
+      "options": { "code": "ST2", "title": "Frame Assembly", "color": "#e0782a" }
+    },
+    {
+      "id": "ControlPanel",
+      "name": "Operator panel (HMI)",
+      "kind": "controlPanel",
+      "kit": "createControlPanel",
+      "position": [-1.55, 0, 0.95],
+      "yaw": 17.2,
+      "size": [0.68, 1.44, 0.46],
+      "details": ["Pedestal with a live screen; see states.panel for what it shows."]
+    },
+    {
+      "id": "StackLight",
+      "name": "Stack light",
+      "kind": "stackLight",
+      "kit": "createStackLight",
+      "position": [1.95, 0, -0.55],
+      "size": [0.12, 2.11, 0.12]
+    },
+    {
+      "id": "AssemblyGantry",
+      "name": "Assembly gantry",
+      "kind": "cartesianGantry",
+      "kit": "createCartesianGantry",
+      "position": [0, 0, 0],
+      "size": [2.34, 3.34, 1.86],
+      "options": { "x": [-0.75, 0.75], "z": [-0.45, 0.45], "beamY": 2.3, "maxGap": 0.26, "screwdriver": true },
+      "workspace": { "x": [-0.75, 0.75], "y": [0.85, 2.2], "z": [-0.45, 0.45] },
+      "home": { "x": 0, "y": 1.75, "z": 0, "yaw": 0 },
+      "tools": [
+        { "id": "Gripper", "name": "Parallel gripper", "kind": "parallelGripper", "openGap": 0.26 },
+        { "id": "Screwdriver", "name": "Automatic screwdriver", "kind": "screwdriver", "details": ["Beside the gripper on the same wrist; screws arrive through a feed tube from the screw presenter."] }
+      ],
+      "details": ["Four posts, two X rails, a bridge, carriage, vertical ram and wrist. One gantry does every placement and every screw."]
+    },
+    {
+      "id": "ScrewPresenter",
+      "name": "Screw presenter",
+      "kind": "custom",
+      "position": [1.15, 0, -1.05],
+      "size": [1.2, 2.1, 0.5],
+      "details": [
+        "A kit table 1.2 × 0.5 × 0.8 m (createTable) carrying three vibratory feeder bowls, one per screw size: M3, M4, M5, left to right, 0.38 m apart.",
+        "Each bowl: stainless, 0.13 m radius at the top and 0.09 m at the bottom, 0.1 m high, centred 0.85 m above the floor, on a grey feeder drive.",
+        "Each bowl has a small stainless escapement chute, and a thin feed hose (1.2 m) rises from it towards the gantry."
+      ]
+    }
+  ],
+
+  "process": {
+    "summary": "A carrier with a kitted printer comes in and is located. The gantry installs eight parts in the printer's real build order, screwing each down before the next can block its screws, with four adjustments along the way. Then it returns home and the carrier leaves.",
+    "recipes": {
+      "pickPlace": {
+        "kit": "queuePickPlace",
+        "timing": { "clear": 0.2, "approach": 0.6, "descend": 0.35, "grip": 0.2, "lift": 0.35, "transfer": 0.8, "place": 0.5, "release": 0.2 },
+        "clearance": 0.12,
+        "labels": ["Shows 'Gripper clearing up', 'Moving to <part>', 'Descending to <part>', 'Gripping <part>', 'Lifting <part>', 'Transferring <part>', 'Placing <part>', 'Releasing <part>' (3.2 s in all).", "'clear' (0.2 s) is fixed by the kit."]
+      },
+      "driveScrew": {
+        "kit": "queueDriveScrew",
+        "timing": { "travel": 0.35, "lower": 0.18, "drive": 0.4, "retract": 0.15 },
+        "labels": ["The kit's defaults; it adds 0.12 s to 'lower', so one screw takes 1.2 s.", "Shows 'Screw fed · <label>', 'Screwdriver down · <label>', 'Driving screw · <label>', 'Torque OK · <label>', with <label> like 'Z motor assy 1/2'."]
+      },
+      "conveyorTravel": { "kit": "trapezoidTravel", "speed": 0.45, "ramp": 0.35 }
+    },
+    "steps": [
+      { "id": "carrier-rise", "phase": "intake", "state": "INFEED", "name": "Carrier rising from return line", "action": "lift", "duration": 0.9, "standAloneOnly": true, "equipment": ["InputLift"], "status": { "conveyor": "LIFT" } },
+      { "id": "stop-raise", "phase": "intake", "state": "INFEED", "name": "Stop raised · carrier indexing", "action": "stop", "duration": 0.3, "equipment": ["MainConveyor"], "status": { "conveyor": "STARTING" } },
+      { "id": "carrier-in", "phase": "intake", "state": "INFEED", "name": "Carrier transport to work position", "action": "conveyorTravel", "distance": 1.6, "duration": 3.9, "equipment": ["MainConveyor"], "status": { "conveyor": "RUNNING" } },
+      { "id": "locate", "phase": "intake", "state": "INFEED", "name": "Lift & locate carrier", "action": "locate", "duration": 0.4, "equipment": ["MainConveyor"], "status": { "conveyor": "STOPPED" } },
+
+      { "id": "rfid", "phase": "work", "state": "FRAME_ASSEMBLY", "name": "RFID read · build order P1 frame", "action": "inspect", "duration": 0.3, "status": { "installed": 0, "screws": 0, "fastening": "IDLE" } },
+      { "id": "install-motor-z", "phase": "work", "state": "FRAME_ASSEMBLY", "name": "Install Z motor assy", "action": "pickPlace", "duration": 3.2, "robot": "AssemblyGantry", "tool": "Gripper", "part": "Motor_Z" },
+      { "id": "screw-motor-z", "phase": "work", "state": "FASTENING", "name": "Screw Z motor assy", "action": "driveScrews", "duration": 2.4, "count": 2, "robot": "AssemblyGantry", "tool": "Screwdriver", "part": "Motor_Z" },
+      { "id": "install-motor-y", "phase": "work", "state": "FRAME_ASSEMBLY", "name": "Install Y motor assy", "action": "pickPlace", "duration": 3.2, "robot": "AssemblyGantry", "tool": "Gripper", "part": "Motor_Y" },
+      { "id": "screw-motor-y", "phase": "work", "state": "FASTENING", "name": "Screw Y motor assy", "action": "driveScrews", "duration": 2.4, "count": 2, "robot": "AssemblyGantry", "tool": "Screwdriver", "part": "Motor_Y" },
+      { "id": "y-belt", "phase": "work", "state": "ADJUSTING", "name": "Y belt looped on motor pulley · tensioned", "action": "adjust", "duration": 0.6, "part": "Motor_Y", "status": { "fastening": "BELT" }, "details": ["From the end of this step the Y belt is shown engaged on the pulley."] },
+      { "id": "install-bed", "phase": "work", "state": "FRAME_ASSEMBLY", "name": "Install bed assy", "action": "pickPlace", "duration": 3.2, "robot": "AssemblyGantry", "tool": "Gripper", "part": "Bed" },
+      { "id": "screw-bed", "phase": "work", "state": "FASTENING", "name": "Screw bed assy", "action": "driveScrews", "duration": 2.4, "count": 2, "robot": "AssemblyGantry", "tool": "Screwdriver", "part": "Bed" },
+      { "id": "install-upright-l", "phase": "work", "state": "FRAME_ASSEMBLY", "name": "Install left upright", "action": "pickPlace", "duration": 3.2, "robot": "AssemblyGantry", "tool": "Gripper", "part": "Upright_L" },
+      { "id": "screw-upright-l", "phase": "work", "state": "FASTENING", "name": "Screw left upright", "action": "driveScrews", "duration": 2.4, "count": 2, "robot": "AssemblyGantry", "tool": "Screwdriver", "part": "Upright_L" },
+      { "id": "install-upright-r", "phase": "work", "state": "FRAME_ASSEMBLY", "name": "Install right upright", "action": "pickPlace", "duration": 3.2, "robot": "AssemblyGantry", "tool": "Gripper", "part": "Upright_R" },
+      { "id": "screw-upright-r", "phase": "work", "state": "FASTENING", "name": "Screw right upright", "action": "driveScrews", "duration": 2.4, "count": 2, "robot": "AssemblyGantry", "tool": "Screwdriver", "part": "Upright_R" },
+      { "id": "install-x-gantry", "phase": "work", "state": "FRAME_ASSEMBLY", "name": "Install X-axis assy", "action": "pickPlace", "duration": 3.2, "robot": "AssemblyGantry", "tool": "Gripper", "part": "XGantry" },
+      { "id": "eccentrics", "phase": "work", "state": "ADJUSTING", "name": "Setting V-wheel eccentric nuts", "action": "adjust", "duration": 0.5, "part": "XGantry", "status": { "fastening": "ECCENTRICS" } },
+      { "id": "install-lead-screw", "phase": "work", "state": "FRAME_ASSEMBLY", "name": "Install Z lead screw", "action": "pickPlace", "duration": 3.2, "robot": "AssemblyGantry", "tool": "Gripper", "part": "LeadScrew", "details": ["Turns 5 times while it is lowered into place."] },
+      { "id": "coupler", "phase": "work", "state": "ADJUSTING", "name": "Tightening Z coupler set screws", "action": "adjust", "duration": 0.4, "part": "LeadScrew", "status": { "fastening": "COUPLER" } },
+      { "id": "install-top-bar", "phase": "work", "state": "FRAME_ASSEMBLY", "name": "Install top bar", "action": "pickPlace", "duration": 3.2, "robot": "AssemblyGantry", "tool": "Gripper", "part": "TopBar" },
+      { "id": "screw-top-bar", "phase": "work", "state": "FASTENING", "name": "Screw top bar", "action": "driveScrews", "duration": 2.4, "count": 2, "robot": "AssemblyGantry", "tool": "Screwdriver", "part": "TopBar" },
+      { "id": "squareness", "phase": "work", "state": "ADJUSTING", "name": "Frame squareness check · uprights 90°", "action": "inspect", "duration": 0.5, "status": { "fastening": "DONE" } },
+      { "id": "home", "phase": "work", "state": "FRAME_ASSEMBLY", "name": "Gantry returning home", "action": "toolMove", "duration": 0.7, "robot": "AssemblyGantry", "status": { "robot": "HOME", "gripper": "OPEN" } },
+
+      { "id": "release", "phase": "output", "state": "OUTPUT", "name": "Releasing carrier", "action": "release", "duration": 0.35, "equipment": ["MainConveyor"], "status": { "conveyor": "STOPPED" } },
+      { "id": "carrier-out", "phase": "output", "state": "OUTPUT", "name": "Transport to output port", "action": "conveyorTravel", "distance": 1.6, "duration": 3.9, "equipment": ["MainConveyor"], "status": { "conveyor": "RUNNING" } },
+      { "id": "carrier-lower", "phase": "output", "state": "OUTPUT", "name": "Carrier lowering to return line", "action": "lift", "duration": 0.9, "standAloneOnly": true, "equipment": ["OutputLift"], "status": { "conveyor": "LIFT" } }
+    ],
+    "details": [
+      "Every part is fastened before the next one can block its screws.",
+      "While carrying a part, the gripper travels at that part's travelHeight, so nothing passes through what is already built; it rises straight up before moving across.",
+      "The parts counter goes up when each part is released; the screw counter when each screw is driven."
+    ]
+  },
+
+  "states": {
+    "list": [
+      { "id": "IDLE", "meaning": "Stopped, waiting for Start.", "color": "#f2a516" },
+      { "id": "INFEED", "meaning": "A carrier is coming in and being located.", "color": "#4fb3e8" },
+      { "id": "FRAME_ASSEMBLY", "meaning": "The gantry is placing parts, or returning home.", "color": "#e3a52b" },
+      { "id": "FASTENING", "meaning": "The screwdriver is driving screws.", "color": "#5d8de0" },
+      { "id": "ADJUSTING", "meaning": "Belt, eccentric nuts, coupler set screws, squareness check.", "color": "#d6e4ec" },
+      { "id": "OUTPUT", "meaning": "The finished frame is leaving.", "color": "#39c46a" },
+      { "id": "WAITING", "meaning": "No carrier offered by the station upstream.", "color": "#f2a516", "lineOnly": true },
+      { "id": "HOLDING", "meaning": "Finished, but the station downstream is not ready.", "color": "#f2a516", "lineOnly": true }
+    ],
+    "status": [
+      { "key": "state", "name": "Process State", "type": "state" },
+      { "key": "step", "name": "Current Step", "type": "text" },
+      { "key": "unit", "name": "Unit", "type": "text", "meaning": "Serial of the printer at the station (P1-0001…), or — when empty." },
+      { "key": "conveyor", "name": "Conveyor", "type": "text", "values": ["STOPPED", "STARTING", "RUNNING", "LIFT"] },
+      { "key": "robot", "name": "Gantry", "type": "text", "values": ["HOME", "CLEAR", "APPROACH", "DESCEND", "GRIP", "LIFT", "TRANSFER", "PLACE", "RELEASE"] },
+      { "key": "gripper", "name": "Gripper", "type": "text", "values": ["OPEN", "CLOSING", "HOLDING", "OPENING"] },
+      { "key": "screwdriver", "name": "Screwdriver", "type": "text", "values": ["FEEDING", "POSITIONING", "RUNNING", "TORQUE OK"] },
+      { "key": "installed", "name": "Parts installed", "type": "count" },
+      { "key": "total", "name": "Parts per frame", "type": "count", "meaning": "Always 8." },
+      { "key": "screws", "name": "Screws driven", "type": "count" },
+      { "key": "screwTotal", "name": "Screws per frame", "type": "count", "meaning": "Always 10." },
+      { "key": "fastening", "name": "Adjustment", "type": "text", "values": ["IDLE", "BELT", "ECCENTRICS", "COUPLER", "DONE"] },
+      { "key": "completed", "name": "Units completed", "type": "count" },
+      { "key": "cycles", "name": "Machine cycles", "type": "count" },
+      { "key": "speed", "name": "Speed", "type": "number", "meaning": "Playback speed: 1, 2 or 10." }
+    ],
+    "panel": {
+      "title": "ST2 · FRAME ASSEMBLY",
+      "rows": [
+        { "label": "Unit", "show": "{unit}" },
+        { "label": "Gantry", "show": "{robot}" },
+        { "label": "Gripper", "show": "{gripper}" },
+        { "label": "Screws driven", "show": "{screws} / {screwTotal}" },
+        { "label": "Frames built", "show": "{completed}" }
+      ],
+      "bar": { "value": "installed", "total": "total", "label": "Frame {installed}/{total} parts   ·   Speed {speed}×" }
+    },
+    "sidebar": [
+      { "label": "Process State", "show": "{state}" },
+      { "label": "Current Step", "show": "{step}" },
+      { "label": "Unit", "show": "{unit}" },
+      { "label": "Conveyor", "show": "{conveyor}" },
+      { "label": "Gantry", "show": "{robot}" },
+      { "label": "Gripper", "show": "{gripper}" },
+      { "label": "Parts Installed", "show": "{installed} / {total}" },
+      { "label": "Screws Driven", "show": "{screws} / {screwTotal}" },
+      { "label": "Adjustment", "show": "{fastening}" },
+      { "label": "Units Completed", "show": "{completed}" },
+      { "label": "Machine Cycles", "show": "{cycles}" }
+    ],
+    "stackLight": { "off": "Stopped", "run": "Running", "wait": "WAITING or HOLDING", "alarm": "Not used by this station" }
+  },
+
+  "connections": {
+    "upstream": { "station": "printer-st1", "name": "ST1 · Kitting", "stage": "kitted" },
+    "downstream": { "station": "printer-st3", "name": "ST3 · Wiring", "stage": "framed" },
+    "interface": {
+      "kind": "palletConveyor",
+      "height": 0.85,
+      "options": { "strandZ": 0.24, "strandWidth": 0.06, "carrierLength": 1.2, "carrierWidth": 0.62, "transferLength": 1.2 },
+      "details": ["In a line, neighbouring stations' conveyors are joined by a 1.2 m transfer conveyor at the same height."]
+    },
+    "handshake": "One carrier at a time. The station takes a carrier only when upstream offers one (otherwise WAITING) and sends it on only when downstream is ready (otherwise HOLDING).",
+    "standAlone": "Without neighbours, each cycle a new kitted printer rises from the return line at the input lift, and the finished one is lowered at the output lift and removed. Units are numbered P1-0001, P1-0002, …"
+  },
+
+  "kpis": [
+    { "id": "throughput", "name": "Frames per hour (alone)", "unit": "1/h", "target": 67.1, "headline": true, "how": "3600 ÷ the unit-to-unit time. In a line, without the two lift steps, it would be 69.4 per hour if never starved or blocked." },
+    { "id": "unitInterval", "name": "Unit-to-unit time (alone)", "unit": "s", "target": 53.7, "headline": true, "how": "Time between two frames leaving the output lift." },
+    { "id": "workTime", "name": "Assembly time per frame", "unit": "s", "target": 43.0, "headline": true, "how": "Time per unit in FRAME_ASSEMBLY, FASTENING and ADJUSTING." },
+    { "id": "gantryUtilisation", "name": "Gantry busy", "unit": "fraction", "target": 0.8, "how": "Assembly time ÷ unit-to-unit time." },
+    { "id": "screwsPerFrame", "name": "Screws per frame", "unit": "count", "target": 10, "headline": true, "how": "Screws driven per unit." },
+    { "id": "partsPerFrame", "name": "Parts per frame", "unit": "count", "target": 8, "how": "Parts installed per unit." }
+  ],
+
+  "acceptance": [
+    { "id": "AC-work-time", "text": "Assembly time per frame is 43.0 s ±10%.", "checkedBy": "code", "check": { "kind": "stateTime", "states": ["FRAME_ASSEMBLY", "FASTENING", "ADJUSTING"], "counter": "completed", "target": 43.0, "tolerance": 0.1 } },
+    { "id": "AC-unit-interval", "text": "Alone, a finished frame leaves every 53.7 s ±10%.", "checkedBy": "code", "check": { "kind": "unitInterval", "counter": "completed", "target": 53.7, "tolerance": 0.1 } },
+    { "id": "AC-build-order", "text": "Parts are placed in the real build order: Z motor, Y motor, bed, left upright, right upright, X axis, lead screw, top bar.", "checkedBy": "code", "check": { "kind": "stepOrder", "contains": ["Placing Z motor assy", "Placing Y motor assy", "Placing bed assy", "Placing left upright", "Placing right upright", "Placing X-axis assy", "Placing Z lead screw", "Placing top bar"] } },
+    { "id": "AC-screws", "text": "All 10 screws are driven on every frame.", "checkedBy": "code", "check": { "kind": "statusReaches", "field": "screws", "value": 10 } },
+    { "id": "AC-parts", "text": "All 8 parts are installed on every frame.", "checkedBy": "code", "check": { "kind": "statusReaches", "field": "installed", "value": 8 } },
+    { "id": "AC-states", "text": "The station shows each of its working states.", "checkedBy": "code", "check": { "kind": "statesSeen", "states": ["INFEED", "FRAME_ASSEMBLY", "FASTENING", "ADJUSTING", "OUTPUT"] } },
+    { "id": "AC-automatic", "text": "The automatic checks pass: every object named, nothing below the floor or outside the footprint, no invalid positions, robots within reach, no arm flips.", "checkedBy": "code", "check": { "kind": "automaticChecks" } },
+    { "id": "AC-budget", "text": "At most 90,000 triangles and 800 meshes (the hand-written ST2 has about 41,000 and 165).", "checkedBy": "code", "check": { "kind": "budget", "triangles": 90000, "meshes": 800 } },
+    { "id": "AC-placement", "text": "Every installed part ends within 5 mm of its assembled position.", "checkedBy": "code", "check": { "kind": "partPlacement", "parts": ["Motor_Z", "Motor_Y", "Bed", "Upright_L", "Upright_R", "XGantry", "LeadScrew", "TopBar"], "tolerance": 0.005 } },
+    { "id": "AC-look-gantry", "text": "The gantry's tool carries a parallel gripper with an automatic screwdriver beside it, fed by a tube.", "checkedBy": "reviewer", "views": ["focus:AssemblyGantry", "iso"], "times": [9.7] },
+    { "id": "AC-look-presenter", "text": "Three feeder bowls (M3, M4, M5) stand on a bench behind the conveyor, each with a hose rising towards the gantry.", "checkedBy": "reviewer", "views": ["iso", "focus:ScrewPresenter"], "times": [5] },
+    { "id": "AC-uprights", "text": "Each upright is picked lying in the tray and carried hanging vertically, and stands on its foot when placed.", "checkedBy": "reviewer", "views": ["front", "focus:AssemblyGantry"], "times": [24.6, 25.6, 26.4] },
+    { "id": "AC-no-clipping", "text": "No part, finger or screwdriver passes through the frame, the tray or another part at any moment.", "checkedBy": "reviewer", "views": ["front", "side"], "times": [9.0, 20.0, 37.0, 41.0, 44.5] },
+    { "id": "AC-finished", "text": "At the end of the work the frame is complete and square: uprights vertical, X axis level across both uprights, top bar across their tops, lead screw in the coupler, every screw head visible.", "checkedBy": "reviewer", "views": ["front", "iso"], "times": [48.6] }
+  ],
+
+  "simulation": {
+    "resources": [
+      { "id": "cell", "equipment": ["MainConveyor", "AssemblyGantry", "ScrewPresenter"], "capacity": 1 }
+    ],
+    "phases": [
+      { "phase": "intake", "resource": "cell", "distribution": "fixed", "min": 4.6, "typical": 4.6, "max": 4.6 },
+      { "phase": "work", "resource": "cell", "distribution": "triangular", "min": 43.0, "typical": 43.0, "max": 47.3 },
+      { "phase": "output", "resource": "cell", "distribution": "fixed", "min": 4.25, "typical": 4.25, "max": 4.25 }
+    ],
+    "breakdowns": [
+      { "resource": "cell", "name": "Screw feed jam", "mtbf": 3600, "mttr": 90 }
+    ],
+    "scrapRate": 0,
+    "details": [
+      "Times are for the station in a line (no return-line lifts).",
+      "The station holds one carrier at a time, from intake to output, so all three phases use the same resource."
+    ]
+  },
+
+  "assumptions": [
+    { "id": "A-variation", "text": "Assembly time varies between 43.0 s and 47.3 s (a screw re-driven or a part re-seated now and then). The 3D cycle always shows 43.0 s.", "refs": ["/simulation/phases/1"], "confirmed": false },
+    { "id": "A-breakdown", "text": "The screw feed jams about once an hour of running and takes about 90 s to clear.", "refs": ["/simulation/breakdowns/0"], "confirmed": false },
+    { "id": "A-scrap", "text": "No frames are rejected at this station.", "refs": ["/simulation/scrapRate"], "confirmed": false },
+    { "id": "A-never-starved", "text": "Alone, a new kitted printer is always ready at the input lift.", "refs": ["/connections/standAlone"], "confirmed": false }
+  ]
+}

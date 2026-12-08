@@ -1,0 +1,803 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://twingen.local/schemas/station-spec/v1",
+  "title": "TwinGen station spec",
+  "description": "The approved description of one station: the single source of truth the station's code is built from (D2, D12). Units are fixed: metres, seconds, degrees. Positions are [x, y, z]; sizes are [x, y, z] in the object's own frame (x = width across, y = height, z = depth). The station frame: origin on the floor under the work position, +X the direction the product flows, +Y up, +Z towards the operator side.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "formatVersion", "meta", "layout", "products", "equipment", "process", "states", "connections", "kpis", "acceptance", "simulation", "assumptions"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "format": { "const": "twingen-station-spec" },
+    "formatVersion": { "const": 1 },
+    "meta": { "$ref": "#/$defs/meta" },
+    "layout": { "$ref": "#/$defs/layout" },
+    "products": {
+      "description": "Section 1. What moves through the station.",
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/product" }
+    },
+    "equipment": {
+      "description": "Section 2. Every machine and fixture, each the root object of that name in the scene.",
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/equipment" }
+    },
+    "process": { "$ref": "#/$defs/process" },
+    "states": { "$ref": "#/$defs/states" },
+    "connections": { "$ref": "#/$defs/connections" },
+    "kpis": {
+      "description": "Section 7. The numbers the station is judged by.",
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/kpi" }
+    },
+    "acceptance": {
+      "description": "Section 8. Testable pass/fail rules. 'code' rules are checked by src/verify/SpecChecks.js; 'reviewer' rules by the visual reviewer from screenshots.",
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/criterion" }
+    },
+    "simulation": { "$ref": "#/$defs/simulation" },
+    "assumptions": {
+      "description": "Section 10. Everything the user did not state. Shown on the 'Things I guessed, please check' card.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/assumption" }
+    }
+  },
+  "$defs": {
+    "id": {
+      "description": "Stable identifier. For equipment, parts and tools it is also the object's name in the scene, so clicking it selects it (D14). Never renamed once approved.",
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$"
+    },
+    "text": { "type": "string", "minLength": 1, "maxLength": 600 },
+    "shortText": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "length": { "description": "Metres.", "type": "number", "minimum": 0, "maximum": 1000 },
+    "duration": { "description": "Seconds.", "type": "number", "minimum": 0, "maximum": 86400 },
+    "angle": { "description": "Degrees.", "type": "number", "minimum": -360, "maximum": 360 },
+    "vec2": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 },
+    "vec3": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 },
+    "size3": {
+      "description": "[x, y, z] in metres, in the object's own frame.",
+      "type": "array",
+      "items": { "type": "number", "exclusiveMinimum": 0, "maximum": 100 },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "range": {
+      "description": "[from, to] in metres, from < to.",
+      "type": "array",
+      "items": { "type": "number" },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+    "details": {
+      "description": "Plain-words notes on how it looks or behaves, one fact per line.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/text" }
+    },
+    "pose": {
+      "description": "Position of the object's origin (its centre unless stated) plus rotation: yaw about +Y, then swing about the object's own Z (the gripper's finger axis).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["at"],
+      "properties": {
+        "at": { "$ref": "#/$defs/vec3" },
+        "yaw": { "$ref": "#/$defs/angle" },
+        "swing": { "$ref": "#/$defs/angle" }
+      }
+    },
+
+    "meta": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "code", "name", "summary", "status", "revision", "units"],
+      "properties": {
+        "id": {
+          "description": "The station's manifest id (stored in users' browsers: never renamed).",
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+        },
+        "code": { "description": "Short code on the sign and in the line, e.g. ST2.", "type": "string", "pattern": "^[A-Z0-9]{1,8}$" },
+        "name": { "$ref": "#/$defs/shortText" },
+        "summary": { "description": "One sentence for the summary card.", "$ref": "#/$defs/text" },
+        "status": { "enum": ["draft", "approved"] },
+        "revision": { "type": "integer", "minimum": 1 },
+        "line": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "name", "order"],
+          "properties": {
+            "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,63}$" },
+            "name": { "$ref": "#/$defs/shortText" },
+            "order": { "type": "integer", "minimum": 1 }
+          }
+        },
+        "color": { "description": "The station's accent colour (sign, menu).", "$ref": "#/$defs/color" },
+        "units": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["length", "time", "angle"],
+          "properties": {
+            "length": { "const": "m" },
+            "time": { "const": "s" },
+            "angle": { "const": "deg" }
+          }
+        },
+        "notes": { "$ref": "#/$defs/details" }
+      }
+    },
+
+    "layout": {
+      "description": "Section 3. Where things are. The footprint is the limit the station must fit in (D25).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["footprint", "flowDirection", "operatorSide", "workPosition", "ports"],
+      "properties": {
+        "footprint": { "$ref": "#/$defs/footprint" },
+        "maxHeight": { "$ref": "#/$defs/length" },
+        "flowDirection": { "description": "Always +X in the station frame; the line turns the whole station.", "const": "+X" },
+        "operatorSide": { "enum": ["+Z", "-Z"] },
+        "workPosition": { "description": "Where the product is worked on (the carrier's top, if any).", "$ref": "#/$defs/vec3" },
+        "ports": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["input", "output"],
+          "properties": {
+            "input": { "$ref": "#/$defs/port" },
+            "output": { "$ref": "#/$defs/port" }
+          }
+        },
+        "zones": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "name", "x", "z"],
+            "properties": {
+              "id": { "$ref": "#/$defs/id" },
+              "name": { "$ref": "#/$defs/shortText" },
+              "x": { "$ref": "#/$defs/range" },
+              "z": { "$ref": "#/$defs/range" }
+            }
+          }
+        },
+        "details": { "$ref": "#/$defs/details" }
+      }
+    },
+    "footprint": {
+      "description": "Floor outline in the station frame, as [x, z] points. Any closed shape (D25).",
+      "type": "object",
+      "required": ["shape"],
+      "discriminator": { "propertyName": "shape" },
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["shape", "center", "size"],
+          "properties": {
+            "shape": { "const": "rectangle" },
+            "center": { "$ref": "#/$defs/vec2" },
+            "size": { "type": "array", "items": { "type": "number", "exclusiveMinimum": 0 }, "minItems": 2, "maxItems": 2 }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["shape", "center", "radius"],
+          "properties": {
+            "shape": { "const": "circle" },
+            "center": { "$ref": "#/$defs/vec2" },
+            "radius": { "type": "number", "exclusiveMinimum": 0 }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["shape", "points"],
+          "properties": {
+            "shape": { "const": "polygon" },
+            "points": { "type": "array", "items": { "$ref": "#/$defs/vec2" }, "minItems": 3, "maxItems": 256 }
+          }
+        }
+      ]
+    },
+    "port": {
+      "description": "Where the product enters or leaves. 'at' is the product's position there; 'edge' is where a line's transfer conveyor joins.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["at", "edge"],
+      "properties": {
+        "at": { "$ref": "#/$defs/vec3" },
+        "edge": { "$ref": "#/$defs/vec3" },
+        "details": { "$ref": "#/$defs/details" }
+      }
+    },
+
+    "product": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "description", "arrives", "leaves", "frame", "parts"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "$ref": "#/$defs/shortText" },
+        "description": { "$ref": "#/$defs/text" },
+        "size": { "description": "Overall size when finished.", "$ref": "#/$defs/size3" },
+        "arrives": { "$ref": "#/$defs/productStage" },
+        "leaves": { "$ref": "#/$defs/productStage" },
+        "carrier": {
+          "description": "The pallet or fixture the product travels on, if any.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "name", "size"],
+          "properties": {
+            "id": { "$ref": "#/$defs/id" },
+            "name": { "$ref": "#/$defs/shortText" },
+            "size": { "$ref": "#/$defs/size3" },
+            "details": { "$ref": "#/$defs/details" }
+          }
+        },
+        "frame": {
+          "description": "The product's own frame, in which its parts' poses are given.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["description", "originAtWork"],
+          "properties": {
+            "description": { "$ref": "#/$defs/text" },
+            "originAtWork": { "description": "Product origin in the station frame while it is at the work position.", "$ref": "#/$defs/vec3" }
+          }
+        },
+        "containers": {
+          "description": "Trays, bins or boxes that travel with the product.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "name", "size", "pose"],
+            "properties": {
+              "id": { "$ref": "#/$defs/id" },
+              "name": { "$ref": "#/$defs/shortText" },
+              "size": { "$ref": "#/$defs/size3" },
+              "pose": { "$ref": "#/$defs/pose" },
+              "details": { "$ref": "#/$defs/details" }
+            }
+          }
+        },
+        "parts": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/part" } }
+      }
+    },
+    "productStage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["stage", "description"],
+      "properties": {
+        "stage": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,31}$" },
+        "description": { "$ref": "#/$defs/text" }
+      }
+    },
+    "part": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "size", "looks", "handledHere"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "$ref": "#/$defs/shortText" },
+        "partNumber": { "type": "string", "maxLength": 32 },
+        "size": { "$ref": "#/$defs/size3" },
+        "looks": { "description": "What it is made of and looks like, in plain words.", "$ref": "#/$defs/text" },
+        "handledHere": { "description": "false: it only rides along (already fitted, or fitted by another station).", "type": "boolean" },
+        "start": { "description": "Pose on arrival, in the product frame.", "$ref": "#/$defs/partPose" },
+        "end": { "description": "Pose on leaving, in the product frame.", "$ref": "#/$defs/partPose" },
+        "grasp": { "description": "Part-local point the gripper holds.", "$ref": "#/$defs/vec3" },
+        "gripWidth": { "description": "Finger gap when closed on the part.", "$ref": "#/$defs/length" },
+        "travelHeight": { "description": "Height (product frame) the grasp point travels at while carried, to clear what is already built.", "$ref": "#/$defs/length" },
+        "screws": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["size", "at"],
+            "properties": {
+              "size": { "type": "string", "pattern": "^M[0-9]{1,2}$" },
+              "at": { "description": "Part-local seat of the screw head; screws are vertical, driven from above.", "$ref": "#/$defs/vec3" }
+            }
+          }
+        },
+        "details": { "$ref": "#/$defs/details" }
+      }
+    },
+    "partPose": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["place", "at"],
+      "properties": {
+        "place": { "description": "'assembled', or the id of a container (e.g. the kit tray).", "type": "string", "maxLength": 64 },
+        "at": { "$ref": "#/$defs/vec3" },
+        "yaw": { "$ref": "#/$defs/angle" },
+        "swing": { "$ref": "#/$defs/angle" }
+      }
+    },
+
+    "equipment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "kind", "position"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "$ref": "#/$defs/shortText" },
+        "kind": {
+          "description": "Robot kinds use the kit's robot builders. 'custom' is written fresh in the station's own folder.",
+          "enum": ["floor", "palletConveyor", "beltConveyor", "lift", "sign", "controlPanel", "stackLight", "table", "cartesianGantry", "scara", "sixAxisArm", "custom"]
+        },
+        "kit": { "description": "Kit builder to use, if any (a name the handbook lists).", "type": "string", "pattern": "^create[A-Za-z]+$" },
+        "position": { "description": "Origin of the equipment in the station frame (on the floor unless stated).", "$ref": "#/$defs/vec3" },
+        "yaw": { "$ref": "#/$defs/angle" },
+        "size": { "description": "Envelope, centred on the position in x and z, for layout checks.", "$ref": "#/$defs/size3" },
+        "options": { "description": "Numbers passed to the kit builder, by its option names.", "type": "object" },
+        "workspace": {
+          "description": "Robots: where the tool can go, station frame.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": { "$ref": "#/$defs/range" },
+            "y": { "$ref": "#/$defs/range" },
+            "z": { "$ref": "#/$defs/range" },
+            "reach": { "description": "SCARA and six-axis arms: max horizontal reach from the base.", "$ref": "#/$defs/length" }
+          }
+        },
+        "home": {
+          "description": "Robots: tool pose at rest, station frame.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["x", "y", "z"],
+          "properties": { "x": { "type": "number" }, "y": { "type": "number" }, "z": { "type": "number" }, "yaw": { "$ref": "#/$defs/angle" } }
+        },
+        "tools": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "name", "kind"],
+            "properties": {
+              "id": { "$ref": "#/$defs/id" },
+              "name": { "$ref": "#/$defs/shortText" },
+              "kind": { "enum": ["parallelGripper", "vacuumGripper", "screwdriver", "custom"] },
+              "openGap": { "$ref": "#/$defs/length" },
+              "details": { "$ref": "#/$defs/details" }
+            }
+          }
+        },
+        "details": { "$ref": "#/$defs/details" }
+      }
+    },
+
+    "process": {
+      "description": "Section 4. The steps of one machine cycle, in order. Each step's name is the text the station shows as 'Current Step' (recipe steps show the recipe's own labels).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["summary", "recipes", "steps"],
+      "properties": {
+        "summary": { "$ref": "#/$defs/text" },
+        "recipes": {
+          "description": "Timings of the kit motion recipes the steps use (queuePickPlace, queueDriveScrew, conveyor travel).",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "pickPlace": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["kit", "timing"],
+              "properties": {
+                "kit": { "const": "queuePickPlace" },
+                "timing": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["clear", "approach", "descend", "grip", "lift", "transfer", "place", "release"],
+                  "properties": {
+                    "clear": { "$ref": "#/$defs/duration" },
+                    "approach": { "$ref": "#/$defs/duration" },
+                    "descend": { "$ref": "#/$defs/duration" },
+                    "grip": { "$ref": "#/$defs/duration" },
+                    "lift": { "$ref": "#/$defs/duration" },
+                    "transfer": { "$ref": "#/$defs/duration" },
+                    "place": { "$ref": "#/$defs/duration" },
+                    "release": { "$ref": "#/$defs/duration" }
+                  }
+                },
+                "clearance": { "description": "Extra height above pick and place points while travelling.", "$ref": "#/$defs/length" },
+                "labels": { "$ref": "#/$defs/details" }
+              }
+            },
+            "driveScrew": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["kit", "timing"],
+              "properties": {
+                "kit": { "const": "queueDriveScrew" },
+                "timing": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["travel", "lower", "drive", "retract"],
+                  "properties": {
+                    "travel": { "$ref": "#/$defs/duration" },
+                    "lower": { "$ref": "#/$defs/duration" },
+                    "drive": { "$ref": "#/$defs/duration" },
+                    "retract": { "$ref": "#/$defs/duration" }
+                  }
+                },
+                "labels": { "$ref": "#/$defs/details" }
+              }
+            },
+            "conveyorTravel": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["speed", "ramp"],
+              "properties": {
+                "kit": { "const": "trapezoidTravel" },
+                "speed": { "description": "m/s at full speed.", "type": "number", "exclusiveMinimum": 0 },
+                "ramp": { "description": "Seconds to reach full speed.", "$ref": "#/$defs/duration" }
+              }
+            }
+          }
+        },
+        "steps": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/step" } },
+        "details": { "$ref": "#/$defs/details" }
+      }
+    },
+    "step": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "phase", "state", "name", "action", "duration"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "phase": { "description": "intake → work → output; the simulation times each phase.", "enum": ["intake", "work", "output"] },
+        "state": { "description": "One of states.list.", "type": "string" },
+        "name": { "$ref": "#/$defs/shortText" },
+        "action": { "enum": ["conveyorTravel", "lift", "stop", "locate", "release", "pickPlace", "driveScrews", "toolMove", "adjust", "inspect", "wait", "custom"] },
+        "duration": { "description": "Expected seconds for the whole step (recipe steps: the recipe's total).", "$ref": "#/$defs/duration" },
+        "standAloneOnly": { "description": "Only when the station runs without neighbours (e.g. the return-line lifts).", "type": "boolean" },
+        "equipment": { "type": "array", "items": { "$ref": "#/$defs/id" } },
+        "robot": { "$ref": "#/$defs/id" },
+        "tool": { "$ref": "#/$defs/id" },
+        "part": { "$ref": "#/$defs/id" },
+        "distance": { "$ref": "#/$defs/length" },
+        "count": { "type": "integer", "minimum": 1 },
+        "status": { "description": "Status fields this step sets when it starts.", "type": "object" },
+        "details": { "$ref": "#/$defs/details" }
+      }
+    },
+
+    "states": {
+      "description": "Section 5. What the control panel, the stack light and the sidebar show.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["list", "status", "panel", "sidebar", "stackLight"],
+      "properties": {
+        "list": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "meaning"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]{0,31}$" },
+              "meaning": { "$ref": "#/$defs/text" },
+              "color": { "$ref": "#/$defs/color" },
+              "standAloneOnly": { "type": "boolean" },
+              "lineOnly": { "description": "Only seen when neighbours make the station wait.", "type": "boolean" }
+            }
+          }
+        },
+        "status": {
+          "description": "The fields of the station's status object (plain values only).",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["key", "name", "type"],
+            "properties": {
+              "key": { "type": "string", "pattern": "^[a-z][A-Za-z0-9]{0,31}$" },
+              "name": { "$ref": "#/$defs/shortText" },
+              "type": { "enum": ["text", "count", "number", "state"] },
+              "values": { "type": "array", "items": { "type": "string" } },
+              "meaning": { "$ref": "#/$defs/text" }
+            }
+          }
+        },
+        "panel": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["title", "rows"],
+          "properties": {
+            "title": { "$ref": "#/$defs/shortText" },
+            "rows": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["label", "show"],
+                "properties": {
+                  "label": { "$ref": "#/$defs/shortText" },
+                  "show": { "description": "Status keys in braces, e.g. '{screws} / {screwTotal}'.", "$ref": "#/$defs/shortText" }
+                }
+              }
+            },
+            "bar": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["value", "total", "label"],
+              "properties": {
+                "value": { "description": "Status key.", "type": "string" },
+                "total": { "description": "Status key.", "type": "string" },
+                "label": { "$ref": "#/$defs/shortText" }
+              }
+            }
+          }
+        },
+        "sidebar": {
+          "description": "The scene card's fields, in order.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["label", "show"],
+            "properties": {
+              "label": { "$ref": "#/$defs/shortText" },
+              "show": { "$ref": "#/$defs/shortText" }
+            }
+          }
+        },
+        "stackLight": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["off", "run", "wait", "alarm"],
+          "properties": {
+            "off": { "$ref": "#/$defs/shortText" },
+            "run": { "$ref": "#/$defs/shortText" },
+            "wait": { "$ref": "#/$defs/shortText" },
+            "alarm": { "$ref": "#/$defs/shortText" }
+          }
+        }
+      }
+    },
+
+    "connections": {
+      "description": "Section 6. How the station joins its neighbours, and what it does alone.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["upstream", "downstream", "interface", "handshake", "standAlone"],
+      "properties": {
+        "upstream": { "$ref": "#/$defs/neighbour" },
+        "downstream": { "$ref": "#/$defs/neighbour" },
+        "interface": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "height"],
+          "properties": {
+            "kind": { "enum": ["palletConveyor", "beltConveyor", "manual", "robotHandover"] },
+            "height": { "description": "Transport height (belt top).", "$ref": "#/$defs/length" },
+            "options": { "type": "object" },
+            "details": { "$ref": "#/$defs/details" }
+          }
+        },
+        "handshake": { "$ref": "#/$defs/text" },
+        "standAlone": { "$ref": "#/$defs/text" }
+      }
+    },
+    "neighbour": {
+      "description": "null when there is no neighbour on that side.",
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["station", "stage"],
+      "properties": {
+        "station": { "description": "Manifest id of the neighbour.", "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,63}$" },
+        "name": { "$ref": "#/$defs/shortText" },
+        "stage": { "description": "Product stage passed across this connection.", "type": "string" }
+      }
+    },
+
+    "kpi": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "unit", "target", "how"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "$ref": "#/$defs/shortText" },
+        "unit": { "enum": ["s", "1/h", "fraction", "count"] },
+        "target": { "type": "number" },
+        "headline": { "description": "Shown as a big number on the summary card.", "type": "boolean" },
+        "how": { "description": "How it is worked out, in plain words.", "$ref": "#/$defs/text" }
+      }
+    },
+
+    "criterion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "text", "checkedBy"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "text": { "description": "The rule in plain words.", "$ref": "#/$defs/text" },
+        "checkedBy": { "enum": ["code", "reviewer"] },
+        "check": { "$ref": "#/$defs/check" },
+        "views": {
+          "description": "Reviewer rules: camera views to screenshot (iso, front, side, top, focus:<object>).",
+          "type": "array",
+          "items": { "type": "string", "pattern": "^(iso|front|side|top|focus:[A-Za-z][A-Za-z0-9_ -]{0,63})$" }
+        },
+        "times": { "description": "Reviewer rules: moments (s since start) to screenshot.", "type": "array", "items": { "$ref": "#/$defs/duration" } }
+      },
+      "allOf": [
+        { "if": { "properties": { "checkedBy": { "const": "code" } } }, "then": { "required": ["check"] } },
+        { "if": { "properties": { "checkedBy": { "const": "reviewer" } } }, "then": { "required": ["views", "times"] } }
+      ]
+    },
+    "check": {
+      "type": "object",
+      "required": ["kind"],
+      "discriminator": { "propertyName": "kind" },
+      "oneOf": [
+        {
+          "description": "Seconds between two units leaving (increments of a status counter).",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "counter", "target", "tolerance"],
+          "properties": {
+            "kind": { "const": "unitInterval" },
+            "counter": { "type": "string" },
+            "target": { "$ref": "#/$defs/duration" },
+            "tolerance": { "description": "Fraction, e.g. 0.1 = ±10%.", "type": "number", "minimum": 0, "maximum": 1 }
+          }
+        },
+        {
+          "description": "Seconds per unit spent in the given states (measured over each full unit).",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "states", "counter", "target", "tolerance"],
+          "properties": {
+            "kind": { "const": "stateTime" },
+            "states": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+            "counter": { "type": "string" },
+            "target": { "$ref": "#/$defs/duration" },
+            "tolerance": { "type": "number", "minimum": 0, "maximum": 1 }
+          }
+        },
+        {
+          "description": "Steps whose names contain these texts appear in this order within each unit.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "contains"],
+          "properties": {
+            "kind": { "const": "stepOrder" },
+            "contains": { "type": "array", "items": { "type": "string", "minLength": 1 }, "minItems": 2 }
+          }
+        },
+        {
+          "description": "A status field reaches this value during each unit.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "field", "value"],
+          "properties": {
+            "kind": { "const": "statusReaches" },
+            "field": { "type": "string" },
+            "value": { "type": ["number", "string"] }
+          }
+        },
+        {
+          "description": "These states are all shown during a run.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "states"],
+          "properties": {
+            "kind": { "const": "statesSeen" },
+            "states": { "type": "array", "items": { "type": "string" }, "minItems": 1 }
+          }
+        },
+        {
+          "description": "The automatic checks of src/verify/StationChecks.js find nothing.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind"],
+          "properties": { "kind": { "const": "automaticChecks" } }
+        },
+        {
+          "description": "Triangle and mesh counts at most these.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "triangles", "meshes"],
+          "properties": {
+            "kind": { "const": "budget" },
+            "triangles": { "type": "integer", "minimum": 1, "maximum": 150000 },
+            "meshes": { "type": "integer", "minimum": 1, "maximum": 800 }
+          }
+        },
+        {
+          "description": "Each named part ends within 'tolerance' metres of its end pose. Not checked by code yet.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "parts", "tolerance"],
+          "properties": {
+            "kind": { "const": "partPlacement" },
+            "parts": { "type": "array", "items": { "$ref": "#/$defs/id" }, "minItems": 1 },
+            "tolerance": { "$ref": "#/$defs/length" }
+          }
+        }
+      ]
+    },
+
+    "simulation": {
+      "description": "Section 9. The numbers the station's SimPy model reads (D24). A what-if changes these, never code. Minimum times may never be shorter than the 3D cycle's own steps (the animation can stretch, not shrink).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["resources", "phases", "breakdowns"],
+      "properties": {
+        "resources": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "equipment", "capacity"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,31}$" },
+              "equipment": { "description": "Equipment ids this resource stands for.", "type": "array", "items": { "$ref": "#/$defs/id" }, "minItems": 1 },
+              "capacity": { "description": "Units worked on at once.", "type": "integer", "minimum": 1, "maximum": 1000 }
+            }
+          }
+        },
+        "phases": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["phase", "resource", "distribution", "min", "typical", "max"],
+            "properties": {
+              "phase": { "enum": ["intake", "work", "output"] },
+              "resource": { "type": "string" },
+              "distribution": { "enum": ["fixed", "triangular", "uniform"] },
+              "min": { "$ref": "#/$defs/duration" },
+              "typical": { "$ref": "#/$defs/duration" },
+              "max": { "$ref": "#/$defs/duration" }
+            }
+          }
+        },
+        "breakdowns": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["resource", "name", "mtbf", "mttr"],
+            "properties": {
+              "resource": { "type": "string" },
+              "name": { "$ref": "#/$defs/shortText" },
+              "mtbf": { "description": "Mean seconds of running between failures.", "type": "number", "exclusiveMinimum": 0 },
+              "mttr": { "description": "Mean seconds to repair.", "type": "number", "exclusiveMinimum": 0 }
+            }
+          }
+        },
+        "scrapRate": { "description": "Fraction of units rejected.", "type": "number", "minimum": 0, "maximum": 1 },
+        "details": { "$ref": "#/$defs/details" }
+      }
+    },
+
+    "assumption": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "text", "refs", "confirmed"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "text": { "$ref": "#/$defs/text" },
+        "refs": {
+          "description": "JSON Pointers to the values this assumption covers, e.g. /simulation/breakdowns/0.",
+          "type": "array",
+          "items": { "type": "string", "pattern": "^(/[^/]*)+$" }
+        },
+        "confirmed": { "description": "true once the user has checked it.", "type": "boolean" }
+      }
+    }
+  }
+}

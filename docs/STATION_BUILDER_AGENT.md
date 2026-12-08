@@ -1,6 +1,6 @@
 # Station Builder Agent — Design Notes
 
-*Last updated: 2026-12-08 (step 7 done). Records everything discussed and decided so far about turning the project's hardcoded scenes into agent-generated stations.*
+*Last updated: 2026-12-08 (step 7 done; open questions 2, 8 and 9 decided: D24–D26; step 8 started: spec format and the ST2 spec, D27). Records everything discussed and decided so far about turning the project's hardcoded scenes into agent-generated stations.*
 
 > **For a new Claude session:** read this whole file before answering questions about the Station Builder Agent. Sections 2 and 3 hold the decisions and the open questions. Section 16 lists the next steps in order. Section 19 holds the decisions of 2026-12-08 (layout, spec review, part editing, imports, security). File paths are relative to the repository root.
 
@@ -27,6 +27,7 @@
 17. Glossary
 18. File index
 19. Layout, spec review, part editing, imports and security (decided 2026-12-08)
+20. The spec format (step 8)
 
 ---
 
@@ -77,22 +78,28 @@ The hardcoded scenes today:
 | D21 | **Verification harness:** the test address `?station=<id>&t=<s>&cam=<view>` (plus `env`, `seed`, `clean`) holds the station's clock and runs it at speed 1 in fixed 1/30 s steps, so an address always shows the same moment; `window.__station` lets a script seek, change views and read the report. The automatic checks are plain code in `src/verify/StationChecks.js`, the same in Node tests and in the browser. `npm run verify -- <id>` takes the screenshots and writes `verify-out/<id>/report.json`. | Done 2026-12-08 (step 6). Screenshots default to the studio (faster, plainer background); `--env hall` is available. One fresh browser per station, capped at 4 GB and 4 cores on Linux. Playwright is now a dev dependency (`npx playwright install chromium` on a new machine). Section 11. |
 | D22 | **LangGraph (TypeScript) for the outer pipeline, the Claude Agent SDK inside the builder step.** The pipeline of section 10 (clarify → spec → approve → plan → build → checks → review → fix, with the capped fix loop) is a LangGraph graph; the build and fix steps call the Agent SDK, which does the actual code writing (files, commands, subagents, permissions, hooks). | Decided 2026-12-08 by the team. LangGraph gives the pause for spec approval (a human-in-the-loop interrupt), saved progress so a run can resume after a crash, and a diagram of the pipeline for the thesis; it also makes other providers easier to add later for the simpler roles. The Agent SDK stays because rebuilding its tools would be more work and likely worse code. No LangSmith (prompts and code would go to a third-party cloud, D15); tracing stays in our own forensic log. Replacing the Agent SDK entirely is only reconsidered if the builder has to run on a non-Claude model. Still open: whether to add other providers (open question 11). Built in step 12; the pilot (step 9) still runs inside Claude Code. |
 | D23 | **The six-axis arm is a kit robot, `createSixAxisArm` in `kit/Robots.js`:** built in code, its joints described in the Rig format, moved by `solveReach`, with the same tool interface as the SCARA and the gantry (`setTool`, `setGrip`, `state.reachable`). Generated stations use it and never write their own Rig or solver (they can't import `src/motion/` anyway). | Decided 2026-12-08 (step 7). Sizes (link lengths, gripper) and colours are options; the tool always points straight down for now. `setTool` solves from the current pose and holds one configuration (elbow up, wrist not flipped), so motion is smooth and has no flips; a move over 0.5 m in one call (a reset) is solved from a fixed start pose, so it is repeatable. A new automatic check, `jump`, fails if an arm flips between configurations anyway. A second example station, `examples/arm-demo/` (EX2), shows it working. Section 6. |
+| D24 | **SimPy runs behind a small local Python server** (in `sim/`, next to Vite). The app sends a station's or line's parameters and gets a `simlog` back, so what-ifs happen inside the app. | Decided 2026-12-08 (open question 2). Every SimPy model reads its numbers (capacities, timings, breakdown rates, buffer sizes) from a **parameters JSON**, so a what-if changes data, never code. The server accepts numbers only and listens on this machine only. Logs it produces can be saved as files (test data, offline demos); the log player reads them the same way. Pyodide was not chosen. Section 12. |
+| D25 | **DXF station convention:** closed shapes of **any kind** (rectangle, circle, polygon, rotated or not) on the `STATIONS` layer, one per station; each gets a **direction marker** (a shadow on the side it faces) and a **dropdown of the stations that already exist**; a text label inside the shape pre-fills the dropdown. | Decided 2026-12-08 (open question 8). Details in section 19.1: forgiving, safe label matching; the outline is the station's footprint limit. Still to confirm: too-small shapes and files without units (recommendations in section 19.1). |
+| D26 | **The agent's sandbox is a Docker container.** | Decided 2026-12-08 (open question 9); a git worktree alone was judged too weak. The details (what runs inside, network, files, the API key, resources, the pilot) are open question 12. Section 19.4. |
+| D27 | **The spec format: JSON, checked against a JSON Schema** (`src/spec/station-spec.schema.json`, draft 2020-12, validated with `ajv`) **plus cross-checks in code** (`src/spec/validateSpec.js`). A station's spec is `spec.json` in its own folder. | Decided 2026-12-08 (step 8). JSON because the agent writes it, the spec viewer edits it field by field (D12), SimPy reads its simulation section directly (D24), and the Claude API can be held to a JSON Schema. The ten sections of 19.2, with fixed units (m, s, degrees) and the station frame of the printer line (+X flow, +Y up, +Z operator side). Ids of equipment, tools and parts are also the objects' names in the scene (D14). Assumptions point at the values they cover with JSON Pointers, which is what feeds the "Things I guessed" card. Acceptance criteria are either `code` (checked by `src/verify/SpecChecks.js` on the running station) or `reviewer` (with the views and moments to screenshot). Section 20. |
 
 ---
 
 ## 3. Open questions
 
 1. ~~**Missing SimPy source code.**~~ **Closed 2026-12-08: not needed.** `sim/` holds only a virtual environment (SimPy 4.1.2), a compiled `twinlog.cpython-312.pyc` and the output `sim/out/lubricant_line.simlog.json`; the `.py` files are gone. The agent writes a fresh SimPy model per station from its spec, so the old script isn't a dependency. When the SimPy step comes, the models (including one for the lubricant line, as a test case) are written fresh, and the existing JSON serves as the **format reference**. Not worth chasing teammates for.
-2. **How SimPy connects to the 3D scene:** generate the log beforehand (simplest), run a small local Python server, or use Pyodide (Python in the browser; SimPy is plain Python so it should work, but this is untested).
+2. ~~**How SimPy connects to the 3D scene.**~~ **Decided 2026-12-08: a small local Python server** (D24). The other options were a log made beforehand (kept as saved files for tests and demos) and Pyodide (untested, not chosen).
 3. ~~**Does the existing IK solver work on a robot built in code?**~~ **Answered 2026-12-08: yes** (step 7, D23). The Rig finds code-built parts by name, whether they are flat or already nested, and `solveReach` reaches 95–100% of reachable targets on them, the same as on the existing test machines. The kit now has a six-axis arm and the handbook describes it (section 6).
 4. **Which model to use, decided by measurement:** run the benchmark from section 10 on Opus 5.5 and Sonnet 5.5 (and other providers if wanted) and compare.
 5. **Actual cost per station:** the estimate is $5–12. Measure it with a pilot run (section 13).
 6. ~~**Does headless Chrome render the stations well enough to check?**~~ **Answered 2026-12-08: yes.** Software rendering (SwiftShader) gives clear pictures with shadows, in the studio and in the Factory Hall. A 1280×720 screenshot of a single station takes about 6–14 s and opening a station about 20–35 s, so a typical check (4 screenshots) takes about a minute. The full factory is much slower (about 35 s per frame).
 7. ~~**What the project is graded on:** confirm with the supervisor that the analysis side (SimPy, KPIs, what-ifs) is expected.~~ **Answered 2026-12-08: yes, the analysis side is graded.** D7 (SimPy) is confirmed and deserves real effort.
-8. **The DXF station convention in detail:** layer name, how a box is labelled (text inside it, or a CAD block named `ST1`…), how the input/output side of each station is marked, and what happens when a box is too small for the station.
-9. **Sandbox type:** a container (e.g. Docker) or a separate git worktree with locked-down permissions. A worktree is simpler; a container is stronger.
+8. ~~**The DXF station convention in detail.**~~ **Mostly decided 2026-12-08** (D25, section 19.1): any closed shape on `STATIONS`, a direction marker, a dropdown of existing stations, a text label inside. **Still to confirm:** what happens when a shape is too small for its station, and what happens when the file doesn't state its units (recommendations in section 19.1).
+9. ~~**Sandbox type.**~~ **Decided 2026-12-08: a Docker container** (D26). Its details are question 12.
 10. ~~**Background on the missing SimPy source (question 1, closed):**~~ the compiled leftover shows the logger was `twinlog.py`, originally at `/home/antoni/Desktop/3D-Digital-Twin-Visualization-Tool/sim/twinlog.py` (a folder that no longer exists). A second script that imported it, name unknown, probably built the model. No copy was found on this machine.
 11. **Other AI providers (OpenAI, Google…) besides Claude?** Possible for the simpler roles (clarifier, spec writer, visual reviewer) through LangGraph/LangChain adapters (D22); the builder stays on Claude (Agent SDK). Needs one API key per provider, or one router key (e.g. OpenRouter). Up to the team; decide by step 12.
+12. **Docker sandbox details** (D26): what runs inside the container, how the API key is kept out of it, network limits, which files it sees, resource caps, whether agent-written SimPy models also run inside it, and whether the pilot (step 9) already uses it. Broken down 2026-12-08; to be decided.
+13. **Where does the product model live when a whole line is generated?** A generated station may import only from `kit/` and its own folder, but stations in a line share one product (the printer moves from ST1 to ST6). Options: each station builds its own copy from the spec (simple, but six copies drift apart), or a line folder holds the product and its stations may import it (a rule change). Needed by the line builder, not by the pilot: the pilot rebuilds one station, which builds its own copy.
 
 ---
 
@@ -449,7 +456,7 @@ Four pieces. **Only the last one uses the API.**
     - the cycle runs; a step shown for over 60 s is a warning
     - no console errors
   The report lists every step with its start time, so cycle times can be measured.
-- **Not yet:** the checks that need a spec (cycle time against the spec, every planned step ran, parts within 5 mm of their targets, floating objects) come with the spec format (step 8). The visual reviewer (piece 4) comes with the pilot and step 10.
+- **Checks that need a spec (added 2026-12-08 with step 8):** `src/verify/SpecChecks.js` runs a station until three units have left and judges the spec's `code` criteria: time between units, time per unit in given states, steps in the right order, status values reached (e.g. all 10 screws), states shown, the automatic checks and the budget. **Still missing:** parts within 5 mm of their targets (`partPlacement`, in the format but not checked yet), floating objects, and running these checks from `npm run verify` (today they run in the Node tests). The visual reviewer (piece 4) comes with the pilot and step 10.
 - **Calibration:** the checks pass on the packing station, ST2–ST6 and the example (a test keeps it that way). The oil station is over the budget, which is expected: D20 applies to generated stations. **Real finding in ST1:** while transferring the Y motor assembly (at 29.5 s), the straight path takes the SCARA 3.6 cm from its own axis, inside the 5 cm it can't reach, so the tool falls about 1.4 cm short for a moment. This is now a pitfall in the handbook; fixing ST1 itself is optional.
 
 ---
@@ -549,7 +556,7 @@ They are the input side and output side of the same thing.
 
 - **The main piece of work:** station cycles must change from "I decide my timing" to "I play what the log says, stretched to fit the time it gives me."
 - **SimPy must never ask for impossible speed** (e.g. a robot crossing 3 m in 0.1 s). The current Definition timings become SimPy's minimum and typical durations, and the spec must state them.
-- SimPy runs in Python, not in the browser. Start by generating the log beforehand. A live in-browser what-if needs a local Python server or Pyodide (untested).
+- SimPy runs in Python, not in the browser. **Decided (D24):** a small local Python server runs the models; the app sends parameters and receives the log, so what-ifs work from inside the app. Each model reads its numbers from a parameters JSON, so a what-if changes data, never code. Saved logs stay usable for tests and offline demos.
 - "Discrete-event simulation" is the general idea and SimPy is one library for it. A JavaScript version would also work. SimPy was chosen because it's the standard, well documented and widely recognised academically.
 - **For the agent:** the spec includes the process model inputs (resources, capacities, time distributions, breakdowns), and the agent writes both the SimPy model and the 3D station.
 
@@ -683,7 +690,7 @@ A separate repo would let the kit and the agent's instructions drift apart. Only
 5. **Handbook: done** (2026-12-08, section 9, D19): `src/station/kit/HANDBOOK.md`, the example station `src/station/examples/pick-demo/`, the test `kit/handbook.test.js`, and the same-commit rule in `CLAUDE.md`.
 6. **Verification harness: done** (2026-12-08, section 11, D21): the test address, `window.__station`, the automatic checks (`src/verify/`), `npm run verify`, and their tests. Headless rendering is good enough (open question 6).
 7. **IK test: done** (2026-12-08, section 6, D23). The solver works on code-built arms; the kit has `createSixAxisArm`, the `jump` check, the example station `examples/arm-demo/` (EX2), and the handbook describes the arm.
-8. **Spec format:** define the station spec (layout, equipment, process, timings, KPIs, acceptance criteria, SimPy inputs) and write specs for ST2 and then the other existing stations.
+8. **Spec format: started 2026-12-08** (D27, section 20). Done: the schema, the validator with its cross-checks, the acceptance checker, and the **ST2 spec** (`src/station/printer-line/st2-frame/spec.json`, status `draft`, waiting for the user's approval). The hand-written ST2 passes every code criterion of its own spec (a test keeps it that way). **Still to do:** the user reviews and approves the ST2 spec; the `partPlacement` check; running the spec checks from `npm run verify`; then specs for ST1, ST3–ST6, the packing station and the lubricant line (the benchmark).
 9. **Pilot:** a single agent (inside Claude Code first) rebuilds ST2 from its spec using only the handbook. Measure quality, steps and tokens. Fix handbook gaps.
 10. **Split off the visual reviewer** into its own context.
 11. **SimPy integration:** write the SimPy models fresh (the lubricant line first, as a test case), define the log format (the existing `digital-twin-simlog` v1 in `sim/out/` is the reference), build the log player, and switch stations from self-timed to log-driven.
@@ -692,7 +699,7 @@ A separate repo would let the kit and the agent's instructions drift apart. Only
 **Added 2026-12-08 (place in the order when planning each):**
 
 - **Station shell:** when step 9 (the pilot) starts, pull a generic station shell out of `printer-line/common/AssemblyStation.js` into `kit/`. Not before: with one user of it, the shape would be guessed.
-- **Line builder and layout (D11):** input/output points on stations, conveyors with corners and transfers in the kit, layout templates, and reading the `STATIONS` layer from the DXF. Feed conveyor lengths and buffer sizes into SimPy.
+- **Line builder and layout (D11):** input/output points on stations, conveyors with corners and transfers in the kit, layout templates, and reading the `STATIONS` layer from the DXF (D25: any closed shape, direction marker, station dropdown, forgiving labels; the parser must keep closed shapes on that layer whole instead of breaking them into line segments). Feed conveyor lengths and buffer sizes into SimPy.
 - **Spec viewer (D12):** the card page, the before/after view of changes, validated quick-edit fields, version history.
 - **Part editing (D14):** click-to-select parts in the 3D view, swappable end tools in the kit.
 - **Imported models in stations (D13):** compression on import, rig records reach and tool point.
@@ -739,6 +746,8 @@ A separate repo would let the kit and the agent's instructions drift apart. Only
 | `docs/design/settings-reference.png` | Inspiration for the model settings page (D17, section 13); not a template. |
 | `src/station/kit/HANDBOOK.md`, `src/station/kit/handbook.test.js` | The kit handbook the agent reads instead of the code, and the test that keeps it complete and true (section 9). |
 | `src/verify/StationChecks.js`, `src/verify/TestAddress.js`, `scripts/verify-station.mjs` | The verification harness: automatic checks, test address and debug hook, screenshot script (`npm run verify`). Section 11. |
+| `src/spec/station-spec.schema.json`, `src/spec/validateSpec.js`, `src/verify/SpecChecks.js` | The spec format, its validator (schema + cross-checks), and the checks of a running station against its spec's acceptance criteria (D27, section 20). |
+| `src/station/printer-line/st2-frame/spec.json` | The first spec: ST2, the pilot's input (step 9). |
 | `src/station/examples/pick-demo/` | The handbook's example station (D19); also a real scene in the menu. |
 | `src/station/examples/arm-demo/`, `src/station/kit/Robots.test.js` | EX2, the six-axis arm's example station, and the arm's tests (step 7, D23). |
 | `src/station/kit/` | The shared base (section 5): `Geometry`, `Materials`, `Motion`, `Equipment`, `ControlPanel`, `Robots`, `PickPlace`, `StepSequencer`, `StationBase`, `StationEnvironment`. |
@@ -766,9 +775,21 @@ A separate repo would let the kit and the agent's instructions drift apart. Only
 
 **Where the layout comes from, in order:**
 
-1. **An imported DXF.** The Studio already reads DXF plans (`src/studio/plan/dxf.js`, `FloorPlan.js`): it draws them on the floor and can raise walls. New: the user draws a **box per station on a layer called `STATIONS`** and labels it (`ST1`, `ST2`…). Guessing station positions from arbitrary CAD lines is unreliable, so the user marks them. (The user especially liked this.)
+1. **An imported DXF.** The Studio already reads DXF plans (`src/studio/plan/dxf.js`, `FloorPlan.js`): it draws them on the floor and can raise walls. New: the user draws a **shape per station on a layer called `STATIONS`** and labels it (`ST1`, `ST2`…). Guessing station positions from arbitrary CAD lines is unreliable, so the user marks them. (The user especially liked this.) The exact convention is below (D25).
 2. **A template** the user picks: straight, L, U, loop/rectangle, parallel.
 3. **The agent's suggestion**, fitted to the floor space.
+
+**The DXF convention (D25, decided 2026-12-08):**
+
+- **Layer:** `STATIONS`, matched in any case (`stations`, `Stations`).
+- **Shape:** any closed shape: rectangle, circle, polygon, rotated or not. Its outline is the station's **footprint limit**. For a shape that isn't a rectangle, the station is laid out inside the largest rectangle that fits in it. The parser (`src/studio/plan/dxf.js`) today breaks every polyline into loose line segments; for this layer it must keep closed shapes whole.
+- **Direction:** the import preview draws a **shadow on the side each station faces** (its output side, the input on the opposite side). The default follows the flow order (ST1 → ST2 → …); the user turns it with a click. A circle has no direction of its own, so it always takes the default until turned.
+- **Which station goes where:** each shape gets a **dropdown of the stations that already exist** (built-in and generated, from the registry), plus "New station". The label inside the shape pre-fills it; the user can change it.
+- **Labels, made easy:** text inside the shape, on the `STATIONS` layer. Matching is forgiving: `ST2`, `st 2`, `ST-2`, `Station 2` and `ST2 Case packing` all mean ST2. A missing or unmatched label is not an error: the dropdown is left empty and asks the user to pick.
+- **Labels, made safe (D15):** a label is data, never an instruction. It is trimmed, capped in length (e.g. 60 characters), stripped of control characters, and only its id and display name are used. It is never placed in a prompt as text the agent should follow.
+- **Still to confirm:**
+    - *A shape too small for its station:* recommended: the clarifier says so before the build ("ST3 needs 4.2 × 3.0 m, the shape is 3.5 × 3.0 m: enlarge it, or allow it to overflow"). Equipment is never scaled down silently, because its sizes are real. A shape that is too large is fine: the station sits in the middle.
+    - *A file that doesn't state its units:* recommended: ask the user instead of guessing, because a wrong guess is a 1000× error.
 
 **Why layout matters for KPIs (the user stressed this is important):** the shape itself doesn't change the numbers. These do:
 
@@ -848,8 +869,37 @@ Follows the **OWASP Top 10 for LLM Applications (2025 list)**. The risks that ma
 | **Secrets in prompts** | The API key. | Lives only in `agent/` settings, never in a prompt or in `src/`. |
 | **Sensitive information** | A customer's factory DXF is sent to the API. | Tell the user what is sent; no personal data in prompts. |
 
-**Sandbox:** the agent runs isolated (a container, or a separate git worktree with locked-down permissions; open question 9), so it can't touch anything outside its task.
+**Sandbox:** the agent runs isolated in a **Docker container** (D26, decided 2026-12-08), so it can't touch anything outside its task. The details are open question 12.
 
 **Forensic log:** every prompt, model reply, tool call, file change and check result is recorded with time and cost, per station build. Used to trace what happened when something goes wrong, to spot injection attempts, and as evidence for the thesis.
 
 **Build security with the first agent, not after it.**
+
+---
+
+## 20. The spec format (step 8, D27)
+
+**Files:**
+
+- `src/spec/station-spec.schema.json`: the format, with a description on every field (the spec writer reads it).
+- `src/spec/validateSpec.js`: `validateSpec(spec)` → `{ valid, errors, warnings }`, each with a JSON Pointer to the field. Errors block approval; warnings are shown but don't.
+- `src/verify/SpecChecks.js`: `runAcceptance(runtime, spec, { readStatus })` runs the station and judges the acceptance criteria.
+- `src/station/<…>/spec.json`: a station's spec, next to its code. A test validates every `spec.json` it finds.
+
+**Conventions:**
+
+- Units are fixed: metres, seconds, degrees (degrees because people read and edit the spec; the code converts).
+- The station frame is the printer line's: origin on the floor under the work position, +X the flow, +Y up, +Z the operator side. A line turns whole stations, so every station is specified the same way.
+- Sizes are `[x, y, z]` in the object's own frame. A product's parts are given in the product's own frame, which states where its origin is at the work position.
+- Ids of equipment, tools, parts, containers and carriers are also the objects' names in the scene, so they must be unique across the station (the validator checks), and clicking a part finds its spec entry (D14).
+
+**The ten sections (19.2) as fields:** `products` (with carrier, containers, parts: size, looks, start and end poses, grasp point, grip width, travel height, screws), `equipment` (kind, kit builder and its options, position, envelope, robot workspace, home and tools), `layout` (footprint of any shape (D25), ports with their conveyor edges, zones), `process` (the kit recipes' timings, then the steps in order: phase, state, action, duration, robot, tool, part), `states` (the state list with colours, the status fields, the panel, the sidebar, the stack light), `connections` (neighbours, product stages, conveyor interface, handshake, stand-alone behaviour), `kpis`, `acceptance`, `simulation` (resources, a time per phase as min / typical / max, breakdowns, scrap; read by SimPy, D24), `assumptions`.
+
+**What the cross-checks catch** (things a schema can't): references to states, equipment, tools, parts, status fields and containers that don't exist; an object name used twice; a part or screw outside the robot's workspace; equipment outside the footprint (error) or overhanging it (warning); product stages that don't match the neighbours; steps out of phase order; recipe steps whose duration doesn't match the recipe (warning); a stated cycle time the steps don't add up to (warning); **a simulated time shorter than the 3D cycle's own steps** (error: the animation can stretch, never shrink, section 12); assumptions that point at nothing.
+
+**Acceptance criteria:** `code` criteria have a `check` of one kind: `unitInterval`, `stateTime`, `stepOrder`, `statusReaches`, `statesSeen`, `automaticChecks`, `budget`, `partPlacement` (not checked by code yet). `reviewer` criteria name the views and moments to screenshot for the visual reviewer. A "unit" is the time between two increments of a status counter (`completed`), so start-up never counts.
+
+**The ST2 spec:** written from the running station (sizes and timings measured, not copied by eye): 14 parts (8 handled here), 9 pieces of equipment, 27 steps, 15 status fields, 14 acceptance criteria (9 code, 5 reviewer), 4 assumptions (all in the simulation and stand-alone behaviour, where the hand-written station has no data: work-time variation, a screw-feed jam once an hour, no scrap, never starved). Measured: 43.0 s of work per frame, 53.7 s between frames alone (67 frames/hour), 41,338 triangles, 165 meshes. Its status is `draft` until the user approves it.
+
+**Found while writing it:** stations in a generated line share one product, but a generated station may import only from `kit/` and its own folder (open question 13).
+

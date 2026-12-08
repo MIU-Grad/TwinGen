@@ -136,7 +136,8 @@ describe('the hand-written kit stations pass the checks', () => {
       const report = run.report();
       expect(report.problems).toEqual([]);
       expect(report.steps.length).toBeGreaterThan(10);
-    });
+      // ~2 s alone, but slower when other test files run alongside: Vitest's default 5 s is too tight.
+    }, 60_000);
   });
 });
 
