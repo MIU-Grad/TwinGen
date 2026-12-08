@@ -33,7 +33,7 @@ The current implementation is a **demo/prototype** and focuses specifically on t
 
 | Milestone | Date | What it contains | Links |
 |---|---|---|---|
-| **Prototype** | December 2026 | Machine tab (model import, rigging, forward and inverse kinematics, poses, sequences, animated GLB export), drag-and-drop scene editor with DXF floor plans, the lubricant line and factory, the six-station 3D printer assembly line, Factory Hall environment | [Release page](https://github.com/Yehiahany2005/3D-Digital-Twin-Visualization-Tool/releases/tag/v1.0-prototype) · [Source (archive branch)](https://github.com/Yehiahany2005/3D-Digital-Twin-Visualization-Tool/tree/archive/prototype-v1) |
+| **Prototype** | December 2026 | Machine tab (model import, rigging, forward and inverse kinematics, poses, sequences, animated GLB export), drag-and-drop scene editor with DXF floor plans, the lubricant line and factory, the six-station 3D printer assembly line, Factory Hall environment | [Release page](https://github.com/Yehiahany2005/TwinGen/releases/tag/v1.0-prototype) · [Source (archive branch)](https://github.com/Yehiahany2005/TwinGen/tree/archive/prototype-v1) |
 
 The prototype is frozen at tag `v1.0-prototype` and on branch `archive/prototype-v1`. New work continues on `main`.
 
