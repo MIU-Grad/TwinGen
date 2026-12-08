@@ -131,9 +131,17 @@ function judge(check, samples, report, counter) {
     case 'statusReaches': {
       const windows = unitWindows(samples, counter);
       const runs = windows.length ? windows : [{ samples }];
-      const missed = runs.filter((window) => !window.samples.some((sample) => sample.status[check.field] === check.value));
+      // A number is a counter: it must end the unit at exactly this value (passing through it on the
+      // way to more is a fail). Text must be shown at some point.
+      const reached = (window) => {
+        const values = window.samples.map((sample) => sample.status[check.field]);
+        if (typeof check.value !== 'number') return values.includes(check.value);
+        const numbers = values.filter((value) => typeof value === 'number');
+        return numbers.length > 0 && Math.max(...numbers) === check.value;
+      };
+      const missed = runs.filter((window) => !reached(window));
       return missed.length
-        ? { result: 'fail', detail: `'${check.field}' never reached ${check.value} in ${missed.length} of ${runs.length} unit(s)` }
+        ? { result: 'fail', detail: `'${check.field}' did not reach exactly ${check.value} in ${missed.length} of ${runs.length} unit(s)` }
         : { result: 'pass', detail: `'${check.field}' reached ${check.value} in ${runs.length} unit(s)` };
     }
     case 'statesSeen': {

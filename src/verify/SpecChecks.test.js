@@ -60,9 +60,11 @@ describe('acceptance checks on a recording', () => {
       { kind: 'statesSeen', states: ['HOLDING'] },
       { kind: 'statusReaches', field: 'screws', value: 6 },
       { kind: 'statusReaches', field: 'screws', value: 8 },
+      { kind: 'statusReaches', field: 'screws', value: 4 },
+      { kind: 'statusReaches', field: 'step', value: 'Placing B' },
       { kind: 'automaticChecks' },
       { kind: 'budget', triangles: 900, meshes: 800 },
-    ), run)).toEqual(['pass', 'fail', 'pass', 'fail', 'pass', 'fail']);
+    ), run)).toEqual(['pass', 'fail', 'pass', 'fail', 'fail', 'pass', 'pass', 'fail']);
   });
 
   it('fail per-unit checks when no unit finished', () => {

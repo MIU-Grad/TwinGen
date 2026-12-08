@@ -462,7 +462,7 @@
       { "key": "installed", "name": "Parts installed", "type": "count" },
       { "key": "total", "name": "Parts per frame", "type": "count", "meaning": "Always 8." },
       { "key": "screws", "name": "Screws driven", "type": "count" },
-      { "key": "screwTotal", "name": "Screws per frame", "type": "count", "meaning": "Always 10." },
+      { "key": "screwTotal", "name": "Screws per frame", "type": "count", "meaning": "Always 12." },
       { "key": "fastening", "name": "Adjustment", "type": "text", "values": ["IDLE", "BELT", "ECCENTRICS", "COUPLER", "DONE"] },
       { "key": "completed", "name": "Units completed", "type": "count" },
       { "key": "cycles", "name": "Machine cycles", "type": "count" },
@@ -513,7 +513,7 @@
     { "id": "unitInterval", "name": "Unit-to-unit time (alone)", "unit": "s", "target": 53.7, "headline": true, "how": "Time between two frames leaving the output lift." },
     { "id": "workTime", "name": "Assembly time per frame", "unit": "s", "target": 43.0, "headline": true, "how": "Time per unit in FRAME_ASSEMBLY, FASTENING and ADJUSTING." },
     { "id": "gantryUtilisation", "name": "Gantry busy", "unit": "fraction", "target": 0.8, "how": "Assembly time ÷ unit-to-unit time." },
-    { "id": "screwsPerFrame", "name": "Screws per frame", "unit": "count", "target": 10, "headline": true, "how": "Screws driven per unit." },
+    { "id": "screwsPerFrame", "name": "Screws per frame", "unit": "count", "target": 12, "headline": true, "how": "Screws driven per unit: two each for both motors, the bed, both uprights and the top bar." },
     { "id": "partsPerFrame", "name": "Parts per frame", "unit": "count", "target": 8, "how": "Parts installed per unit." }
   ],
 
@@ -521,7 +521,7 @@
     { "id": "AC-work-time", "text": "Assembly time per frame is 43.0 s ±10%.", "checkedBy": "code", "check": { "kind": "stateTime", "states": ["FRAME_ASSEMBLY", "FASTENING", "ADJUSTING"], "counter": "completed", "target": 43.0, "tolerance": 0.1 } },
     { "id": "AC-unit-interval", "text": "Alone, a finished frame leaves every 53.7 s ±10%.", "checkedBy": "code", "check": { "kind": "unitInterval", "counter": "completed", "target": 53.7, "tolerance": 0.1 } },
     { "id": "AC-build-order", "text": "Parts are placed in the real build order: Z motor, Y motor, bed, left upright, right upright, X axis, lead screw, top bar.", "checkedBy": "code", "check": { "kind": "stepOrder", "contains": ["Placing Z motor assy", "Placing Y motor assy", "Placing bed assy", "Placing left upright", "Placing right upright", "Placing X-axis assy", "Placing Z lead screw", "Placing top bar"] } },
-    { "id": "AC-screws", "text": "All 10 screws are driven on every frame.", "checkedBy": "code", "check": { "kind": "statusReaches", "field": "screws", "value": 10 } },
+    { "id": "AC-screws", "text": "All 12 screws are driven on every frame.", "checkedBy": "code", "check": { "kind": "statusReaches", "field": "screws", "value": 12 } },
     { "id": "AC-parts", "text": "All 8 parts are installed on every frame.", "checkedBy": "code", "check": { "kind": "statusReaches", "field": "installed", "value": 8 } },
     { "id": "AC-states", "text": "The station shows each of its working states.", "checkedBy": "code", "check": { "kind": "statesSeen", "states": ["INFEED", "FRAME_ASSEMBLY", "FASTENING", "ADJUSTING", "OUTPUT"] } },
     { "id": "AC-automatic", "text": "The automatic checks pass: every object named, nothing below the floor or outside the footprint, no invalid positions, robots within reach, no arm flips.", "checkedBy": "code", "check": { "kind": "automaticChecks" } },

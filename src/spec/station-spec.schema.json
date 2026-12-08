@@ -676,7 +676,7 @@
           }
         },
         {
-          "description": "A status field reaches this value during each unit.",
+          "description": "A status field reaches this value during each unit. A number is a counter and must end the unit at exactly this value; text must be shown at some point.",
           "type": "object",
           "additionalProperties": false,
           "required": ["kind", "field", "value"],
