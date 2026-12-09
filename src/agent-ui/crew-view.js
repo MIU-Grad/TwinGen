@@ -1,5 +1,5 @@
-// Meet the crew: the flow strip, the presets, and one row per role (Role, Runs on, Model, Effort
-// behind Advanced, Spent), with the total against the spending cap. Choices are saved through
+// Meet the crew: the lineup of crews, the flow strip, the presets, and one bay per crew with a card
+// per role (Runs on, Model, Effort behind Advanced, Spent), then the total against the spending cap. Choices are saved through
 // PUT /api/crew into agent/config/crew.json; keys stay in .env on the server.
 import { api, ApiUnavailable, money } from './api.js';
 import { h, icon, notice, toast } from './dom.js';
@@ -78,13 +78,13 @@ export async function renderCrew(root, { refreshSpend }) {
   root.replaceChildren(view);
 
   function paint() {
-    const totalSpent = status.spent.total;
-    const missingKeys = [...new Set(Object.values(state.settings.roles).map((r) => r.provider))].filter((p) => !providers[p]?.hasKey);
     view.replaceChildren(
-      h('header', { class: 'ag-head' },
-        h('p', { class: 'ag-eyebrow' }, 'Settings'),
-        h('h1', {}, 'Meet the crew'),
-        h('p', { class: 'ag-lede' }, 'Who turns your request into a working station, what each one runs on, and what it may spend.')),
+      h('header', { class: 'ag-crew-hero' },
+        h('div', { class: 'ag-crew-hero-text' },
+          h('p', { class: 'ag-eyebrow' }, 'Settings'),
+          h('h1', {}, 'Meet the crew'),
+          h('p', { class: 'ag-lede' }, 'Four crews of bots turn your request into a working station. Pick what each one runs on and what it may spend.')),
+        roster()),
       flowStrip(data.flow, memberById),
       h('div', { class: 'ag-controls' },
         h('div', { class: 'ag-presets', role: 'radiogroup', 'aria-label': 'Preset' },
@@ -103,64 +103,104 @@ export async function renderCrew(root, { refreshSpend }) {
             paint();
           },
         }, h('span', { class: 'ag-switch-track' }, h('span', { class: 'ag-switch-thumb' })), 'Advanced')),
-      missingKeys.length ? keyBanner(missingKeys.map((p) => providers[p])) : null,
-      crewTable(),
-      totals(totalSpent),
+      h('div', { class: 'ag-bays' }, data.groups.map((g, i) => bay(g, i))),
+      totals(status.spent.total),
     );
   }
 
-  function crewTable() {
-    const cols = state.advanced ? 5 : 4;
-    const table = h('table', { class: `ag-table${state.advanced ? ' show-effort' : ''}` },
-      h('colgroup', {}, h('col', { class: 'c-role' }), h('col', { class: 'c-runs' }), h('col', { class: 'c-model' }), state.advanced && h('col', { class: 'c-effort' }), h('col', { class: 'c-spent' })),
-      h('thead', {}, h('tr', {},
-        h('th', { scope: 'col' }, 'Role'), h('th', { scope: 'col' }, 'Runs on'), h('th', { scope: 'col' }, 'Model'),
-        state.advanced && h('th', { scope: 'col' }, 'Effort'), h('th', { scope: 'col', class: 'num' }, 'Spent'))));
-    let i = 0;
-    for (const group of data.groups) {
-      const members = data.crew.filter((m) => m.group === group.id);
-      const ready = members.filter((m) => m.status === 'ready').length;
-      const body = h('tbody', { class: 'ag-group-body' },
-        h('tr', { class: 'ag-group' }, h('th', { colspan: cols, scope: 'rowgroup' },
-          h('span', { class: 'ag-group-name' }, group.name),
-          h('span', { class: 'ag-group-summary' }, group.summary),
-          h('span', { class: 'ag-group-count' }, ready === members.length ? `${members.length} ready` : ready === 0 ? 'Coming soon' : `${ready} of ${members.length} ready`))));
-      for (const m of members) body.append(memberRow(m, i++));
-      table.append(body);
-    }
-    return h('div', { class: 'ag-table-wrap' }, table);
+  const membersOf = (groupId) => data.crew.filter((m) => m.group === groupId);
+  const readiness = (members) => {
+    const ready = members.filter((m) => m.status === 'ready').length;
+    return { ready, all: members.length, label: ready === members.length ? `${ready} ready` : ready === 0 ? 'Coming soon' : `${ready} of ${members.length} ready` };
+  };
+
+  /** The hero's lineup: one bot per crew, standing on the floor line; each jumps to its bay. */
+  function roster() {
+    return h('nav', { class: 'ag-roster', 'aria-label': 'The crews' },
+      data.groups.map((g, i) => {
+        const r = readiness(membersOf(g.id));
+        return h('button', {
+          type: 'button', class: `ag-roster-unit is-${g.id}${r.ready === 0 ? ' is-standby' : ''}`, style: { '--i': i },
+          onclick: () => document.getElementById(`bay-${g.id}`)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }),
+        }, botHead(g.id, r.ready === 0), h('strong', {}, shortName(g)), h('small', {}, r.label));
+      }));
   }
 
-  function memberRow(m, index) {
+  /** One crew: its bot, name and status, then its members in the layout that suits the crew. */
+  function bay(group, index) {
+    const members = membersOf(group.id);
+    const r = readiness(members);
+    const standby = r.ready === 0;
+    return h('section', { id: `bay-${group.id}`, class: `ag-bay is-${group.id}${standby ? ' is-standby' : ''}`, style: { '--i': index }, 'aria-labelledby': `bay-${group.id}-name` },
+      h('header', { class: 'ag-bay-head' },
+        botHead(group.id, standby, 'is-small'),
+        h('div', { class: 'ag-bay-title' },
+          h('h2', { id: `bay-${group.id}-name` }, group.name),
+          h('p', {}, group.summary)),
+        h('span', { class: `ag-bay-status${standby ? ' is-standby' : ''}` }, icon(standby ? 'moon' : 'power', 13), r.label)),
+      group.id === 'spec' ? specBay(members)
+        : group.id === 'running' ? h('div', { class: 'ag-bay-body' }, members.map((m) => botCard(m, { wide: true })))
+          : group.id === 'scene' ? h('div', { class: 'ag-bay-body' }, members.map((m, i) => botCard(m, { lead: i === 0 })))
+            : h('div', { class: 'ag-bay-body' }, members.map((m) => botCard(m))));
+  }
+
+  /** Clarifier hands the spec to the Spec writer: two cards and the handover between them. */
+  function specBay(members) {
+    const [first, ...rest] = members;
+    return h('div', { class: 'ag-bay-body' },
+      botCard(first),
+      rest.length > 0 && h('div', { class: 'ag-handover', 'aria-hidden': 'true' }, h('span', {}, icon('arrow-right', 16)), h('small', {}, 'hands over')),
+      rest.map((m) => botCard(m)));
+  }
+
+  function botCard(m, { lead = false, wide = false } = {}) {
     const soon = m.status === 'coming soon';
-    const role = state.settings.roles[m.id];
     const spent = status.byRole[m.id] ?? 0;
-    const cells = [
-      h('td', { class: 'ag-role' },
-        h('span', { class: 'ag-role-icon' }, icon(m.icon, 18)),
-        h('div', { class: 'ag-role-text' },
-          h('div', { class: 'ag-role-name' }, h('strong', {}, m.name), soon && h('span', { class: 'ag-chip is-soon' }, 'Coming soon'),
-            h('span', { class: 'ag-chip is-quiet', title: `Can touch: ${m.canTouch.join(', ')}` }, AUTONOMY_LABEL[m.autonomy])),
-          h('p', {}, m.job),
-          m.note && h('p', { class: 'ag-role-note' }, icon('info', 13), m.note))),
-    ];
-    if (!m.llm) {
-      cells.push(h('td', { colspan: state.advanced ? 3 : 2 }, h('span', { class: 'ag-local' }, icon('cpu', 14), 'Local', h('span', { class: 'ag-local-sep' }), 'free')));
-    } else {
-      const p = providers[role.provider];
-      const model = p.models.find((x) => x.id === role.model);
-      cells.push(
-        h('td', {},
-          select(`${m.name}: runs on`, data.providers.map((x) => ({ value: x.id, label: x.label })), role.provider, (v) => setRole(m.id, { provider: v })),
-          !p.hasKey && h('span', { class: 'ag-nokey', title: `Add ${p.keyEnv} to .env` }, icon('key-round', 12), 'No key in .env')),
-        h('td', {},
-          select(`${m.name}: model`, p.models.map((x) => ({ value: x.id, label: x.label })), role.model, (v) => setRole(m.id, { model: v })),
-          h('span', { class: 'ag-price', title: 'USD per million tokens, input / output' }, model.price.output === 0 ? 'Replays recordings, free' : `${money(model.price.input)} in / ${money(model.price.output)} out`)),
-      );
-      if (state.advanced) cells.push(h('td', {}, select(`${m.name}: effort`, p.efforts.map((e) => ({ value: e, label: e })), role.effort, (v) => setRole(m.id, { effort: v }))));
-    }
-    cells.push(h('td', { class: `num ag-spent${spent > 0 ? ' has-spend' : ''}` }, money(spent)));
-    return h('tr', { class: `ag-row${soon ? ' is-soon' : ''}`, style: { '--i': index } }, cells);
+    return h('article', { class: `ag-bot${soon ? ' is-soon' : ''}${lead ? ' is-lead' : ''}${wide ? ' is-wide' : ''}` },
+      h('div', { class: 'ag-bot-top' },
+        h('span', { class: `ag-avatar is-${m.group}${soon ? ' is-off' : ''}` }, icon(m.icon, lead ? 22 : 18)),
+        h('div', { class: 'ag-bot-name' },
+          h('strong', {}, m.name),
+          h('div', { class: 'ag-bot-chips' },
+            soon && h('span', { class: 'ag-chip is-soon' }, 'Coming soon'),
+            h('span', { class: 'ag-chip is-quiet', title: `Can touch: ${m.canTouch.join(', ')}` }, AUTONOMY_LABEL[m.autonomy]))),
+        h('span', { class: `ag-bot-spent${spent > 0 ? ' has-spend' : ''}`, title: 'Spent' }, money(spent))),
+      h('p', { class: 'ag-bot-job' }, m.job),
+      m.note && h('p', { class: 'ag-bot-note' }, icon('info', 13), m.note),
+      lead && phases(),
+      wide ? h('div', { class: 'ag-bot-foot' }, config(m), flowTrace()) : config(m));
+  }
+
+  /** Runs on, model and (behind Advanced) effort; plain-code roles run locally for free. */
+  function config(m) {
+    if (!m.llm) return h('div', { class: 'ag-bot-config is-local' }, h('span', { class: 'ag-local' }, icon('cpu', 14), 'Local', h('span', { class: 'ag-local-sep' }), 'free'));
+    const role = state.settings.roles[m.id];
+    const p = providers[role.provider];
+    const model = p.models.find((x) => x.id === role.model);
+    return h('div', { class: `ag-bot-config${state.advanced ? ' has-effort' : ''}` },
+      h('label', { class: 'ag-field' }, h('span', {}, 'Runs on'),
+        select(`${m.name}: runs on`, data.providers.map((x) => ({ value: x.id, label: x.label })), role.provider, (v) => setRole(m.id, { provider: v })),
+        !p.hasKey && h('small', { class: 'ag-nokey', title: `Add ${p.keyEnv} to .env` }, icon('key-round', 12), 'No key in .env')),
+      h('label', { class: 'ag-field' }, h('span', {}, 'Model'),
+        select(`${m.name}: model`, p.models.map((x) => ({ value: x.id, label: x.label })), role.model, (v) => setRole(m.id, { model: v })),
+        h('small', { class: 'ag-price', title: 'USD per million tokens, input / output' }, model.price.output === 0 ? 'Replays recordings, free' : `${money(model.price.input)} in / ${money(model.price.output)} out`)),
+      state.advanced && h('label', { class: 'ag-field' }, h('span', {}, 'Effort'),
+        select(`${m.name}: effort`, p.efforts.map((e) => ({ value: e, label: e })), role.effort, (v) => setRole(m.id, { effort: v }))));
+  }
+
+  /** The lead Builder's three phases, each stopping at your approval. */
+  function phases() {
+    const steps = [['layers', 'Layout', 'Where each machine stands'], ['boxes', 'Machines', 'What does the work'], ['play', 'Process', 'How a unit moves through']];
+    return h('ol', { class: 'ag-phases', 'aria-label': 'Build phases' },
+      steps.map(([ic, name, line], i) => h('li', { style: { '--i': i } },
+        h('span', { class: 'ag-phase-icon' }, icon(ic, 16)),
+        h('div', {}, h('strong', {}, name), h('small', {}, line)),
+        h('span', { class: 'ag-phase-gate', title: 'You approve before the next phase' }, icon('lock', 12)))));
+  }
+
+  /** The Orchestrator's own card shows the nodes it moves the work through. */
+  function flowTrace() {
+    return h('ol', { class: 'ag-trace', 'aria-label': 'Nodes' }, data.flow.map((s) => h('li', { class: s.gate ? 'is-gate' : '' }, h('code', {}, s.node))));
   }
 
   function totals(totalSpent) {
@@ -200,12 +240,6 @@ function select(label, options, value, onChange) {
     icon('chevron-down', 14));
 }
 
-function keyBanner(missing) {
-  return h('div', { class: 'ag-banner' }, icon('key-round', 16),
-    h('p', {}, h('strong', {}, `${missing.map((p) => p.label).join(' and ')} ${missing.length > 1 ? 'have' : 'has'} no key yet.`),
-      ` Roles on ${missing.length > 1 ? 'them' : 'it'} stop before calling out. Add ${missing.map((p) => p.keyEnv).join(' or ')} to .env, or keep them on Mock for a free run.`));
-}
-
 /** clarify → spec → approve (gate) → build → checks → fix ↺ checks */
 function flowStrip(flow, memberById) {
   const fixAt = flow.findIndex((s) => s.loopsTo);
@@ -228,9 +262,30 @@ function flowStrip(flow, memberById) {
         icon('refresh-ccw', 13), 'Until checks pass')));
 }
 
+const SHORT = { spec: 'Spec extraction', simulation: 'Simulation', scene: 'Scene', running: 'Orchestrator' };
+const shortName = (group) => SHORT[group.id] ?? group.name;
+
+/**
+ * A crew's bot, drawn from plain shapes so each crew reads differently at a glance:
+ * spec talks (round head, eyes, a mouth that speaks), simulation is on standby (eyes shut),
+ * scene builds (square head, one camera lens, side bolts), running signals (a tower of lights).
+ */
+function botHead(kind, standby = false, size = '') {
+  const face = {
+    spec: [h('span', { class: 'bot-eyes' }, h('i'), h('i')), h('span', { class: 'bot-mouth' }, h('i'), h('i'), h('i'))],
+    simulation: [h('span', { class: 'bot-eyes is-shut' }, h('i'), h('i')), h('span', { class: 'bot-zz' }, 'z', h('span', {}, 'z'))],
+    scene: [h('span', { class: 'bot-lens' }, h('i'))],
+    running: [h('span', { class: 'bot-lights' }, h('i'), h('i'), h('i'))],
+  }[kind] ?? [h('span', { class: 'bot-eyes' }, h('i'), h('i'))];
+  return h('span', { class: `bot is-${kind}${standby ? ' is-standby' : ''} ${size}`.trim(), 'aria-hidden': 'true' },
+    h('span', { class: 'bot-antenna' }),
+    h('span', { class: 'bot-head' }, h('span', { class: 'bot-face' }, face)),
+    h('span', { class: 'bot-neck' }));
+}
+
 function skeleton() {
   return h('section', { class: 'ag-crew is-loading', 'aria-busy': 'true' },
     h('div', { class: 'ag-skel ag-skel-title' }), h('div', { class: 'ag-skel ag-skel-flow' }),
     h('div', { class: 'ag-skel-row' }, [0, 1, 2].map(() => h('div', { class: 'ag-skel ag-skel-tile' }))),
-    [0, 1, 2, 3, 4, 5].map(() => h('div', { class: 'ag-skel ag-skel-line' })));
+    [0, 1, 2, 3].map(() => h('div', { class: 'ag-skel ag-skel-bay' })));
 }
