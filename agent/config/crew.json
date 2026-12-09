@@ -1,0 +1,65 @@
+{
+  "preset": "custom",
+  "caps": {
+    "session": 0.5,
+    "total": 4.5,
+    "station": 0.25
+  },
+  "roles": {
+    "clarifier": {
+      "provider": "mock",
+      "model": "recorded",
+      "effort": "low"
+    },
+    "specWriter": {
+      "provider": "mock",
+      "model": "recorded",
+      "effort": "low"
+    },
+    "simModeller": {
+      "provider": "mock",
+      "model": "recorded",
+      "effort": "low"
+    },
+    "simValidator": {
+      "provider": "mock",
+      "model": "recorded",
+      "effort": "low"
+    },
+    "simFixer": {
+      "provider": "mock",
+      "model": "recorded",
+      "effort": "low"
+    },
+    "analyst": {
+      "provider": "mock",
+      "model": "recorded",
+      "effort": "low"
+    },
+    "optimizer": {
+      "provider": "mock",
+      "model": "recorded",
+      "effort": "low"
+    },
+    "builder": {
+      "provider": "mock",
+      "model": "recorded",
+      "effort": "low"
+    },
+    "visualReviewer": {
+      "provider": "mock",
+      "model": "recorded",
+      "effort": "low"
+    },
+    "fixer": {
+      "provider": "mock",
+      "model": "recorded",
+      "effort": "low"
+    },
+    "partEditor": {
+      "provider": "mock",
+      "model": "recorded",
+      "effort": "low"
+    }
+  }
+}

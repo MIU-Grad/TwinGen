@@ -2,6 +2,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { defineConfig } from 'vite';
+import { agentApi } from './agent/server/plugin.js';
 
 const SCENES_DIR = fileURLToPath(new URL('./src/scenes/', import.meta.url));
 const SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/;
@@ -50,5 +51,5 @@ function saveScenesToProject() {
 }
 
 export default defineConfig({
-  plugins: [saveScenesToProject()],
+  plugins: [saveScenesToProject(), agentApi({ root: fileURLToPath(new URL('.', import.meta.url)) })],
 });
