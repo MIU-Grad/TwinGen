@@ -45,6 +45,8 @@ chore: update dependencies
 
 Before creating a pull request:
 
+- Run `npm run lint`
+- Run `npm test`
 - Ensure code builds successfully
 - Pull latest changes from develop
 - Resolve merge conflicts
