@@ -4,6 +4,7 @@ import { createClarifier } from './clarifier.js';
 import { createSpecWriter } from './specWriter.js';
 import { createSessionStore } from './session.js';
 import { valueAt } from '../diff.js';
+import { TRANSPORTS } from './brief.js';
 
 /** What the page sees of a session (the draft's working fields stay inside). */
 export function sessionView(s) {
@@ -19,6 +20,7 @@ export function sessionView(s) {
     guesses: Object.entries(s.sources).filter(([, v]) => v.by === 'guess').map(([pointer, v]) => ({ pointer, value: valueAt(doc, pointer), why: v.why })),
     fromYou: Object.entries(s.sources).filter(([, v]) => v.by !== 'guess').map(([pointer, v]) => ({ pointer, by: v.by, said: v.said })),
     brief,
+    transports: Object.entries(TRANSPORTS).map(([key, t]) => [key, t.label]),
     versions: s.versions.map((v, i) => ({ rev: v.rev, note: v.note, at: v.at, current: i === s.head, ops: v.ops.length })),
     canUndo: s.head > 0 && s.phase !== 'approved',
     canRedo: s.head < s.versions.length - 1 && s.phase !== 'approved',

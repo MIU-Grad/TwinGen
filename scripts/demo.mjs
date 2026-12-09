@@ -24,7 +24,7 @@ const server = await createServer({
   root: ROOT, logLevel: 'error', appType: 'custom', cacheDir: 'node_modules/.vite-demo',
   server: { middlewareMode: true, hmr: false, watch: null }, optimizeDeps: { noDiscovery: true, entries: [] },
 });
-let failed = false;
+let failed;
 try {
   const { createApi } = await server.ssrLoadModule('/agent/server/api.js');
   const { extractionRoutes } = await server.ssrLoadModule('/agent/extraction/routes.js');

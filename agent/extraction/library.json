@@ -1,0 +1,93 @@
+{
+  "_about": "Catalog types the Spec extraction crew names: the conveyors a line can use, and the machines a Builder would likely pick per operation (hints only). Data, so the code stays generic (project rule 6).",
+  "transports": {
+    "beltConveyor": {
+      "label": "Belt conveyor",
+      "for": "loose units (bottles, cans, boxes)",
+      "words": [
+        "belt"
+      ],
+      "products": [
+        "bottle",
+        "can",
+        "jerryCan",
+        "box",
+        "tray"
+      ]
+    },
+    "rollerConveyor": {
+      "label": "Roller conveyor",
+      "for": "cases and cartons",
+      "words": [
+        "roller",
+        "rollers"
+      ],
+      "products": [
+        "carton"
+      ]
+    },
+    "palletConveyor": {
+      "label": "Pallet conveyor",
+      "for": "products assembled on work carriers",
+      "words": [
+        "pallet conveyor",
+        "work carrier",
+        "carrier",
+        "carriers"
+      ],
+      "products": [
+        "printer"
+      ]
+    }
+  },
+  "machines": {
+    "fill": [
+      "dispenseNozzle",
+      "verticalAxis"
+    ],
+    "cap": [
+      "capper"
+    ],
+    "seal": [
+      "pressRam"
+    ],
+    "label": [
+      "labelHead"
+    ],
+    "inspect": [
+      "visionCamera"
+    ],
+    "pack": [
+      "packingGantry"
+    ],
+    "palletize": [
+      "palletizerRobot"
+    ],
+    "assemble": [
+      "scara",
+      "fingerGripper"
+    ],
+    "screw": [
+      "screwdriver"
+    ],
+    "wire": [
+      "harnessBoard"
+    ],
+    "test": [
+      "dockingUnit"
+    ],
+    "erect": [
+      "caseErector"
+    ],
+    "close": [
+      "caseCloser",
+      "caseTaper"
+    ],
+    "mark": [
+      "laserHead"
+    ],
+    "wrap": [
+      "composite"
+    ]
+  }
+}

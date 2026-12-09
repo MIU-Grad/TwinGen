@@ -4,7 +4,11 @@
 //
 // The knowledge below is plain data about what the library can show: the products, the conveyors, and
 // sensible defaults per product. The Clarifier's defaults and the Spec writer's plan come from it.
+import { readFileSync } from 'node:fs';
 import { z } from 'zod';
+
+// Catalog names live in library.json, so this code stays generic.
+const LIBRARY = JSON.parse(readFileSync(new URL('./library.json', import.meta.url), 'utf8'));
 
 export const BRIEF_FORMAT = 'twingen-line-brief';
 
@@ -19,43 +23,43 @@ export const PRODUCTS = Object.freeze({
   tray: { label: 'Trays', kind: 'parametric', type: 'parametric', params: { shape: 'tray', length: 0.3, width: 0.2, height: 0.05, finish: 'plastic' }, words: ['tray', 'trays', 'meal', 'punnet'] },
 });
 
-/** What each product usually goes through, its usual rate and transport. */
-export const PRODUCT_DEFAULTS = Object.freeze({
-  bottle: { steps: ['Fill', 'Cap', 'Label', 'Inspect', 'Pack'], perHour: 1200, transport: 'beltConveyor' },
-  can: { steps: ['Fill', 'Seal', 'Label', 'Inspect', 'Pack'], perHour: 1800, transport: 'beltConveyor' },
-  jerryCan: { steps: ['Fill', 'Cap', 'Inspect', 'Pack', 'Palletize'], perHour: 240, transport: 'beltConveyor' },
-  printer: { steps: ['Assemble', 'Screw', 'Wire', 'Test', 'Label'], perHour: 20, transport: 'palletConveyor' },
-  carton: { steps: ['Erect', 'Pack', 'Close', 'Label', 'Palletize'], perHour: 120, transport: 'rollerConveyor' },
-  box: { steps: ['Pack', 'Close', 'Label', 'Inspect'], perHour: 600, transport: 'beltConveyor' },
-  tray: { steps: ['Fill', 'Seal', 'Label', 'Inspect'], perHour: 900, transport: 'beltConveyor' },
-});
+// The usual transport for a product is the conveyor in library.json that lists it.
+const transportFor = (product) => Object.keys(LIBRARY.transports).find((k) => LIBRARY.transports[k].products.includes(product));
+const withTransport = (defaults) => Object.fromEntries(Object.entries(defaults).map(([k, d]) => [k, { ...d, transport: transportFor(k) }]));
 
-export const TRANSPORTS = Object.freeze({
-  beltConveyor: { label: 'Belt conveyor', for: 'loose units (bottles, cans, boxes)', words: ['belt'] },
-  rollerConveyor: { label: 'Roller conveyor', for: 'cases and cartons', words: ['roller', 'rollers'] },
-  palletConveyor: { label: 'Pallet conveyor', for: 'products assembled on work carriers', words: ['pallet conveyor', 'work carrier', 'carrier', 'carriers'] },
-});
+/** What each product usually goes through, its usual rate and transport. */
+export const PRODUCT_DEFAULTS = Object.freeze(withTransport({
+  bottle: { steps: ['Fill', 'Cap', 'Label', 'Inspect', 'Pack'], perHour: 1200 },
+  can: { steps: ['Fill', 'Seal', 'Label', 'Inspect', 'Pack'], perHour: 1800 },
+  jerryCan: { steps: ['Fill', 'Cap', 'Inspect', 'Pack', 'Palletize'], perHour: 240 },
+  printer: { steps: ['Assemble', 'Screw', 'Wire', 'Test', 'Label'], perHour: 20 },
+  carton: { steps: ['Erect', 'Pack', 'Close', 'Label', 'Palletize'], perHour: 120 },
+  box: { steps: ['Pack', 'Close', 'Label', 'Inspect'], perHour: 600 },
+  tray: { steps: ['Fill', 'Seal', 'Label', 'Inspect'], perHour: 900 },
+}));
+
+export const TRANSPORTS = Object.freeze(LIBRARY.transports);
 
 /**
  * Operations the library can show, by verb: how long one usually takes (s per unit) and the catalog
  * types a Builder would likely pick. Hints only: the Builder decides.
  */
 export const OPERATIONS = Object.freeze({
-  fill: { name: 'Fill', seconds: 6, machines: ['dispenseNozzle', 'verticalAxis'], does: 'Fills each unit through a nozzle lowered into it', words: ['fill', 'filling', 'filled', 'dose', 'dosing', 'pour'] },
-  cap: { name: 'Cap', seconds: 4, machines: ['capper'], does: 'Screws a cap onto each filled unit', words: ['cap', 'capping', 'capped', 'cork', 'lid'] },
-  seal: { name: 'Seal', seconds: 3, machines: ['pressRam'], does: 'Presses a seal onto each unit', words: ['seal', 'sealing', 'sealed', 'seam'] },
-  label: { name: 'Label', seconds: 3, machines: ['labelHead'], does: 'Applies a label to each unit', words: ['label', 'labelling', 'labeling', 'labelled', 'labeled', 'tag'] },
-  inspect: { name: 'Inspect', seconds: 2, machines: ['visionCamera'], does: 'Checks each unit with a camera and pushes rejects aside', words: ['inspect', 'inspection', 'check', 'checks', 'vision', 'quality', 'qc', 'reject', 'rejects'] },
-  pack: { name: 'Pack', seconds: 8, machines: ['packingGantry'], does: 'Packs units into cases', words: ['pack', 'packing', 'packed', 'case packing', 'boxing', 'boxed'] },
-  palletize: { name: 'Palletize', seconds: 12, machines: ['palletizerRobot'], does: 'Stacks cases onto a pallet', words: ['palletize', 'palletise', 'palletized', 'palletised', 'palletizing', 'palletising', 'pallet', 'pallets', 'stack'] },
-  assemble: { name: 'Assemble', seconds: 60, machines: ['scara', 'fingerGripper'], does: 'Places parts onto the product on its carrier', words: ['assemble', 'assembled', 'assembly', 'assembling', 'mount', 'mounting', 'insert'] },
-  screw: { name: 'Screw', seconds: 30, machines: ['screwdriver'], does: 'Drives the screws that hold the parts', words: ['screw', 'screwed', 'screwing', 'fasten', 'bolt'] },
-  wire: { name: 'Wire', seconds: 45, machines: ['harnessBoard'], does: 'Connects the cable harness', words: ['wire', 'wired', 'wiring', 'cable', 'harness'] },
-  test: { name: 'Test', seconds: 40, machines: ['dockingUnit'], does: 'Runs a functional test on each product', words: ['test', 'testing', 'tested'] },
-  erect: { name: 'Erect', seconds: 6, machines: ['caseErector'], does: 'Folds flat blanks into open cases', words: ['erect', 'erecting', 'fold', 'folding'] },
-  close: { name: 'Close', seconds: 5, machines: ['caseCloser', 'caseTaper'], does: 'Closes and tapes each case', words: ['close', 'closing', 'tape', 'taping'] },
-  mark: { name: 'Mark', seconds: 4, machines: ['laserHead'], does: 'Laser-marks each unit', words: ['mark', 'marking', 'engrave', 'laser'] },
-  wrap: { name: 'Wrap', seconds: 20, machines: ['composite'], does: 'Wraps the load in film', words: ['wrap', 'wrapping', 'shrink'] },
+  fill: { name: 'Fill', seconds: 6, machines: LIBRARY.machines.fill ?? [], does: 'Fills each unit through a nozzle lowered into it', words: ['fill', 'filling', 'filled', 'dose', 'dosing', 'pour'] },
+  cap: { name: 'Cap', seconds: 4, machines: LIBRARY.machines.cap ?? [], does: 'Screws a cap onto each filled unit', words: ['cap', 'capping', 'capped', 'cork', 'lid'] },
+  seal: { name: 'Seal', seconds: 3, machines: LIBRARY.machines.seal ?? [], does: 'Presses a seal onto each unit', words: ['seal', 'sealing', 'sealed', 'seam'] },
+  label: { name: 'Label', seconds: 3, machines: LIBRARY.machines.label ?? [], does: 'Applies a label to each unit', words: ['label', 'labelling', 'labeling', 'labelled', 'labeled', 'tag'] },
+  inspect: { name: 'Inspect', seconds: 2, machines: LIBRARY.machines.inspect ?? [], does: 'Checks each unit with a camera and pushes rejects aside', words: ['inspect', 'inspection', 'check', 'checks', 'vision', 'quality', 'qc', 'reject', 'rejects'] },
+  pack: { name: 'Pack', seconds: 8, machines: LIBRARY.machines.pack ?? [], does: 'Packs units into cases', words: ['pack', 'packing', 'packed', 'case packing', 'boxing', 'boxed'] },
+  palletize: { name: 'Palletize', seconds: 12, machines: LIBRARY.machines.palletize ?? [], does: 'Stacks cases onto a pallet', words: ['palletize', 'palletise', 'palletized', 'palletised', 'palletizing', 'palletising', 'pallet', 'pallets', 'stack'] },
+  assemble: { name: 'Assemble', seconds: 60, machines: LIBRARY.machines.assemble ?? [], does: 'Places parts onto the product on its carrier', words: ['assemble', 'assembled', 'assembly', 'assembling', 'mount', 'mounting', 'insert'] },
+  screw: { name: 'Screw', seconds: 30, machines: LIBRARY.machines.screw ?? [], does: 'Drives the screws that hold the parts', words: ['screw', 'screwed', 'screwing', 'fasten', 'bolt'] },
+  wire: { name: 'Wire', seconds: 45, machines: LIBRARY.machines.wire ?? [], does: 'Connects the cable harness', words: ['wire', 'wired', 'wiring', 'cable', 'harness'] },
+  test: { name: 'Test', seconds: 40, machines: LIBRARY.machines.test ?? [], does: 'Runs a functional test on each product', words: ['test', 'testing', 'tested'] },
+  erect: { name: 'Erect', seconds: 6, machines: LIBRARY.machines.erect ?? [], does: 'Folds flat blanks into open cases', words: ['erect', 'erecting', 'fold', 'folding'] },
+  close: { name: 'Close', seconds: 5, machines: LIBRARY.machines.close ?? [], does: 'Closes and tapes each case', words: ['close', 'closing', 'tape', 'taping'] },
+  mark: { name: 'Mark', seconds: 4, machines: LIBRARY.machines.mark ?? [], does: 'Laser-marks each unit', words: ['mark', 'marking', 'engrave', 'laser'] },
+  wrap: { name: 'Wrap', seconds: 20, machines: LIBRARY.machines.wrap ?? [], does: 'Wraps the load in film', words: ['wrap', 'wrapping', 'shrink'] },
 });
 
 export const operationOf = (name) => {

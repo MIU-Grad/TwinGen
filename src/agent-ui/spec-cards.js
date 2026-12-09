@@ -12,7 +12,11 @@ const svg = (tag, attrs = {}, ...children) => {
   return el;
 };
 
-const TRANSPORT = { beltConveyor: 'Belt conveyor', rollerConveyor: 'Roller conveyor', palletConveyor: 'Pallet conveyor' };
+// Conveyor labels come from the server (the catalog's names stay out of page code); a key it did not
+// send reads as words.
+let TRANSPORT = {};
+const words = (key) => { const w = String(key).replace(/([A-Z])/g, ' $1').toLowerCase(); return w[0].toUpperCase() + w.slice(1); };
+const transportLabel = (key) => TRANSPORT[key] ?? words(key);
 const STATION_M = 4.4;
 const TRANSFER_M = 1.6;
 const r2 = (v) => Math.round(v * 100) / 100;
@@ -22,7 +26,7 @@ const lengthOf = (b) => r2(b.stations.reduce((sum, s) => sum + STATION_M * Math.
 /** A value at a pointer, for people. */
 export function show(pointer, value) {
   if (value === null) return pointer === '/line/maxLength' ? 'No limit' : 'none';
-  if (pointer === '/line/transport') return TRANSPORT[value] ?? value;
+  if (pointer === '/line/transport') return transportLabel(value);
   if (pointer === '/line/beltHeight') return `${value} m`;
   if (pointer === '/shiftHours') return `${value} h`;
   if (pointer === '/targetPerHour') return `${value} per hour`;
@@ -45,7 +49,7 @@ const EDIT = {
   '/shiftHours': { type: 'number', min: 1, max: 24, step: 0.5 },
   '/targetPerHour': { type: 'number', min: 1, max: 100000, step: 1 },
   '/quality/inspect': { type: 'boolean' },
-  '/line/transport': { type: 'select', options: Object.entries(TRANSPORT) },
+  '/line/transport': { type: 'select', get options() { return Object.entries(TRANSPORT); } },
 };
 
 /** An inline editor for a validated field: click the value, change it, Enter saves. */
@@ -84,6 +88,7 @@ function editable(pointer, value, actions, { big = false, disabled = false } = {
 export function renderSpec(state, actions) {
   const s = state.session;
   const b = s.brief;
+  if (s.transports) TRANSPORT = Object.fromEntries(s.transports);
   const approved = s.phase === 'approved';
   const changing = state.changing ?? false;
   const t = takt(b);
@@ -128,7 +133,7 @@ export function renderSpec(state, actions) {
 
     h('div', { class: 'ag-spec-grid' },
       h('article', { class: 'ag-card ag-card-layout' },
-        h('header', {}, h('h2', {}, 'Layout'), h('span', { class: 'ag-card-sub' }, `Top view, ${TRANSPORT[b.line.transport].toLowerCase()} between stations`)),
+        h('header', {}, h('h2', {}, 'Layout'), h('span', { class: 'ag-card-sub' }, `Top view, ${transportLabel(b.line.transport).toLowerCase()} between stations`)),
         layoutSketch(b, slow)),
       h('article', { class: 'ag-card ag-card-guesses' },
         h('header', {}, h('h2', {}, 'Things I guessed'), h('span', { class: 'ag-count' }, String(s.guesses.length))),
