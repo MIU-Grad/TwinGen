@@ -38,3 +38,7 @@ CLAUDE.md
 
 # SimPy output (generated; kept local)
 sim/out/
+
+# Agent (DT_station_gen merge): LLM cache and the reviewer's scratch builds
+.agent-cache/
+.agent-review/

@@ -9,7 +9,8 @@ import lineSchema from './line-spec.schema.json';
  *      parts lie within the robot's reach, equipment stands inside the footprint, the simulation
  *      never asks for faster motion than the 3D cycle shows, and the stated totals add up.
  *
- *   validateSpec(spec) → { valid, errors: [{ path, message }], warnings: [{ path, message }] }
+ *   validateSpec(spec, { library? }) → { valid, errors: [{ path, message }], warnings: [{ path, message }] }
+ *     (library: the library checks of src/verify/LibraryChecks.js, injected; see below)
  *   validateLineSpec(lineSpec, specsByFolder?) → the same, for a generated line's line.spec.json
  *
  * `path` is a JSON Pointer into the spec ('' = the whole spec). Errors block approval; warnings are
@@ -31,7 +32,15 @@ const REACH_SLACK = 0.05;
 export const SPEC_SCHEMA = schema;
 export const LINE_SPEC_SCHEMA = lineSchema;
 
-export function validateSpec(spec) {
+/**
+ * @param {object} spec
+ * @param {object} [o]
+ * @param {Function} [o.library]  (spec) → { problems } of the library checks, for a library station:
+ *   e.g. (s) => libraryStationProblems(registry, s, { geometry: false, play: false }) from
+ *   src/verify/LibraryChecks.js. Passed in, so this file stays free of three.js and the registry.
+ *   Their errors and warnings join the report under the same JSON Pointers.
+ */
+export function validateSpec(spec, { library = null } = {}) {
   const errors = [];
   const warnings = [];
   if (!checkShape(spec)) {
@@ -52,6 +61,13 @@ export function validateSpec(spec) {
   checkSimulation(spec, index, report);
   checkAssumptions(spec, report);
   checkLibrary(spec, report);
+  if (library && errors.length === 0 && spec.build) {
+    for (const problem of library(spec).problems) {
+      if (problem.severity === 'info') continue;
+      const entry = { path: problem.path, message: `${problem.message}${problem.hint ? ` (${problem.hint})` : ''}`, check: problem.check };
+      (problem.severity === 'error' ? errors : warnings).push(entry);
+    }
+  }
   return { valid: errors.length === 0, errors, warnings };
 }
 
