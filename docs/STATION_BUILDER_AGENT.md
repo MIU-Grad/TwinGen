@@ -1,6 +1,6 @@
 # Station Builder Agent — Design Notes
 
-*Last updated: 2026-12-08 (step 7 done; open questions 2, 8 and 9 decided: D24–D26; step 8 started: spec format and the ST2 spec, D27). Records everything discussed and decided so far about turning the project's hardcoded scenes into agent-generated stations.*
+*Last updated: 2026-12-09 (DT_station_gen merged on branch `merge/dt-station-gen`: library stations, the crew, Spec extraction, the orchestrator, D28–D33, section 21; open questions 11 and 13 decided provisionally). Before: 2026-12-08 (step 7 done; D24–D27). Records everything discussed and decided so far about turning the project's hardcoded scenes into agent-generated stations.*
 
 > **For a new Claude session:** read this whole file before answering questions about the Station Builder Agent. Sections 2 and 3 hold the decisions and the open questions. Section 16 lists the next steps in order. Section 19 holds the decisions of 2026-12-08 (layout, spec review, part editing, imports, security). File paths are relative to the repository root.
 
@@ -28,6 +28,7 @@
 18. File index
 19. Layout, spec review, part editing, imports and security (decided 2026-12-08)
 20. The spec format (step 8)
+21. Merge from DT_station_gen (2026-12-09)
 
 ---
 
@@ -82,6 +83,12 @@ The hardcoded scenes today:
 | D25 | **DXF station convention:** closed shapes of **any kind** (rectangle, circle, polygon, rotated or not) on the `STATIONS` layer, one per station; each gets a **direction marker** (a shadow on the side it faces) and a **dropdown of the stations that already exist**; a text label inside the shape pre-fills the dropdown. | Decided 2026-12-08 (open question 8). Details in section 19.1: forgiving, safe label matching; the outline is the station's footprint limit. Still to confirm: too-small shapes and files without units (recommendations in section 19.1). |
 | D26 | **The agent's sandbox is a Docker container.** | Decided 2026-12-08 (open question 9); a git worktree alone was judged too weak. The details (what runs inside, network, files, the API key, resources, the pilot) are open question 12. Section 19.4. |
 | D27 | **The spec format: JSON, checked against a JSON Schema** (`src/spec/station-spec.schema.json`, draft 2020-12, validated with `ajv`) **plus cross-checks in code** (`src/spec/validateSpec.js`). A station's spec is `spec.json` in its own folder. | Decided 2026-12-08 (step 8). JSON because the agent writes it, the spec viewer edits it field by field (D12), SimPy reads its simulation section directly (D24), and the Claude API can be held to a JSON Schema. The ten sections of 19.2, with fixed units (m, s, degrees) and the station frame of the printer line (+X flow, +Y up, +Z operator side). Ids of equipment, tools and parts are also the objects' names in the scene (D14). Assumptions point at the values they cover with JSON Pointers, which is what feeds the "Things I guessed" card. Acceptance criteria are either `code` (checked by `src/verify/SpecChecks.js` on the running station) or `reviewer` (with the views and moments to screenshot). Section 20. |
+| D28 | **Library stations: a station can be data compiled into code.** DT_station_gen's component library lives in `src/station/library/`, built on the kit. A library station is described in its `spec.json` (its `build` section), compiled into `src/station/generated/<line>/<station>/` with a `manifest.js`, and run through `cycleStation`. `factory.json` is only the build IR made from the specs. Generated code may import `kit/`, `library/`, its own folder and `three`. | Decided 2026-12-09 (merge, 21.3). Answers open question 13: stations in a line share the product through the library's product registry, not through a copy in each folder. Hand-written kit stations (section 13 of the handbook) stay possible. |
+| D29 | **The crew is validated data** (`agent/crew/crew.js`, zod): id, group, name, job, icon, llm, autonomy, canTouch, status, default model and effort. Four groups: the **Spec extraction crew** (Clarifier, Spec writer), the Simulation crew (all coming soon), the Scene crew (Builder, Automatic checks, Visual reviewer coming soon with its text critic kept as a hidden helper, Fixer, Part editor), and the Orchestrator. The choices per role live in `agent/config/crew.json`, which is local and gitignored. Its defaults come from code, with every role on Mock. Keys stay in `.env`. | Decided 2026-12-09 (merge, 21.4). The group was first called "Requirement gathering team" and renamed by the owner. Meet the crew (`agent.html#/crew`) shows and edits it. Presets: Best quality (Opus 5.5 everywhere), Balanced (Sonnet 5.5 builds, Haiku 5.5 talks), Custom. |
+| D30 | **Spec extraction: code chooses, the model words.** The Clarifier's questions are the open fields of the draft brief, ordered by impact, at most 7, each with a code-made default. The model only rewords them, and templates word them when no model can be asked. Everything not asked becomes a guess with its JSON Pointer. The Spec writer applies changes as JSON Patch only: quick edits on a fixed list of fields, or a sentence read in code first and by the model second. It keeps every version, with undo and redo. Approve freezes the brief. | Decided 2026-12-09 (21.5). Replaces DT's brief → constitution → plan flow. Implements D16 and the clarifier of section 10. Deviation: the models in use take no temperature, so the questions and their defaults are kept repeatable by code and the answers cache. |
+| D31 | **Providers, provisionally: Claude API, OpenAI and Mock, chosen per role.** The LLM layer (`agent/llm/`) is provider-neutral. It provides the budget guard (session, total and per-station caps), the answers cache, the ledger in `.agent-cache/usage.json`, and Mock, which replays `agent/fixtures/responses/` by the same cache keys DT recorded with. | Decided provisionally 2026-12-09 (open question 11). The Claude adapter needs `@anthropic-ai/sdk`, which is not installed: it needs the team's approval, and it is loaded only for a live call. |
+| D32 | **The orchestrator is plain code with LangGraph's node names** (`agent/orchestrator/graph.js`: clarify → spec → approve ⏸ → build ⏸ per phase → checks → fix ↺ → done, at most 3 fix rounds). LangGraph itself is "coming soon": the nodes, edges and interrupts map one to one. For library stations, the Builder is DT's structured-output Builder (three phases, schemas, no code writing), with a gate per phase that shows the `spec.json` diff. | Decided 2026-12-09 (21.8). D22 stands for the port. The Agent SDK remains the plan for stations written against the kit by hand. |
+| D33 | **Check budgets for generated scenes.** A full-line scene gets one station budget (D20) per station it holds. Spare stock in racks is drawn with simpler shapes (instanced, rounded boxes become plain boxes, sub-3 mm tori dropped). The unit being worked on keeps full detail. | Decided during the merge 2026-12-09 to get DT's lines through `npm run verify` (filling went from 577k to 139k triangles). This changes the generated scenes only, never a hand-written one. To be confirmed by the team. |
 
 ---
 
@@ -97,9 +104,9 @@ The hardcoded scenes today:
 8. ~~**The DXF station convention in detail.**~~ **Mostly decided 2026-12-08** (D25, section 19.1): any closed shape on `STATIONS`, a direction marker, a dropdown of existing stations, a text label inside. **Still to confirm:** what happens when a shape is too small for its station, and what happens when the file doesn't state its units (recommendations in section 19.1).
 9. ~~**Sandbox type.**~~ **Decided 2026-12-08: a Docker container** (D26). Its details are question 12.
 10. ~~**Background on the missing SimPy source (question 1, closed):**~~ the compiled leftover shows the logger was `twinlog.py`, originally at `/home/antoni/Desktop/3D-Digital-Twin-Visualization-Tool/sim/twinlog.py` (a folder that no longer exists). A second script that imported it, name unknown, probably built the model. No copy was found on this machine.
-11. **Other AI providers (OpenAI, Google…) besides Claude?** Possible for the simpler roles (clarifier, spec writer, visual reviewer) through LangGraph/LangChain adapters (D22); the builder stays on Claude (Agent SDK). Needs one API key per provider, or one router key (e.g. OpenRouter). Up to the team; decide by step 12.
+11. ~~**Other AI providers (OpenAI, Google…) besides Claude?**~~ **Provisionally decided 2026-12-09 (D31): Claude API, OpenAI and Mock, per role, on Meet the crew.** The earlier notes follow. Possible for the simpler roles (clarifier, spec writer, visual reviewer) through LangGraph/LangChain adapters (D22); the builder stays on Claude (Agent SDK). Needs one API key per provider, or one router key (e.g. OpenRouter). Up to the team; decide by step 12.
 12. **Docker sandbox details** (D26): what runs inside the container, how the API key is kept out of it, network limits, which files it sees, resource caps, whether agent-written SimPy models also run inside it, and whether the pilot (step 9) already uses it. Broken down 2026-12-08; to be decided.
-13. **Where does the product model live when a whole line is generated?** A generated station may import only from `kit/` and its own folder, but stations in a line share one product (the printer moves from ST1 to ST6). Options: each station builds its own copy from the spec (simple, but six copies drift apart), or a line folder holds the product and its stations may import it (a rule change). Needed by the line builder, not by the pilot: the pilot rebuilds one station, which builds its own copy.
+13. ~~**Where does the product model live when a whole line is generated?**~~ **Decided 2026-12-09 (D28): in the library's product registry, which generated code may import.** The earlier notes follow. A generated station may import only from `kit/` and its own folder, but stations in a line share one product (the printer moves from ST1 to ST6). Options: each station builds its own copy from the spec (simple, but six copies drift apart), or a line folder holds the product and its stations may import it (a rule change). Needed by the line builder, not by the pilot: the pilot rebuilds one station, which builds its own copy.
 
 ---
 
@@ -952,3 +959,75 @@ Prototype size: `lib/` 163 files / 17,400 lines, `agents/` 3,100, `compiler/` 1,
 | `tests/**` | 2,192 tests | **Adapt** | `tests/library/`, `tests/agent/` | Library, compiler and agent tests rewired; golden screenshots (46 MB) left out. |
 | `scripts/*` | compile, review, catalog, schema, coverage, screenshot, visual-compare… | **Adapt** (compile, catalog, review, coverage); **leave out** the rest | `scripts/` | Screenshot and visual comparison are covered by `npm run verify`. |
 | `.env`, `.agent-cache/`, `node_modules/`, `.git` | Secrets, caches, history | **Never copied** | — | — |
+
+### 21.2 Safety net
+
+The merge happened on branch `merge/dt-station-gen`, with a commit after each item and nothing pushed. After each step the tests, the lint and the build ran, and the scene fingerprints of the hand-written stations (at 0, 5, 15, 40 and 100 s) were compared with `main`. DT_station_gen was read only. `.env`, `.agent-cache/`, `node_modules/` and its git history were never copied. The recorded answers were scanned for secrets before they were brought in, and none were found. No live model call was made: the whole merge cost $0.
+
+### 21.3 Library stations and generated folders (D28)
+
+- `src/station/library/` holds the component library: components, ops, products, station, line, and `runtime/`. `runtime/` wraps a compiled build in the standard station interface (`LibraryStation`, `LibraryLine`, `IndexingCycle` for indexing stations).
+- `src/compiler/emitTwinGen.js` compiles a line spec and its station specs into `src/station/generated/<line>/`, with a `manifest.js` per station and for the full line. `writeTwinGen.js` refuses to overwrite a file it did not write and removes generated files that are no longer produced. `npm run compile` rebuilds every folder. `--import x.factory.json --as <folder>` converts a DT line first.
+- `src/spec/buildIr.js` turns specs into the build IR, and `src/compiler/toSpec.js` goes the other way. `spec.json` is the source of truth, and the committed code must equal the compiler's output (`tests/merge/generated.test.js`, which runs on every generated line).
+- DT's printer and lubricant lines are converted (`printer-line-gen`, `lubricant-line-gen`). All 12 of their scenes pass `npm run verify`.
+
+### 21.4 The crew and Meet the crew (D29)
+
+`agent.html` is a separate page (`src/agent-ui/`). It talks to the agent only through `/api/*`, which the Vite dev plugin `agent/server/` serves. Nothing under `src/` imports `agent/`, and the API keys never leave the server: the page only learns whether a key is set. Meet the crew shows:
+
+- the flow strip, with the approval gate as a locked diamond and the fix loop back to checks;
+- the three presets;
+- one row per role: Role, Runs on, Model, Effort (behind Advanced) and Spent. Plain-code roles show "Local · free";
+- the total against the spending caps, which can be edited there.
+
+### 21.5 Spec extraction (D30)
+
+| Part | Where | What it does |
+|---|---|---|
+| Brief | `agent/extraction/brief.js` | The line brief (zod): line, product, rate, shift, steps, quality, the station plan and notes. Plain data about what the library can show (products, conveyors, operations with usual times and machine hints). |
+| Reading | `agent/extraction/parse.js` | Reads a message in code: product, rate (per hour, minute, shift or day), sizes, steps, length limit, run size and name. Also tells what kind of message it is: off topic, a useful tangent, "you decide", or an injection. Injected instructions are stripped before facts are read. |
+| Clarifier | `agent/extraction/clarifier.js` | The gaps, ordered by impact (product 100, steps 90, rate 80, size 60, conveyor 50, inspection 40, shift 35, length limit 30). The rest (run size, name, belt height) is guessed. Its only tools are `readLibrarySummary` and `updateDraft`, and `updateDraft` refuses any other field. The owner's text reaches the model inside `<request>` tags as data. |
+| Spec writer | `agent/extraction/specWriter.js` | Plans one station per step: time per unit from the operation, and a note when a step is slower than the takt (the Builder then runs units side by side). It handles quick edits, chat changes as a proposed patch with before and after, versions with undo and redo, and approval. |
+
+The fixed conversations are in `tests/agent/extraction.test.js`: vague, detailed, off topic, tangent, "you decide", contradictions and injection. Their guardrails are tested too.
+
+### 21.6 Merged checks
+
+DT's deterministic reviewer runs in `src/verify/library/`, and `src/verify/LibraryChecks.js` reports in TwinGen's format: check, severity, message, the file and the JSON Pointer in `spec.json`, and a hint. `validateSpec(spec, { library })` runs them when the caller passes them in, so the validator itself stays free of three.js. The agent's reviewer (`agent/reviewer/`) uses the same checks.
+
+### 21.7 The LLM layer (D31)
+
+`createLlm({ env, root, settings })` returns `call`, `status` and `record`.
+
+- **Routing.** Each role routes to the provider, model and effort it was given on Meet the crew.
+- **Mock.** It computes DT's recording key: OpenAI, gpt-5.4-nano or mini, effort low, 4,000 output tokens. That way the 242 recordings replay unchanged, and a full mock Builder run costs $0. The Builder's prompt text is kept byte for byte for the same reason.
+- **Budget guard.** It refuses a call when its worst case (estimated input plus the output limit, at the model's price) would pass any cap that applies.
+- **Ledger.** Every call is written to the ledger before anything else happens.
+- **Truncation.** A cut-off answer is asked once more with twice the output limit.
+
+### 21.8 Runs: Builder, checks, Fixer, Part editor (D32)
+
+`agent/orchestrator/run.js` turns an approved brief into the Builder's job.
+
+- **Build.** It runs the Builder station by station. Each phase (layout, machines, process) waits at a gate that shows the station's `spec.json` diff against what was approved so far. Approve moves on. Send back returns the comment to that phase.
+- **Write.** When every station is approved, the run writes `line.spec.json`, the station specs, `brief.json` and the compiled code.
+- **Checks and Fixer.** The library checks run next. If they fail, the Fixer rebuilds each station a problem points at, with the problems as feedback, at most 3 rounds. After that, or when nothing changes, the problems are handed to the owner.
+- **Part editor.** On a finished line, it turns a sentence into a patch, shown as `spec.json` diffs, and applies it only when accepted.
+- **Modes.** `llm` runs on the crew settings. `rehearsal` uses scripted Builder answers from a hand-written line, is labelled everywhere, and costs $0.
+
+`npm run demo` runs the whole flow in the terminal (docs/demo.md). With `--write`, its line passes `npm run verify`.
+
+### 21.9 Archived and left for later
+
+- **SimPy:** `archive/dt-station-gen-sim/`, copied byte for byte (emitter, server, KPI overlay, models) for the Simulation crew. It is not imported, linted or tested.
+- **Benchmarks:** the data is in `benchmarks/`. DT's runner (`agents/benchmark.js`) drives the old brief → plan flow, so it was not brought in. A runner on the new crew comes later.
+- **Component gallery:** not brought in. It depends on DT's own viewer, router and UI, which TwinGen does not use.
+- **`CLAUDE.md`:** TwinGen has none locally, so nothing was updated there. This file and the kit handbook carry the rules.
+
+### 21.10 Next steps
+
+1. Approve `@anthropic-ai/sdk`, add a key, and record the Clarifier's wording and a first live Builder run on Claude, so Mock can replay them.
+2. Port the orchestrator to LangGraph (D22). The node names, edges and interrupts are already in place.
+3. Build the Visual reviewer on the verify screenshots. Its text critic is ready as a helper.
+4. The Simulation crew: bring the SimPy emitter back on `spec.json` (D24, section 12).
+5. A benchmark runner on the new crew, over `benchmarks/briefs/`.

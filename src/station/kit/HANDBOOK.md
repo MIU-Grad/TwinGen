@@ -6,7 +6,7 @@
 
 ## 1. Hard rules
 
-1. **A generated station lives in `src/station/generated/<slug>/`** and imports only from `../../kit/…`, its own folder (`./…`) and `three`. Never from another station, `src/motion/`, `src/studio/` or anywhere else.
+1. **A generated station lives in `src/station/generated/<slug>/`** and imports only from `kit/`, its own folder (`./…`) and `three`. A library station compiled from a `spec.json` (section 3.5) also imports `src/station/library/`. Never from another station, `src/motion/`, `src/studio/` or anywhere else.
 2. **No imported models** (GLB, STEP, OBJ…). Everything is built from the kit's helpers and `three` geometry, unless the user supplies a model for the station.
 3. **Write only inside your own folder.** Don't edit `kit/` or other stations. If the kit lacks something generic, say so instead of copying it into your folder.
 4. **Every object gets a readable name** (`'Gripper body'`, `'Feeder bowl M3'`). Checks and future rigs find parts by name, and an unnamed object fails the tests.
@@ -96,6 +96,33 @@ Open any station at a chosen moment and view with the **test address**:
 | console | Any error in the browser console. |
 
 The report also lists every step with the time it started (`transitions`): use it to check the cycle's timing. Checks against a spec (cycle time, every planned step ran, each part within 5 mm of its target) come with the spec format.
+
+### 3.5 Library stations and generated lines
+
+Most stations the Station Builder makes are not written by hand against the kit: they are **library stations**, described as data in a `spec.json` and compiled into code. The library (`src/station/library/`, from the DT_station_gen merge) is built on the kit. `library/core/primitives.js` re-exports the kit's `Geometry.js`. `library/core/StepSequencer.js` is the kit's `StepSequencer.js`. Generated stations use `StationEnvironment`. Its parts:
+
+| Folder | What is in it |
+|---|---|
+| `library/components/` | The catalog: conveyors, robots, machines, fixtures, station furniture, tools (`registry`) |
+| `library/ops/`, `library/products/` | The operations a station's process is written in, and the products (catalog and parametric) |
+| `library/station/`, `library/line/` | `StationCycle`, indexing, ports and placement; the line layout and `Line` |
+| `library/runtime/` | `LibraryStation` and `LibraryLine`: the standard station interface (section 3.1) around a compiled build, through `cycleStation` |
+
+**`spec.json` is the source; the code is generated from it.** Never edit a generated `.js` file: each one starts with a "Do not edit" header naming its spec, `npm run compile` writes it again from the spec, and the writer refuses to overwrite a file without that header. A generated line looks like this:
+
+```
+src/station/generated/<line>/
+  line.spec.json        the line: product, stations in flow order, the transport between them
+  brief.json            the approved brief it was built from (Station Builder runs only)
+  line.js, manifest.js  the full-line scene
+  <station>/spec.json   one station: layout, equipment, process, timing
+  <station>/station.js, manifest.js
+  <station>/copies/<id>/station.js   a parallel copy of a slow station (no manifest of its own)
+```
+
+- **Build:** `npm run compile` compiles every generated folder. `npm run compile -- --import x.factory.json --as <folder>` converts a DT_station_gen line first. The Station Builder writes the same files at the end of a run.
+- **Check:** `validateSpec(spec, { library })` runs the schema and the library checks (catalog, reach, clashes, takt, a played run), reporting the exact field in `spec.json`. `npm run verify -- <id>` checks the compiled scene like any station. A full-line scene gets one triangle budget per station it holds.
+- **Menu:** generated lines are listed after the hand-written ones, in the order of `meta.order`.
 
 ## 4. Kit reference
 

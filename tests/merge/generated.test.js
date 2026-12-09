@@ -17,7 +17,8 @@ import { preloadComponentAssets } from '../../src/station/library/core/assets.js
 const OUT = 'src/station/generated';
 const read = (path) => readFileSync(path, 'utf8');
 const json = (path) => JSON.parse(read(path));
-const LINES = ['printer-line-gen', 'lubricant-line-gen'];
+// Every generated line: the imported test lines and any line the Station Builder wrote.
+const LINES = readdirSync(OUT, { withFileTypes: true }).filter((d) => d.isDirectory() && existsSync(join(OUT, d.name, 'line.spec.json'))).map((d) => d.name).sort();
 
 const lineSources = (folder) => {
   const lineSpec = json(join(OUT, folder, 'line.spec.json'));
