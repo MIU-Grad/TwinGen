@@ -2,6 +2,7 @@
 // from .env here, on the server, and never reach the page. Nothing under src/ imports agent/.
 import { loadEnv } from 'vite';
 import { createApi } from './api.js';
+import { extractionRoutes } from '../extraction/routes.js';
 
 const MAX_BODY = 1_000_000;
 
@@ -32,7 +33,7 @@ export function agentApi({ root }) {
     apply: 'serve',
     configureServer(server) {
       const env = loadEnv(server.config.mode, root, ['ANTHROPIC_', 'OPENAI_']);
-      const api = createApi({ root, env });
+      const api = createApi({ root, env, extraRoutes: extractionRoutes() });
       server.middlewares.use('/api', async (req, res) => {
         let result;
         try {
