@@ -5,8 +5,10 @@ import { api, ApiUnavailable } from './api.js';
 import { h, icon, notice, toast } from './dom.js';
 import { renderSpec } from './spec-cards.js';
 import { thread } from './thread.js';
+import { buildChoice, renderRun } from './run-view.js';
 
 const SESSION_KEY = 'twingen.agent.session';
+const RUN_KEY = 'twingen.agent.run';
 
 const EXAMPLES = [
   'Glass juice bottles, 1200 per hour: fill, cap, label, inspect and pack.',
@@ -15,7 +17,16 @@ const EXAMPLES = [
 ];
 
 export async function renderNew(root, { refreshSpend }) {
-  const state = { session: null, busy: false };
+  const state = { session: null, run: null, modes: null, busy: false };
+  const savedRun = localStorage.getItem(RUN_KEY);
+  if (savedRun) {
+    try {
+      state.run = (await api(`/run?id=${encodeURIComponent(savedRun)}`)).run;
+    } catch (error) {
+      if (error instanceof ApiUnavailable) return root.replaceChildren(unavailable(error));
+      localStorage.removeItem(RUN_KEY);
+    }
+  }
   const saved = localStorage.getItem(SESSION_KEY);
   if (saved) {
     root.append(h('div', { class: 'ag-skel ag-skel-title' }));
@@ -46,7 +57,27 @@ export async function renderNew(root, { refreshSpend }) {
     }
   }
 
+  async function runCall(path, body) {
+    state.busy = true;
+    paint();
+    try {
+      const res = await api(`/run/${path}`, { method: 'POST', body });
+      state.run = res.run;
+      state.editReply = res.reply ?? null;
+      localStorage.setItem(RUN_KEY, res.run.id);
+      refreshSpend();
+    } catch (error) {
+      if (error instanceof ApiUnavailable) root.replaceChildren(unavailable(error));
+      else toast(error.message, 'error');
+    } finally {
+      state.busy = false;
+      paint();
+    }
+  }
+
   const actions = {
+    startRun: (mode, rehearsal) => runCall('start', { session: state.session.id, mode, rehearsal }),
+    runAct: (name, extra = {}) => runCall(name, { id: state.run.id, ...extra }),
     start: (message) => call('start', { message }),
     say: (message) => call('message', { id: state.session.id, message }),
     answer: (answers) => call('answer', { id: state.session.id, answers }),
@@ -55,7 +86,10 @@ export async function renderNew(root, { refreshSpend }) {
     repaint: () => paint(),
     reset: () => {
       localStorage.removeItem(SESSION_KEY);
+      localStorage.removeItem(RUN_KEY);
       state.session = null;
+      state.run = null;
+      state.modes = null;
       state.changing = false;
       paint();
     },
@@ -63,7 +97,17 @@ export async function renderNew(root, { refreshSpend }) {
 
   function paint() {
     const s = state.session;
-    const view = !s ? composerView(state, actions) : s.phase === 'clarify' ? clarifyView(state, actions) : renderSpec(state, actions);
+    let view;
+    if (state.run) view = renderRun(state.run, state, actions);
+    else if (!s) view = composerView(state, actions);
+    else if (s.phase === 'clarify') view = clarifyView(state, actions);
+    else {
+      view = renderSpec(state, actions);
+      if (s.phase === 'approved') {
+        if (state.modes) view.querySelector('.ag-approved')?.after(buildChoice(state.modes, state, actions));
+        else api(`/run/modes?session=${encodeURIComponent(s.id)}`).then((r) => { state.modes = r.modes; paint(); }).catch((e) => toast(e.message, 'error'));
+      }
+    }
     root.replaceChildren(view);
     view.querySelector('[data-autofocus]')?.focus({ preventScroll: true });
   }

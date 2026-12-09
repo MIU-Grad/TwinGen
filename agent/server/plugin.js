@@ -3,6 +3,7 @@
 import { loadEnv } from 'vite';
 import { createApi } from './api.js';
 import { extractionRoutes } from '../extraction/routes.js';
+import { RUN_ROUTES } from '../orchestrator/paths.js';
 
 const MAX_BODY = 1_000_000;
 
@@ -33,7 +34,13 @@ export function agentApi({ root }) {
     apply: 'serve',
     configureServer(server) {
       const env = loadEnv(server.config.mode, root, ['ANTHROPIC_', 'OPENAI_']);
-      const api = createApi({ root, env, extraRoutes: extractionRoutes() });
+      // The run routes load the Builder and the library through Vite SSR, on their first call.
+      let runs = null;
+      const runRoute = (method, path) => [method, path, async (body, query, ctx) => {
+        runs ??= (await server.ssrLoadModule('/agent/orchestrator/routes.js')).runRoutes();
+        return runs.find(([m, p]) => m === method && p === path)[2](body, query, ctx);
+      }];
+      const api = createApi({ root, env, extraRoutes: [...extractionRoutes(), ...RUN_ROUTES.map(([m, p]) => runRoute(m, p))] });
       server.middlewares.use('/api', async (req, res) => {
         let result;
         try {
