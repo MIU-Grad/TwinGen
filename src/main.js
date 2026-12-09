@@ -430,5 +430,3 @@ if (import.meta.env.DEV) {
     get activeAsset() { return machine.asset; },
   };
 }
-
-const unusedvar = "hi"; // This is an unused variable to demonstrate the ESLint rule for no-unused-vars.
