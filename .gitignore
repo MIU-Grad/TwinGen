@@ -26,6 +26,7 @@ verify-out/
 # Local-only planning docs
 docs/*.md
 !docs/STATION_BUILDER_AGENT.md
+!docs/demo.md
 
 # Python virtual envs and bytecode
 .venv/

@@ -10,7 +10,8 @@
     "check:floor-plan": "node scripts/check-floor-plan.mjs",
     "verify": "node scripts/verify-station.mjs",
     "fingerprint": "node scripts/fingerprint.mjs",
-    "compile": "node scripts/compile.mjs"
+    "compile": "node scripts/compile.mjs",
+    "demo": "node scripts/demo.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
