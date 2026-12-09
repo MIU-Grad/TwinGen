@@ -3,14 +3,14 @@
 // no LLM calls here.
 //
 // Four groups:
-//   Requirement gathering team   Clarifier, Spec writer: turn a request into an approved spec
+//   Spec extraction crew   Clarifier, Spec writer: turn a request into an approved spec
 //   Simulation crew              all coming soon (the SimPy work is archived, archive/dt-station-gen-sim/)
 //   Scene crew                   Builder, Automatic checks, Visual reviewer (coming soon), Fixer, Part editor
 //   Running everything           the Orchestrator: a state machine with LangGraph node names
 import { z } from 'zod';
 
 export const GROUPS = Object.freeze([
-  { id: 'requirements', name: 'Requirement gathering team', summary: 'Turns what you ask for into a spec you approve.' },
+  { id: 'spec', name: 'Spec extraction crew', summary: 'Turns what you ask for into a spec you approve.' },
   { id: 'simulation', name: 'Simulation crew', summary: 'Models, validates and tunes the line as a simulation.' },
   { id: 'scene', name: 'Scene crew', summary: 'Builds the 3D station from the approved spec and keeps it correct.' },
   { id: 'running', name: 'Running everything', summary: 'Moves the work from one crew member to the next.' },
@@ -43,10 +43,10 @@ const best = (effort = 'high') => ({ provider: 'claude', model: 'claude-opus-5-5
 
 /** Every crew member, in the order the page shows them. */
 export const CREW = Object.freeze([
-  { id: 'clarifier', group: 'requirements', name: 'Clarifier', icon: 'message-circle-question-mark', llm: true, autonomy: 'talks', status: 'ready',
+  { id: 'clarifier', group: 'spec', name: 'Clarifier', icon: 'message-circle-question-mark', llm: true, autonomy: 'talks', status: 'ready',
     job: 'Finds what your request leaves open and asks the few questions that matter most, each with a default you can take in one click.',
     canTouch: ['the draft spec', 'the kit and library summary (read only)'], default: best('low') },
-  { id: 'specWriter', group: 'requirements', name: 'Spec writer', icon: 'scroll-text', llm: true, autonomy: 'talks', status: 'ready',
+  { id: 'specWriter', group: 'spec', name: 'Spec writer', icon: 'scroll-text', llm: true, autonomy: 'talks', status: 'ready',
     job: 'Writes the spec from your answers, shows what it guessed, and applies your changes as patches you can undo.',
     canTouch: ['the draft spec'], default: best('medium') },
 

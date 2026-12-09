@@ -51,5 +51,13 @@ function saveScenesToProject() {
 }
 
 export default defineConfig({
+  build: {
+    rollupOptions: {
+      input: {
+        main: fileURLToPath(new URL('./index.html', import.meta.url)),
+        agent: fileURLToPath(new URL('./agent.html', import.meta.url)),
+      },
+    },
+  },
   plugins: [saveScenesToProject(), agentApi({ root: fileURLToPath(new URL('.', import.meta.url)) })],
 });

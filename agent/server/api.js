@@ -6,7 +6,7 @@
 //   PUT  /api/crew          save settings (validated), or { preset } to apply one
 //   GET  /api/llm/status    keys present, caps, spent and remaining, per role and station
 //
-// Later items add their routes through extraRoutes (Requirement gathering, the orchestrator).
+// Later items add their routes through extraRoutes (Spec extraction, the orchestrator).
 import { CREW, FLOW, GROUPS, checkCrew } from '../crew/crew.js';
 import { PRESETS, applyPreset, loadSettings, saveSettings } from '../crew/settings.js';
 import { PROVIDERS } from '../llm/models.js';

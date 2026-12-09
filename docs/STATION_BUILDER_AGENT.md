@@ -932,7 +932,7 @@ Prototype size: `lib/` 163 files / 17,400 lines, `agents/` 3,100, `compiler/` 1,
 | `lib/registry.js`, `lib/catalog.js` | `defineComponent/Op/Product`, catalog for agents | **Bring in** | `library/` | — |
 | `spec/factory.schema.js` (+ JSON Schema) | The IR (`factory.json`) | **Adapt** | `src/compiler/factory.schema.js` | No longer a source of truth: built from `spec.json` by the build-IR adapter (21.3). |
 | `spec/examples/*.factory.json` | Printer, lubricant, bottling lines as data | **Adapt** | `src/station/generated/*-gen/` | Converted once to `spec.json` files; recompiled from them. |
-| `spec/sdd/*`, `sdd/**`, `agents/spec/**`, `agents/prompts/spec.md` | The three-document flow (brief → constitution → plan) | **Leave out** (replaced) | — | Replaced by Requirement gathering (21.5). Session persistence, refusal-and-retry with field paths, takt reasoning and the catalog hints are reused in the Clarifier and Spec writer. |
+| `spec/sdd/*`, `sdd/**`, `agents/spec/**`, `agents/prompts/spec.md` | The three-document flow (brief → constitution → plan) | **Leave out** (replaced) | — | Replaced by Spec extraction (21.5). Session persistence, refusal-and-retry with field paths, takt reasoning and the catalog hints are reused in the Clarifier and Spec writer. |
 | `compiler/emit.js`, `expand.js`, `jsLiteral.js`, `timing.js`, `write.js` | Templates, expansion, dry timing | **Adapt** | `src/compiler/` | Emits one folder per station with a `manifest.js` (21.3). |
 | `compiler/simpy.js`, `server/simpy*.js`, `simpy/**`, `app/pages/twin/KpiOverlay.js` | SimPy emitter, runner, `/api/simpy`, KPI overlay | **Leave out** (Branch A) | `archive/dt-station-gen-sim/` | Copied untouched for the Simulation crew. |
 | `agents/llm.js` | Budget guard, cache, ledger, mock mode | **Adapt** | `agent/llm/` | Made provider-neutral: OpenAI adapter (theirs) + Claude adapter (new) + mock. Same cache keys, so recordings still replay. |
@@ -944,7 +944,7 @@ Prototype size: `lib/` 163 files / 17,400 lines, `agents/` 3,100, `compiler/` 1,
 | `agents/benchmark.js`, `scripts/benchmark.mjs` | Benchmark runner | **Bring in** (data first) | `agent/benchmark.js` | Runs against the new crew later; results kept as thesis evidence. |
 | `agents/fixtures/**`, `agents/builder/rehearsals/**` | Recorded answers, rehearsal | **Bring in** | `agent/fixtures/`, `agent/builder/rehearsals/` | Scanned for secrets first (none). |
 | `server/*.js` (Vite plugin, `/api/*`) | Builder, lines, review, LLM status, zip | **Adapt** | `agent/server/` | Key stays server-side; nothing under `src/` imports the LLM layer. |
-| `app/pages/setup/**` (Meet the crew, Brief, Docs) | Setup page | **Adapt** | `src/agent-ui/` | Rebuilt as the Meet the crew settings page and the Requirement gathering page. |
+| `app/pages/setup/**` (Meet the crew, Brief, Docs) | Setup page | **Adapt** | `src/agent-ui/` | Rebuilt as the Meet the crew settings page and the Spec extraction page. |
 | `app/pages/twin/**` (BuilderPanel, EditorPanel, compiledLines, linePlayer) | Approval panel with diffs, editor chat | **Adapt** | `src/agent-ui/` | Shows spec diffs; runs inside TwinGen's 3D view. |
 | `app/pages/gallery/**` | Component gallery | **Bring in** | `src/agent-ui/gallery/` | — |
 | `app/viewer/**`, `app/ui/**`, `app/styles/**`, `app/dev/**` | Their viewer, theme, dev demos | **Leave out** | — | TwinGen has its own viewer and theme. The dev demo lines are kept as test data. |

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {
   ArrowDownToDot,
+  Bot,
   Box,
   CircleHelp,
   Clapperboard,
@@ -65,7 +66,7 @@ import './style.css';
 // This file builds the shared view, switches tabs and runs the frame loop. Each tab's exit()
 // puts away everything it owns, so nothing of one tab shows or reacts in the other.
 
-createIcons({ icons: { ArrowDownToDot, Box, CircleHelp, Clapperboard, CopyPlus, Cpu, Crosshair, Download, Factory, Focus, Grid3x3, HardDriveDownload, LandPlot, LayoutGrid, ListTree, Maximize, MousePointer2, Move, Pause, Play, PlayCircle, Plus, RectangleHorizontal, Redo2, Rotate3d, RotateCw, SlidersHorizontal, Square, TerminalSquare, Trash2, Undo2, Upload, Wrench, X } });
+createIcons({ icons: { ArrowDownToDot, Bot, Box, CircleHelp, Clapperboard, CopyPlus, Cpu, Crosshair, Download, Factory, Focus, Grid3x3, HardDriveDownload, LandPlot, LayoutGrid, ListTree, Maximize, MousePointer2, Move, Pause, Play, PlayCircle, Plus, RectangleHorizontal, Redo2, Rotate3d, RotateCw, SlidersHorizontal, Square, TerminalSquare, Trash2, Undo2, Upload, Wrench, X } });
 
 // Test address (?station=…&t=…&cam=…, src/verify/TestAddress.js): one station at one moment,
 // for the verification harness. Seeded first, so every noise texture comes out the same.

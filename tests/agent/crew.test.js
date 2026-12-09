@@ -11,13 +11,13 @@ const tmp = () => mkdtempSync(join(tmpdir(), 'crew-'));
 describe('the crew', () => {
   it('is valid data, every group named, ids unique', () => {
     expect(checkCrew()).toHaveLength(CREW.length);
-    expect(GROUPS.map((g) => g.name)).toContain('Requirement gathering team');
+    expect(GROUPS.map((g) => g.name)).toContain('Spec extraction crew');
     expect(JSON.stringify(GROUPS)).not.toMatch(/intake/i);
     for (const g of GROUPS) expect(CREW.some((m) => m.group === g.id)).toBe(true);
   });
 
   it('has the roles the merge asks for, with the right status', () => {
-    expect(CREW.filter((m) => m.group === 'requirements').map((m) => m.id)).toEqual(['clarifier', 'specWriter']);
+    expect(CREW.filter((m) => m.group === 'spec').map((m) => m.id)).toEqual(['clarifier', 'specWriter']);
     expect(CREW.filter((m) => m.group === 'simulation').every((m) => m.status === 'coming soon')).toBe(true);
     expect(CREW.filter((m) => m.group === 'scene').map((m) => m.id)).toEqual(['builder', 'checks', 'visualReviewer', 'fixer', 'partEditor']);
     expect(memberOf('visualReviewer').status).toBe('coming soon');
@@ -66,7 +66,7 @@ describe('crew settings', () => {
     expect(readFileSync(join(root, 'agent/config/crew.json'), 'utf8')).not.toMatch(/key/i);
   });
 
-  it('the committed crew.json parses', () => {
+  it('the local crew.json, if any, parses', () => {
     expect(() => loadSettings(process.cwd())).not.toThrow();
   });
 });

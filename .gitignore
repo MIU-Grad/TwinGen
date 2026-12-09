@@ -42,3 +42,6 @@ sim/out/
 # Agent (DT_station_gen merge): LLM cache and the reviewer's scratch builds
 .agent-cache/
 .agent-review/
+
+# Your crew choices (Meet the crew page). Defaults live in agent/crew/settings.js.
+agent/config/crew.json

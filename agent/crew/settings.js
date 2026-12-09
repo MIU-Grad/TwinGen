@@ -1,5 +1,5 @@
 // The crew settings: which provider, model and effort each model role runs on, and the spending caps.
-// Saved in agent/config/crew.json (committed defaults; your choices overwrite it), never in .env
+// Saved in agent/config/crew.json (local, gitignored; defaults come from defaultSettings), never in .env
 // (keys only) and never under src/. Validated on every load and save.
 //
 //   loadSettings(root) → settings     saveSettings(root, settings)     applyPreset(name, settings)
