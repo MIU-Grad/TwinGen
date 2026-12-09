@@ -97,7 +97,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      pull-requests: read
     steps:
       - name: Check out full history for secret scanning
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
@@ -115,12 +114,19 @@ jobs:
       - name: Fail on high or critical npm advisories
         run: npm audit --audit-level=high
 
-      # Comments are disabled to keep the job read-only; findings still fail this check.
+      # Use the open-source CLI directly to avoid the licensed GitHub Action.
+      - name: Set up Go for Gitleaks
+        uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version: '1.24.11'
+          cache: false
+
+      - name: Install pinned Gitleaks CLI
+        run: go install github.com/zricethezav/gitleaks/v8@v8.30.1
+
+      # Scan all checked-out history and redact any detected secret from the logs.
       - name: Scan Git history for secrets
-        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITLEAKS_ENABLE_COMMENTS: "false"
+        run: '"$(go env GOPATH)/bin/gitleaks" git --redact --no-banner .'
 
   # Build only after lint, tests, and security checks have all succeeded.
   build:

@@ -29,8 +29,6 @@ function trapezoidTravel(t, distance, v, ramp) {
   return 0.5 * v * ramp + v * (t - ramp);
 }
 
-const easeOut = (t) => 1 - (1 - t) ** 3;
-
 /**
  * Largest flap angle (rad, 0 = closed) that keeps a bar at (`out`, `up`) from the
  * hinge — out = away from the case — on the outer side of a flap `depth` long.

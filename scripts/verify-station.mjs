@@ -163,7 +163,7 @@ async function launchBrowser(chromium) {
     return await chromium.launch({ args: BROWSER_ARGS });
   } catch (error) {
     const fallback = /executable doesn't exist|install/i.test(error.message) ? cachedChromium() : null;
-    if (!fallback) throw new Error(`no Chromium for Playwright. Run: npx playwright install chromium\n${error.message}`);
+    if (!fallback) throw new Error(`no Chromium for Playwright. Run: npx playwright install chromium\n${error.message}`, { cause: error });
     return chromium.launch({ executablePath: fallback, args: BROWSER_ARGS });
   }
 }
