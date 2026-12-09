@@ -69,6 +69,8 @@ export async function readRigFile(file) {
     throw new Error('This file is not valid JSON.');
   }
   if (!data || !Array.isArray(data.joints)) throw new Error('This file does not contain a rig (no "joints" list).');
-  const { format, asset, ...definition } = data;
+  const definition = { ...data };
+  delete definition.format;
+  delete definition.asset;
   return definition;
 }

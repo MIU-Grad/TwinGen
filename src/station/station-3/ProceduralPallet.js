@@ -43,7 +43,6 @@ export function createProceduralPallet({ length, width, height }) {
     board.position.set(0, deckTopY, z);
   }
 
-  const bottomBoardCount = 3;
   const bottomBoardWidth = width * 0.22;
   [-width / 2 + bottomBoardWidth / 2, 0, width / 2 - bottomBoardWidth / 2].forEach((z, index) => {
     const board = mesh(

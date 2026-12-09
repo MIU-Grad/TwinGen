@@ -412,13 +412,12 @@ export function parseDxf(text) {
         case 'ARC': {
           count(type);
           let start = num(data, 50) * (Math.PI / 180);
-          let end = num(data, 51) * (Math.PI / 180);
+          const end = num(data, 51) * (Math.PI / 180);
           let sweep = end - start;
           while (sweep <= 0) sweep += 2 * Math.PI;
           if (mirror < 0) {
             // Mirrored: the arc runs the other way round about the mirrored centre.
             start = Math.PI - start;
-            end = start - sweep;
             sweep = -sweep;
           }
           arc(layer, num(data, 10) * mirror, num(data, 20), num(data, 40), start, sweep);

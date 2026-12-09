@@ -47,6 +47,7 @@ docker compose up
 ## Development checks
 
 ```sh
+npm run lint
 npm test
 npm run build
 ```
