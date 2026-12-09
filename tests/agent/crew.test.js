@@ -51,6 +51,9 @@ describe('crew settings', () => {
     const bal = applyPreset('balanced');
     expect(bal.roles.clarifier.model).toBe('claude-haiku-5-5');
     expect(bal.roles.builder.model).toBe('claude-sonnet-5-5');
+    const nano = applyPreset('nano');
+    expect(Object.values(nano.roles).every((r) => r.provider === 'openai' && r.model === 'gpt-5.4-nano' && r.effort === 'low')).toBe(true);
+    expect(() => parseSettings(nano)).not.toThrow();
   });
 
   it('refuses unknown models, efforts a provider lacks, and plain-code roles', () => {

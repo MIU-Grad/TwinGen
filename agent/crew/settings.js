@@ -11,7 +11,7 @@ import { PROVIDERS, modelOf } from '../llm/models.js';
 import { DEFAULT_CAPS } from '../llm/index.js';
 
 export const SETTINGS_FILE = 'agent/config/crew.json';
-export const PRESETS = Object.freeze(['best', 'balanced', 'custom']);
+export const PRESETS = Object.freeze(['best', 'balanced', 'nano', 'custom']);
 
 const roleSchema = z.object({ provider: z.enum(['claude', 'openai', 'mock']), model: z.string(), effort: z.enum(['low', 'medium', 'high', 'xhigh', 'max']) }).strict();
 export const settingsSchema = z.object({
@@ -34,12 +34,17 @@ export function defaultSettings() {
   return { preset: 'custom', caps: { ...DEFAULT_CAPS }, roles: Object.fromEntries(modelRoles().map((m) => [m.id, { provider: 'mock', model: 'recorded', effort: 'low' }])) };
 }
 
-/** Best quality: Claude Opus 5.5 at each role's own effort. Balanced: Sonnet 5.5 for building, Haiku 5.5 to talk. */
+/**
+ * Best quality: Claude Opus 5.5 at each role's own effort. Balanced: Sonnet 5.5 for building, Haiku 5.5
+ * to talk. GPT-5.4 nano: OpenAI's nano on every role at low effort, as DT_station_gen ran (its
+ * recordings were made there, so recorded prompts replay for free).
+ */
 export function applyPreset(name, settings = defaultSettings()) {
   if (name === 'custom') return { ...settings, preset: 'custom' };
   const roles = {};
   for (const m of modelRoles()) {
     if (name === 'best') roles[m.id] = { ...m.default };
+    else if (name === 'nano') roles[m.id] = { provider: 'openai', model: 'gpt-5.4-nano', effort: 'low' };
     else roles[m.id] = m.autonomy === 'talks'
       ? { provider: 'claude', model: 'claude-haiku-5-5', effort: 'medium' }
       : { provider: 'claude', model: 'claude-sonnet-5-5', effort: 'medium' };

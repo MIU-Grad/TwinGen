@@ -11,6 +11,7 @@ const STAGE_KEY = 'twingen.agent.crewStage';
 const PRESET_TILES = [
   { id: 'best', name: 'Best quality', icon: 'sparkles', line: 'Claude Opus 5.5 on every role, at the effort each job needs.' },
   { id: 'balanced', name: 'Balanced', icon: 'scale', line: 'Sonnet 5.5 builds and fixes. Haiku 5.5 does the talking.' },
+  { id: 'nano', name: 'GPT-5.4 nano', icon: 'zap', line: 'OpenAI GPT-5.4 nano on every role at low effort. The cheapest live option.' },
   { id: 'custom', name: 'Custom', icon: 'settings-2', line: 'Pick the provider, model and effort per role below.' },
 ];
 
