@@ -1,5 +1,6 @@
 import Ajv2020 from 'ajv/dist/2020.js';
 import schema from './station-spec.schema.json';
+import lineSchema from './line-spec.schema.json';
 
 /*
  * Checks a station spec in two layers:
@@ -9,6 +10,7 @@ import schema from './station-spec.schema.json';
  *      never asks for faster motion than the 3D cycle shows, and the stated totals add up.
  *
  *   validateSpec(spec) → { valid, errors: [{ path, message }], warnings: [{ path, message }] }
+ *   validateLineSpec(lineSpec, specsByFolder?) → the same, for a generated line's line.spec.json
  *
  * `path` is a JSON Pointer into the spec ('' = the whole spec). Errors block approval; warnings are
  * shown but don't. Plain code, no three.js: it runs in Node tests and in the browser alike.
@@ -16,6 +18,7 @@ import schema from './station-spec.schema.json';
 
 const ajv = new Ajv2020({ allErrors: true, discriminator: true, allowUnionTypes: true, strict: true, strictRequired: false });
 const checkShape = ajv.compile(schema);
+const checkLineShape = ajv.compile(lineSchema);
 
 const ROBOT_KINDS = new Set(['cartesianGantry', 'scara', 'sixAxisArm']);
 const RECIPE_OF = { pickPlace: 'pickPlace', driveScrews: 'driveScrew', conveyorTravel: 'conveyorTravel' };
@@ -26,6 +29,7 @@ const TIME_SLACK = 0.05;
 const REACH_SLACK = 0.05;
 
 export const SPEC_SCHEMA = schema;
+export const LINE_SPEC_SCHEMA = lineSchema;
 
 export function validateSpec(spec) {
   const errors = [];
@@ -47,6 +51,7 @@ export function validateSpec(spec) {
   checkAcceptance(spec, index, report);
   checkSimulation(spec, index, report);
   checkAssumptions(spec, report);
+  checkLibrary(spec, report);
   return { valid: errors.length === 0, errors, warnings };
 }
 
@@ -412,4 +417,63 @@ function checkAssumptions(spec, { error }) {
   spec.assumptions.forEach((assumption, a) => assumption.refs.forEach((ref, r) => {
     if (resolvePointer(spec, ref) === undefined) error(`/assumptions/${a}/refs/${r}`, `'${ref}' points at nothing`);
   }));
+}
+
+// ---- Library stations (D28) ---------------------------------------------------------------------
+
+/**
+ * A library station keeps its machines as equipment of kind 'library' (with a component), its
+ * process as process.ops and the rest in build: all three or none. Whether each component and op
+ * exists in the catalog needs the library itself: src/verify/LibraryChecks.js checks that.
+ */
+function checkLibrary(spec, { error }) {
+  const library = spec.equipment.map((item, i) => ({ item, i })).filter(({ item }) => item.kind === 'library');
+  spec.equipment.forEach((item, i) => {
+    if (item.kind === 'library' && !item.component) error(`/equipment/${i}`, `${item.id} is library equipment, so it needs a component`);
+    if (item.kind !== 'library' && item.component) error(`/equipment/${i}/component`, `only library equipment has a component (${item.id} is a ${item.kind})`);
+  });
+  const shells = library.filter(({ item }) => item.component?.shell);
+  if (shells.length > 1) error(`/equipment/${shells[1].i}/component/shell`, 'a station has at most one shell');
+  const hasBuild = Boolean(spec.build);
+  if (library.length && !hasBuild) error('/build', 'library equipment needs the build section (the Builder writes it)');
+  if (hasBuild && !library.length) error('/build', 'a build section needs at least one library machine');
+  if (library.length && !spec.process.ops) error('/process', 'a library station needs process.ops');
+  if (spec.process.ops && !hasBuild) error('/process/ops', 'process.ops is only for library stations (it needs the build section)');
+}
+
+// ---- Line specs ---------------------------------------------------------------------------------
+
+/**
+ * Checks a generated line's line.spec.json: its shape, unique station ids and folders, and edges
+ * that join stations the line lists. With `specsByFolder` it also checks that each folder's spec is
+ * the station the line expects, and that neighbours in the edges agree on the stage they pass.
+ */
+export function validateLineSpec(lineSpec, specsByFolder = null) {
+  const errors = [];
+  const warnings = [];
+  if (!checkLineShape(lineSpec)) {
+    checkLineShape.errors.forEach((error) => errors.push({ path: error.instancePath, message: describeSchemaError(error) }));
+    return { valid: false, errors, warnings };
+  }
+  const ids = new Set();
+  const folders = new Set();
+  lineSpec.stations.forEach((station, i) => {
+    if (ids.has(station.id)) errors.push({ path: `/stations/${i}/id`, message: `station '${station.id}' appears twice` });
+    if (folders.has(station.folder)) errors.push({ path: `/stations/${i}/folder`, message: `folder '${station.folder}' appears twice` });
+    ids.add(station.id);
+    folders.add(station.folder);
+  });
+  lineSpec.edges.forEach((edge, e) => ['from', 'to'].forEach((end) => {
+    const station = edge[end].split('.')[0];
+    if (!ids.has(station)) errors.push({ path: `/edges/${e}/${end}`, message: `no station '${station}' in this line` });
+  }));
+  if (specsByFolder) {
+    lineSpec.stations.forEach((station, i) => {
+      const spec = specsByFolder[station.folder];
+      if (!spec) errors.push({ path: `/stations/${i}/folder`, message: `no spec.json in ${station.folder}/` });
+      else if (spec.build?.station?.id !== station.id) errors.push({ path: `/stations/${i}/id`, message: `${station.folder}/spec.json is station '${spec.build?.station?.id}', not '${station.id}'` });
+      else if (spec.meta.line && spec.meta.line.id !== lineSpec.meta.id) errors.push({ path: `/stations/${i}`, message: `${station.folder}/spec.json says it belongs to line '${spec.meta.line.id}'` });
+    });
+  }
+  return { valid: errors.length === 0, errors, warnings };
 }

@@ -28,7 +28,11 @@ describe('rule 6: generic code', () => {
     // a composite or a genericMachine), registered as components so everything plays them; the
     // schema and agents may name them.
     const IR_KEYWORDS = ['composite', 'genericMachine'];
-    const types = registry.components().map((d) => d.type).filter((t) => !IR_KEYWORDS.includes(t));
+    // TwinGen's spec format (src/spec/station-spec.schema.json) predates the merge and owns some of
+    // the same words (an interface kind 'beltConveyor', the 'stackLight' section): those are the
+    // spec's vocabulary, not catalog references.
+    const specWords = new Set(JSON.stringify(JSON.parse(readFileSync(join(ROOT, 'src/spec/station-spec.schema.json'), 'utf8'))).match(/[A-Za-z]+/g));
+    const types = registry.components().map((d) => d.type).filter((t) => !IR_KEYWORDS.includes(t) && !specWords.has(t));
     const files = dirsOf(['lib', 'compiler', 'agents', 'app', 'server'])
       .filter((dir) => { try { return statSync(join(ROOT, dir)).isDirectory(); } catch { return false; } })
       .flatMap(sourceFiles)

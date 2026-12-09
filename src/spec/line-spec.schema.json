@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://twingen.local/schemas/line-spec/v1",
+  "title": "TwinGen line spec",
+  "description": "A generated line (D11, D28): which station specs it joins, in flow order, the product every unit is, the line settings and the edges between station ports. Each station is described by its own spec.json; this file holds only what belongs to the line. Lives at src/station/generated/<line>/line.spec.json.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "formatVersion", "meta", "line", "product", "stations", "edges"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "format": { "const": "twingen-line-spec" },
+    "formatVersion": { "const": 1 },
+    "meta": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "summary", "status", "revision", "order"],
+      "properties": {
+        "id": { "description": "The line's id: its folder, its full-line scene's manifest id and the menu section.", "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,63}$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "status": { "enum": ["draft", "approved"] },
+        "revision": { "type": "integer", "minimum": 1 },
+        "order": { "description": "Where the line sits among the production lines in the menu.", "type": "integer", "minimum": 1 },
+        "source": { "description": "Where the line came from (an import, a Builder run).", "type": "string", "maxLength": 600 },
+        "notes": { "type": "array", "items": { "type": "string", "minLength": 1, "maxLength": 600 } }
+      }
+    },
+    "line": {
+      "description": "The line settings in the library's terms: id (camelCase), title, run size, takt target, speeds and convention overrides (belt height, conveyor speed and ramp, transfer length…).",
+      "type": "object",
+      "required": ["id", "title"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 60 }
+      }
+    },
+    "product": {
+      "description": "What flows down the line (the library product), as in each station spec's products[0].library.",
+      "type": "object",
+      "required": ["kind"],
+      "properties": { "kind": { "enum": ["catalog", "parametric", "glb"] } }
+    },
+    "stations": {
+      "description": "The stations in flow order: the id the edges use, and the folder holding the station's spec.json.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "folder"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" },
+          "folder": { "description": "Folder name inside the line's folder.", "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,63}$" }
+        }
+      }
+    },
+    "edges": {
+      "description": "Which output port feeds which input port, and the transport between them, in the library's terms ('station.port').",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["from", "to"],
+        "properties": {
+          "from": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*\\.[a-z][a-zA-Z0-9]*$" },
+          "to": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*\\.[a-z][a-zA-Z0-9]*$" }
+        }
+      }
+    }
+  }
+}
