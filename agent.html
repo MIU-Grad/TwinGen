@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>TwinGen Station Builder</title>
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Crect x='1.5' y='1.5' width='11' height='11' rx='2' fill='none' stroke='%23eef5fb' stroke-width='1.8'/%3E%3Crect x='7.5' y='7.5' width='11' height='11' rx='2' fill='%2300bde3'/%3E%3C/svg%3E" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Crect x='1.5' y='1.5' width='11' height='11' rx='2' fill='none' stroke='%23eef5fb' stroke-width='1.8'/%3E%3Crect x='7.5' y='7.5' width='11' height='11' rx='2' fill='%2300c1b6'/%3E%3C/svg%3E" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" />
@@ -15,16 +15,14 @@
         <img src="/src/assets/twingen-wordmark.png" alt="TwinGen" width="47" height="36" />
         <span>Station Builder</span>
       </a>
-      <nav class="ag-nav" aria-label="Station Builder">
-        <a href="#/new" data-route="new"><i data-icon="sparkles"></i>New station</a>
-        <a href="#/crew" data-route="crew"><i data-icon="settings-2"></i>Meet the crew</a>
-      </nav>
+      <nav class="ag-stepper" aria-label="Steps" data-stepper></nav>
       <div class="ag-bar-end">
         <span class="ag-spend" data-spend title="Spent this session, of the session cap"></span>
         <a class="ag-back" href="/"><i data-icon="arrow-left"></i>Back to the twin</a>
       </div>
     </header>
     <main id="agent" class="ag-main" aria-live="polite"></main>
+    <footer class="ag-stepfoot" data-stepfoot></footer>
     <div class="ag-toast" data-toast role="status" hidden></div>
     <script type="module" src="/src/agent-ui/main.js"></script>
   </body>

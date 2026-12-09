@@ -9,7 +9,7 @@
   --fx-fast: 180ms;
   --fx-slow: 320ms;
   --fx-line: var(--border, rgba(255, 255, 255, 0.09));
-  --fx-line-strong: var(--accent-border, rgba(0, 189, 227, 0.5));
+  --fx-line-strong: var(--accent-border, rgba(0, 193, 182, 0.5));
   --fx-surface: var(--panel, rgba(13, 14, 17, 0.86));
   --fx-surface-strong: var(--panel-solid, #111215);
   --fx-shadow: 0 18px 44px -14px rgba(0, 0, 0, 0.7), 0 2px 6px rgba(0, 0, 0, 0.25);
@@ -203,7 +203,7 @@
   stroke-width: 1;
 }
 
-.fx-mark.is-live .fx-leader { stroke: rgba(0, 189, 227, 0.75); }
+.fx-mark.is-live .fx-leader { stroke: rgba(0, 193, 182, 0.75); }
 
 .fx-dot {
   fill: var(--text);

@@ -1,6 +1,7 @@
-// New station: the Spec extraction crew. Describe the line, answer the Clarifier's few questions
-// (each with a one-click default), then read the Spec writer's spec as cards, change it (JSON Patch
-// with before / after, undo) and approve it. Talks to /api/extract/* only.
+// Steps 2 to 4 of the wizard. Brief: describe the line and answer the Clarifier's few questions
+// (each with a one-click default). Documents: the Spec writer's spec as cards, changed as JSON Patch
+// with before / after and undo, then approved. Build: the Builder, phase by phase. The page moves to
+// the next step by itself when one is done. Talks to /api/extract/* and /api/run/* only.
 import { api, ApiUnavailable } from './api.js';
 import { h, icon, notice, toast } from './dom.js';
 import { renderSpec } from './spec-cards.js';
@@ -16,7 +17,7 @@ const EXAMPLES = [
   '3D printers assembled on work carriers: assemble, screw, wire, test.',
 ];
 
-export async function renderNew(root, { refreshSpend }) {
+export async function renderNew(root, { refreshSpend, step = 'brief', setReach = () => {}, goTo = () => {} }) {
   const state = { session: null, run: null, modes: null, busy: false };
   const savedRun = localStorage.getItem(RUN_KEY);
   if (savedRun) {
@@ -91,27 +92,77 @@ export async function renderNew(root, { refreshSpend }) {
       state.run = null;
       state.modes = null;
       state.changing = false;
+      reached = 2;
+      setReach(2);
+      if (step !== 'brief') return goTo('brief');
       paint();
     },
   };
 
+  /** How far the work has got: 2 Brief, 3 Documents (the spec is written), 4 Build (approved). */
+  const reachOf = () => {
+    const s = state.session;
+    if (state.run || s?.phase === 'approved') return 4;
+    if (s && s.phase !== 'clarify') return 3;
+    return 2;
+  };
+  const STEP_OF = { 2: 'brief', 3: 'documents', 4: 'build' };
+  let reached = reachOf();
+  setReach(reached);
+
   function paint() {
+    // A step just finished: open the next one and go there.
+    const now = reachOf();
+    if (now !== reached) {
+      const moved = now > reached && STEP_OF[reached] === step;
+      reached = now;
+      setReach(now);
+      if (moved) return goTo(STEP_OF[now]);
+    }
     const s = state.session;
     let view;
-    if (state.run) view = renderRun(state.run, state, actions);
-    else if (!s) view = composerView(state, actions);
-    else if (s.phase === 'clarify') view = clarifyView(state, actions);
-    else {
-      view = renderSpec(state, actions);
-      if (s.phase === 'approved') {
-        if (state.modes) view.querySelector('.ag-approved')?.after(buildChoice(state.modes, state, actions));
-        else api(`/run/modes?session=${encodeURIComponent(s.id)}`).then((r) => { state.modes = r.modes; paint(); }).catch((e) => toast(e.message, 'error'));
-      }
+    if (step === 'brief') {
+      view = !s ? composerView(state, actions) : s.phase === 'clarify' ? clarifyView(state, actions) : briefDoneView(state, actions);
+    } else if (step === 'documents') {
+      view = !s || s.phase === 'clarify' ? stepEmpty('scroll-text', 'No documents yet', 'The Spec writer writes them once the brief is done.', 'brief', 'Back to the brief') : renderSpec(state, actions);
+    } else if (state.run) {
+      view = renderRun(state.run, state, actions);
+    } else if (s?.phase === 'approved') {
+      view = h('section', { class: 'ag-build-step' },
+        h('header', { class: 'ag-step-head' },
+          h('h1', {}, 'Build the line'),
+          h('p', { class: 'ag-lede' }, 'The Builder works station by station from the approved spec. You approve each phase, and every change shows as a spec.json diff.')),
+        state.modes ? buildChoice(state.modes, state, actions) : h('div', { class: 'ag-skel ag-skel-bay' }));
+      if (!state.modes) api(`/run/modes?session=${encodeURIComponent(s.id)}`).then((r) => { state.modes = r.modes; paint(); }).catch((e) => toast(e.message, 'error'));
+    } else {
+      view = stepEmpty('hammer', 'Nothing to build yet', 'Approve the documents first: nothing is built before you do.', 'documents', 'Go to the documents');
     }
     root.replaceChildren(view);
     view.querySelector('[data-autofocus]')?.focus({ preventScroll: true });
   }
   paint();
+}
+
+/** A step whose work is not there yet: say why, and link to the step that makes it. */
+function stepEmpty(iconName, title, body, to, label) {
+  return notice({ iconName, title, body, action: h('a', { class: 'ag-btn is-primary is-small ag-notice-action', href: `#/${to}` }, label, icon('arrow-right', 14)) });
+}
+
+/** The brief, once the Clarifier has what it needs: your request and the answers it took. */
+function briefDoneView(state, actions) {
+  const s = state.session;
+  const request = s.thread.find((m) => m.from === 'you')?.text ?? '';
+  return h('section', { class: 'ag-brief-done' },
+    h('header', { class: 'ag-clarify-head' },
+      h('div', {}, h('h1', {}, 'The brief'), h('p', { class: 'ag-lede' }, 'The Clarifier has what it needs. The Spec writer turned it into the documents.')),
+      h('button', { type: 'button', class: 'ag-btn is-ghost is-small', onclick: actions.reset }, icon('rotate-ccw', 14), 'Start over')),
+    h('div', { class: 'ag-brief-grid' },
+      h('article', { class: 'ag-card ag-brief-request' },
+        h('header', {}, h('h2', {}, icon('message-circle-question-mark', 16), 'What you asked for')),
+        h('blockquote', {}, request)),
+      h('div', { class: 'ag-questions' },
+        h('div', { class: 'ag-questions-head' }, h('span', { class: 'ag-progress-text' }, `${s.asked.length} questions answered`)),
+        s.asked.map((q, i) => questionCard(q, i, state, actions)))));
 }
 
 function unavailable(error) {

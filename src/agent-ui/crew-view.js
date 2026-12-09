@@ -77,13 +77,49 @@ export async function renderCrew(root, { refreshSpend }) {
   const view = h('section', { class: 'ag-crew' });
   root.replaceChildren(view);
 
+  // The crews arrive one by one: each bay waits until it scrolls into view, then they come in turn,
+  // a beat apart, and its bot powers on. Once in, a bay stays in when the page repaints.
+  const revealed = new Set();
+  const queue = [];
+  let observer = null;
+  let timer = null;
+  let painted = false;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function pump() {
+    if (timer || queue.length === 0) return;
+    const el = queue.shift();
+    if (!el.isConnected) return pump();
+    el.classList.replace('is-waiting', 'is-in');
+    revealed.add(el.dataset.group);
+    timer = setTimeout(() => { timer = null; pump(); }, 420);
+  }
+  function watchBays() {
+    observer?.disconnect();
+    queue.length = 0;
+    const waiting = [...view.querySelectorAll('.ag-bay.is-waiting')];
+    if (still || !('IntersectionObserver' in window)) {
+      for (const el of waiting) { el.classList.replace('is-waiting', 'is-shown'); revealed.add(el.dataset.group); }
+      return;
+    }
+    observer = new IntersectionObserver((entries) => {
+      for (const e of entries.filter((x) => x.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)) {
+        observer.unobserve(e.target);
+        queue.push(e.target);
+      }
+      pump();
+    }, { threshold: 0.12, rootMargin: '0px 0px -8% 0px' });
+    for (const el of waiting) observer.observe(el);
+  }
+
   function paint() {
+    if (painted) view.classList.add('is-settled'); // entrance animations play once
+    painted = true;
     view.replaceChildren(
       h('header', { class: 'ag-crew-hero' },
         h('div', { class: 'ag-crew-hero-text' },
-          h('p', { class: 'ag-eyebrow' }, 'Settings'),
+          h('p', { class: 'ag-eyebrow' }, 'Step 1 of 4'),
           h('h1', {}, 'Meet the crew'),
-          h('p', { class: 'ag-lede' }, 'Four crews of bots turn your request into a working station. Pick what each one runs on and what it may spend.')),
+          h('p', { class: 'ag-lede' }, 'Four crews of bots turn your request into a working station. Meet them, pick what each one runs on, then write the brief.')),
         roster()),
       flowStrip(data.flow, memberById),
       h('div', { class: 'ag-controls' },
@@ -106,6 +142,7 @@ export async function renderCrew(root, { refreshSpend }) {
       h('div', { class: 'ag-bays' }, data.groups.map((g, i) => bay(g, i))),
       totals(status.spent.total),
     );
+    watchBays();
   }
 
   const membersOf = (groupId) => data.crew.filter((m) => m.group === groupId);
@@ -131,7 +168,8 @@ export async function renderCrew(root, { refreshSpend }) {
     const members = membersOf(group.id);
     const r = readiness(members);
     const standby = r.ready === 0;
-    return h('section', { id: `bay-${group.id}`, class: `ag-bay is-${group.id}${standby ? ' is-standby' : ''}`, style: { '--i': index }, 'aria-labelledby': `bay-${group.id}-name` },
+    const arrival = revealed.has(group.id) ? 'is-shown' : 'is-waiting';
+    return h('section', { id: `bay-${group.id}`, 'data-group': group.id, class: `ag-bay is-${group.id}${standby ? ' is-standby' : ''} ${arrival}`, style: { '--i': index }, 'aria-labelledby': `bay-${group.id}-name` },
       h('header', { class: 'ag-bay-head' },
         botHead(group.id, standby, 'is-small'),
         h('div', { class: 'ag-bay-title' },
