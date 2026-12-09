@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { getBuiltInScene } from '../station/registry.js';
 import { StationRun } from './StationChecks.js';
+import { sceneFingerprint } from './Fingerprint.js';
 
 /*
  * The test address: opens one station at a chosen moment and view, for screenshots and checks.
@@ -24,6 +25,7 @@ import { StationRun } from './StationChecks.js';
  *                          Factory Hall compiled, a frame drawn)
  *   report()               the checks so far (src/verify/StationChecks.js) as plain data
  *   fields()               the sidebar read-out: [[label, text], …]
+ *   fingerprint()          the scene's fingerprint at this moment (src/verify/Fingerprint.js)
  */
 
 /** Camera directions, in the station's own space (+Z is the front). */
@@ -121,6 +123,7 @@ export class StationProbe {
       settled: () => this.settled(),
       report: () => this.run?.report() ?? null,
       fields: () => this.fields(),
+      fingerprint: () => (this.runtime ? sceneFingerprint(this.runtime.root, this.runtime.latest?.status) : null),
     };
     window.__station = this.hook;
   }

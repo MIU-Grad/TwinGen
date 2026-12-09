@@ -903,3 +903,52 @@ Follows the **OWASP Top 10 for LLM Applications (2025 list)**. The risks that ma
 
 **Found while writing it:** stations in a generated line share one product, but a generated station may import only from `kit/` and its own folder (open question 13).
 
+
+---
+
+## 21. Merge from DT_station_gen (2026-12-09)
+
+A teammate's prototype, **DT_station_gen**, already generates working stations and lines: a component library, a Builder that writes a line as data station by station, a compiler that turns the data into Three.js, deterministic checks and an Editor (JSON Patch, undo). This section records how it was merged into TwinGen on branch `merge/dt-station-gen`. Three things were fixed and won over anything in the prototype: **our eight completed steps** (kit, manifests, handbook, verification harness, six-axis arm, spec format), **the crew structure** (21.4) and **the new way of gathering requirements** (21.5).
+
+### 21.1 Inventory
+
+Prototype size: `lib/` 163 files / 17,400 lines, `agents/` 3,100, `compiler/` 1,100, `server/` 1,100, `app/` 2,800, tests 87 files / 12,300 lines (2,192 tests), recorded answers 245 files (1.2 MB), golden screenshots 46 MB.
+
+| Module (DT_station_gen) | What it is | Decision | Target in TwinGen | Conflict and how it was solved |
+|---|---|---|---|---|
+| `lib/core/primitives.js` | Geometry helpers | **Leave out** (duplicate) | `kit/Geometry.js` | Same functions, same signatures: library imports the kit through `library/core/primitives.js` (a re-export). |
+| `lib/core/StepSequencer.js` | Step queue | **Leave out** (duplicate) | `kit/StepSequencer.js` | Identical code: re-exported from the kit. |
+| `lib/core/motion.js` | Easing, trapezoid, ramps | **Adapt** | `library/core/motion.js` | `smoother`, `trapezoidDuration` come from `kit/Motion.js`; the helpers the kit lacks (`lerpPose`, `rampedTravel`, `stoppingTravel`, `smoothMin`, the short-trapezoid fix) stay library-local, so no existing scene's motion can change. |
+| `lib/core/materials.js`, `textures.js` | Materials, seeded and headless-safe textures | **Adapt** | `library/core/` | Built on `createKitMaterials()` naming; the seeded, headless-safe textures stay library-local (the kit's belt noise is unchanged, see 21.3). |
+| `lib/core/environment.js` | Studio reflections | **Leave out** (duplicate) | `kit/StationEnvironment.js` | Generated stations use `StationEnvironment`. |
+| `lib/core/conventions.js`, `solids.js`, `instancedStock.js`, `screwCap.js`, `assets.js` | Line conventions, clash solids, instanced stock, screw caps, GLB loading | **Bring in** | `library/core/` | No kit equivalent. `assets.js` loads the ABB model from `src/assets/robot.glb` (byte-identical to their copy). |
+| `lib/motion/InverseKinematics.js`, `Rig.js` | IK solver, rig format | **Leave out** (duplicate) | `src/motion/` | Byte-identical apart from a header comment; the ABB component imports ours. |
+| `lib/assets/abbIrb6760.glb` | ABB IRB 6760 | **Leave out** (duplicate) | `src/assets/robot.glb` | Same file. `sampleCrate.glb` (a GLB product sample) is brought in. |
+| `lib/basics/**` | Frames, axes, tools, transport, buffers, `composite`, `genericMachine` | **Bring in** | `library/basics/` | Rewired onto the kit. |
+| `lib/components/**` (77 components) | Conveyors, robots, machines, fixtures, station furniture, tools | **Bring in** | `library/components/` | Rewired onto the kit. |
+| `lib/ops/**` (32 ops) | Basic and named ops, `OpCycle` | **Bring in** | `library/ops/` | — |
+| `lib/products/**` | Printer, jerry can, carton, foam, parametric, GLB model | **Bring in** | `library/products/` | — |
+| `lib/station/**`, `lib/line/**` | `StationCycle`, indexing, ports, placement; layout and `Line` | **Bring in** | `library/station/`, `library/line/` | Wrapped for TwinGen by `library/runtime/` (standard station interface, `cycleStation`). |
+| `lib/registry.js`, `lib/catalog.js` | `defineComponent/Op/Product`, catalog for agents | **Bring in** | `library/` | — |
+| `spec/factory.schema.js` (+ JSON Schema) | The IR (`factory.json`) | **Adapt** | `src/compiler/factory.schema.js` | No longer a source of truth: built from `spec.json` by the build-IR adapter (21.3). |
+| `spec/examples/*.factory.json` | Printer, lubricant, bottling lines as data | **Adapt** | `src/station/generated/*-gen/` | Converted once to `spec.json` files; recompiled from them. |
+| `spec/sdd/*`, `sdd/**`, `agents/spec/**`, `agents/prompts/spec.md` | The three-document flow (brief → constitution → plan) | **Leave out** (replaced) | — | Replaced by Requirement gathering (21.5). Session persistence, refusal-and-retry with field paths, takt reasoning and the catalog hints are reused in the Clarifier and Spec writer. |
+| `compiler/emit.js`, `expand.js`, `jsLiteral.js`, `timing.js`, `write.js` | Templates, expansion, dry timing | **Adapt** | `src/compiler/` | Emits one folder per station with a `manifest.js` (21.3). |
+| `compiler/simpy.js`, `server/simpy*.js`, `simpy/**`, `app/pages/twin/KpiOverlay.js` | SimPy emitter, runner, `/api/simpy`, KPI overlay | **Leave out** (Branch A) | `archive/dt-station-gen-sim/` | Copied untouched for the Simulation crew. |
+| `agents/llm.js` | Budget guard, cache, ledger, mock mode | **Adapt** | `agent/llm/` | Made provider-neutral: OpenAI adapter (theirs) + Claude adapter (new) + mock. Same cache keys, so recordings still replay. |
+| `agents/builder/**`, `agents/prompts/builder.md` | Builder (layout → machines → process), rehearsal | **Bring in** | `agent/builder/` | Prompt text unchanged so recordings replay; output goes into `spec.json` (21.3). |
+| `agents/reviewer/deterministic.js`, `geometry.js`, `play.js`, `compiled.js` | Deterministic reviewer | **Adapt** | `agent/reviewer/` + `src/verify/LibraryChecks.js` | Added to our checks, reporting in our format (21.6). |
+| `agents/reviewer/critique.js`, `prompts/critic.md` | Text critic | **Bring in, hidden** | `agent/reviewer/` | Kept as a helper, not shown as the Visual reviewer. |
+| `agents/editor/**`, `agents/diff.js`, `prompts/editor.md` | Editor: JSON Patch, history, undo | **Adapt** | `agent/editor/` | Becomes the Part editor and the Spec writer's change flow, pointed at `spec.json`. |
+| `agents/strict.js` | Strict Structured-Outputs schemas | **Bring in** | `agent/llm/strict.js` | — |
+| `agents/benchmark.js`, `scripts/benchmark.mjs` | Benchmark runner | **Bring in** (data first) | `agent/benchmark.js` | Runs against the new crew later; results kept as thesis evidence. |
+| `agents/fixtures/**`, `agents/builder/rehearsals/**` | Recorded answers, rehearsal | **Bring in** | `agent/fixtures/`, `agent/builder/rehearsals/` | Scanned for secrets first (none). |
+| `server/*.js` (Vite plugin, `/api/*`) | Builder, lines, review, LLM status, zip | **Adapt** | `agent/server/` | Key stays server-side; nothing under `src/` imports the LLM layer. |
+| `app/pages/setup/**` (Meet the crew, Brief, Docs) | Setup page | **Adapt** | `src/agent-ui/` | Rebuilt as the Meet the crew settings page and the Requirement gathering page. |
+| `app/pages/twin/**` (BuilderPanel, EditorPanel, compiledLines, linePlayer) | Approval panel with diffs, editor chat | **Adapt** | `src/agent-ui/` | Shows spec diffs; runs inside TwinGen's 3D view. |
+| `app/pages/gallery/**` | Component gallery | **Bring in** | `src/agent-ui/gallery/` | — |
+| `app/viewer/**`, `app/ui/**`, `app/styles/**`, `app/dev/**` | Their viewer, theme, dev demos | **Leave out** | — | TwinGen has its own viewer and theme. The dev demo lines are kept as test data. |
+| `benchmarks/**` (briefs, coverage, findings, results) | Evidence of genericity | **Bring in** | `benchmarks/` | Data and thesis evidence. Visual screenshots left out (size). |
+| `tests/**` | 2,192 tests | **Adapt** | `tests/library/`, `tests/agent/` | Library, compiler and agent tests rewired; golden screenshots (46 MB) left out. |
+| `scripts/*` | compile, review, catalog, schema, coverage, screenshot, visual-compare… | **Adapt** (compile, catalog, review, coverage); **leave out** the rest | `scripts/` | Screenshot and visual comparison are covered by `npm run verify`. |
+| `.env`, `.agent-cache/`, `node_modules/`, `.git` | Secrets, caches, history | **Never copied** | — | — |
