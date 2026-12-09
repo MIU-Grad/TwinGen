@@ -7,6 +7,7 @@ import { h, icon, notice, toast } from './dom.js';
 import { renderSpec } from './spec-cards.js';
 import { thread } from './thread.js';
 import { buildChoice, renderRun } from './run-view.js';
+import { botHead } from './crew-view.js';
 
 const SESSION_KEY = 'twingen.agent.session';
 const RUN_KEY = 'twingen.agent.run';
@@ -79,7 +80,7 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
   const actions = {
     startRun: (mode, rehearsal) => runCall('start', { session: state.session.id, mode, rehearsal }),
     runAct: (name, extra = {}) => runCall(name, { id: state.run.id, ...extra }),
-    start: (message) => call('start', { message }),
+    start: (message) => { state.pending = message; return call('start', { message }).finally(() => { state.pending = null; }); },
     say: (message) => call('message', { id: state.session.id, message }),
     answer: (answers) => call('answer', { id: state.session.id, answers }),
     edit: (path, value) => call('edit', { id: state.session.id, path, value }),
@@ -124,7 +125,7 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
     const s = state.session;
     let view;
     if (step === 'brief') {
-      view = !s ? composerView(state, actions) : s.phase === 'clarify' ? clarifyView(state, actions) : briefDoneView(state, actions);
+      view = !s ? (state.busy && state.pending ? readingView(state.pending) : composerView(state, actions)) : s.phase === 'clarify' ? clarifyView(state, actions) : briefDoneView(state, actions);
     } else if (step === 'documents') {
       view = !s || s.phase === 'clarify' ? stepEmpty('scroll-text', 'No documents yet', 'The Spec writer writes them once the brief is done.', 'brief', 'Back to the brief') : renderSpec(state, actions);
     } else if (state.run) {
@@ -198,6 +199,38 @@ function composerView(state, actions) {
       crewCard('scroll-text', 'Spec writer', 'Writes the spec as cards, marks every guess, and applies your changes as patches you can undo.'),
       h('div', { class: 'ag-start-gate' }, h('span', { class: 'ag-gate-mark' }, icon('lock', 14)), h('p', {}, h('strong', {}, 'Nothing is built before you approve.'), ' The Builder then works from the approved spec, and shows every change as a diff.')),
       h('a', { class: 'ag-link', href: '#/crew' }, 'Choose what they run on', icon('arrow-right', 14))));
+}
+
+/** While the Clarifier reads a new description: what it is doing, and the questions taking shape. */
+const READING_STEPS = [
+  ['scan-text', 'Reading your description', 'Product, rate and steps you named'],
+  ['list-checks', 'Finding what is still open', 'Only what changes the line'],
+  ['message-circle-question-mark', 'Writing the questions', 'Each with a default you can take'],
+];
+function readingView(text) {
+  const steps = h('ol', { class: 'ag-reading-steps' }, READING_STEPS.map(([ic, name, line], i) => h('li', { class: i === 0 ? 'is-now' : '', style: { '--i': i } },
+    h('span', { class: 'ag-reading-mark' }, icon(ic, 15)), h('div', {}, h('strong', {}, name), h('small', {}, line)))));
+  // The steps light in turn while the answer is on its way; the last one waits for it.
+  const items = [...steps.children];
+  let at = 0;
+  const timer = setInterval(() => {
+    if (!steps.isConnected || at >= items.length - 1) return clearInterval(timer);
+    items[at].className = 'is-done';
+    items[at].querySelector('.ag-reading-mark').replaceChildren(icon('check', 14));
+    at += 1;
+    items[at].className = 'is-now';
+  }, 1100);
+  return h('section', { class: 'ag-reading', 'aria-busy': 'true', 'aria-live': 'polite' },
+    h('header', { class: 'ag-clarify-head' },
+      h('div', {}, h('h1', {}, 'Reading your brief'), h('p', { class: 'ag-lede' }, 'The Clarifier is working out the few questions that matter.'))),
+    h('div', { class: 'ag-clarify-grid' },
+      h('div', { class: 'ag-reading-side' },
+        h('blockquote', { class: 'ag-reading-quote' }, text),
+        h('div', { class: 'ag-reading-bot' }, botHead('spec'), steps)),
+      h('div', { class: 'ag-reading-cards', 'aria-hidden': 'true' },
+        [0, 1, 2].map((i) => h('div', { class: 'ag-reading-card', style: { '--i': i } },
+          h('span', { class: 'ag-skel ag-skel-q' }),
+          h('div', { class: 'ag-reading-chips' }, [0, 1, 2, 3].map(() => h('span', { class: 'ag-skel ag-skel-chip' }))))))));
 }
 
 const crewCard = (iconName, name, text) => h('div', { class: 'ag-mini-member' }, h('span', { class: 'ag-role-icon' }, icon(iconName, 18)), h('div', {}, h('strong', {}, name), h('p', {}, text)));

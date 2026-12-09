@@ -15,7 +15,6 @@ const PRESET_TILES = [
   { id: 'custom', name: 'Custom', icon: 'settings-2', line: 'Pick the provider, model and effort per role below.' },
 ];
 
-const AUTONOMY_LABEL = { talks: 'Talks with you', 'one step': 'One step', 'works in a loop': 'Works in a loop' };
 
 export async function renderCrew(root, { refreshSpend, setNav = () => {} }) {
   root.append(skeleton());
@@ -152,7 +151,7 @@ export async function renderCrew(root, { refreshSpend, setNav = () => {} }) {
   }
 
   const membersOf = (groupId) => data.crew.filter((m) => m.group === groupId);
-  const countOf = (n) => `${n} ${n === 1 ? 'bot' : 'bots'}`;
+  const countOf = (n) => `Team of ${n}`;
 
   /** The lineup: one bot per crew on a floor line; the crew on screen steps forward. */
   function roster() {
@@ -164,25 +163,20 @@ export async function renderCrew(root, { refreshSpend, setNav = () => {} }) {
       }, botHead(g.id), h('strong', {}, shortName(g)), h('small', {}, countOf(membersOf(g.id).length)))));
   }
 
-  /** One crew: its bot, name and size, then its members in the layout that suits the crew. */
+  /** One crew: its bot large beside its name and team size, then its members in the layout that suits the crew. */
   function bay(group) {
     const members = membersOf(group.id);
     return h('section', { class: `ag-bay is-${group.id}`, 'aria-labelledby': `bay-${group.id}-name` },
       h('header', { class: 'ag-bay-head' },
-        botHead(group.id, 'is-small'),
+        h('div', { class: 'ag-bay-bot' }, botHead(group.id)),
         h('div', { class: 'ag-bay-title' },
           h('h2', { id: `bay-${group.id}-name` }, group.name),
           h('p', {}, group.summary)),
-        h('span', { class: 'ag-bay-status' }, icon('bot', 13), countOf(members.length))),
-      group.id === 'spec' ? feature(group, specBay(members))
-        : group.id === 'running' ? feature(group, h('div', { class: 'ag-bay-body' }, members.map((m) => botCard(m, { wide: true }))))
+        h('span', { class: 'ag-bay-status' }, icon('users', 14), countOf(members.length))),
+      group.id === 'spec' ? specBay(members)
+        : group.id === 'running' ? h('div', { class: 'ag-bay-body' }, members.map((m) => botCard(m, { wide: true })))
           : group.id === 'scene' ? h('div', { class: 'ag-bay-body' }, members.map((m, i) => botCard(m, { lead: i === 0 })))
             : h('div', { class: 'ag-bay-body' }, members.map((m) => botCard(m))));
-  }
-
-  /** A small crew gets its bot at full size beside its cards, standing on a lit spot. */
-  function feature(group, body) {
-    return h('div', { class: 'ag-bay-feature' }, h('div', { class: 'ag-feature-bot' }, botHead(group.id, 'is-large')), body);
   }
 
   /** Clarifier hands the spec to the Spec writer: two cards and the handover between them. */
@@ -200,9 +194,7 @@ export async function renderCrew(root, { refreshSpend, setNav = () => {} }) {
       h('div', { class: 'ag-bot-top' },
         h('span', { class: `ag-avatar is-${m.group}` }, icon(m.icon, 18)),
         h('div', { class: 'ag-bot-name' },
-          h('strong', {}, m.name),
-          h('div', { class: 'ag-bot-chips' },
-            h('span', { class: 'ag-chip is-quiet', title: `Can touch: ${m.canTouch.join(', ')}` }, AUTONOMY_LABEL[m.autonomy]))),
+          h('strong', {}, m.name)),
         h('span', { class: `ag-bot-spent${spent > 0 ? ' has-spend' : ''}`, title: 'Spent' }, money(spent))),
       h('p', { class: 'ag-bot-job' }, m.job),
       lead && phases(),
@@ -308,7 +300,7 @@ const shortName = (group) => SHORT[group.id] ?? group.name;
  * spec talks (round head, eyes, a mouth that speaks), simulation scans (a wide visor with a sweep),
  * scene builds (square head, one camera lens, side bolts), running signals (a tower of lights).
  */
-function botHead(kind, size = '') {
+export function botHead(kind, size = '') {
   const face = {
     spec: [h('span', { class: 'bot-eyes' }, h('i'), h('i')), h('span', { class: 'bot-mouth' }, h('i'), h('i'), h('i'))],
     simulation: [h('span', { class: 'bot-scan' }, h('i'))],
