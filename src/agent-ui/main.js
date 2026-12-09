@@ -95,7 +95,9 @@ function paintChrome() {
       ? nextOpen
         ? h('a', { class: 'ag-btn is-primary', href: `#/${next.id}` }, `Next: ${next.short}`, icon('arrow-right', 16))
         : h('span', { class: 'ag-stepfoot-locked' }, h('small', {}, LOCKED[next.id]), h('button', { type: 'button', class: 'ag-btn is-primary', disabled: true }, `Next: ${next.short}`, icon('arrow-right', 16)))
-      : h('a', { class: 'ag-btn is-primary', href: twinHref() }, icon('play', 16), localStorage.getItem(BUILT_KEY) ? 'Open the line in the twin' : 'Open the twin')));
+      : localStorage.getItem(BUILT_KEY)
+      ? h('a', { class: 'ag-btn is-primary', href: twinHref() }, icon('play', 16), 'Open the line in the twin')
+      : h('span', { class: 'ag-stepfoot-locked' }, h('small', {}, 'Build the line first'), h('button', { type: 'button', class: 'ag-btn is-primary', disabled: true }, icon('play', 16), 'Open the line in the twin'))));
 }
 
 async function route() {

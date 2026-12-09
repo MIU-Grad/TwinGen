@@ -72,8 +72,8 @@ export function runRoutes({ outRoot = null, play = true, projectRoot = null } = 
       const brief = d.sessions.get(q.session).versions?.at(-1)?.brief;
       const ids = brief?.stations?.map((s) => s.id) ?? [];
       return { modes: [
-        { id: 'llm', label: 'Build with the crew', about: 'The Builder runs on what Meet the crew chooses. On Mock it replays recordings only.' },
-        { id: 'rehearsal', name: 'bottling', label: 'Bottling rehearsal ($0)', about: 'Scripted Builder answers from the hand-written bottling line: fill, cap, inspect, pack.', matches: JSON.stringify(ids) === JSON.stringify(REHEARSAL_STATIONS.bottling) },
+        { id: 'llm', label: 'Build with the crew', about: 'Builds the line from your documents, on the models chosen in Meet the crew. Live models cost a little; on Mock it only replays recordings.' },
+        { id: 'rehearsal', name: 'bottling', label: 'Bottling rehearsal ($0)', about: 'A free practice run with scripted answers. It always builds the sample bottling line (fill, cap, inspect, pack), not your own line.', matches: JSON.stringify(ids) === JSON.stringify(REHEARSAL_STATIONS.bottling) },
       ] };
     },
     'POST /api/run/start': async (body, _q, d) => {

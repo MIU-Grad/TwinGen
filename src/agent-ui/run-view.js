@@ -33,7 +33,7 @@ export function buildChoice(modes, state, actions) {
     },
     h('span', { class: 'ag-preset-icon' }, icon(m.id === 'rehearsal' ? 'flask-conical' : 'bot', 18)),
     h('span', { class: 'ag-preset-text' }, h('strong', {}, m.label), h('small', {}, m.about),
-      m.id === 'rehearsal' && h('small', { class: m.matches ? 'ag-ok' : 'ag-warn' }, m.matches ? 'Your spec has the same four stations.' : 'Its stations differ from your spec: the rehearsal builds its own four.'))))));
+      m.id === 'rehearsal' && h('small', { class: m.matches ? 'ag-ok' : 'ag-warn' }, m.matches ? 'Your spec has the same four stations.' : 'Your line has other stations, so the twin will show the sample bottling line, not yours.'))))));
 }
 
 export function renderRun(run, state, actions) {
