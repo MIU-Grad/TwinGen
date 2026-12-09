@@ -120,7 +120,9 @@ describe('library runtime (standard station interface)', () => {
 });
 
 it('the generated root has no stray folders', () => {
-  for (const d of readdirSync(OUT, { withFileTypes: true }).filter((e) => e.isDirectory())) {
+  // _preview-<run>: the Station Builder's 3D preview of a station waiting for approval (git-ignored,
+  // removed when its line is written).
+  for (const d of readdirSync(OUT, { withFileTypes: true }).filter((e) => e.isDirectory() && !e.name.startsWith('_preview-'))) {
     const dir = join(OUT, d.name);
     expect(existsSync(join(dir, 'line.spec.json')) || existsSync(join(dir, 'spec.json')), dir).toBe(true);
   }

@@ -16,6 +16,9 @@ import { camel } from '../extraction/brief.js';
 import { paramFields } from '../../src/station/library/registry.js';
 import { shortSummary } from '../../src/station/library/catalog.js';
 import { CONVENTIONS } from '../../src/station/library/core/conventions.js';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 const kebab = (id) => id.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
 
@@ -58,10 +61,11 @@ export function newRun({ id, brief, mode = 'llm', rehearsal = null, lineId, orde
  * @param {string} deps.root        project root (rehearsals, fixtures)
  * @param {string} deps.outRoot     where generated lines go (src/station/generated)
  * @param {object} deps.llm         the LLM layer ({ call })
- * @param {object} deps.compiler    { specsFromFactory, compileLineSpecs, writeTwinGen, writeSpec, validateSpec, validateLineSpec, libraryLineProblems }
+ * @param {object} deps.compiler    { specsFromFactory, compileLineSpecs, compileStationSpec, writeTwinGen, writeSpec, validateSpec, validateLineSpec, libraryLineProblems }
  * @param {Function} [deps.play]    whether the Builder plays each station once it passes (default true)
+ * @param {Function} [deps.urlOf]   a file under outRoot → the URL the dev server serves it at (the 3D preview)
  */
-export function createRunner({ registry, root, outRoot, llm, compiler, play = true }) {
+export function createRunner({ registry, root, outRoot, llm, compiler, play = true, urlOf = null }) {
   const log = (run, node, text, extra = {}) => run.log.push({ at: new Date().toISOString(), node, text, ...extra });
 
   function parts(run) {
@@ -136,6 +140,29 @@ export function createRunner({ registry, root, outRoot, llm, compiler, play = tr
     return { id: station.id, code: station.code ?? null, title: station.title, conveyor: station.conveyor, inputStage: station.inputStage ?? null, machines, shell, steps };
   }
 
+  /**
+   * The 3D preview of a station waiting at its gate: the station compiled on its own (the same compiler
+   * as the line) into src/station/generated/_preview-<run>/, one file named by its content, older ones
+   * removed. No manifest, so the twin's scene list never shows it. → { url } or { error }.
+   */
+  const previewDir = (run) => join(outRoot, `_preview-${run.id}`);
+  function writePreview(run, factory, stationId) {
+    if (!compiler.compileStationSpec || !urlOf) return null;
+    try {
+      const st = specsOf(run, factory).stations.find((s) => s.folder === kebab(stationId));
+      const code = compiler.compileStationSpec(registry, st.spec, { folder: `_preview-${run.id}` }).files.find((f) => f.path.endsWith('/station.js')).content;
+      const name = `p-${createHash('sha256').update(code).digest('hex').slice(0, 12)}.js`;
+      const dir = previewDir(run);
+      mkdirSync(dir, { recursive: true });
+      for (const old of readdirSync(dir)) if (old !== name) rmSync(join(dir, old), { force: true });
+      writeFileSync(join(dir, name), code);
+      return { url: urlOf(join(dir, name)) };
+    } catch (error) {
+      return { error: `No 3D preview for this draft (${error.message}).` };
+    }
+  }
+  const dropPreview = (run) => { if (existsSync(previewDir(run))) rmSync(previewDir(run), { recursive: true, force: true }); };
+
   /** Writes the line's specs, brief and compiled code. */
   function writeLine(run, factory) {
     const { lineSpec, stations } = specsOf(run, factory);
@@ -154,6 +181,7 @@ export function createRunner({ registry, root, outRoot, llm, compiler, play = tr
     compiler.writeSpec(`${dir}/brief.json`, run.brief);
     const compiled = compiler.compileLineSpecs(registry, lineSpec, byFolder);
     const result = compiler.writeTwinGen(compiled, outRoot);
+    dropPreview(run);
     run.written = { folder: `src/station/generated/${run.lineId}/`, specs: stations.length + 1, files: result.written.length + result.unchanged.length, lineSpec, byFolder };
     return run.written;
   }
@@ -211,6 +239,7 @@ export function createRunner({ registry, root, outRoot, llm, compiler, play = tr
         const g = session.state().gate;
         g.specDiff = specDiff(run, session.state().base, g.factory, g.station);
         g.view = stationView(run, g.stationData);
+        g.preview = g.ok ? writePreview(run, g.factory, g.station) : null;
         log(run, 'build', `${g.title}: ${g.phase} draft${g.ok ? '' : ' failed its checks'}`);
       }
       return { interrupt: { kind: 'gate' } };
@@ -263,6 +292,7 @@ export function createRunner({ registry, root, outRoot, llm, compiler, play = tr
       }
       g.specDiff = specDiff(run, session.state().base, g.factory, g.station);
       g.view = stationView(run, g.stationData);
+      g.preview = writePreview(run, g.factory, g.station);
       log(run, 'build', `${g.title}: ${edits.length} change${edits.length === 1 ? '' : 's'} by you, checks pass`);
     }
     session.approve();
@@ -331,7 +361,7 @@ export function runView(run) {
     title: run.brief.line.title,
     trail: run.trail, interrupt: run.interrupt,
     plan: b ? b.plan.map((p, i) => ({ id: p.id, title: p.title, state: i < b.index ? 'approved' : i === b.index ? 'building' : 'planned' })) : [],
-    gate: g ? { rev: g.rev, station: g.station, title: g.title, phase: g.phase, ok: g.ok, done: g.done, notes: g.notes, findings: g.findings, attempts: g.attempts, cost: g.cost, specDiff: g.specDiff ?? null, factoryOps: g.diff?.length ?? 0, view: g.view ?? null, edited: g.edited ?? 0, index: b.index, count: b.plan.length } : null,
+    gate: g ? { rev: g.rev, station: g.station, title: g.title, phase: g.phase, ok: g.ok, done: g.done, notes: g.notes, findings: g.findings, attempts: g.attempts, cost: g.cost, specDiff: g.specDiff ?? null, factoryOps: g.diff?.length ?? 0, view: g.view ?? null, preview: g.preview ?? null, edited: g.edited ?? 0, index: b.index, count: b.plan.length } : null,
     gateProblems: run.gateProblems ?? null,
     source: b?.source ?? null,
     written: run.written ? { folder: run.written.folder, specs: run.written.specs, files: run.written.files } : null,

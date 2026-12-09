@@ -1208,3 +1208,26 @@ select.ag-sf-input { width: auto; max-width: 150px; text-align: left; font-famil
   .ag-launch, .ag-launch-stations li, .ag-launch-bot .bot { animation: none; }
 }
 .ag-launch-members .ag-role-icon { display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--radius-control); background: var(--raise); border: 1px solid var(--border); color: var(--accent); }
+
+/* ---------- Build: the station in 3D ---------- */
+.ag-preview { margin-top: 20px; border: 1px solid var(--accent-border); border-radius: var(--radius-panel); background: var(--raise); overflow: hidden; }
+.ag-preview-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px 10px 14px; border-bottom: 1px solid var(--border-soft); }
+.ag-preview-head strong { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
+.ag-preview-head strong .ag-icon { color: var(--accent); }
+.ag-preview-head small { display: block; margin-top: 2px; color: var(--subtle); font-size: 12px; }
+.ag-preview-tools { display: flex; gap: 8px; flex: none; }
+.ag-preview-btn { gap: 6px; }
+.ag-preview-stage { position: relative; aspect-ratio: 16 / 9; max-height: 62vh; background: #15181c; }
+.ag-preview-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
+.ag-preview.is-empty { display: flex; align-items: center; gap: 10px; padding: 14px 16px; color: var(--muted); border-style: dashed; }
+.ag-preview.is-empty p { margin: 0; font-size: 13px; }
+/* Full screen: the browser's, or the whole window when that is refused. */
+.ag-preview:fullscreen, .ag-preview.is-full { display: flex; flex-direction: column; margin: 0; border: 0; border-radius: 0; }
+.ag-preview.is-full { position: fixed; inset: 0; z-index: 100; }
+.ag-preview:fullscreen .ag-preview-stage, .ag-preview.is-full .ag-preview-stage { flex: 1; aspect-ratio: auto; max-height: none; }
+body.ag-preview-open { overflow: hidden; }
+@media (max-width: 900px) {
+  .ag-preview-head { flex-wrap: wrap; }
+  .ag-preview-head small { display: none; }
+  .ag-preview-stage { aspect-ratio: 4 / 3; }
+}

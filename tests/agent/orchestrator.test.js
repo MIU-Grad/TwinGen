@@ -98,6 +98,8 @@ describe('a run', () => {
       expect(run.gate.view.machines.length).toBeGreaterThan(0);
       expect(run.gate.view.steps.length).toBeGreaterThan(0);
       expect(run.gate.count).toBe(4);
+      expect(run.gate.preview.url).toMatch(new RegExp(`/_preview-${run.id}/p-[a-f0-9]{12}\\.js$`));
+      expect(existsSync(join(outRoot, `_preview-${run.id}`, run.gate.preview.url.split('/').pop()))).toBe(true);
       phases.push(`${run.gate.station}:${run.gate.phase}`);
       ({ run } = await call('POST', '/api/run/approve', { id: run.id }));
     }
@@ -105,6 +107,8 @@ describe('a run', () => {
     expect(run.node).toBe('done');
     expect(run.checks.ok).toBe(true);
     expect(run.trail.map((t) => t.to)).toEqual(['spec', 'approve', 'build', 'checks', 'done']);
+    // The 3D previews go once the line is written.
+    expect(existsSync(join(outRoot, `_preview-${run.id}`))).toBe(false);
     const dir = join(outRoot, run.lineId);
     for (const f of ['line.spec.json', 'brief.json', 'line.js', 'manifest.js', 'fill/spec.json', 'fill/station.js', 'fill/manifest.js', 'pack/spec.json']) expect(existsSync(join(dir, f)), f).toBe(true);
     expect(JSON.parse(readFileSync(join(dir, 'brief.json'), 'utf8')).status).toBe('approved');

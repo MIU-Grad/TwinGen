@@ -56,6 +56,7 @@ export default defineConfig({
       input: {
         main: fileURLToPath(new URL('./index.html', import.meta.url)),
         agent: fileURLToPath(new URL('./agent.html', import.meta.url)),
+        preview: fileURLToPath(new URL('./station-preview.html', import.meta.url)),
       },
     },
   },

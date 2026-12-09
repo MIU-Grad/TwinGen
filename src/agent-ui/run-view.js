@@ -290,6 +290,55 @@ function blueprint(n) {
 
 // ---------- reviewing a finished station ----------
 
+/**
+ * The station itself in 3D: a frame on station-preview.html, which builds the draft with the twin's
+ * own library runtime and plays its cycle on a loop. Full screen uses the browser's full screen when
+ * it can, else fills the window; Esc leaves either.
+ */
+function previewWindow(g) {
+  const p = g.preview;
+  if (!p) return null;
+  if (p.error) return h('div', { class: 'ag-preview is-empty' }, icon('box', 18), h('p', {}, p.error));
+  const frame = h('iframe', { class: 'ag-preview-frame', src: `/station-preview.html?src=${encodeURIComponent(p.url)}`, title: `${g.title} in 3D`, allow: 'fullscreen', loading: 'eager' });
+  const label = h('span', {}, 'Full screen');
+  const wrap = h('section', { class: 'ag-preview', 'aria-label': `${g.title} in 3D` });
+  const isFull = () => document.fullscreenElement === wrap || wrap.classList.contains('is-full');
+  const sync = () => {
+    const full = isFull();
+    label.textContent = full ? 'Exit full screen' : 'Full screen';
+    toggle.replaceChildren(icon(full ? 'minimize-2' : 'maximize-2', 15), label);
+    document.body.classList.toggle('ag-preview-open', wrap.classList.contains('is-full'));
+  };
+  const leave = () => {
+    if (document.fullscreenElement === wrap) document.exitFullscreen();
+    wrap.classList.remove('is-full');
+    sync();
+  };
+  const toggle = h('button', { type: 'button', class: 'ag-btn is-small ag-preview-btn', onclick: () => {
+    if (isFull()) return leave();
+    if (wrap.requestFullscreen) wrap.requestFullscreen().catch(() => { wrap.classList.add('is-full'); sync(); });
+    else wrap.classList.add('is-full');
+    sync();
+  } });
+  document.addEventListener('fullscreenchange', function onChange() {
+    if (!wrap.isConnected) return document.removeEventListener('fullscreenchange', onChange);
+    sync();
+  });
+  document.addEventListener('keydown', function onKey(e) {
+    if (!wrap.isConnected) return document.removeEventListener('keydown', onKey);
+    if (e.key === 'Escape' && wrap.classList.contains('is-full')) leave();
+  });
+  sync();
+  wrap.append(
+    h('header', { class: 'ag-preview-head' },
+      h('div', {}, h('strong', {}, icon('box', 15), `${g.title} in 3D`), h('small', {}, 'Drag to turn, scroll to zoom, right-drag to pan. It plays the station on a loop.')),
+      h('div', { class: 'ag-preview-tools' },
+        h('button', { type: 'button', class: 'ag-btn is-small is-ghost', title: 'Build the 3D view again', onclick: () => frame.contentWindow?.location.reload() }, icon('rotate-cw', 15), 'Reload'),
+        toggle)),
+    h('div', { class: 'ag-preview-stage' }, frame));
+  return wrap;
+}
+
 const PHASE_ABOUT = { layout: 'Layout: which machines, and where', machines: 'Machines: their settings', process: 'Process: the steps and timing' };
 const words = (id) => String(id).replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/^./, (c) => c.toUpperCase());
 /** A field label and its unit, from "Lens front to the object in focus (m)". */
@@ -418,6 +467,8 @@ function stationReview(run, state, actions) {
     run.gateProblems?.length > 0 && h('div', { class: 'ag-banner is-danger', role: 'alert' }, icon('circle-alert', 16),
       h('div', {}, h('p', {}, h('strong', {}, 'Your changes broke a check, so nothing was approved.'), ' Change them, or undo them.'),
         h('ul', {}, run.gateProblems.map((p) => h('li', {}, p))))),
+
+    previewWindow(g),
 
     h('section', { class: 'ag-station-sec' },
       h('h3', {}, icon('cpu', 15), 'Machines', h('small', {}, 'Change any setting; it is checked again before the station is approved')),

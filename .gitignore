@@ -47,3 +47,6 @@ sim/out/
 
 # Your crew choices (Meet the crew page). Defaults live in agent/crew/settings.js.
 agent/config/crew.json
+
+# The Station Builder's 3D previews of stations waiting for approval (removed when the line is written)
+src/station/generated/_preview-*/

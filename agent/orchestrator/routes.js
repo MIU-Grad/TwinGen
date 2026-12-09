@@ -1,12 +1,12 @@
 // /api/run/*: a Station Builder run over HTTP (orchestrator, Builder gates, checks, Fixer, Part editor).
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { registry } from '../../src/station/library/components/index.js';
 import '../../src/station/library/products/index.js';
 import '../../src/station/library/ops/index.js';
 import { specsFromFactory } from '../../src/compiler/toSpec.js';
-import { compileLineSpecs } from '../../src/compiler/emitTwinGen.js';
+import { compileLineSpecs, compileStationSpec } from '../../src/compiler/emitTwinGen.js';
 import { writeTwinGen, writeSpec } from '../../src/compiler/writeTwinGen.js';
 import { validateSpec, validateLineSpec } from '../../src/spec/validateSpec.js';
 import { libraryLineProblems } from '../../src/verify/LibraryChecks.js';
@@ -15,7 +15,7 @@ import { slug } from '../extraction/brief.js';
 import { createRunner, newRun, runView, RunError } from './run.js';
 import { RUN_ROUTES } from './paths.js';
 
-const COMPILER = { specsFromFactory, compileLineSpecs, writeTwinGen, writeSpec, validateSpec, validateLineSpec, libraryLineProblems };
+const COMPILER = { specsFromFactory, compileLineSpecs, compileStationSpec, writeTwinGen, writeSpec, validateSpec, validateLineSpec, libraryLineProblems };
 const ID = /^[a-f0-9]{12}$/;
 
 /** A folder name no existing line uses, and the menu order after the last line. */
@@ -46,7 +46,9 @@ export function runRoutes({ outRoot = null, play = true, projectRoot = null } = 
       out: outRoot ?? join(env.root, 'src', 'station', 'generated'),
       sessions: createSessionStore(env.root),
     };
-    return { ...deps, runner: createRunner({ registry, root: projectRoot ?? env.root, outRoot: deps.out, llm: env.llm(), compiler: COMPILER, play }) };
+    // A file under the project root → the URL the dev server serves it at (the 3D preview loads it).
+    const urlOf = (file) => `/${relative(env.root, file).split(sep).join('/')}`;
+    return { ...deps, runner: createRunner({ registry, root: projectRoot ?? env.root, outRoot: deps.out, llm: env.llm(), compiler: COMPILER, play, urlOf }) };
   };
   const save = (dir, run) => {
     mkdirSync(dir, { recursive: true });

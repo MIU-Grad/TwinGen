@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Station preview</title>
+  </head>
+  <body class="pv-page">
+    <div id="viewport" class="pv-viewport"></div>
+    <div class="pv-cover" data-cover><span class="pv-spinner"></span><span data-cover-text>Building the station in 3D…</span></div>
+    <div class="pv-hud" data-hud hidden>
+      <div class="pv-status"><strong data-state>Ready</strong><span data-step></span></div>
+      <div class="pv-controls">
+        <span class="pv-count" data-count></span>
+        <button type="button" data-speed title="Playback speed">1×</button>
+        <button type="button" data-play title="Play the cycle again">Replay</button>
+      </div>
+    </div>
+    <script type="module" src="/src/preview/main.js"></script>
+  </body>
+</html>

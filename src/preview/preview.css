@@ -1,0 +1,20 @@
+html, body { height: 100%; margin: 0; }
+body.pv-page { overflow: hidden; background: #15181c; color: #eef1f4; font: 13px/1.4 "Geist", system-ui, sans-serif; }
+.pv-viewport { position: fixed; inset: 0; }
+.pv-viewport canvas { display: block; }
+.pv-cover { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; gap: 12px; padding: 24px; background: #15181c; color: #9aa3ad; text-align: center; }
+.pv-cover[hidden] { display: none; }
+.pv-cover.is-error { color: #ffb3b3; }
+.pv-cover.is-error .pv-spinner { display: none; }
+.pv-spinner { width: 18px; height: 18px; flex: none; border-radius: 50%; border: 2px solid rgba(0, 193, 182, 0.25); border-top-color: #00c1b6; animation: pv-spin 0.9s linear infinite; }
+@keyframes pv-spin { to { transform: rotate(360deg); } }
+.pv-hud { position: fixed; left: 12px; right: 12px; bottom: 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; pointer-events: none; }
+.pv-hud[hidden] { display: none; }
+.pv-status, .pv-controls { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 8px; background: rgba(13, 15, 18, 0.78); border: 1px solid rgba(255, 255, 255, 0.08); backdrop-filter: blur(8px); pointer-events: auto; }
+.pv-status { min-width: 0; }
+.pv-status strong { color: #00c1b6; font: 500 11.5px "Geist Mono", ui-monospace, monospace; letter-spacing: 0.04em; white-space: nowrap; }
+.pv-status span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #c9d0d6; }
+.pv-count { color: #8a939c; font: 11.5px "Geist Mono", ui-monospace, monospace; white-space: nowrap; }
+.pv-controls button { height: 26px; padding: 0 10px; border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.04); color: #eef1f4; font: inherit; cursor: pointer; }
+.pv-controls button:hover { border-color: #00c1b6; }
+@media (prefers-reduced-motion: reduce) { .pv-spinner { animation: none; } }
