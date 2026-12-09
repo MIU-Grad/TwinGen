@@ -206,6 +206,7 @@ A four-step wizard reached from the twin's "Station Builder" button.
    - "Back to the twin" became "View template scene".
    - Every "coming soon", "ready" count and similar status label was removed from the page.
 6. **OpenAI key and the GPT-5.4 nano preset**, matching the settings DT ran with. The local session cap is set to $0.50 (total $4.50).
+7. **Open the line you built:** after a build, "Open this line in the twin" (and the wizard's last button) goes to `/?scene=<line id>`, so the twin opens the line just generated rather than the scene you had open last. The address is cleared after opening, and the line stays the last scene, so a refresh keeps it. The Scene picker still lists the hand-written lines, the generated lines, the scene files and your drag and drop scenes ("My scenes").
 
 ---
 
@@ -267,7 +268,7 @@ npm run dev            # open http://localhost:5173/agent.html
 2. **Brief:** type a request, for example "Glass juice bottles, 1200 per hour: fill, cap, inspect and pack." Answer or take the defaults.
 3. **Documents:** check the cards, change something if you like, then **Approve**.
 4. **Build:** choose **Bottling rehearsal ($0)** for a free run, or **Build with the crew** for a live run on your chosen models. Approve each phase.
-5. Open the twin (View template scene): the new line is listed after the hand-written scenes.
+5. Click **Open this line in the twin**: the twin opens on the line you just built. Every other scene (hand-written lines, other generated lines, your drag and drop scenes) is still in the Scene picker at the top.
 
 **Notes:**
 - A build writes a new folder in `src/station/generated/`. Delete it if you do not want to keep it. To check it, run `npm run verify -- <scene id>`.

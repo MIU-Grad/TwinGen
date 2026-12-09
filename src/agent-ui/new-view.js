@@ -17,7 +17,7 @@ const EXAMPLES = [
   '3D printers assembled on work carriers: assemble, screw, wire, test.',
 ];
 
-export async function renderNew(root, { refreshSpend, step = 'brief', setReach = () => {}, goTo = () => {} }) {
+export async function renderNew(root, { refreshSpend, step = 'brief', setReach = () => {}, goTo = () => {}, setBuiltLine = () => {} }) {
   const state = { session: null, run: null, modes: null, busy: false };
   const savedRun = localStorage.getItem(RUN_KEY);
   if (savedRun) {
@@ -111,6 +111,8 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
   setReach(reached);
 
   function paint() {
+    // The twin's "Open the line" buttons go to the line this build wrote.
+    setBuiltLine(state.run?.written ? state.run.lineId : null);
     // A step just finished: open the next one and go there.
     const now = reachOf();
     if (now !== reached) {

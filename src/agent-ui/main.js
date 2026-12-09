@@ -17,6 +17,7 @@ export const STEPS = [
 /** Why a step is still closed, shown on its Next button. */
 const LOCKED = { documents: 'Finish the brief first', build: 'Approve the documents first' };
 const REACH_KEY = 'twingen.agent.reach';
+const BUILT_KEY = 'twingen.agent.builtLine';
 
 const main = document.getElementById('agent');
 const stepper = document.querySelector('[data-stepper]');
@@ -31,6 +32,20 @@ export function setNav(n) {
 
 /** How far the work has got, as a step number (2 to 4): the Brief is always open. */
 const reach = () => Math.min(4, Math.max(2, Number(localStorage.getItem(REACH_KEY)) || 2));
+
+/** The twin's address for the line just built (its full-line scene), or the plain twin. */
+export const twinHref = () => {
+  const line = localStorage.getItem(BUILT_KEY);
+  return line ? `/?scene=${encodeURIComponent(line)}` : '/';
+};
+
+/** The line the last build wrote (its id is its full-line scene's id), or null. */
+export function setBuiltLine(id) {
+  if ((localStorage.getItem(BUILT_KEY) || null) === (id || null)) return;
+  if (id) localStorage.setItem(BUILT_KEY, id);
+  else localStorage.removeItem(BUILT_KEY);
+  paintChrome();
+}
 
 export function setReach(n) {
   if (n === reach() && localStorage.getItem(REACH_KEY)) return;
@@ -80,7 +95,7 @@ function paintChrome() {
       ? nextOpen
         ? h('a', { class: 'ag-btn is-primary', href: `#/${next.id}` }, `Next: ${next.short}`, icon('arrow-right', 16))
         : h('span', { class: 'ag-stepfoot-locked' }, h('small', {}, LOCKED[next.id]), h('button', { type: 'button', class: 'ag-btn is-primary', disabled: true }, `Next: ${next.short}`, icon('arrow-right', 16)))
-      : h('a', { class: 'ag-btn is-primary', href: '/' }, icon('play', 16), 'Open the twin')));
+      : h('a', { class: 'ag-btn is-primary', href: twinHref() }, icon('play', 16), localStorage.getItem(BUILT_KEY) ? 'Open the line in the twin' : 'Open the twin')));
 }
 
 async function route() {
@@ -102,7 +117,7 @@ async function route() {
   main.classList.add('is-entering');
   window.scrollTo({ top: 0 });
   if (step.id === 'crew') await renderCrew(main, { refreshSpend, setNav });
-  else await renderNew(main, { refreshSpend, step: step.id, setReach, goTo });
+  else await renderNew(main, { refreshSpend, step: step.id, setReach, goTo, setBuiltLine });
 }
 
 hydrateIcons();

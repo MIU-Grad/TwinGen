@@ -55,6 +55,7 @@ import { ModelTemplates } from './studio/ModelTemplates.js';
 import { SceneMode } from './studio/SceneMode.js';
 import { SelectionHighlight } from './studio/SelectionHighlight.js';
 import { lastMode, rememberLastMode, rememberLastScene } from './studio/SceneStore.js';
+import { getBuiltInScene } from './station/registry.js';
 import { MachineTab } from './app/MachineTab.js';
 import { SceneTab } from './app/SceneTab.js';
 import { readTestAddress, seedRandom, StationProbe } from './verify/TestAddress.js';
@@ -387,6 +388,18 @@ async function startUp() {
       return setMode('scene');
     });
     return;
+  }
+  // ?scene=<id>: open that built-in scene (the Station Builder links a line it just built here).
+  // The address is then cleared; the scene stays the last one used, so a refresh keeps it.
+  const sceneId = new URLSearchParams(window.location.search).get('scene');
+  if (sceneId) {
+    window.history.replaceState(null, '', window.location.pathname + window.location.hash);
+    if (getBuiltInScene(sceneId)) {
+      rememberLastScene(`builtin:${sceneId}`);
+      await setMode('scene');
+      return;
+    }
+    status.error(`The scene "${sceneId}" is not in this twin. If it was just built, reload the page.`);
   }
   await setMode(lastMode() === 'scene' ? 'scene' : 'machine');
 }
