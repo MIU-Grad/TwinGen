@@ -431,4 +431,3 @@ if (import.meta.env.DEV) {
   };
 }
 
-const unusedVariable = "hi";
