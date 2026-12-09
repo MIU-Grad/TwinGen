@@ -59,7 +59,14 @@ export async function refreshSpend() {
   const el = document.querySelector('[data-spend]');
   try {
     const s = await api('/llm/status');
-    el.replaceChildren(h('span', { class: 'ag-spend-label' }, 'Session'), h('strong', {}, money(s.spent.session)), h('span', { class: 'ag-spend-cap' }, `of ${money(s.caps.session)}`));
+    // OpenAI credit left when .env gives the balance; otherwise what is left of the total spending cap.
+    if (s.credit) {
+      el.replaceChildren(h('span', { class: 'ag-spend-label' }, 'OpenAI credit'), h('strong', {}, money(s.credit.left)), h('span', { class: 'ag-spend-cap' }, 'left'));
+      el.title = `${money(s.credit.balance)} on the billing page${s.credit.asOf ? ` on ${new Date(s.credit.asOf).toLocaleString()}` : ''}, less ${money(s.credit.spent)} spent here since. Billing page has the exact figure.`;
+    } else {
+      el.replaceChildren(h('span', { class: 'ag-spend-label' }, 'Budget'), h('strong', {}, money(s.remaining.total)), h('span', { class: 'ag-spend-cap' }, `left of ${money(s.caps.total)}`));
+      el.title = 'What is left of the total spending cap. Add OPENAI_CREDIT_BALANCE to .env to show your OpenAI credit instead.';
+    }
     el.hidden = false;
   } catch {
     el.hidden = true;

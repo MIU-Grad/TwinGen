@@ -76,6 +76,12 @@ export function createLlm({ env = {}, root, settings, session = null, clients = 
   const ledgerPath = join(root, '.agent-cache', 'usage.json');
   const counts = { live: 0, cached: 0, mock: 0, refused: 0 };
   const keys = { openai: env.OPENAI_API_KEY || '', claude: env.ANTHROPIC_API_KEY || '' };
+  // OpenAI's credit balance can't be read with an API key, so .env gives it: the balance on the
+  // billing page (OPENAI_CREDIT_BALANCE) and when it was read (OPENAI_CREDIT_AS_OF, ISO date/time).
+  const creditBalance = Number(env.OPENAI_CREDIT_BALANCE);
+  const credit = env.OPENAI_CREDIT_BALANCE && Number.isFinite(creditBalance)
+    ? { balance: creditBalance, asOf: env.OPENAI_CREDIT_AS_OF && !Number.isNaN(Date.parse(env.OPENAI_CREDIT_AS_OF)) ? new Date(env.OPENAI_CREDIT_AS_OF).toISOString() : null }
+    : null;
   const adapters = {};
   const hide = (text) => Object.values(keys).filter(Boolean).reduce((t, k) => t.split(k).join('***'), String(text));
 
@@ -186,6 +192,14 @@ export function createLlm({ env = {}, root, settings, session = null, clients = 
   }
 
   /** What the UI shows: keys present (never the keys), caps, spent, remaining, per role and station, calls. */
+  /** OpenAI credit left: the balance from .env less what OpenAI calls have cost since it was read. */
+  function creditView(ledger) {
+    if (!credit) return null;
+    const since = credit.asOf ? Date.parse(credit.asOf) : -Infinity;
+    const spent = round6(ledger.calls.filter((c) => c.provider === 'openai' && Date.parse(c.time) >= since).reduce((t, c) => t + c.cost, 0));
+    return { provider: 'openai', balance: credit.balance, asOf: credit.asOf, spent, left: round6(Math.max(0, credit.balance - spent)) };
+  }
+
   function status() {
     const ledger = readLedger();
     const byRole = {};
@@ -196,6 +210,7 @@ export function createLlm({ env = {}, root, settings, session = null, clients = 
       caps,
       spent: { session: round6(session), total: round6(ledger.total) },
       remaining: { session: round6(Math.max(0, caps.session - session)), total: round6(Math.max(0, caps.total - ledger.total)) },
+      credit: creditView(ledger),
       byRole,
       byStation: ledger.stations ?? {},
       calls: { ...counts },

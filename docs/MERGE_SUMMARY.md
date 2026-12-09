@@ -209,6 +209,7 @@ A four-step wizard reached from the twin's "Station Builder" button.
 7. **Open the line you built:** after a build, "Open this line in the twin" (and the wizard's last button) goes to `/?scene=<line id>`, so the twin opens the line just generated rather than the scene you had open last. The address is cleared after opening, and the line stays the last scene, so a refresh keeps it. The Scene picker still lists the hand-written lines, the generated lines, the scene files and your drag and drop scenes ("My scenes").
    - Until a line is built, the Build step's bottom button is locked ("Build the line first"), so it can no longer open the last scene by mistake.
    - The build options now say what each builds: "Build with the crew" builds your line; the $0 rehearsal always builds the sample bottling line.
+8. **OpenAI credit in the bar** instead of the session spend. OpenAI does not let an API key read the balance, so `.env` gives it (`OPENAI_CREDIT_BALANCE`, read from the billing page, and `OPENAI_CREDIT_AS_OF`). The bar shows that balance less what OpenAI calls made here have cost since. Without those lines it shows what is left of the total spending cap.
 
 ---
 

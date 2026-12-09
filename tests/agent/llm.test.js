@@ -1,7 +1,7 @@
 // The provider-neutral LLM layer (agent/llm/): routing per crew role, cache, mock, budget caps,
 // ledger, key hiding, and the Claude and OpenAI request shapes. No network: fake clients only.
 import { beforeEach, describe, expect, it } from 'vitest';
-import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { cacheKey, costOf, createLlm, estimateTokens, LlmError } from '../../agent/llm/index.js';
@@ -131,5 +131,31 @@ describe('presets', () => {
     const balanced = applyPreset('balanced');
     expect(balanced.roles.clarifier.model).toBe('claude-haiku-5-5');
     expect(balanced.roles.builder.model).toBe('claude-sonnet-5-5');
+  });
+});
+
+describe('OpenAI credit left', () => {
+  const ledger = (calls) => {
+    mkdirSync(join(root, '.agent-cache'), { recursive: true });
+    writeFileSync(join(root, '.agent-cache', 'usage.json'), JSON.stringify({ total: 0, sessions: {}, stations: {}, calls }));
+  };
+
+  it('is null without OPENAI_CREDIT_BALANCE', () => {
+    expect(createLlm({ env: {}, root, settings: defaultSettings() }).status().credit).toBeNull();
+  });
+
+  it('subtracts OpenAI calls made since the balance was read, not Claude calls or older ones', () => {
+    ledger([
+      { time: '2026-12-01T10:00:00.000Z', provider: 'openai', cost: 1 },
+      { time: '2026-12-09T20:00:00.000Z', provider: 'openai', cost: 0.25 },
+      { time: '2026-12-09T20:30:00.000Z', provider: 'claude', cost: 2 },
+    ]);
+    const env = { OPENAI_CREDIT_BALANCE: '4.50', OPENAI_CREDIT_AS_OF: '2026-12-09T12:00:00Z' };
+    expect(createLlm({ env, root, settings: defaultSettings() }).status().credit).toEqual({ provider: 'openai', balance: 4.5, asOf: '2026-12-09T12:00:00.000Z', spent: 0.25, left: 4.25 });
+  });
+
+  it('without a date, every OpenAI call in the ledger counts; never below zero', () => {
+    ledger([{ time: '2026-12-01T10:00:00.000Z', provider: 'openai', cost: 1 }]);
+    expect(createLlm({ env: { OPENAI_CREDIT_BALANCE: '0.5' }, root, settings: defaultSettings() }).status().credit).toMatchObject({ spent: 1, left: 0, asOf: null });
   });
 });
