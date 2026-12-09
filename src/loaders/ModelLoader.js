@@ -186,7 +186,7 @@ export class ModelLoader {
       return { scene: gltf.scene, animations: gltf.animations, units: 'm', unitsGuessed: false, upAxis: 'y' };
     } catch (error) {
       if (/load|fetch|uri/i.test(error?.message || '')) {
-        throw new Error('This .gltf file refers to separate texture or .bin files. Export it as a single .glb file instead.');
+        throw new Error('This .gltf file refers to separate texture or .bin files. Export it as a single .glb file instead.', { cause: error });
       }
       throw error;
     }

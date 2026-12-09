@@ -3,6 +3,7 @@ node_modules/
 
 # Build output
 dist/
+coverage/
 
 # OS files
 .DS_Store
@@ -16,6 +17,8 @@ Thumbs.db
 *.log
 .env
 .env.local
+.env.production
+.env.development
 floor-plan-shots/
 verify-out/
 

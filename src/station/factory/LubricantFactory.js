@@ -28,7 +28,6 @@ export const FACTORY_STATES = Object.freeze({
 });
 
 const NO_CAMERA = { frameObject() {} };
-const CAN_DEF = CASE_PACKING_DEFINITION.can;
 const CASE_DEF = CASE_PACKING_DEFINITION.box;
 const BELT_HEIGHT = CASE_PACKING_DEFINITION.line.beltHeight;
 /** Case base height on Station 3's belt (its box centre minus half the height). */
@@ -122,7 +121,7 @@ export class LubricantFactory {
     const materials = this.s1.parts.materials;
     // The factory's own Station 1 materials: branding them leaves the stand-alone Station 1 as it is.
     brandLabel(materials.label, logoUrl);
-    this.buildSupplies(materials);
+    this.buildSupplies();
     this.buildTransfers(materials);
     this.buildSigns(materials);
 
@@ -164,7 +163,7 @@ export class LubricantFactory {
     this.buildCanStock();
   }
 
-  buildSupplies(materials) {
+  buildSupplies() {
     // Empty jerry cans: 3 deck levels × 6 × 6 = 108 cans = one full pallet of cases.
     const canSupply = group(this.root, 'JerryCanSupply', [LAYOUT.station1.x + LAYOUT.supply.cans.x, 0, LAYOUT.station1.z + LAYOUT.supply.cans.z]);
     const canDecks = [0.14, 0.74, 1.34];

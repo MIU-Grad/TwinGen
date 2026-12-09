@@ -3,7 +3,7 @@ import { TransformControls } from 'three/examples/jsm/controls/TransformControls
 import { cloneScene, dependentsOf, emptyScene, newId, ROTATION_ORDER, uniqueName } from './SceneDocument.js';
 import { disposeInstance } from './ModelTemplates.js';
 import { getComponent, resolveParams } from './catalog/index.js';
-import { alignment, anchorNamed, anchorsOf, findSnap, worldOf } from './Anchors.js';
+import { alignment, anchorNamed, anchorsOf, findSnap } from './Anchors.js';
 import { FloorPlan } from './plan/FloorPlan.js';
 import { readPlan } from './plan/PlanLibrary.js';
 

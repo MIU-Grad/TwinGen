@@ -755,9 +755,9 @@ function createPrinter(materials) {
       const coilAt = coilPoint(cable);
       const a = resolve(definition.a);
       let points = null;
-      let slack = [];
+      let slack;
       let atA = a;
-      let atB = null;
+      let atB;
       switch (state.mode) {
         case 'stowed':
           if (loose) return;

@@ -296,7 +296,7 @@ export class SceneMode {
       this.onError?.(formatError);
       return;
     }
-    let id = null;
+    let id;
     try {
       id = await storeImport(file);
     } catch (error) {

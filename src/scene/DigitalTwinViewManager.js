@@ -7,10 +7,6 @@ const DIGITAL_ROBOT = new THREE.Color(0x3d9caf);
 const DIGITAL_EMISSIVE = new THREE.Color(0x0b5362);
 const DIGITAL_GRID = new THREE.Color(0x3b8190);
 
-function cloneMaterials(material) {
-  return Array.isArray(material) ? material.map((item) => item.clone()) : material.clone();
-}
-
 function eachMaterial(material, callback) {
   if (Array.isArray(material)) material.forEach(callback);
   else callback(material);
