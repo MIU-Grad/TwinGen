@@ -88,8 +88,8 @@ export function runRoutes({ outRoot = null, play = true, projectRoot = null } = 
       save(d.dir, run);
       return { run: runView(run) };
     },
-    'POST /api/run/approve': async (body, _q, d) => { need(body, 'id'); const run = load(d.dir, body.id); await d.runner.approveGate(run); save(d.dir, run); return { run: runView(run) }; },
-    'POST /api/run/reject': async (body, _q, d) => { need(body, 'id', 'comment'); const run = load(d.dir, body.id); await d.runner.rejectGate(run, body.comment); save(d.dir, run); return { run: runView(run) }; },
+    'POST /api/run/approve': async (body, _q, d) => { need(body, 'id'); const run = load(d.dir, body.id); await d.runner.approveGate(run, Array.isArray(body.edits) ? body.edits : null); save(d.dir, run); return { run: runView(run) }; },
+    'POST /api/run/reject': async (body, _q, d) => { need(body, 'id', 'comment'); const run = load(d.dir, body.id); await d.runner.rejectGate(run, body.comment, body.phase ?? null); save(d.dir, run); return { run: runView(run) }; },
     'POST /api/run/retry': async (body, _q, d) => { need(body, 'id'); const run = load(d.dir, body.id); await d.runner.retry(run); save(d.dir, run); return { run: runView(run) }; },
     'POST /api/run/edit': async (body, _q, d) => { need(body, 'id', 'request'); const run = load(d.dir, body.id); const r = await d.runner.proposeEdit(run, body.request); save(d.dir, run); return { run: runView(run), reply: r.reply }; },
     'POST /api/run/edit/apply': (body, _q, d) => { need(body, 'id'); const run = load(d.dir, body.id); d.runner.applyEdit(run); save(d.dir, run); return { run: runView(run) }; },

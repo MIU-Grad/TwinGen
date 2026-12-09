@@ -82,7 +82,7 @@ describe('a run', () => {
     await expect(call('POST', '/api/run/start', { session: session.id, mode: 'rehearsal' })).rejects.toMatchObject({ status: 409 });
   });
 
-  it('the bottling rehearsal: every gate shows a spec.json diff, the line is written and passes the checks', async () => {
+  it('the bottling rehearsal: one gate per station, each with the station and a spec.json diff, the line is written and passes the checks', async () => {
     await preloadComponentAssets(registry);
     const { call, outRoot } = setup({ play: false });
     const s = await approvedSpec(call, 'Glass juice bottles, 1200 per hour: fill, cap, inspect and pack. You decide the rest.');
@@ -95,10 +95,13 @@ describe('a run', () => {
       expect(run.gate.ok).toBe(true);
       expect(run.gate.specDiff.file).toMatch(new RegExp(`^${run.lineId}/[a-z-]+/spec\\.json$`));
       expect(run.gate.specDiff.ops.length).toBeGreaterThan(0);
+      expect(run.gate.view.machines.length).toBeGreaterThan(0);
+      expect(run.gate.view.steps.length).toBeGreaterThan(0);
+      expect(run.gate.count).toBe(4);
       phases.push(`${run.gate.station}:${run.gate.phase}`);
       ({ run } = await call('POST', '/api/run/approve', { id: run.id }));
     }
-    expect(phases).toEqual(['fill', 'cap', 'inspect', 'pack'].flatMap((id) => ['layout', 'machines', 'process'].map((p) => `${id}:${p}`)));
+    expect(phases).toEqual(['fill', 'cap', 'inspect', 'pack'].map((id) => `${id}:process`));
     expect(run.node).toBe('done');
     expect(run.checks.ok).toBe(true);
     expect(run.trail.map((t) => t.to)).toEqual(['spec', 'approve', 'build', 'checks', 'done']);
@@ -108,13 +111,40 @@ describe('a run', () => {
     expect(JSON.parse(readFileSync(join(dir, 'line.spec.json'), 'utf8')).meta.source).toMatch(/rehearsal/);
   }, 120_000);
 
-  it('a rejected gate runs that phase again with the comment', async () => {
+  it('a rejected station is built again from the part you name, with the comment', async () => {
     const { call } = setup({ play: false });
     const s = await approvedSpec(call, 'Glass juice bottles, 1200 per hour: fill, cap, inspect and pack. You decide the rest.');
     const { run } = await call('POST', '/api/run/start', { session: s.id, mode: 'rehearsal' });
     await expect(call('POST', '/api/run/reject', { id: run.id, comment: '' })).rejects.toMatchObject({ status: 400 });
-    const r = await call('POST', '/api/run/reject', { id: run.id, comment: 'Move the doser closer to the belt start.' });
-    expect(r.run.gate).toMatchObject({ station: 'fill', phase: 'layout' });
-    expect(r.run.log.some((l) => /Sent back/.test(l.text))).toBe(true);
+    const r = await call('POST', '/api/run/reject', { id: run.id, comment: 'Move the doser closer to the belt start.', phase: 'layout' });
+    expect(r.run.gate).toMatchObject({ station: 'fill', phase: 'process', done: true });
+    expect(r.run.log.some((l) => /Sent back \(layout\)/.test(l.text))).toBe(true);
   }, 60_000);
+
+  it('your own changes to a station are checked before it is approved', async () => {
+    await preloadComponentAssets(registry);
+    const { call } = setup({ play: false });
+    const s = await approvedSpec(call, 'Glass juice bottles, 1200 per hour: fill, cap, inspect and pack. You decide the rest.');
+    let { run } = await call('POST', '/api/run/start', { session: s.id, mode: 'rehearsal' });
+    const view = run.gate.view;
+    const step = view.steps.find((st) => st.fields.some((f) => f.unit === 's' || f.key === 'seconds'));
+    const f = step.fields.find((x) => x.unit === 's' || x.key === 'seconds');
+
+    // A change the checks refuse: nothing approved, the problems said.
+    const bad = await call('POST', '/api/run/approve', { id: run.id, edits: [{ target: 'param', machine: 'nope', key: 'x', value: 1 }] });
+    expect(bad.run.gate.station).toBe('fill');
+    expect(bad.run.gateProblems.join(' ')).toMatch(/not a machine of this station/);
+    const m = view.machines.find((x) => x.fields.some((y) => y.kind === 'number' && y.max !== undefined));
+    const big = m.fields.find((y) => y.kind === 'number' && y.max !== undefined);
+    const tooBig = await call('POST', '/api/run/approve', { id: run.id, edits: [{ target: 'param', machine: m.id, key: big.key, value: big.max * 10 + 1 }] });
+    expect(tooBig.run.gate.station).toBe('fill');
+    expect(tooBig.run.gateProblems[0]).toMatch(new RegExp(`^${m.id}: `));
+
+    // A good one: approved, and the station that joins the line has it.
+    ({ run } = await call('POST', '/api/run/approve', { id: run.id, edits: [{ target: 'title', value: 'Juice filler' }, { target: 'step', index: step.index, key: f.key, value: f.value + 0.5 }] }));
+    expect(run.gateProblems).toBe(null);
+    expect(run.gate.station).toBe('cap');
+    expect(run.plan[0]).toMatchObject({ state: 'approved' });
+    expect(run.log.some((l) => /2 changes by you, checks pass/.test(l.text))).toBe(true);
+  }, 120_000);
 });

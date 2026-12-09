@@ -26,8 +26,9 @@ const PHASES = ['layout', 'machines', 'process'];
  * @param {Function} [o.save]    (state) after every change
  * @param {object} [o.state]     a saved state to go on from
  * @param {Function} [o.now]
+ * @param {'phase'|'station'} [o.gates]  a gate after each phase (default), or one per finished station
  */
-export function createBuildSession({ builder, job, plan, source = { kind: 'llm' }, writeDraft = null, save = null, state = null, now = () => new Date().toISOString() }) {
+export function createBuildSession({ builder, job, plan, source = { kind: 'llm' }, writeDraft = null, save = null, state = null, now = () => new Date().toISOString(), gates = 'phase' }) {
   const s = state ?? {
     source,
     line: job.line,
@@ -52,7 +53,7 @@ export function createBuildSession({ builder, job, plan, source = { kind: 'llm' 
     if (s.gate) throw new SessionError(`approve or reject the ${s.gate.phase} draft of "${s.gate.station}" first`);
     if (s.index >= s.plan.length) throw new SessionError('every planned station is built and approved');
     s.build ??= builder.newBuild();
-    const phase = PHASES.includes(s.build.from) ? s.build.from : 'process';
+    const phase = gates === 'station' ? 'process' : PHASES.includes(s.build.from) ? s.build.from : 'process';
     const costBefore = s.build.cost;
     const r = await builder.advance(jobNow(), s.build, { stopAfter: phase });
     const spent = s.build.cost - costBefore;
@@ -99,17 +100,48 @@ export function createBuildSession({ builder, job, plan, source = { kind: 'llm' 
     return view();
   }
 
-  /** Sends the owner's comment back to the phase the draft shows; that phase runs again on next(). */
-  function reject(comment) {
+  /**
+   * Sends the owner's comment back to a phase (the one the draft shows, unless `phase` names another);
+   * that phase and the ones after it run again on next().
+   */
+  function reject(comment, phase = null) {
     const g = s.gate;
     if (!g) throw new SessionError('there is no draft to reject');
     const text = String(comment ?? '').trim();
     if (!text) throw new SessionError('a rejection needs a comment saying what to change');
-    record({ phase: g.phase, action: 'reject', comment: text });
-    builder.rejectGate(s.build, g.phase, text);
+    const target = PHASES.includes(phase) ? phase : g.phase;
+    record({ phase: target, action: 'reject', comment: text });
+    builder.rejectGate(s.build, target, text);
     s.gate = null;
     persist();
     return view();
+  }
+
+  /**
+   * The owner's own changes to a finished station draft (builder.revise): kept, and the draft shown
+   * again, only if it still passes the checks. → { ok, problems? }
+   */
+  function revise(edits) {
+    const g = s.gate;
+    if (!g?.done || !g.ok) throw new SessionError('only a finished station draft that passed its checks can be changed by hand');
+    const r = builder.revise(jobNow(), s.build, edits);
+    if (!r.ok) {
+      record({ phase: g.phase, action: 'edit refused', problems: r.problems.length });
+      persist();
+      return { ok: false, problems: r.problems };
+    }
+    Object.assign(g, {
+      title: r.station.title,
+      stationData: r.station,
+      factory: r.factory,
+      diff: describeDiff(s.base, r.factory),
+      notes: r.notes ?? [],
+      findings: (r.findings ?? []).filter((f) => f.severity !== 'info' || f.check === 'play'),
+      edited: (g.edited ?? 0) + edits.length,
+    });
+    record({ phase: g.phase, action: 'edit', changes: edits.length });
+    persist();
+    return { ok: true };
   }
 
   /** The panel's view: everything but the Builder's internals and full factories. */
@@ -133,5 +165,5 @@ export function createBuildSession({ builder, job, plan, source = { kind: 'llm' 
     };
   }
 
-  return { next, approve, reject, view, state: () => s, factory: () => s.base };
+  return { next, approve, reject, revise, view, state: () => s, factory: () => s.base };
 }

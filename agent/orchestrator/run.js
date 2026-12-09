@@ -1,7 +1,7 @@
 // A Station Builder run: from an approved brief to a generated line in src/station/generated/<line>/.
 // The graph (graph.js) moves it: clarify and spec are done by the Spec extraction crew, approve is the
-// owner's gate, build runs the Builder station by station with a gate per phase (each shown as a
-// spec.json diff), checks runs the library checks, fix sends what they found back to the Builder a few
+// owner's gate, build runs the Builder station by station with a gate per finished station (shown as
+// the station itself, its settings editable by hand, and as a spec.json diff), checks runs the library checks, fix sends what they found back to the Builder a few
 // rounds at most, then the run ends (handed to the owner if problems remain).
 //
 // Two modes: 'llm' (the Builder on the provider the crew settings choose; Mock replays recordings) and
@@ -13,6 +13,9 @@ import { createEditor } from '../editor/editor.js';
 import { describeDiff } from '../diff.js';
 import { END, MAX_FIX_ROUNDS, runUntilInterrupt } from './graph.js';
 import { camel } from '../extraction/brief.js';
+import { paramFields } from '../../src/station/library/registry.js';
+import { shortSummary } from '../../src/station/library/catalog.js';
+import { CONVENTIONS } from '../../src/station/library/core/conventions.js';
 
 const kebab = (id) => id.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
 
@@ -45,7 +48,7 @@ export function newRun({ id, brief, mode = 'llm', rehearsal = null, lineId, orde
     brief, mode, rehearsal: mode === 'rehearsal' ? rehearsal ?? 'bottling' : null,
     lineId, order,
     build: null, written: null, checks: null, fixRounds: 0, handover: null,
-    edit: null, log: [],
+    edit: null, gateProblems: null, log: [],
   };
 }
 
@@ -79,7 +82,7 @@ export function createRunner({ registry, root, outRoot, llm, compiler, play = tr
       source = { kind: 'llm' };
     }
     const builder = createBuilder({ registry, llm: builderLlm, root: null, play });
-    const session = createBuildSession({ builder, job, plan, source, state: run.build, save: (s) => { run.build = s; } });
+    const session = createBuildSession({ builder, job, plan, source, gates: 'station', state: run.build, save: (s) => { run.build = s; } });
     run.build = session.state();
     return { builder, session, job };
   }
@@ -98,6 +101,39 @@ export function createRunner({ registry, root, outRoot, llm, compiler, play = tr
     } catch (error) {
       return { file: null, ops: [], note: `No spec diff for this draft (${error.message}).` };
     }
+  }
+
+  /**
+   * A finished station as the gate shows it: its machines with the settings you can change (numbers,
+   * on / off, choices), the shell's machines, and the process steps with their times and texts.
+   */
+  function stationView(run, station) {
+    if (!station) return null;
+    const ctx = { beltHeight: run.brief.line.beltHeight ?? CONVENTIONS.beltHeight };
+    const SIMPLE = ['number', 'integer', 'boolean', 'enum'];
+    const field = (f, value) => ({ key: f.key, label: f.label, kind: f.kind, min: f.min, max: f.max, step: f.step, options: f.options, value });
+    const machines = (station.equipment ?? []).map((e) => {
+      const def = registry.getComponent(e.type);
+      const fields = def ? paramFields(def.params).filter((f) => SIMPLE.includes(f.kind)).map((f) => field(f, e.params?.[f.key] ?? f.default)) : [];
+      return { id: e.id, type: e.type, about: def ? shortSummary(def.summary, 70) : '', fields };
+    });
+    let shell = null;
+    if (station.shell) {
+      try {
+        shell = { type: station.shell.type, machines: registry.expandShell(station.shell.type, station.shell.params ?? {}, ctx).equipment.map((e) => ({ id: e.id, type: e.type })) };
+      } catch {
+        shell = { type: station.shell.type, machines: [] };
+      }
+    }
+    const steps = (station.process ?? []).map((op, index) => {
+      const def = registry.getOp(op.op);
+      const numbers = def ? paramFields(def.args).filter((f) => ['number', 'integer'].includes(f.kind) && typeof op[f.key] === 'number').map((f) => field(f, op[f.key])) : [];
+      const timing = op.timing && typeof op.timing === 'object'
+        ? Object.entries(op.timing).filter(([, v]) => typeof v === 'number').map(([k, v]) => ({ key: `timing.${k}`, label: k, kind: 'number', min: 0, max: 60, step: 0.05, value: v, unit: 's' }))
+        : [];
+      return { index, op: op.op, machine: op.machine ?? null, label: op.label ?? null, about: def ? shortSummary(def.summary, 70) : '', fields: [...numbers, ...timing] };
+    });
+    return { id: station.id, code: station.code ?? null, title: station.title, conveyor: station.conveyor, inputStage: station.inputStage ?? null, machines, shell, steps };
   }
 
   /** Writes the line's specs, brief and compiled code. */
@@ -174,6 +210,7 @@ export function createRunner({ registry, root, outRoot, llm, compiler, play = tr
         }
         const g = session.state().gate;
         g.specDiff = specDiff(run, session.state().base, g.factory, g.station);
+        g.view = stationView(run, g.stationData);
         log(run, 'build', `${g.title}: ${g.phase} draft${g.ok ? '' : ' failed its checks'}`);
       }
       return { interrupt: { kind: 'gate' } };
@@ -208,19 +245,42 @@ export function createRunner({ registry, root, outRoot, llm, compiler, play = tr
 
   const advance = (run) => runUntilInterrupt(run, nodes);
 
-  async function approveGate(run) {
+  /**
+   * Approves the waiting station. With `edits` (your own changes to its settings), they are applied and
+   * checked first: if they break a check, nothing is approved and run.gateProblems says why.
+   */
+  async function approveGate(run, edits = null) {
     if (run.interrupt?.kind !== 'gate') throw new RunError('there is no draft waiting', 409);
     const { session } = parts(run);
+    run.gateProblems = null;
+    if (edits?.length) {
+      const r = session.revise(edits);
+      const g = session.state().gate;
+      if (!r.ok) {
+        run.gateProblems = r.problems.slice(0, 12);
+        log(run, 'build', `Your changes to ${g.title} broke a check; nothing approved`, { error: true });
+        return { interrupt: run.interrupt };
+      }
+      g.specDiff = specDiff(run, session.state().base, g.factory, g.station);
+      g.view = stationView(run, g.stationData);
+      log(run, 'build', `${g.title}: ${edits.length} change${edits.length === 1 ? '' : 's'} by you, checks pass`);
+    }
     session.approve();
-    log(run, 'build', 'Draft approved');
+    log(run, 'build', 'Station approved');
     return advance(run);
   }
 
-  async function rejectGate(run, comment) {
+  /** Sends the station back with a comment, to the part named (layout, machines or process). */
+  async function rejectGate(run, comment, phase = null) {
     if (run.interrupt?.kind !== 'gate') throw new RunError('there is no draft waiting', 409);
     const { session } = parts(run);
-    session.reject(comment);
-    log(run, 'build', `Sent back: ${String(comment).slice(0, 120)}`);
+    run.gateProblems = null;
+    try {
+      session.reject(comment, phase);
+    } catch (error) {
+      throw new RunError(error.message);
+    }
+    log(run, 'build', `Sent back${phase ? ` (${phase})` : ''}: ${String(comment).slice(0, 120)}`);
     return advance(run);
   }
 
@@ -271,7 +331,8 @@ export function runView(run) {
     title: run.brief.line.title,
     trail: run.trail, interrupt: run.interrupt,
     plan: b ? b.plan.map((p, i) => ({ id: p.id, title: p.title, state: i < b.index ? 'approved' : i === b.index ? 'building' : 'planned' })) : [],
-    gate: g ? { station: g.station, title: g.title, phase: g.phase, ok: g.ok, done: g.done, notes: g.notes, findings: g.findings, attempts: g.attempts, cost: g.cost, specDiff: g.specDiff ?? null, factoryOps: g.diff?.length ?? 0 } : null,
+    gate: g ? { rev: g.rev, station: g.station, title: g.title, phase: g.phase, ok: g.ok, done: g.done, notes: g.notes, findings: g.findings, attempts: g.attempts, cost: g.cost, specDiff: g.specDiff ?? null, factoryOps: g.diff?.length ?? 0, view: g.view ?? null, edited: g.edited ?? 0, index: b.index, count: b.plan.length } : null,
+    gateProblems: run.gateProblems ?? null,
     source: b?.source ?? null,
     written: run.written ? { folder: run.written.folder, specs: run.written.specs, files: run.written.files } : null,
     checks: run.checks, fixRounds: run.fixRounds, maxFixRounds: MAX_FIX_ROUNDS, handover: run.handover,

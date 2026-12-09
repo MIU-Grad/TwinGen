@@ -2,7 +2,7 @@
 import {
   ArrowLeft, ArrowRight, Bandage, Bot, Boxes, ChartColumn, ChartNetwork, Check, ChevronDown, CircleAlert, CircleCheck,
   Clock, Cloud, CornerDownLeft, Cpu, createElement, Factory, FlaskConical, GitCompareArrows, Gauge, Hammer, History,
-  Info, KeyRound, Layers, Lightbulb, ListChecks, Lock, MessageCircleQuestionMark, Moon, Power, ScanText, Users, PencilLine, PencilRuler, Play, Plus,
+  Info, KeyRound, Layers, LayoutGrid, Lightbulb, ListChecks, Lock, MessageCircleQuestionMark, MessageSquareReply, Moon, Power, ScanText, Users, PencilLine, PencilRuler, Play, Plus,
   RefreshCcw, RotateCcw, Ruler, Scale, ScanEye, ScrollText, Send, Settings2, ShieldCheck, Sparkles, Timer, TriangleAlert,
   Undo2, User, Wallet, Workflow, Wrench, X, Zap,
 } from 'lucide';
@@ -10,7 +10,7 @@ import {
 const ICONS = {
   ArrowLeft, ArrowRight, Bandage, Bot, Boxes, ChartColumn, ChartNetwork, Check, ChevronDown, CircleAlert, CircleCheck,
   Clock, Cloud, CornerDownLeft, Cpu, Factory, FlaskConical, GitCompareArrows, Gauge, Hammer, History, Info, KeyRound,
-  Layers, Lightbulb, ListChecks, Lock, MessageCircleQuestionMark, Moon, Power, ScanText, Users, PencilLine, PencilRuler, Play, Plus, RefreshCcw,
+  Layers, LayoutGrid, Lightbulb, ListChecks, Lock, MessageCircleQuestionMark, MessageSquareReply, Moon, Power, ScanText, Users, PencilLine, PencilRuler, Play, Plus, RefreshCcw,
   RotateCcw, Ruler, Scale, ScanEye, ScrollText, Send, Settings2, ShieldCheck, Sparkles, Timer, TriangleAlert, Undo2,
   User, Wallet, Workflow, Wrench, X, Zap,
 };

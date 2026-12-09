@@ -469,6 +469,67 @@ export function createBuilder({ registry, llm, root = null, maxRetries = 2, play
     return build;
   }
 
+  /**
+   * The owner changed a finished draft by hand: the title, machine params, and the numbers or text of
+   * process steps. Each edit is { target: 'title', value } | { target: 'param', machine, key, value } |
+   * { target: 'step', index, key, value } (key: a number field the step already has, 'label', or
+   * 'timing.<name>'). Applied to a copy of the build, placed and checked again with no model call, and
+   * kept only if the checks pass: → the gate, as advance() returns it, or { ok: false, problems }.
+   */
+  function revise(job, build, edits) {
+    if (build.from !== 'done' || !build.layout || !build.process) throw new BuilderError('only a finished station draft can be changed by hand');
+    if (!Array.isArray(edits) || !edits.length) throw new BuilderError('send at least one change');
+    const next = structuredClone(build);
+    next.params ??= {};
+    const problems = [];
+    const index = job.stations.length;
+    const own = new Set(next.layout.equipment.map((e) => e.id));
+    for (const e of edits) {
+      if (e?.target === 'title') {
+        const title = String(e.value ?? '').trim();
+        if (!title || title.length > 40) problems.push('title: 1 to 40 characters');
+        else next.layout.title = title;
+      } else if (e?.target === 'param') {
+        const machine = next.layout.equipment.find((m) => m.id === e.machine);
+        const keys = machine ? Object.keys(z.toJSONSchema(registry.getComponent(machine.type).params, { io: 'input', unrepresentable: 'any' }).properties ?? {}) : [];
+        if (!own.has(e.machine)) problems.push(`"${e.machine}" is not a machine of this station`);
+        else if (!keys.includes(e.key)) problems.push(`${e.machine}: "${e.key}" is not one of its settings`);
+        else next.params[e.machine] = { ...(next.params[e.machine] ?? {}), [e.key]: e.value };
+      } else if (e?.target === 'step') {
+        const step = next.process.process?.[e.index];
+        const [key, sub] = String(e.key ?? '').split('.');
+        if (!step) problems.push(`step ${Number(e.index) + 1}: there is no such step`);
+        else if (key === 'label') step.label = String(e.value ?? '').slice(0, 80);
+        else if (key === 'timing' && sub && typeof step.timing?.[sub] === 'number' && Number.isFinite(e.value) && e.value >= 0) step.timing[sub] = e.value;
+        else if (!sub && typeof step[key] === 'number' && Number.isFinite(e.value)) step[key] = e.value;
+        else problems.push(`step ${Number(e.index) + 1}: "${e.key}" can't be set to ${JSON.stringify(e.value)}`);
+      } else problems.push(`unknown change ${JSON.stringify(e)}`);
+    }
+    for (const m of next.layout.equipment) {
+      try { registry.componentSpec(m.type, next.params[m.id] ?? {}, ctx(job.line)); } catch (error) { problems.push(`${m.id}: ${error.message}`); }
+    }
+    if (problems.length) return { ok: false, problems };
+    try {
+      Object.assign(next, place(job, next));
+    } catch (error) {
+      if (!(error instanceof PlacementError)) throw error;
+      return { ok: false, problems: [`placement: ${error.message}`] };
+    }
+    const base = `stations[${index}]`;
+    const mine = (f) => f.path?.startsWith(base) || f.path === '(line)' || f.path?.startsWith('graph.') || f.check === 'geometry';
+    const station = assemble(job, next);
+    const factory = factoryWith(job, station);
+    let result = review(registry, factory, { play: false });
+    let blocking = result.findings.filter((f) => mine(f) && (f.severity === 'error' || (f.check === 'geometry' && f.severity === 'warning')));
+    if (!blocking.length && play) {
+      result = review(registry, factory, { play: true, geometry: false });
+      blocking = result.findings.filter((f) => f.check === 'play' && f.severity === 'error');
+    }
+    if (blocking.length) return { ok: false, problems: blocking.map((f) => `${f.path}: ${f.message}`) };
+    Object.assign(build, next);
+    return { ok: true, phase: 'process', done: true, station, factory, notes: build.notes, attempts: build.attempts, cost: build.cost, findings: result.findings };
+  }
+
   /** Builds one station through all three phases with retries (no gates). */
   const buildStation = (job) => advance(job, newBuild());
 
@@ -490,5 +551,5 @@ export function createBuilder({ registry, llm, root = null, maxRetries = 2, play
     return { dir: out.dir, folder: compiled.folder, files: [...compiled.files.map((f) => f.name), 'factory.json'], url };
   }
 
-  return { buildStation, advance, newBuild, rejectGate, writeDraft, assemble, factoryWith, factoryOf, system, formatFindings };
+  return { buildStation, advance, newBuild, rejectGate, revise, writeDraft, assemble, factoryWith, factoryOf, system, formatFindings };
 }

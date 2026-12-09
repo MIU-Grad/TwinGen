@@ -159,7 +159,7 @@ A four-step wizard reached from the twin's "Station Builder" button.
 - **Approve** or **Change something.** A change in chat comes back as a JSON Patch shown before and after; versions keep history with undo and redo.
 
 **Step 4, Build.** Choose "Build with the crew" or the "Bottling rehearsal ($0)".
-- The Builder works station by station. Each phase (layout, machines, process) stops at a gate showing that station's `spec.json` diff; you approve or send it back with a comment.
+- The Builder works station by station. It runs all three phases (layout, machines, process) for a station, then stops and shows you the finished station: its machines with their settings, and its process steps with their times and step texts. You can change any of those values, approve it, or send it back with a comment and choose which part to redo. The station's `spec.json` diff is still there, folded away. While the Builder works, the page shows which station it is on and what it is doing.
 - Then the checks run, and the Fixer repairs what they find (up to 3 rounds) before handing anything left to you.
 - On a finished line, the Part editor changes one part from a sentence, as a patch you accept or discard.
 
@@ -210,6 +210,7 @@ A four-step wizard reached from the twin's "Station Builder" button.
    - Until a line is built, the Build step's bottom button is locked ("Build the line first"), so it can no longer open the last scene by mistake.
    - The build options now say what each builds: "Build with the crew" builds your line; the $0 rehearsal always builds the sample bottling line.
 8. **OpenAI credit in the bar** instead of the session spend. OpenAI does not let an API key read the balance, so `.env` gives it (`OPENAI_CREDIT_BALANCE`, read from the billing page, and `OPENAI_CREDIT_AS_OF`). The bar shows that balance less what OpenAI calls made here have cost since. Without those lines it shows what is left of the total spending cap.
+9. **Review each station, and a building view.** The Builder now stops once per station instead of once per phase, and shows the station as cards: machines with their settings and process steps with their times and texts, all editable. Your changes are placed and checked again (no model call) before the station is approved; if they break a check, nothing is approved and the card says why. Send back asks which part to redo (layout, machines or process). While a station is being built, the page shows the Builder, the station's name and number, the steps lighting in turn, a timer, and a station taking shape.
 
 ---
 
@@ -223,7 +224,7 @@ A four-step wizard reached from the twin's "Station Builder" button.
 | Converted DT lines | `printer-line-gen` and `lubricant-line-gen`: 12 scenes pass `npm run verify` |
 | Generated code matches its specs | test over every generated folder |
 | Spec extraction | the seven test conversations and the tool guardrails |
-| Full Builder flow | rehearsal run with 12 gates and their spec diffs, plus send-back; the browser run and `npm run demo` end with "checks all pass"; the `--write` line passed `npm run verify` (5 scenes) |
+| Full Builder flow | rehearsal run with one gate per station (4) and their spec diffs, send-back from a chosen part, and hand edits checked before approval; the browser run and `npm run demo` end with "checks all pass"; the `--write` line passed `npm run verify` (5 scenes) |
 | The wizard | walked in a headless browser: Crew, Next, Brief, answering every question with its default, moves to Documents by itself, Approve moves to Build by itself, no console errors |
 | Walkthrough fits the screen | every stage measured with no overflow at 1440×900 and 1280×760; phone layout checked at 390 px |
 | OpenAI key detected safely | `/api/crew` reports the key as found; neither `/api/crew` nor `/api/llm/status` contains the key text |
@@ -270,7 +271,7 @@ npm run dev            # open http://localhost:5173/agent.html
 1. **Crew:** walk through with Next. To build live, click the **GPT-5.4 nano** preset (or set roles to OpenAI one by one). Leaving roles on Mock costs nothing.
 2. **Brief:** type a request, for example "Glass juice bottles, 1200 per hour: fill, cap, inspect and pack." Answer or take the defaults.
 3. **Documents:** check the cards, change something if you like, then **Approve**.
-4. **Build:** choose **Build with the crew** to build your own line on the models chosen in Meet the crew (live, costs a little), or **Bottling rehearsal ($0)** for a free practice run that always builds the sample bottling line. Approve each phase.
+4. **Build:** choose **Build with the crew** to build your own line on the models chosen in Meet the crew (live, costs a little), or **Bottling rehearsal ($0)** for a free practice run that always builds the sample bottling line. Review each station, change any value you want, and approve it.
 5. Click **Open this line in the twin**: the twin opens on the line you just built. Every other scene (hand-written lines, other generated lines, your drag and drop scenes) is still in the Scene picker at the top.
 
 **Notes:**

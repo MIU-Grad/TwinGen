@@ -6,7 +6,7 @@ import { api, ApiUnavailable } from './api.js';
 import { h, icon, notice, toast } from './dom.js';
 import { renderSpec } from './spec-cards.js';
 import { thread } from './thread.js';
-import { buildChoice, renderRun } from './run-view.js';
+import { buildChoice, buildingView, renderRun, workOf } from './run-view.js';
 import { botHead } from './crew-view.js';
 
 const SESSION_KEY = 'twingen.agent.session';
@@ -61,19 +61,25 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
 
   async function runCall(path, body) {
     state.busy = true;
+    // What the Builder is doing meanwhile (the building view shows it).
+    state.working = { act: path, phase: body.phase ?? null, edits: body.edits?.length ?? 0, at: Date.now(), plan: body.mode === 'rehearsal' ? [] : state.session?.brief?.stations?.map((st) => st.title) ?? [] };
     paint();
     try {
       const res = await api(`/run/${path}`, { method: 'POST', body });
       state.run = res.run;
       state.editReply = res.reply ?? null;
       localStorage.setItem(RUN_KEY, res.run.id);
+      if (res.run.gateProblems?.length) toast('Your changes broke a check, so the station was not approved', 'error');
       refreshSpend();
     } catch (error) {
       if (error instanceof ApiUnavailable) root.replaceChildren(unavailable(error));
       else toast(error.message, 'error');
     } finally {
       state.busy = false;
+      state.working = null;
       paint();
+      // Your changes were refused: show why, where the card says it.
+      if (state.run?.gateProblems?.length) root.querySelector('.ag-station [role="alert"]')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
     }
   }
 
@@ -134,8 +140,8 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
       view = h('section', { class: 'ag-build-step' },
         h('header', { class: 'ag-step-head' },
           h('h1', {}, 'Build the line'),
-          h('p', { class: 'ag-lede' }, 'The Builder works station by station from the approved spec. You approve each phase, and every change shows as a spec.json diff.')),
-        state.modes ? buildChoice(state.modes, state, actions) : h('div', { class: 'ag-skel ag-skel-bay' }));
+          h('p', { class: 'ag-lede' }, 'The Builder works station by station from the approved spec. You review each station, change any setting, and approve it before the next one starts.')),
+        workOf(null, state) ? buildingView(workOf(null, state)) : state.modes ? buildChoice(state.modes, state, actions) : h('div', { class: 'ag-skel ag-skel-bay' }));
       if (!state.modes) api(`/run/modes?session=${encodeURIComponent(s.id)}`).then((r) => { state.modes = r.modes; paint(); }).catch((e) => toast(e.message, 'error'));
     } else {
       view = stepEmpty('hammer', 'Nothing to build yet', 'Approve the documents first: nothing is built before you do.', 'documents', 'Go to the documents');
