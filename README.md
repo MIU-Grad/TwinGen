@@ -44,6 +44,12 @@ To run the app with Docker Compose instead:
 docker compose up
 ```
 
+## Deploying to Vercel
+
+The repository includes Vercel settings for the Vite production build (`npm ci`,
+`npm run build`, and `dist`). Import the Git repository into Vercel to enable
+automatic deployments, or run `npx vercel` from this directory after signing in.
+
 ## Development checks
 
 ```sh
