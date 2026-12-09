@@ -6,7 +6,7 @@ import { api, ApiUnavailable } from './api.js';
 import { h, icon, notice, toast } from './dom.js';
 import { renderSpec } from './spec-cards.js';
 import { thread } from './thread.js';
-import { buildChoice, buildingView, renderRun, workOf } from './run-view.js';
+import { buildLaunch, buildingView, renderRun, workOf } from './run-view.js';
 import { botHead } from './crew-view.js';
 
 const SESSION_KEY = 'twingen.agent.session';
@@ -19,7 +19,7 @@ const EXAMPLES = [
 ];
 
 export async function renderNew(root, { refreshSpend, step = 'brief', setReach = () => {}, goTo = () => {}, setBuiltLine = () => {} }) {
-  const state = { session: null, run: null, modes: null, busy: false };
+  const state = { session: null, run: null, crew: null, busy: false };
   const savedRun = localStorage.getItem(RUN_KEY);
   if (savedRun) {
     try {
@@ -62,7 +62,7 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
   async function runCall(path, body) {
     state.busy = true;
     // What the Builder is doing meanwhile (the building view shows it).
-    state.working = { act: path, phase: body.phase ?? null, edits: body.edits?.length ?? 0, at: Date.now(), plan: body.mode === 'rehearsal' ? [] : state.session?.brief?.stations?.map((st) => st.title) ?? [] };
+    state.working = { act: path, phase: body.phase ?? null, edits: body.edits?.length ?? 0, at: Date.now(), plan: state.session?.brief?.stations?.map((st) => st.title) ?? [] };
     paint();
     try {
       const res = await api(`/run/${path}`, { method: 'POST', body });
@@ -84,7 +84,11 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
   }
 
   const actions = {
-    startRun: (mode, rehearsal) => runCall('start', { session: state.session.id, mode, rehearsal }),
+    startRun: (mode) => runCall('start', { session: state.session.id, mode }),
+    // Back to the documents: the approved spec is unlocked for changes (approve it again to build).
+    reopen: async () => {
+      if (await call('reopen', { id: state.session.id })) goTo('documents');
+    },
     runAct: (name, extra = {}) => runCall(name, { id: state.run.id, ...extra }),
     start: (message) => { state.pending = message; return call('start', { message }).finally(() => { state.pending = null; }); },
     say: (message) => call('message', { id: state.session.id, message }),
@@ -97,7 +101,7 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
       localStorage.removeItem(RUN_KEY);
       state.session = null;
       state.run = null;
-      state.modes = null;
+      state.crew = null;
       state.changing = false;
       reached = 2;
       setReach(2);
@@ -137,12 +141,11 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
     } else if (state.run) {
       view = renderRun(state.run, state, actions);
     } else if (s?.phase === 'approved') {
-      view = h('section', { class: 'ag-build-step' },
-        h('header', { class: 'ag-step-head' },
-          h('h1', {}, 'Build the line'),
-          h('p', { class: 'ag-lede' }, 'The Builder works station by station from the approved spec. You review each station, change any setting, and approve it before the next one starts.')),
-        workOf(null, state) ? buildingView(workOf(null, state)) : state.modes ? buildChoice(state.modes, state, actions) : h('div', { class: 'ag-skel ag-skel-bay' }));
-      if (!state.modes) api(`/run/modes?session=${encodeURIComponent(s.id)}`).then((r) => { state.modes = r.modes; paint(); }).catch((e) => toast(e.message, 'error'));
+      const work = workOf(null, state);
+      view = work
+        ? h('section', { class: 'ag-build-step' }, h('header', { class: 'ag-step-head' }, h('h1', {}, 'Build the line')), buildingView(work))
+        : buildLaunch(s, state.crew, state, actions);
+      if (!state.crew) api('/crew').then((r) => { state.crew = r; paint(); }).catch(() => { state.crew = {}; });
     } else {
       view = stepEmpty('hammer', 'Nothing to build yet', 'Approve the documents first: nothing is built before you do.', 'documents', 'Go to the documents');
     }

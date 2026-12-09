@@ -90,11 +90,11 @@ export function extractionRoutes() {
       writer.quickEdit(s, body.path, body.value);
       return done(s);
     }],
-    ...['apply', 'discard', 'undo', 'redo', 'approve'].map((action) => ['POST', `/api/extract/${action}`, (body, _q, env) => {
+    ...['apply', 'discard', 'undo', 'redo', 'approve', 'reopen'].map((action) => ['POST', `/api/extract/${action}`, (body, _q, env) => {
       need(body, 'id');
       const { writer } = ctx(env);
       const s = store.get(body.id);
-      ({ apply: writer.applyPending, discard: writer.discardPending, undo: writer.undo, redo: writer.redo, approve: writer.approve })[action](s);
+      ({ apply: writer.applyPending, discard: writer.discardPending, undo: writer.undo, redo: writer.redo, approve: writer.approve, reopen: writer.reopen })[action](s);
       return done(s);
     }]),
   ];

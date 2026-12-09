@@ -211,4 +211,17 @@ describe('the Spec writer', () => {
     await expect(post('edit', { id, path: '/line/runSize', value: 9 })).rejects.toMatchObject({ status: 409 });
     await expect(post('message', { id, message: 'make it 300 per hour' })).rejects.toMatchObject({ status: 409 });
   });
+
+  it('reopen unlocks an approved spec for changes, and it can be approved again', async () => {
+    const { post, id } = await written();
+    await expect(post('reopen', { id })).rejects.toMatchObject({ status: 409 });
+    await post('approve', { id });
+    const { session } = await post('reopen', { id });
+    expect(session.phase).toBe('spec');
+    expect(session.brief.status).toBe('draft');
+    expect(session.approvedRev).toBe(null);
+    const edited = (await post('edit', { id, path: '/line/runSize', value: 9 })).session;
+    expect(edited.brief.line.runSize).toBe(9);
+    expect((await post('approve', { id })).session.phase).toBe('approved');
+  });
 });

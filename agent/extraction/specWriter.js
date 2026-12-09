@@ -240,6 +240,17 @@ export function createSpecWriter({ llm = null } = {}) {
     return brief;
   }
 
-  return { write, current, preview, quickEdit, propose, applyPending, discardPending, undo, redo, approve };
+  /** Unlocks an approved spec so it can be changed again (before a build starts from it); approve it again after. */
+  function reopen(session) {
+    if (session.phase !== 'approved') throw Object.assign(new Error('only an approved spec can be reopened'), { status: 409 });
+    const brief = briefSchema.parse({ ...current(session), status: 'draft' });
+    session.versions[session.head] = { ...session.versions[session.head], brief };
+    session.phase = 'spec';
+    session.approvedRev = null;
+    session.thread.push({ from: 'specWriter', text: 'Reopened for changes. Approve the spec again when it is ready to build.', at: new Date().toISOString() });
+    return brief;
+  }
+
+  return { write, current, preview, quickEdit, propose, applyPending, discardPending, undo, redo, approve, reopen };
 }
 

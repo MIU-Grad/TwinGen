@@ -17,7 +17,7 @@ This document covers everything done in the merge, from the first inventory to t
 | Station Builder page: 4 steps (Crew, Brief, Documents, Build) | Works |
 | Meet the crew: guided walkthrough, presets, per-role model choice | Works |
 | Spec extraction crew (Clarifier, Spec writer) | Works; plain code, the model only words the questions |
-| Builder with approval gates, checks, Fixer, Part editor | Works in the $0 rehearsal; live building not yet tried |
+| Builder with approval gates, checks, Fixer, Part editor | Works in the scripted $0 rehearsal the tests use; live building not yet tried |
 | `npm run demo` (whole flow in the terminal, $0) | Works |
 | Simulation crew (SimPy) | Not built; DT's work archived untouched |
 | Visual reviewer | Not built; its text critic is kept as a hidden helper |
@@ -158,7 +158,7 @@ A four-step wizard reached from the twin's "Station Builder" button.
 - Big numbers (rate, takt, stations, line length), a top-view layout sketch, "Things I guessed", a timeline with the takt line, and the rest collapsed.
 - **Approve** or **Change something.** A change in chat comes back as a JSON Patch shown before and after; versions keep history with undo and redo.
 
-**Step 4, Build.** Choose "Build with the crew" or the "Bottling rehearsal ($0)".
+**Step 4, Build.** Shows the approved line and its stations, the Scene crew and the models it runs on (with a warning if the Builder is on Mock), and how the review goes. Two actions: "Build with the crew", or "Back and edit", which unlocks the documents so you can change them and approve again.
 - The Builder works station by station. It runs all three phases (layout, machines, process) for a station, then stops and shows you the finished station: its machines with their settings, and its process steps with their times and step texts. You can change any of those values, approve it, or send it back with a comment and choose which part to redo. The station's `spec.json` diff is still there, folded away. While the Builder works, the page shows which station it is on and what it is doing.
 - Then the checks run, and the Fixer repairs what they find (up to 3 rounds) before handing anything left to you.
 - On a finished line, the Part editor changes one part from a sentence, as a patch you accept or discard.
@@ -211,6 +211,7 @@ A four-step wizard reached from the twin's "Station Builder" button.
    - The build options now say what each builds: "Build with the crew" builds your line; the $0 rehearsal always builds the sample bottling line.
 8. **OpenAI credit in the bar** instead of the session spend. OpenAI does not let an API key read the balance, so `.env` gives it (`OPENAI_CREDIT_BALANCE`, read from the billing page, and `OPENAI_CREDIT_AS_OF`). The bar shows that balance less what OpenAI calls made here have cost since. Without those lines it shows what is left of the total spending cap.
 9. **Review each station, and a building view.** The Builder now stops once per station instead of once per phase, and shows the station as cards: machines with their settings and process steps with their times and texts, all editable. Your changes are placed and checked again (no model call) before the station is approved; if they break a check, nothing is approved and the card says why. Send back asks which part to redo (layout, machines or process). While a station is being built, the page shows the Builder, the station's name and number, the steps lighting in turn, a timer, and a station taking shape.
+10. **Build page without the rehearsal.** The "Bottling rehearsal ($0)" option is gone from the page: it was a scripted practice run that always built the sample bottling line, not yours. It stays in the server only for the automated tests. The Build page was redone around the approved line, and "Back and edit" reopens an approved spec (`POST /api/extract/reopen`).
 
 ---
 
@@ -238,7 +239,7 @@ A four-step wizard reached from the twin's "Station Builder" button.
 |---|---|---|
 | **Live building with OpenAI** | Wired, never run | The OpenAI adapter is DT's and passes its tests with a fake client. Needs one real run (your test). A full line is about 13 to 25 calls; worst case roughly $0.10 to $0.20 on nano, stopped by the caps ($0.50 per session, $0.25 per station). |
 | **Claude API** | Adapter written, cannot run | Needs `@anthropic-ai/sdk` installed (approval pending) and an `ANTHROPIC_API_KEY`. The Best quality and Balanced presets depend on it. |
-| **"Build with the crew" on Mock** | Only for recorded requests | Mock can only replay what DT recorded; a new request stops with a clear error card. Use the rehearsal or a live provider instead. |
+| **"Build with the crew" on Mock** | Only for recorded requests | Mock can only replay what DT recorded; a new request stops with a clear error card. Choose a live provider for the Builder on Meet the crew. |
 | **Simulation crew** | Not built | DT's SimPy work is archived. Bringing it back means emitting a SimPy model from `spec.json` and running it server-side (design notes section 12). |
 | **Visual reviewer** | Not built | Needs screenshot review on top of `npm run verify`. The text critic is kept in `agent/reviewer/critique.js`. |
 | **LangGraph** | Not used | The orchestrator is a plain state machine with LangGraph's names; porting is the next step (decision D22). |
@@ -271,7 +272,7 @@ npm run dev            # open http://localhost:5173/agent.html
 1. **Crew:** walk through with Next. To build live, click the **GPT-5.4 nano** preset (or set roles to OpenAI one by one). Leaving roles on Mock costs nothing.
 2. **Brief:** type a request, for example "Glass juice bottles, 1200 per hour: fill, cap, inspect and pack." Answer or take the defaults.
 3. **Documents:** check the cards, change something if you like, then **Approve**.
-4. **Build:** choose **Build with the crew** to build your own line on the models chosen in Meet the crew (live, costs a little), or **Bottling rehearsal ($0)** for a free practice run that always builds the sample bottling line. Review each station, change any value you want, and approve it.
+4. **Build:** click **Build with the crew** to build your line on the models chosen in Meet the crew (live, costs a little), or **Back and edit** to change the documents first. Review each station, change any value you want, and approve it.
 5. Click **Open this line in the twin**: the twin opens on the line you just built. Every other scene (hand-written lines, other generated lines, your drag and drop scenes) is still in the Scene picker at the top.
 
 **Notes:**

@@ -25,17 +25,67 @@ const short = (v) => {
   return text.length > 90 ? `${text.slice(0, 87)}...` : text;
 };
 
-/** The choice after approval: build with the crew, or the bottling rehearsal. */
-export function buildChoice(modes, state, actions) {
-  return h('article', { class: 'ag-card ag-build-choice' },
-    h('header', {}, h('h2', {}, icon('hammer', 16), 'Build it'), h('span', { class: 'ag-card-sub' }, 'The Builder works station by station. You review, change and approve each one.')),
-    h('div', { class: 'ag-build-modes' }, modes.map((m) => h('button', {
-      type: 'button', class: `ag-mode${m.id === 'rehearsal' && !m.matches ? ' is-dim' : ''}`, disabled: state.busy,
-      onclick: () => actions.startRun(m.id, m.name),
-    },
-    h('span', { class: 'ag-preset-icon' }, icon(m.id === 'rehearsal' ? 'flask-conical' : 'bot', 18)),
-    h('span', { class: 'ag-preset-text' }, h('strong', {}, m.label), h('small', {}, m.about),
-      m.id === 'rehearsal' && h('small', { class: m.matches ? 'ag-ok' : 'ag-warn' }, m.matches ? 'Your spec has the same four stations.' : 'Your line has other stations, so the twin will show the sample bottling line, not yours.'))))));
+/**
+ * Before the build: the approved line and its stations, who builds it and on which models, how the
+ * review goes, and the two ways on: build with the crew, or back to the documents to change them.
+ */
+export function buildLaunch(session, crew, state, actions) {
+  const b = session.brief;
+  const roles = crew?.settings?.roles ?? {};
+  const modelOf = (id) => {
+    const r = roles[id];
+    if (!r) return null;
+    if (r.provider === 'mock') return { mock: true, text: 'Mock' };
+    const p = crew.providers?.find((x) => x.id === r.provider);
+    return { mock: false, text: p?.models.find((m) => m.id === r.model)?.label ?? r.model };
+  };
+  const builder = modelOf('builder');
+  const member = (ic, name, line, model) => h('li', {},
+    h('span', { class: 'ag-role-icon' }, icon(ic, 16)),
+    h('div', {}, h('strong', {}, name), h('small', {}, line)),
+    model && h('span', { class: `ag-chip ${model.mock ? 'is-warn' : 'is-quiet'}` }, model.text));
+  const product = `${words(b.product.key).toLowerCase()}s`;
+  return h('section', { class: 'ag-launch' },
+    h('header', { class: 'ag-step-head ag-launch-head' },
+      h('div', {},
+        h('h1', {}, 'Build the line'),
+        h('p', { class: 'ag-lede' }, 'The Builder turns the approved spec into stations, one at a time. Each one stops for you to review, change and approve before the next starts.')),
+      h('div', { class: 'ag-launch-actions' },
+        h('div', { class: 'ag-launch-buttons' },
+          h('button', { type: 'button', class: 'ag-btn is-ghost', disabled: state.busy, onclick: actions.reopen, title: 'Unlock the documents to change them, then approve them again' }, icon('pencil-line', 16), 'Back and edit'),
+          h('button', { type: 'button', class: 'ag-btn is-primary is-large', disabled: state.busy, onclick: () => actions.startRun('llm') }, icon('hammer', 16), 'Build with the crew')),
+        h('small', {}, 'Live models cost a little; what you spend shows in the bar.'))),
+    h('div', { class: 'ag-launch-grid' },
+      h('article', { class: 'ag-card ag-launch-plan' },
+        h('header', { class: 'ag-launch-plan-head' },
+          h('div', {},
+            h('span', { class: 'ag-chip is-soon' }, icon('lock', 12), `Approved, revision ${session.approvedRev}`),
+            h('h2', {}, b.line.title),
+            h('p', {}, `${b.targetPerHour} ${product} per hour, ${b.stations.length} station${b.stations.length === 1 ? '' : 's'} in a row`))),
+        h('ol', { class: 'ag-launch-stations' }, b.stations.map((st, i) => h('li', { style: { '--i': i } },
+          h('span', { class: 'ag-launch-num' }, String(i + 1)),
+          h('div', { class: 'ag-launch-st' },
+            h('div', { class: 'ag-launch-st-top' }, h('strong', {}, st.title), h('code', {}, st.code), h('span', { class: 'ag-launch-secs' }, icon('timer', 12), `${st.seconds} s per unit`)),
+            h('small', {}, st.does),
+            h('div', { class: 'ag-launch-tags' }, st.machines.length
+              ? st.machines.slice(0, 4).map((m) => h('span', {}, words(m)))
+              : h('span', { class: 'is-open' }, 'The Builder picks the machines'))))))),
+      h('aside', { class: 'ag-launch-side' },
+        h('article', { class: 'ag-card ag-launch-crew' },
+          h('header', {}, h('div', { class: 'ag-launch-bot' }, botHead('scene')), h('div', {}, h('h2', {}, 'Scene crew'), h('small', {}, 'Who builds it'))),
+          h('ul', { class: 'ag-launch-members' },
+            member('hammer', 'Builder', 'Picks, sizes and programs each machine', builder),
+            member('shield-check', 'Automatic checks', 'Clashes, reach and a test run. No model, free', null),
+            member('wrench', 'Fixer', 'Repairs what the checks find, a few rounds at most', modelOf('fixer'))),
+          builder?.mock && h('div', { class: 'ag-banner' }, icon('triangle-alert', 16), h('p', {}, h('strong', {}, 'The Builder is on Mock.'), ' Mock only replays recorded answers, so it cannot build a new line. Choose a model for it on Meet the crew.')),
+          h('a', { class: 'ag-link', href: '#/crew' }, 'Change the models', icon('arrow-right', 14))),
+        h('article', { class: 'ag-card ag-launch-how' },
+          h('h2', {}, 'How the build goes'),
+          h('ol', {},
+            h('li', {}, h('span', {}, icon('hammer', 14)), h('p', {}, h('strong', {}, 'The Builder builds a station.'), ' You see it at work.')),
+            h('li', {}, h('span', {}, icon('pencil-line', 14)), h('p', {}, h('strong', {}, 'You review it.'), ' Change any setting, then approve it or send it back.')),
+            h('li', {}, h('span', {}, icon('shield-check', 14)), h('p', {}, h('strong', {}, 'The line goes into the twin.'), ' Once every station is approved, it is written and checked.')))))),
+  );
 }
 
 export function renderRun(run, state, actions) {
@@ -89,7 +139,7 @@ function mainCard(run, state, actions) {
     return h('article', { class: 'ag-card ag-error' },
       h('header', {}, h('h2', {}, icon('circle-alert', 16), 'The Builder stopped')),
       h('p', {}, i.message),
-      i.code === 'mock' && h('p', { class: 'ag-muted' }, 'Mock replays recorded answers only, and this line has none. Run the bottling rehearsal for a free walk-through, or choose Claude API or OpenAI for the Builder on Meet the crew.'),
+      i.code === 'mock' && h('p', { class: 'ag-muted' }, 'Mock replays recorded answers only, and this line has none. Choose Claude API or OpenAI for the Builder on Meet the crew, then try again.'),
       h('footer', {}, h('a', { class: 'ag-btn is-ghost', href: '#/crew' }, icon('settings-2', 16), 'Meet the crew'), h('button', { type: 'button', class: 'ag-btn is-primary', disabled: state.busy, onclick: () => actions.runAct('retry') }, icon('refresh-ccw', 16), 'Try again')));
   }
   if (run.node === 'done') return doneCard(run, state, actions);

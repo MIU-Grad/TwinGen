@@ -16,7 +16,6 @@ import { createRunner, newRun, runView, RunError } from './run.js';
 import { RUN_ROUTES } from './paths.js';
 
 const COMPILER = { specsFromFactory, compileLineSpecs, writeTwinGen, writeSpec, validateSpec, validateLineSpec, libraryLineProblems };
-const REHEARSAL_STATIONS = { bottling: ['fill', 'cap', 'inspect', 'pack'] };
 const ID = /^[a-f0-9]{12}$/;
 
 /** A folder name no existing line uses, and the menu order after the last line. */
@@ -68,12 +67,12 @@ export function runRoutes({ outRoot = null, play = true, projectRoot = null } = 
   };
   const handlers = {
     'GET /api/run': (_b, q, d) => ({ run: runView(load(d.dir, q.id)) }),
+    // The page builds with the crew only. The scripted bottling rehearsal (mode 'rehearsal' on start)
+    // is kept for the automated tests: a $0 build of a known line, with no model.
     'GET /api/run/modes': (_b, q, d) => {
-      const brief = d.sessions.get(q.session).versions?.at(-1)?.brief;
-      const ids = brief?.stations?.map((s) => s.id) ?? [];
+      d.sessions.get(q.session);
       return { modes: [
         { id: 'llm', label: 'Build with the crew', about: 'Builds the line from your documents, on the models chosen in Meet the crew. Live models cost a little; on Mock it only replays recordings.' },
-        { id: 'rehearsal', name: 'bottling', label: 'Bottling rehearsal ($0)', about: 'A free practice run with scripted answers. It always builds the sample bottling line (fill, cap, inspect, pack), not your own line.', matches: JSON.stringify(ids) === JSON.stringify(REHEARSAL_STATIONS.bottling) },
       ] };
     },
     'POST /api/run/start': async (body, _q, d) => {

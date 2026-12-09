@@ -87,7 +87,7 @@ describe('a run', () => {
     const { call, outRoot } = setup({ play: false });
     const s = await approvedSpec(call, 'Glass juice bottles, 1200 per hour: fill, cap, inspect and pack. You decide the rest.');
     const modes = await call('GET', `/api/run/modes?session=${s.id}`);
-    expect(modes.modes.find((m) => m.id === 'rehearsal').matches).toBe(true);
+    expect(modes.modes.map((m) => m.id)).toEqual(['llm']);
 
     let { run } = await call('POST', '/api/run/start', { session: s.id, mode: 'rehearsal' });
     const phases = [];
