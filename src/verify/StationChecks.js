@@ -66,6 +66,9 @@ export function countGeometry(root) {
 
 /** Checks that need doing once: names and budget. */
 export function structureProblems(root, { budget = STATION_BUDGET } = {}) {
+  // A full-line scene holds several stations: one station budget each (root.userData.stationCount).
+  const stations = Math.max(1, Math.floor(root.userData?.stationCount ?? 1));
+  if (stations > 1) budget = { triangles: budget.triangles * stations, meshes: budget.meshes * stations };
   const problems = [];
   const unnamed = [];
   root.traverse((object) => {
@@ -125,10 +128,12 @@ export function sceneProblems(root, { floorY = 0, tolerance = 0.005, bounds = fi
       return;
     }
     if (!object.isMesh || !object.geometry || !isShown(object, root)) return;
-    const geometry = object.geometry;
-    if (!geometry.boundingBox) geometry.computeBoundingBox();
-    if (geometry.boundingBox.isEmpty()) return;
-    box.copy(geometry.boundingBox).applyMatrix4(matrix.multiplyMatrices(toStation, object.matrixWorld));
+    // An InstancedMesh is measured where its instances are, not where its template geometry is.
+    if (object.isInstancedMesh) object.computeBoundingBox();
+    else if (!object.geometry.boundingBox) object.geometry.computeBoundingBox();
+    const local = object.isInstancedMesh ? object.boundingBox : object.geometry.boundingBox;
+    if (!local || local.isEmpty()) return;
+    box.copy(local).applyMatrix4(matrix.multiplyMatrices(toStation, object.matrixWorld));
     const path = objectPath(object, root);
     if (!object.userData.floor && box.min.y < floorY - tolerance) {
       problems.push({ check: 'belowFloor', message: `reaches ${(floorY - box.min.y).toFixed(3)} m below the floor`, object: path });

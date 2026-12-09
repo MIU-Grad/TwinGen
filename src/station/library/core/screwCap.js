@@ -28,6 +28,6 @@ export function createScrewCap({ radius, height, material, name = 'Cap' }) {
   const cap = group(null, name);
   addMesh(cap, ribbedCapGeometry(radius, height), material, 'Cap shell');
   addMesh(cap, new THREE.CylinderGeometry(radius * 0.86, radius * 0.92, 0.004, 32), material, 'Cap top', [0, height / 2 + 0.001, 0]);
-  addMesh(cap, new THREE.TorusGeometry(radius * 0.98, 0.0022, 8, 32).rotateX(Math.PI / 2), material, 'Tamper ring', [0, -height / 2 + 0.002, 0]);
+  addMesh(cap, new THREE.TorusGeometry(radius * 0.98, 0.0022, 6, 24).rotateX(Math.PI / 2), material, 'Tamper ring', [0, -height / 2 + 0.002, 0]);
   return cap;
 }

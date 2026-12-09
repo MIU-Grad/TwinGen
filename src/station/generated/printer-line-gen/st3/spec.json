@@ -1,0 +1,3172 @@
+{
+  "$schema": "../../../../spec/station-spec.schema.json",
+  "format": "twingen-station-spec",
+  "formatVersion": 1,
+  "meta": {
+    "id": "printer-line-gen-st3",
+    "code": "ST3",
+    "name": "Electronics Wiring",
+    "summary": "Electronics Wiring: 4 library machines working each printer in 286 steps, about 74.8 s per unit.",
+    "status": "approved",
+    "revision": 1,
+    "line": {
+      "id": "printer-line-gen",
+      "name": "3D printer line",
+      "order": 3
+    },
+    "units": {
+      "length": "m",
+      "time": "s",
+      "angle": "deg"
+    },
+    "notes": [
+      "A library station (D28): its machines are library components and its process library ops; the compiler writes its code from this spec.",
+      "src/compiler/examples/printer-line.factory.json"
+    ]
+  },
+  "layout": {
+    "footprint": {
+      "shape": "rectangle",
+      "center": [
+        0,
+        0
+      ],
+      "size": [
+        5.3,
+        3.8
+      ]
+    },
+    "maxHeight": 4.2,
+    "flowDirection": "+X",
+    "operatorSide": "+Z",
+    "workPosition": [
+      0,
+      0.85,
+      0
+    ],
+    "ports": {
+      "input": {
+        "at": [
+          -1.6,
+          0.85,
+          0
+        ],
+        "edge": [
+          -2.2,
+          0.85,
+          0
+        ]
+      },
+      "output": {
+        "at": [
+          1.6,
+          0.85,
+          0
+        ],
+        "edge": [
+          2.2,
+          0.85,
+          0
+        ]
+      }
+    }
+  },
+  "products": [
+    {
+      "id": "Product",
+      "name": "printer",
+      "description": "Every unit is a library product (catalog printer); the compiler builds it from products[0].library.",
+      "arrives": {
+        "stage": "framed",
+        "description": "Arrives as 'framed'."
+      },
+      "leaves": {
+        "stage": "wired",
+        "description": "Leaves as 'wired'."
+      },
+      "library": {
+        "kind": "catalog",
+        "type": "printer",
+        "params": {}
+      },
+      "frame": {
+        "description": "The product origin is the bottom centre of the unit; it sits on the conveyor at the work position.",
+        "originAtWork": [
+          0,
+          0.85,
+          0
+        ]
+      },
+      "parts": [
+        {
+          "id": "Unit",
+          "name": "printer",
+          "size": [
+            0.3,
+            0.3,
+            0.3
+          ],
+          "looks": "Built by the library product; see products[0].library.",
+          "handledHere": false
+        }
+      ]
+    }
+  ],
+  "equipment": [
+    {
+      "id": "StationShell",
+      "name": "Station shell (assemblyCell)",
+      "kind": "library",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "component": {
+        "type": "assemblyCell",
+        "params": {
+          "code": "ST3",
+          "title": "Electronics Wiring",
+          "color": "#2f9a4a",
+          "minZ": -1.6
+        },
+        "shell": true
+      }
+    },
+    {
+      "id": "gantry",
+      "name": "Gantry",
+      "kind": "library",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "component": {
+        "type": "cartesianGantry",
+        "params": {
+          "spanX": 1.5,
+          "spanZ": 0.9,
+          "beamY": 2.3,
+          "maxGap": 0.22,
+          "frameColor": "machineBlue",
+          "screwdriver": true
+        }
+      }
+    },
+    {
+      "id": "harnessBoard",
+      "name": "Harnessboard",
+      "kind": "library",
+      "position": [
+        0.9,
+        0,
+        -1.1
+      ],
+      "component": {
+        "type": "harnessBoard",
+        "params": {}
+      }
+    },
+    {
+      "id": "tester",
+      "name": "Tester",
+      "kind": "library",
+      "position": [
+        -1.37,
+        0,
+        -0.75
+      ],
+      "component": {
+        "type": "testCabinet",
+        "params": {}
+      }
+    }
+  ],
+  "process": {
+    "summary": "One unit per cycle: RFID read · wiring plan P1 (4 modules, 7 cables), Gripper clearing up, Moving to mainboard enclosure, Descending to mainboard enclosure, Gripping mainboard enclosure, Lifting mainboard enclosure.",
+    "recipes": {},
+    "steps": [
+      {
+        "id": "intake-1",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Stop raised · carrier indexing",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "intake-2",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Carrier transport to work position",
+        "action": "custom",
+        "duration": 3.9056
+      },
+      {
+        "id": "intake-3",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Lift & locate carrier",
+        "action": "custom",
+        "duration": 0.4
+      },
+      {
+        "id": "process-4",
+        "phase": "work",
+        "state": "INSTALL_ELECTRONICS",
+        "name": "RFID read · wiring plan P1 (4 modules, 7 cables)",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-5",
+        "phase": "work",
+        "state": "INSTALL_ELECTRONICS",
+        "name": "Gripper clearing up",
+        "action": "custom",
+        "duration": 0.2
+      },
+      {
+        "id": "process-6",
+        "phase": "work",
+        "state": "INSTALL_ELECTRONICS",
+        "name": "Moving to mainboard enclosure",
+        "action": "custom",
+        "duration": 0.55
+      },
+      {
+        "id": "process-7",
+        "phase": "work",
+        "state": "INSTALL_ELECTRONICS",
+        "name": "Descending to mainboard enclosure",
+        "action": "custom",
+        "duration": 0.35
+      },
+      {
+        "id": "process-8",
+        "phase": "work",
+        "state": "INSTALL_ELECTRONICS",
+        "name": "Gripping mainboard enclosure",
+        "action": "custom",
+        "duration": 0.18
+      },
+      {
+        "id": "process-9",
+        "phase": "work",
+        "state": "INSTALL_ELECTRONICS",
+        "name": "Lifting mainboard enclosure",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-10",
+        "phase": "work",
+        "state": "INSTALL_ELECTRONICS",
+        "name": "Transferring mainboard enclosure",
+        "action": "custom",
+        "duration": 0.75
+      },
+      {
+        "id": "process-11",
+        "phase": "work",
+        "state": "INSTALL_ELECTRONICS",
+        "name": "Placing mainboard enclosure",
+        "action": "custom",
+        "duration": 0.4
+      },
+      {
+        "id": "process-12",
+        "phase": "work",
+        "state": "INSTALL_ELECTRONICS",
+        "name": "Releasing mainboard enclosure",
+        "action": "custom",
+        "duration": 0.18
+      },
+      {
+        "id": "process-13",
+        "phase": "work",
+        "state": "INSTALL_ELECTRONICS",
+        "name": "Screw fed · mainboard enclosure 1/2",
+        "action": "custom",
+        "duration": 0.35
+      },
+      {
+        "id": "process-14",
+        "phase": "work",
+        "state": "INSTALL_ELECTRONICS",
+        "name": "Screwdriver down · mainboard enclosure 1/2",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-15",
+        "phase": "work",
+        "state": "INSTALL_ELECTRONICS",
+        "name": "Driving screw · mainboard enclosure 1/2",
+        "action": "custom",
+        "duration": 0.4
+      },
+      {
+        "id": "process-16",
+        "phase": "work",
+        "state": "INSTALL_ELECTRONICS",
+        "name": "Torque OK · mainboard enclosure 1/2",
+        "action": "custom",
+        "duration": 0.15
+      },
+      {
+        "id": "process-17",
+        "phase": "work",
+        "state": "INSTALL_ELECTRONICS",
+        "name": "Screw fed · mainboard enclosure 2/2",
+        "action": "custom",
+        "duration": 0.35
+      },
+      {
+        "id": "process-18",
+        "phase": "work",
+        "state": "INSTALL_ELECTRONICS",
+        "name": "Screwdriver down · mainboard enclosure 2/2",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-19",
+        "phase": "work",
+        "state": "INSTALL_ELECTRONICS",
+        "name": "Driving screw · mainboard enclosure 2/2",
+        "action": "custom",
+        "duration": 0.4
+      },
+      {
+        "id": "process-20",
+        "phase": "work",
+        "state": "INSTALL_ELECTRONICS",
+        "name": "Torque OK · mainboard enclosure 2/2",
+        "action": "custom",
+        "duration": 0.15
+      },
+      {
+        "id": "process-21",
+        "phase": "work",
+        "state": "INSTALL_ELECTRONICS",
+        "name": "Gripper clearing up",
+        "action": "custom",
+        "duration": 0.2
+      },
+      {
+        "id": "process-22",
+        "phase": "work",
+        "state": "INSTALL_ELECTRONICS",
+        "name": "Moving to power supply",
+        "action": "custom",
+        "duration": 0.55
+      },
+      {
+        "id": "process-23",
+        "phase": "work",
+        "state": "INSTALL_ELECTRONICS",
+        "name": "Descending to power supply",
+        "action": "custom",
+        "duration": 0.35
+      },
+      {
+        "id": "process-24",
+        "phase": "work",
+        "state": "INSTALL_ELECTRONICS",
+        "name": "Gripping power supply",
+        "action": "custom",
+        "duration": 0.18
+      },
+      {
+        "id": "process-25",
+        "phase": "work",
+        "state": "INSTALL_ELECTRONICS",
+        "name": "Lifting power supply",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-26",
+        "phase": "work",
+        "state": "INSTALL_ELECTRONICS",
+        "name": "Transferring power supply",
+        "action": "custom",
+        "duration": 0.75
+      },
+      {
+        "id": "process-27",
+        "phase": "work",
+        "state": "INSTALL_ELECTRONICS",
+        "name": "Placing power supply",
+        "action": "custom",
+        "duration": 0.4
+      },
+      {
+        "id": "process-28",
+        "phase": "work",
+        "state": "INSTALL_ELECTRONICS",
+        "name": "Releasing power supply",
+        "action": "custom",
+        "duration": 0.18
+      },
+      {
+        "id": "process-29",
+        "phase": "work",
+        "state": "INSTALL_ELECTRONICS",
+        "name": "Screw fed · power supply 1/2",
+        "action": "custom",
+        "duration": 0.35
+      },
+      {
+        "id": "process-30",
+        "phase": "work",
+        "state": "INSTALL_ELECTRONICS",
+        "name": "Screwdriver down · power supply 1/2",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-31",
+        "phase": "work",
+        "state": "INSTALL_ELECTRONICS",
+        "name": "Driving screw · power supply 1/2",
+        "action": "custom",
+        "duration": 0.4
+      },
+      {
+        "id": "process-32",
+        "phase": "work",
+        "state": "INSTALL_ELECTRONICS",
+        "name": "Torque OK · power supply 1/2",
+        "action": "custom",
+        "duration": 0.15
+      },
+      {
+        "id": "process-33",
+        "phase": "work",
+        "state": "INSTALL_ELECTRONICS",
+        "name": "Screw fed · power supply 2/2",
+        "action": "custom",
+        "duration": 0.35
+      },
+      {
+        "id": "process-34",
+        "phase": "work",
+        "state": "INSTALL_ELECTRONICS",
+        "name": "Screwdriver down · power supply 2/2",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-35",
+        "phase": "work",
+        "state": "INSTALL_ELECTRONICS",
+        "name": "Driving screw · power supply 2/2",
+        "action": "custom",
+        "duration": 0.4
+      },
+      {
+        "id": "process-36",
+        "phase": "work",
+        "state": "INSTALL_ELECTRONICS",
+        "name": "Torque OK · power supply 2/2",
+        "action": "custom",
+        "duration": 0.15
+      },
+      {
+        "id": "process-37",
+        "phase": "work",
+        "state": "INSTALL_ELECTRONICS",
+        "name": "Gripper clearing up",
+        "action": "custom",
+        "duration": 0.2
+      },
+      {
+        "id": "process-38",
+        "phase": "work",
+        "state": "INSTALL_ELECTRONICS",
+        "name": "Moving to hotend assy",
+        "action": "custom",
+        "duration": 0.55
+      },
+      {
+        "id": "process-39",
+        "phase": "work",
+        "state": "INSTALL_ELECTRONICS",
+        "name": "Descending to hotend assy",
+        "action": "custom",
+        "duration": 0.35
+      },
+      {
+        "id": "process-40",
+        "phase": "work",
+        "state": "INSTALL_ELECTRONICS",
+        "name": "Gripping hotend assy",
+        "action": "custom",
+        "duration": 0.18
+      },
+      {
+        "id": "process-41",
+        "phase": "work",
+        "state": "INSTALL_ELECTRONICS",
+        "name": "Lifting hotend assy",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-42",
+        "phase": "work",
+        "state": "INSTALL_ELECTRONICS",
+        "name": "Transferring hotend assy",
+        "action": "custom",
+        "duration": 0.75
+      },
+      {
+        "id": "process-43",
+        "phase": "work",
+        "state": "INSTALL_ELECTRONICS",
+        "name": "Lowering hotend assy",
+        "action": "custom",
+        "duration": 0.4
+      },
+      {
+        "id": "process-44",
+        "phase": "work",
+        "state": "INSTALL_ELECTRONICS",
+        "name": "Sliding hotend assy into place",
+        "action": "custom",
+        "duration": 0.4
+      },
+      {
+        "id": "process-45",
+        "phase": "work",
+        "state": "INSTALL_ELECTRONICS",
+        "name": "Releasing hotend assy",
+        "action": "custom",
+        "duration": 0.18
+      },
+      {
+        "id": "process-46",
+        "phase": "work",
+        "state": "INSTALL_ELECTRONICS",
+        "name": "Screw fed · hotend assy 1/2",
+        "action": "custom",
+        "duration": 0.35
+      },
+      {
+        "id": "process-47",
+        "phase": "work",
+        "state": "INSTALL_ELECTRONICS",
+        "name": "Screwdriver down · hotend assy 1/2",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-48",
+        "phase": "work",
+        "state": "INSTALL_ELECTRONICS",
+        "name": "Driving screw · hotend assy 1/2",
+        "action": "custom",
+        "duration": 0.4
+      },
+      {
+        "id": "process-49",
+        "phase": "work",
+        "state": "INSTALL_ELECTRONICS",
+        "name": "Torque OK · hotend assy 1/2",
+        "action": "custom",
+        "duration": 0.15
+      },
+      {
+        "id": "process-50",
+        "phase": "work",
+        "state": "INSTALL_ELECTRONICS",
+        "name": "Screw fed · hotend assy 2/2",
+        "action": "custom",
+        "duration": 0.35
+      },
+      {
+        "id": "process-51",
+        "phase": "work",
+        "state": "INSTALL_ELECTRONICS",
+        "name": "Screwdriver down · hotend assy 2/2",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-52",
+        "phase": "work",
+        "state": "INSTALL_ELECTRONICS",
+        "name": "Driving screw · hotend assy 2/2",
+        "action": "custom",
+        "duration": 0.4
+      },
+      {
+        "id": "process-53",
+        "phase": "work",
+        "state": "INSTALL_ELECTRONICS",
+        "name": "Torque OK · hotend assy 2/2",
+        "action": "custom",
+        "duration": 0.15
+      },
+      {
+        "id": "process-54",
+        "phase": "work",
+        "state": "INSTALL_ELECTRONICS",
+        "name": "Gripper clearing up",
+        "action": "custom",
+        "duration": 0.2
+      },
+      {
+        "id": "process-55",
+        "phase": "work",
+        "state": "INSTALL_ELECTRONICS",
+        "name": "Moving to LCD module",
+        "action": "custom",
+        "duration": 0.55
+      },
+      {
+        "id": "process-56",
+        "phase": "work",
+        "state": "INSTALL_ELECTRONICS",
+        "name": "Descending to LCD module",
+        "action": "custom",
+        "duration": 0.35
+      },
+      {
+        "id": "process-57",
+        "phase": "work",
+        "state": "INSTALL_ELECTRONICS",
+        "name": "Gripping LCD module",
+        "action": "custom",
+        "duration": 0.18
+      },
+      {
+        "id": "process-58",
+        "phase": "work",
+        "state": "INSTALL_ELECTRONICS",
+        "name": "Lifting LCD module",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-59",
+        "phase": "work",
+        "state": "INSTALL_ELECTRONICS",
+        "name": "Transferring LCD module",
+        "action": "custom",
+        "duration": 0.75
+      },
+      {
+        "id": "process-60",
+        "phase": "work",
+        "state": "INSTALL_ELECTRONICS",
+        "name": "Placing LCD module",
+        "action": "custom",
+        "duration": 0.4
+      },
+      {
+        "id": "process-61",
+        "phase": "work",
+        "state": "INSTALL_ELECTRONICS",
+        "name": "Releasing LCD module",
+        "action": "custom",
+        "duration": 0.18
+      },
+      {
+        "id": "process-62",
+        "phase": "work",
+        "state": "INSTALL_ELECTRONICS",
+        "name": "Screw fed · LCD module 1/2",
+        "action": "custom",
+        "duration": 0.35
+      },
+      {
+        "id": "process-63",
+        "phase": "work",
+        "state": "INSTALL_ELECTRONICS",
+        "name": "Screwdriver down · LCD module 1/2",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-64",
+        "phase": "work",
+        "state": "INSTALL_ELECTRONICS",
+        "name": "Driving screw · LCD module 1/2",
+        "action": "custom",
+        "duration": 0.4
+      },
+      {
+        "id": "process-65",
+        "phase": "work",
+        "state": "INSTALL_ELECTRONICS",
+        "name": "Torque OK · LCD module 1/2",
+        "action": "custom",
+        "duration": 0.15
+      },
+      {
+        "id": "process-66",
+        "phase": "work",
+        "state": "INSTALL_ELECTRONICS",
+        "name": "Screw fed · LCD module 2/2",
+        "action": "custom",
+        "duration": 0.35
+      },
+      {
+        "id": "process-67",
+        "phase": "work",
+        "state": "INSTALL_ELECTRONICS",
+        "name": "Screwdriver down · LCD module 2/2",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-68",
+        "phase": "work",
+        "state": "INSTALL_ELECTRONICS",
+        "name": "Driving screw · LCD module 2/2",
+        "action": "custom",
+        "duration": 0.4
+      },
+      {
+        "id": "process-69",
+        "phase": "work",
+        "state": "INSTALL_ELECTRONICS",
+        "name": "Torque OK · LCD module 2/2",
+        "action": "custom",
+        "duration": 0.15
+      },
+      {
+        "id": "process-70",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Clearing for Z motor cable",
+        "action": "custom",
+        "duration": 0.25
+      },
+      {
+        "id": "process-71",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Picking Z motor cable from harness bag",
+        "action": "custom",
+        "duration": 0.5
+      },
+      {
+        "id": "process-72",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Picking Z motor cable from harness bag",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-73",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Gripping Z motor connector",
+        "action": "custom",
+        "duration": 0.15
+      },
+      {
+        "id": "process-74",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Lifting Z motor end A",
+        "action": "custom",
+        "duration": 0.25
+      },
+      {
+        "id": "process-75",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Carrying Z motor connector to device socket",
+        "action": "custom",
+        "duration": 0.5
+      },
+      {
+        "id": "process-76",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Aligning Z motor connector · device socket",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-77",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Plugging Z motor · device socket",
+        "action": "custom",
+        "duration": 0.22
+      },
+      {
+        "id": "process-78",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Z motor end A seated · latch clicked",
+        "action": "custom",
+        "duration": 0.1
+      },
+      {
+        "id": "process-79",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Releasing Z motor connector",
+        "action": "custom",
+        "duration": 0.15
+      },
+      {
+        "id": "process-80",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Clearing for Z motor end B",
+        "action": "custom",
+        "duration": 0.25
+      },
+      {
+        "id": "process-81",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Taking Z motor end B",
+        "action": "custom",
+        "duration": 0.5
+      },
+      {
+        "id": "process-82",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Taking Z motor end B",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-83",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Gripping Z motor connector",
+        "action": "custom",
+        "duration": 0.15
+      },
+      {
+        "id": "process-84",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Lifting Z motor end B",
+        "action": "custom",
+        "duration": 0.25
+      },
+      {
+        "id": "process-85",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Z motor cable",
+        "action": "custom",
+        "duration": 0.5
+      },
+      {
+        "id": "process-86",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Z motor cable through clips",
+        "action": "custom",
+        "duration": 0.18
+      },
+      {
+        "id": "process-87",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Z motor cable through clips",
+        "action": "custom",
+        "duration": 0
+      },
+      {
+        "id": "process-88",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Z motor cable through clips",
+        "action": "custom",
+        "duration": 0.18
+      },
+      {
+        "id": "process-89",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Z motor cable through clips",
+        "action": "custom",
+        "duration": 0
+      },
+      {
+        "id": "process-90",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Z motor cable through clips",
+        "action": "custom",
+        "duration": 0.18
+      },
+      {
+        "id": "process-91",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Z motor cable through clips",
+        "action": "custom",
+        "duration": 0
+      },
+      {
+        "id": "process-92",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Z motor cable through clips",
+        "action": "custom",
+        "duration": 0.18
+      },
+      {
+        "id": "process-93",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Z motor cable through clips",
+        "action": "custom",
+        "duration": 0
+      },
+      {
+        "id": "process-94",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Z motor cable through clips",
+        "action": "custom",
+        "duration": 0.3612
+      },
+      {
+        "id": "process-95",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Z motor cable through clips",
+        "action": "custom",
+        "duration": 0
+      },
+      {
+        "id": "process-96",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Z motor cable through clips",
+        "action": "custom",
+        "duration": 0.18
+      },
+      {
+        "id": "process-97",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Z motor cable through clips",
+        "action": "custom",
+        "duration": 0
+      },
+      {
+        "id": "process-98",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Z motor cable through clips",
+        "action": "custom",
+        "duration": 0.18
+      },
+      {
+        "id": "process-99",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Z motor cable through clips",
+        "action": "custom",
+        "duration": 0
+      },
+      {
+        "id": "process-100",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Z motor cable through clips",
+        "action": "custom",
+        "duration": 0.18
+      },
+      {
+        "id": "process-101",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Z motor cable through clips",
+        "action": "custom",
+        "duration": 0
+      },
+      {
+        "id": "process-102",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Z motor cable to mainboard J1",
+        "action": "custom",
+        "duration": 0.5
+      },
+      {
+        "id": "process-103",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Plugging Z motor · mainboard J1",
+        "action": "custom",
+        "duration": 0.22
+      },
+      {
+        "id": "process-104",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Z motor end B seated · J1",
+        "action": "custom",
+        "duration": 0.1
+      },
+      {
+        "id": "process-105",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Releasing Z motor connector",
+        "action": "custom",
+        "duration": 0.15
+      },
+      {
+        "id": "process-106",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Clearing for Y motor cable",
+        "action": "custom",
+        "duration": 0.25
+      },
+      {
+        "id": "process-107",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Picking Y motor cable from harness bag",
+        "action": "custom",
+        "duration": 0.5
+      },
+      {
+        "id": "process-108",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Picking Y motor cable from harness bag",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-109",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Gripping Y motor connector",
+        "action": "custom",
+        "duration": 0.15
+      },
+      {
+        "id": "process-110",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Lifting Y motor end A",
+        "action": "custom",
+        "duration": 0.25
+      },
+      {
+        "id": "process-111",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Carrying Y motor connector to device socket",
+        "action": "custom",
+        "duration": 0.5
+      },
+      {
+        "id": "process-112",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Aligning Y motor connector · device socket",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-113",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Plugging Y motor · device socket",
+        "action": "custom",
+        "duration": 0.22
+      },
+      {
+        "id": "process-114",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Y motor end A seated · latch clicked",
+        "action": "custom",
+        "duration": 0.1
+      },
+      {
+        "id": "process-115",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Releasing Y motor connector",
+        "action": "custom",
+        "duration": 0.15
+      },
+      {
+        "id": "process-116",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Clearing for Y motor end B",
+        "action": "custom",
+        "duration": 0.25
+      },
+      {
+        "id": "process-117",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Taking Y motor end B",
+        "action": "custom",
+        "duration": 0.5
+      },
+      {
+        "id": "process-118",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Taking Y motor end B",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-119",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Gripping Y motor connector",
+        "action": "custom",
+        "duration": 0.15
+      },
+      {
+        "id": "process-120",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Lifting Y motor end B",
+        "action": "custom",
+        "duration": 0.25
+      },
+      {
+        "id": "process-121",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Y motor cable",
+        "action": "custom",
+        "duration": 0.5
+      },
+      {
+        "id": "process-122",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Y motor cable through clips",
+        "action": "custom",
+        "duration": 0.18
+      },
+      {
+        "id": "process-123",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Y motor cable through clips",
+        "action": "custom",
+        "duration": 0
+      },
+      {
+        "id": "process-124",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Y motor cable through clips",
+        "action": "custom",
+        "duration": 0.18
+      },
+      {
+        "id": "process-125",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Y motor cable through clips",
+        "action": "custom",
+        "duration": 0
+      },
+      {
+        "id": "process-126",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Y motor cable through clips",
+        "action": "custom",
+        "duration": 0.1823
+      },
+      {
+        "id": "process-127",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Y motor cable through clips",
+        "action": "custom",
+        "duration": 0
+      },
+      {
+        "id": "process-128",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Y motor cable through clips",
+        "action": "custom",
+        "duration": 0.18
+      },
+      {
+        "id": "process-129",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Y motor cable through clips",
+        "action": "custom",
+        "duration": 0
+      },
+      {
+        "id": "process-130",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Y motor cable through clips",
+        "action": "custom",
+        "duration": 0.18
+      },
+      {
+        "id": "process-131",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Y motor cable through clips",
+        "action": "custom",
+        "duration": 0
+      },
+      {
+        "id": "process-132",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Y motor cable through clips",
+        "action": "custom",
+        "duration": 0.18
+      },
+      {
+        "id": "process-133",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Y motor cable through clips",
+        "action": "custom",
+        "duration": 0
+      },
+      {
+        "id": "process-134",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Y motor cable to mainboard J2",
+        "action": "custom",
+        "duration": 0.5
+      },
+      {
+        "id": "process-135",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Plugging Y motor · mainboard J2",
+        "action": "custom",
+        "duration": 0.22
+      },
+      {
+        "id": "process-136",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Y motor end B seated · J2",
+        "action": "custom",
+        "duration": 0.1
+      },
+      {
+        "id": "process-137",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Releasing Y motor connector",
+        "action": "custom",
+        "duration": 0.15
+      },
+      {
+        "id": "process-138",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Clearing for X motor cable",
+        "action": "custom",
+        "duration": 0.25
+      },
+      {
+        "id": "process-139",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Picking X motor cable from harness bag",
+        "action": "custom",
+        "duration": 0.5
+      },
+      {
+        "id": "process-140",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Picking X motor cable from harness bag",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-141",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Gripping X motor connector",
+        "action": "custom",
+        "duration": 0.15
+      },
+      {
+        "id": "process-142",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Lifting X motor end A",
+        "action": "custom",
+        "duration": 0.25
+      },
+      {
+        "id": "process-143",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Carrying X motor connector to device socket",
+        "action": "custom",
+        "duration": 0.5
+      },
+      {
+        "id": "process-144",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Aligning X motor connector · device socket",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-145",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Plugging X motor · device socket",
+        "action": "custom",
+        "duration": 0.22
+      },
+      {
+        "id": "process-146",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "X motor end A seated · latch clicked",
+        "action": "custom",
+        "duration": 0.1
+      },
+      {
+        "id": "process-147",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Releasing X motor connector",
+        "action": "custom",
+        "duration": 0.15
+      },
+      {
+        "id": "process-148",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Clearing for X motor end B",
+        "action": "custom",
+        "duration": 0.25
+      },
+      {
+        "id": "process-149",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Taking X motor end B",
+        "action": "custom",
+        "duration": 0.5
+      },
+      {
+        "id": "process-150",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Taking X motor end B",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-151",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Gripping X motor connector",
+        "action": "custom",
+        "duration": 0.15
+      },
+      {
+        "id": "process-152",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Lifting X motor end B",
+        "action": "custom",
+        "duration": 0.25
+      },
+      {
+        "id": "process-153",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying X motor cable",
+        "action": "custom",
+        "duration": 0.5
+      },
+      {
+        "id": "process-154",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying X motor cable through clips",
+        "action": "custom",
+        "duration": 0.18
+      },
+      {
+        "id": "process-155",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying X motor cable through clips",
+        "action": "custom",
+        "duration": 0
+      },
+      {
+        "id": "process-156",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying X motor cable through clips",
+        "action": "custom",
+        "duration": 0.18
+      },
+      {
+        "id": "process-157",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying X motor cable through clips",
+        "action": "custom",
+        "duration": 0
+      },
+      {
+        "id": "process-158",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying X motor cable through clips",
+        "action": "custom",
+        "duration": 0.2412
+      },
+      {
+        "id": "process-159",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying X motor cable through clips",
+        "action": "custom",
+        "duration": 0
+      },
+      {
+        "id": "process-160",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying X motor cable through clips",
+        "action": "custom",
+        "duration": 0.18
+      },
+      {
+        "id": "process-161",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying X motor cable through clips",
+        "action": "custom",
+        "duration": 0
+      },
+      {
+        "id": "process-162",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying X motor cable through clips",
+        "action": "custom",
+        "duration": 0.2936
+      },
+      {
+        "id": "process-163",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying X motor cable through clips",
+        "action": "custom",
+        "duration": 0
+      },
+      {
+        "id": "process-164",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying X motor cable through clips",
+        "action": "custom",
+        "duration": 0.18
+      },
+      {
+        "id": "process-165",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying X motor cable through clips",
+        "action": "custom",
+        "duration": 0
+      },
+      {
+        "id": "process-166",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying X motor cable through clips",
+        "action": "custom",
+        "duration": 0.18
+      },
+      {
+        "id": "process-167",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying X motor cable through clips",
+        "action": "custom",
+        "duration": 0
+      },
+      {
+        "id": "process-168",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying X motor cable through clips",
+        "action": "custom",
+        "duration": 0.18
+      },
+      {
+        "id": "process-169",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying X motor cable through clips",
+        "action": "custom",
+        "duration": 0
+      },
+      {
+        "id": "process-170",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying X motor cable through clips",
+        "action": "custom",
+        "duration": 0.3612
+      },
+      {
+        "id": "process-171",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying X motor cable through clips",
+        "action": "custom",
+        "duration": 0
+      },
+      {
+        "id": "process-172",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying X motor cable through clips",
+        "action": "custom",
+        "duration": 0.18
+      },
+      {
+        "id": "process-173",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying X motor cable through clips",
+        "action": "custom",
+        "duration": 0
+      },
+      {
+        "id": "process-174",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "X motor cable to mainboard J3",
+        "action": "custom",
+        "duration": 0.5
+      },
+      {
+        "id": "process-175",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Plugging X motor · mainboard J3",
+        "action": "custom",
+        "duration": 0.22
+      },
+      {
+        "id": "process-176",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "X motor end B seated · J3",
+        "action": "custom",
+        "duration": 0.1
+      },
+      {
+        "id": "process-177",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Releasing X motor connector",
+        "action": "custom",
+        "duration": 0.15
+      },
+      {
+        "id": "process-178",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Clearing for LCD cable",
+        "action": "custom",
+        "duration": 0.25
+      },
+      {
+        "id": "process-179",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Picking LCD cable from harness bag",
+        "action": "custom",
+        "duration": 0.5
+      },
+      {
+        "id": "process-180",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Picking LCD cable from harness bag",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-181",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Gripping LCD connector",
+        "action": "custom",
+        "duration": 0.15
+      },
+      {
+        "id": "process-182",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Lifting LCD end A",
+        "action": "custom",
+        "duration": 0.25
+      },
+      {
+        "id": "process-183",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Carrying LCD connector to device socket",
+        "action": "custom",
+        "duration": 0.5
+      },
+      {
+        "id": "process-184",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Aligning LCD connector · device socket",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-185",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Plugging LCD · device socket",
+        "action": "custom",
+        "duration": 0.22
+      },
+      {
+        "id": "process-186",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "LCD end A seated · latch clicked",
+        "action": "custom",
+        "duration": 0.1
+      },
+      {
+        "id": "process-187",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Releasing LCD connector",
+        "action": "custom",
+        "duration": 0.15
+      },
+      {
+        "id": "process-188",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Clearing for LCD end B",
+        "action": "custom",
+        "duration": 0.25
+      },
+      {
+        "id": "process-189",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Taking LCD end B",
+        "action": "custom",
+        "duration": 0.5
+      },
+      {
+        "id": "process-190",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Taking LCD end B",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-191",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Gripping LCD connector",
+        "action": "custom",
+        "duration": 0.15
+      },
+      {
+        "id": "process-192",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Lifting LCD end B",
+        "action": "custom",
+        "duration": 0.25
+      },
+      {
+        "id": "process-193",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying LCD cable",
+        "action": "custom",
+        "duration": 0.5
+      },
+      {
+        "id": "process-194",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying LCD cable through clips",
+        "action": "custom",
+        "duration": 0.18
+      },
+      {
+        "id": "process-195",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying LCD cable through clips",
+        "action": "custom",
+        "duration": 0
+      },
+      {
+        "id": "process-196",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying LCD cable through clips",
+        "action": "custom",
+        "duration": 0.18
+      },
+      {
+        "id": "process-197",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying LCD cable through clips",
+        "action": "custom",
+        "duration": 0
+      },
+      {
+        "id": "process-198",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "LCD cable to mainboard J7",
+        "action": "custom",
+        "duration": 0.5
+      },
+      {
+        "id": "process-199",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Plugging LCD · mainboard J7",
+        "action": "custom",
+        "duration": 0.22
+      },
+      {
+        "id": "process-200",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "LCD end B seated · J7",
+        "action": "custom",
+        "duration": 0.1
+      },
+      {
+        "id": "process-201",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Releasing LCD connector",
+        "action": "custom",
+        "duration": 0.15
+      },
+      {
+        "id": "process-202",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Clearing for Hotend end B",
+        "action": "custom",
+        "duration": 0.25
+      },
+      {
+        "id": "process-203",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Taking Hotend end B",
+        "action": "custom",
+        "duration": 0.5
+      },
+      {
+        "id": "process-204",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Taking Hotend end B",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-205",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Gripping Hotend connector",
+        "action": "custom",
+        "duration": 0.15
+      },
+      {
+        "id": "process-206",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Lifting Hotend end B",
+        "action": "custom",
+        "duration": 0.25
+      },
+      {
+        "id": "process-207",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Hotend cable",
+        "action": "custom",
+        "duration": 0.5
+      },
+      {
+        "id": "process-208",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Hotend cable through clips",
+        "action": "custom",
+        "duration": 0.18
+      },
+      {
+        "id": "process-209",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Hotend cable through clips",
+        "action": "custom",
+        "duration": 0
+      },
+      {
+        "id": "process-210",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Hotend cable through clips",
+        "action": "custom",
+        "duration": 0.18
+      },
+      {
+        "id": "process-211",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Hotend cable through clips",
+        "action": "custom",
+        "duration": 0
+      },
+      {
+        "id": "process-212",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Hotend cable through clips",
+        "action": "custom",
+        "duration": 0.1933
+      },
+      {
+        "id": "process-213",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Hotend cable through clips",
+        "action": "custom",
+        "duration": 0
+      },
+      {
+        "id": "process-214",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Hotend cable through clips",
+        "action": "custom",
+        "duration": 0.18
+      },
+      {
+        "id": "process-215",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Hotend cable through clips",
+        "action": "custom",
+        "duration": 0
+      },
+      {
+        "id": "process-216",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Hotend cable through clips",
+        "action": "custom",
+        "duration": 0.2412
+      },
+      {
+        "id": "process-217",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Hotend cable through clips",
+        "action": "custom",
+        "duration": 0
+      },
+      {
+        "id": "process-218",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Hotend cable through clips",
+        "action": "custom",
+        "duration": 0.18
+      },
+      {
+        "id": "process-219",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Hotend cable through clips",
+        "action": "custom",
+        "duration": 0
+      },
+      {
+        "id": "process-220",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Hotend cable through clips",
+        "action": "custom",
+        "duration": 0.2936
+      },
+      {
+        "id": "process-221",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Hotend cable through clips",
+        "action": "custom",
+        "duration": 0
+      },
+      {
+        "id": "process-222",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Hotend cable through clips",
+        "action": "custom",
+        "duration": 0.18
+      },
+      {
+        "id": "process-223",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Hotend cable through clips",
+        "action": "custom",
+        "duration": 0
+      },
+      {
+        "id": "process-224",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Hotend cable through clips",
+        "action": "custom",
+        "duration": 0.18
+      },
+      {
+        "id": "process-225",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Hotend cable through clips",
+        "action": "custom",
+        "duration": 0
+      },
+      {
+        "id": "process-226",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Hotend cable through clips",
+        "action": "custom",
+        "duration": 0.18
+      },
+      {
+        "id": "process-227",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Hotend cable through clips",
+        "action": "custom",
+        "duration": 0
+      },
+      {
+        "id": "process-228",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Hotend cable through clips",
+        "action": "custom",
+        "duration": 0.3612
+      },
+      {
+        "id": "process-229",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Hotend cable through clips",
+        "action": "custom",
+        "duration": 0
+      },
+      {
+        "id": "process-230",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Hotend cable through clips",
+        "action": "custom",
+        "duration": 0.18
+      },
+      {
+        "id": "process-231",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Hotend cable through clips",
+        "action": "custom",
+        "duration": 0
+      },
+      {
+        "id": "process-232",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Hotend cable to mainboard J4",
+        "action": "custom",
+        "duration": 0.5
+      },
+      {
+        "id": "process-233",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Plugging Hotend · mainboard J4",
+        "action": "custom",
+        "duration": 0.22
+      },
+      {
+        "id": "process-234",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Hotend end B seated · J4",
+        "action": "custom",
+        "duration": 0.1
+      },
+      {
+        "id": "process-235",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Releasing Hotend connector",
+        "action": "custom",
+        "duration": 0.15
+      },
+      {
+        "id": "process-236",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Clearing for Heated bed end B",
+        "action": "custom",
+        "duration": 0.25
+      },
+      {
+        "id": "process-237",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Taking Heated bed end B",
+        "action": "custom",
+        "duration": 0.5
+      },
+      {
+        "id": "process-238",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Taking Heated bed end B",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-239",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Gripping Heated bed connector",
+        "action": "custom",
+        "duration": 0.15
+      },
+      {
+        "id": "process-240",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Lifting Heated bed end B",
+        "action": "custom",
+        "duration": 0.25
+      },
+      {
+        "id": "process-241",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Heated bed cable",
+        "action": "custom",
+        "duration": 0.5
+      },
+      {
+        "id": "process-242",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Heated bed cable through clips",
+        "action": "custom",
+        "duration": 0.18
+      },
+      {
+        "id": "process-243",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Heated bed cable through clips",
+        "action": "custom",
+        "duration": 0
+      },
+      {
+        "id": "process-244",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Heated bed cable through clips",
+        "action": "custom",
+        "duration": 0.18
+      },
+      {
+        "id": "process-245",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Heated bed cable through clips",
+        "action": "custom",
+        "duration": 0
+      },
+      {
+        "id": "process-246",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Heated bed cable through clips",
+        "action": "custom",
+        "duration": 0.18
+      },
+      {
+        "id": "process-247",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Heated bed cable through clips",
+        "action": "custom",
+        "duration": 0
+      },
+      {
+        "id": "process-248",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Heated bed cable through clips",
+        "action": "custom",
+        "duration": 0.18
+      },
+      {
+        "id": "process-249",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Heated bed cable through clips",
+        "action": "custom",
+        "duration": 0
+      },
+      {
+        "id": "process-250",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Heated bed cable to mainboard J5",
+        "action": "custom",
+        "duration": 0.5
+      },
+      {
+        "id": "process-251",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Plugging Heated bed · mainboard J5",
+        "action": "custom",
+        "duration": 0.22
+      },
+      {
+        "id": "process-252",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Heated bed end B seated · J5",
+        "action": "custom",
+        "duration": 0.1
+      },
+      {
+        "id": "process-253",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Releasing Heated bed connector",
+        "action": "custom",
+        "duration": 0.15
+      },
+      {
+        "id": "process-254",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Clearing for Power end B",
+        "action": "custom",
+        "duration": 0.25
+      },
+      {
+        "id": "process-255",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Taking Power end B",
+        "action": "custom",
+        "duration": 0.5
+      },
+      {
+        "id": "process-256",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Taking Power end B",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-257",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Gripping Power connector",
+        "action": "custom",
+        "duration": 0.15
+      },
+      {
+        "id": "process-258",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Lifting Power end B",
+        "action": "custom",
+        "duration": 0.25
+      },
+      {
+        "id": "process-259",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Power cable",
+        "action": "custom",
+        "duration": 0.5
+      },
+      {
+        "id": "process-260",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Power cable through clips",
+        "action": "custom",
+        "duration": 0.18
+      },
+      {
+        "id": "process-261",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Power cable through clips",
+        "action": "custom",
+        "duration": 0
+      },
+      {
+        "id": "process-262",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Power cable through clips",
+        "action": "custom",
+        "duration": 0.18
+      },
+      {
+        "id": "process-263",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Power cable through clips",
+        "action": "custom",
+        "duration": 0
+      },
+      {
+        "id": "process-264",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Power cable through clips",
+        "action": "custom",
+        "duration": 0.18
+      },
+      {
+        "id": "process-265",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Power cable through clips",
+        "action": "custom",
+        "duration": 0
+      },
+      {
+        "id": "process-266",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Power cable through clips",
+        "action": "custom",
+        "duration": 0.18
+      },
+      {
+        "id": "process-267",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Power cable through clips",
+        "action": "custom",
+        "duration": 0
+      },
+      {
+        "id": "process-268",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Power cable through clips",
+        "action": "custom",
+        "duration": 0.3612
+      },
+      {
+        "id": "process-269",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Power cable through clips",
+        "action": "custom",
+        "duration": 0
+      },
+      {
+        "id": "process-270",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Power cable through clips",
+        "action": "custom",
+        "duration": 0.18
+      },
+      {
+        "id": "process-271",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Power cable through clips",
+        "action": "custom",
+        "duration": 0
+      },
+      {
+        "id": "process-272",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Power cable through clips",
+        "action": "custom",
+        "duration": 0.18
+      },
+      {
+        "id": "process-273",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Power cable through clips",
+        "action": "custom",
+        "duration": 0
+      },
+      {
+        "id": "process-274",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Power cable through clips",
+        "action": "custom",
+        "duration": 0.18
+      },
+      {
+        "id": "process-275",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Laying Power cable through clips",
+        "action": "custom",
+        "duration": 0
+      },
+      {
+        "id": "process-276",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Power cable to mainboard J6",
+        "action": "custom",
+        "duration": 0.5
+      },
+      {
+        "id": "process-277",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Plugging Power · mainboard J6",
+        "action": "custom",
+        "duration": 0.22
+      },
+      {
+        "id": "process-278",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Power end B seated · J6",
+        "action": "custom",
+        "duration": 0.1
+      },
+      {
+        "id": "process-279",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Releasing Power connector",
+        "action": "custom",
+        "duration": 0.15
+      },
+      {
+        "id": "process-280",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Gantry returning home",
+        "action": "custom",
+        "duration": 0.7
+      },
+      {
+        "id": "process-281",
+        "phase": "work",
+        "state": "CONTINUITY_TEST",
+        "name": "Test lead into dock port",
+        "action": "custom",
+        "duration": 0.4
+      },
+      {
+        "id": "process-282",
+        "phase": "work",
+        "state": "CONTINUITY_TEST",
+        "name": "Continuity & insulation test · 7 circuits",
+        "action": "custom",
+        "duration": 1.2
+      },
+      {
+        "id": "process-283",
+        "phase": "work",
+        "state": "CONTINUITY_TEST",
+        "name": "Test lead removed",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-284",
+        "phase": "work",
+        "state": "WIRING",
+        "name": "Process complete",
+        "action": "custom",
+        "duration": 0
+      },
+      {
+        "id": "output-285",
+        "phase": "output",
+        "state": "OUTPUT",
+        "name": "Releasing carrier",
+        "action": "custom",
+        "duration": 0.35
+      },
+      {
+        "id": "output-286",
+        "phase": "output",
+        "state": "OUTPUT",
+        "name": "Transport to output port",
+        "action": "custom",
+        "duration": 3.9056
+      }
+    ],
+    "ops": {
+      "process": [
+        {
+          "op": "wait",
+          "seconds": 0.3,
+          "label": "RFID read · wiring plan P1 (4 modules, 7 cables)",
+          "state": "INSTALL_ELECTRONICS",
+          "status": {
+            "modules": "0 / 4",
+            "cables": 0,
+            "circuit": "—"
+          }
+        },
+        {
+          "op": "installPart",
+          "machine": "gantry",
+          "part": "ElectronicsBox",
+          "name": "mainboard enclosure",
+          "state": "INSTALL_ELECTRONICS",
+          "gap": 0.165,
+          "openGap": 0.22,
+          "clearance": 0.12,
+          "clearAbove": 0.2,
+          "timing": {
+            "approach": 0.55,
+            "descend": 0.35,
+            "grip": 0.18,
+            "lift": 0.3,
+            "transfer": 0.75,
+            "place": 0.4,
+            "release": 0.18
+          },
+          "status": {
+            "modules": "1 / 4"
+          }
+        },
+        {
+          "op": "driveScrew",
+          "machine": "gantry",
+          "screw": "ElectronicsBox:0",
+          "name": "mainboard enclosure 1/2",
+          "state": "INSTALL_ELECTRONICS"
+        },
+        {
+          "op": "driveScrew",
+          "machine": "gantry",
+          "screw": "ElectronicsBox:1",
+          "name": "mainboard enclosure 2/2",
+          "state": "INSTALL_ELECTRONICS"
+        },
+        {
+          "op": "installPart",
+          "machine": "gantry",
+          "part": "PSU",
+          "name": "power supply",
+          "state": "INSTALL_ELECTRONICS",
+          "gap": 0.205,
+          "openGap": 0.22,
+          "clearance": 0.12,
+          "clearAbove": 0.2,
+          "timing": {
+            "approach": 0.55,
+            "descend": 0.35,
+            "grip": 0.18,
+            "lift": 0.3,
+            "transfer": 0.75,
+            "place": 0.4,
+            "release": 0.18
+          },
+          "onPlaced": [
+            {
+              "feature": "powerCable",
+              "to": "stowed"
+            }
+          ],
+          "status": {
+            "modules": "2 / 4"
+          }
+        },
+        {
+          "op": "driveScrew",
+          "machine": "gantry",
+          "screw": "PSU:0",
+          "name": "power supply 1/2",
+          "state": "INSTALL_ELECTRONICS"
+        },
+        {
+          "op": "driveScrew",
+          "machine": "gantry",
+          "screw": "PSU:1",
+          "name": "power supply 2/2",
+          "state": "INSTALL_ELECTRONICS"
+        },
+        {
+          "op": "installPart",
+          "machine": "gantry",
+          "part": "PrintHead",
+          "name": "hotend assy",
+          "state": "INSTALL_ELECTRONICS",
+          "gap": 0.04,
+          "openGap": 0.22,
+          "clearance": 0.12,
+          "clearAbove": 0.62,
+          "timing": {
+            "approach": 0.55,
+            "descend": 0.35,
+            "grip": 0.18,
+            "lift": 0.3,
+            "transfer": 0.75,
+            "place": 0.4,
+            "release": 0.18
+          },
+          "insert": [
+            0,
+            0,
+            0.06
+          ],
+          "onPlaced": [
+            {
+              "feature": "hotendCable",
+              "to": "stowed"
+            }
+          ],
+          "status": {
+            "modules": "3 / 4"
+          }
+        },
+        {
+          "op": "driveScrew",
+          "machine": "gantry",
+          "screw": "PrintHead:0",
+          "name": "hotend assy 1/2",
+          "state": "INSTALL_ELECTRONICS"
+        },
+        {
+          "op": "driveScrew",
+          "machine": "gantry",
+          "screw": "PrintHead:1",
+          "name": "hotend assy 2/2",
+          "state": "INSTALL_ELECTRONICS"
+        },
+        {
+          "op": "installPart",
+          "machine": "gantry",
+          "part": "Display",
+          "name": "LCD module",
+          "state": "INSTALL_ELECTRONICS",
+          "gap": 0.025,
+          "openGap": 0.22,
+          "clearance": 0.12,
+          "clearAbove": 0.2,
+          "timing": {
+            "approach": 0.55,
+            "descend": 0.35,
+            "grip": 0.18,
+            "lift": 0.3,
+            "transfer": 0.75,
+            "place": 0.4,
+            "release": 0.18
+          },
+          "status": {
+            "modules": "4 / 4"
+          }
+        },
+        {
+          "op": "driveScrew",
+          "machine": "gantry",
+          "screw": "Display:0",
+          "name": "LCD module 1/2",
+          "state": "INSTALL_ELECTRONICS"
+        },
+        {
+          "op": "driveScrew",
+          "machine": "gantry",
+          "screw": "Display:1",
+          "name": "LCD module 2/2",
+          "state": "INSTALL_ELECTRONICS"
+        },
+        {
+          "op": "routeCable",
+          "machine": "gantry",
+          "cable": "Z motor",
+          "safeHeight": 0.58,
+          "state": "WIRING",
+          "doneStatus": {
+            "cables": 1
+          }
+        },
+        {
+          "op": "routeCable",
+          "machine": "gantry",
+          "cable": "Y motor",
+          "safeHeight": 0.58,
+          "state": "WIRING",
+          "doneStatus": {
+            "cables": 2
+          }
+        },
+        {
+          "op": "routeCable",
+          "machine": "gantry",
+          "cable": "X motor",
+          "safeHeight": 0.58,
+          "state": "WIRING",
+          "doneStatus": {
+            "cables": 3
+          }
+        },
+        {
+          "op": "routeCable",
+          "machine": "gantry",
+          "cable": "LCD",
+          "safeHeight": 0.58,
+          "state": "WIRING",
+          "doneStatus": {
+            "cables": 4
+          }
+        },
+        {
+          "op": "routeCable",
+          "machine": "gantry",
+          "cable": "Hotend",
+          "safeHeight": 0.58,
+          "state": "WIRING",
+          "doneStatus": {
+            "cables": 5
+          }
+        },
+        {
+          "op": "routeCable",
+          "machine": "gantry",
+          "cable": "Heated bed",
+          "safeHeight": 0.58,
+          "state": "WIRING",
+          "doneStatus": {
+            "cables": 6
+          }
+        },
+        {
+          "op": "routeCable",
+          "machine": "gantry",
+          "cable": "Power",
+          "safeHeight": 0.58,
+          "state": "WIRING",
+          "doneStatus": {
+            "cables": 7
+          }
+        },
+        {
+          "op": "move",
+          "machine": "gantry",
+          "to": {
+            "x": 0,
+            "y": 1.75,
+            "z": 0,
+            "yaw": 0
+          },
+          "seconds": 0.7,
+          "label": "Gantry returning home",
+          "state": "WIRING",
+          "status": {
+            "robot": "HOME",
+            "gripper": "OPEN"
+          }
+        },
+        {
+          "op": "connectLead",
+          "from": {
+            "machine": "tester",
+            "port": "testLead"
+          },
+          "to": {
+            "item": "product",
+            "ref": "dockPort",
+            "offset": [
+              0,
+              0,
+              -0.02
+            ]
+          },
+          "seconds": 0.4,
+          "label": "Test lead into dock port",
+          "state": "CONTINUITY_TEST",
+          "status": {
+            "circuit": "CONNECTING"
+          }
+        },
+        {
+          "op": "toolOn",
+          "machine": "tester",
+          "motion": "status",
+          "value": "testing",
+          "then": "pass",
+          "seconds": 1.2,
+          "label": "Continuity & insulation test · 7 circuits",
+          "state": "CONTINUITY_TEST",
+          "status": {
+            "circuit": "TESTING"
+          }
+        },
+        {
+          "op": "connectLead",
+          "from": {
+            "machine": "tester",
+            "port": "testLead"
+          },
+          "to": {
+            "item": "product",
+            "ref": "dockPort",
+            "offset": [
+              0,
+              0,
+              -0.02
+            ]
+          },
+          "connect": false,
+          "seconds": 0.3,
+          "label": "Test lead removed",
+          "state": "CONTINUITY_TEST",
+          "status": {
+            "circuit": "PASS 7/7"
+          }
+        }
+      ]
+    }
+  },
+  "states": {
+    "list": [
+      {
+        "id": "IDLE",
+        "meaning": "Stopped, waiting for Start.",
+        "color": "#f2a516"
+      },
+      {
+        "id": "INFEED",
+        "meaning": "A unit is coming in.",
+        "color": "#2c8fd6"
+      },
+      {
+        "id": "INSTALL_ELECTRONICS",
+        "meaning": "Working: install electronics.",
+        "color": "#2f9a4a"
+      },
+      {
+        "id": "WIRING",
+        "meaning": "Working: wiring.",
+        "color": "#2f9a4a"
+      },
+      {
+        "id": "CONTINUITY_TEST",
+        "meaning": "Working: continuity test.",
+        "color": "#2f9a4a"
+      },
+      {
+        "id": "OUTPUT",
+        "meaning": "The finished unit is leaving.",
+        "color": "#2c8fd6"
+      },
+      {
+        "id": "WAITING",
+        "meaning": "Nothing to work on: waiting for the station upstream.",
+        "color": "#f2a516",
+        "lineOnly": true
+      },
+      {
+        "id": "HOLDING",
+        "meaning": "Finished, but the station downstream is not ready.",
+        "color": "#f2a516",
+        "lineOnly": true
+      },
+      {
+        "id": "ALARM",
+        "meaning": "Stopped by a fault (shown in Current Step).",
+        "color": "#d7332b"
+      }
+    ],
+    "status": [
+      {
+        "key": "state",
+        "name": "Process State",
+        "type": "state"
+      },
+      {
+        "key": "step",
+        "name": "Current Step",
+        "type": "text"
+      },
+      {
+        "key": "unit",
+        "name": "Unit",
+        "type": "text"
+      },
+      {
+        "key": "completed",
+        "name": "Units Completed",
+        "type": "count"
+      },
+      {
+        "key": "cycles",
+        "name": "Cycles",
+        "type": "count"
+      },
+      {
+        "key": "conveyor",
+        "name": "Conveyor",
+        "type": "text"
+      },
+      {
+        "key": "speed",
+        "name": "Speed",
+        "type": "number"
+      },
+      {
+        "key": "alarm",
+        "name": "Alarm",
+        "type": "text"
+      },
+      {
+        "key": "robot",
+        "name": "Robot",
+        "type": "text"
+      },
+      {
+        "key": "gripper",
+        "name": "Gripper",
+        "type": "text"
+      },
+      {
+        "key": "modules",
+        "name": "Modules",
+        "type": "text"
+      },
+      {
+        "key": "cables",
+        "name": "Cables",
+        "type": "count"
+      },
+      {
+        "key": "cableTotal",
+        "name": "Cabletotal",
+        "type": "count"
+      },
+      {
+        "key": "circuit",
+        "name": "Circuit",
+        "type": "text"
+      }
+    ],
+    "panel": {
+      "title": "ST3 · ELECTRONICS WIRING",
+      "rows": [
+        {
+          "label": "Unit",
+          "show": "{unit}"
+        },
+        {
+          "label": "Step",
+          "show": "{step}"
+        },
+        {
+          "label": "Completed",
+          "show": "{completed}"
+        }
+      ]
+    },
+    "sidebar": [
+      {
+        "label": "Process State",
+        "show": "{state}"
+      },
+      {
+        "label": "Current Step",
+        "show": "{step}"
+      },
+      {
+        "label": "Unit",
+        "show": "{unit}"
+      },
+      {
+        "label": "Units Completed",
+        "show": "{completed}"
+      }
+    ],
+    "stackLight": {
+      "off": "Stopped",
+      "run": "Running",
+      "wait": "WAITING or HOLDING",
+      "alarm": "ALARM"
+    }
+  },
+  "connections": {
+    "upstream": {
+      "station": "printer-line-gen-st2",
+      "name": "Frame Assembly",
+      "stage": "framed"
+    },
+    "downstream": {
+      "station": "printer-line-gen-st4",
+      "name": "Calibration & Testing",
+      "stage": "wired"
+    },
+    "interface": {
+      "kind": "palletConveyor",
+      "height": 0.85
+    },
+    "handshake": "One unit at a time: the station takes a unit only when upstream offers one (otherwise WAITING) and sends it on only when downstream has room (otherwise HOLDING).",
+    "standAlone": "Without neighbours a new unit is fed at the input each cycle and the finished one is taken away at the output."
+  },
+  "kpis": [
+    {
+      "id": "throughput",
+      "name": "Units per hour (in a line, never starved)",
+      "unit": "1/h",
+      "target": 48.1,
+      "headline": true,
+      "how": "3600 ÷ the time of one cycle without the stand-alone-only steps."
+    },
+    {
+      "id": "cycleTime",
+      "name": "Cycle time",
+      "unit": "s",
+      "target": 74.81,
+      "headline": true,
+      "how": "Sum of every step of one cycle, as the dry run of the library ops works it out."
+    }
+  ],
+  "acceptance": [
+    {
+      "id": "AC-checks",
+      "text": "The automatic checks find no problem (names, positions, floor, reach, jumps).",
+      "checkedBy": "code",
+      "check": {
+        "kind": "automaticChecks"
+      }
+    },
+    {
+      "id": "AC-budget",
+      "text": "Within the station budget (150,000 triangles, 800 meshes).",
+      "checkedBy": "code",
+      "check": {
+        "kind": "budget",
+        "triangles": 150000,
+        "meshes": 800
+      }
+    },
+    {
+      "id": "AC-work-state",
+      "text": "The station shows INSTALL_ELECTRONICS while it works.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statesSeen",
+        "states": [
+          "INSTALL_ELECTRONICS"
+        ]
+      }
+    },
+    {
+      "id": "AC-looks",
+      "text": "Every machine stands on the floor or on what carries it, and the unit visibly moves through the station.",
+      "checkedBy": "reviewer",
+      "views": [
+        "iso",
+        "front"
+      ],
+      "times": [
+        30
+      ]
+    }
+  ],
+  "simulation": {
+    "resources": [
+      {
+        "id": "cell",
+        "equipment": [
+          "gantry",
+          "harnessBoard",
+          "tester"
+        ],
+        "capacity": 1
+      }
+    ],
+    "phases": [
+      {
+        "phase": "intake",
+        "resource": "cell",
+        "distribution": "fixed",
+        "min": 4.6056,
+        "typical": 4.6056,
+        "max": 4.6056
+      },
+      {
+        "phase": "work",
+        "resource": "cell",
+        "distribution": "fixed",
+        "min": 65.95,
+        "typical": 65.95,
+        "max": 65.95
+      },
+      {
+        "phase": "output",
+        "resource": "cell",
+        "distribution": "fixed",
+        "min": 4.2556,
+        "typical": 4.2556,
+        "max": 4.2556
+      }
+    ],
+    "breakdowns": [],
+    "scrapRate": 0,
+    "details": [
+      "Each phase takes exactly what the 3D cycle shows (fixed times), in a line (stand-alone-only steps left out)."
+    ]
+  },
+  "assumptions": [
+    {
+      "id": "A-times",
+      "text": "The simulated times equal the 3D cycle; nobody has stated how much they vary.",
+      "refs": [
+        "/simulation/phases"
+      ],
+      "confirmed": false
+    },
+    {
+      "id": "A-reliability",
+      "text": "No breakdowns and no scrap were stated, so none are simulated.",
+      "refs": [
+        "/simulation/breakdowns",
+        "/simulation/scrapRate"
+      ],
+      "confirmed": false
+    }
+  ],
+  "build": {
+    "ir": 1,
+    "station": {
+      "id": "st3",
+      "code": "ST3",
+      "title": "Electronics Wiring",
+      "workState": "WIRING",
+      "inputStage": "framed",
+      "home": {
+        "gantry": {
+          "x": 0,
+          "y": 1.75,
+          "z": 0,
+          "yaw": 0,
+          "grip": 0.22
+        },
+        "tester": {
+          "status": "idle"
+        }
+      },
+      "status": {
+        "robot": "HOME",
+        "gripper": "OPEN",
+        "modules": "0 / 4",
+        "cables": 0,
+        "cableTotal": 7,
+        "circuit": "—"
+      },
+      "signals": {
+        "display": {
+          "rows": [
+            [
+              "Unit",
+              "unit"
+            ],
+            [
+              "Gantry",
+              "robot"
+            ],
+            [
+              "Modules",
+              "modules"
+            ],
+            [
+              "Continuity",
+              "circuit"
+            ],
+            [
+              "Units wired",
+              "completed"
+            ]
+          ],
+          "bar": {
+            "value": "cables",
+            "total": "cableTotal",
+            "label": "Harness {cables}/{cableTotal} cables   ·   Speed {speed}×"
+          }
+        }
+      }
+    }
+  }
+}

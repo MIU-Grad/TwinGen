@@ -1,0 +1,1332 @@
+{
+  "$schema": "../../../../spec/station-spec.schema.json",
+  "format": "twingen-station-spec",
+  "formatVersion": 1,
+  "meta": {
+    "id": "printer-line-gen-st6",
+    "code": "ST6",
+    "name": "Packaging & Dispatch",
+    "summary": "Packaging & Dispatch: 9 library machines working each printer in 43 steps, about 31 s per unit.",
+    "status": "approved",
+    "revision": 1,
+    "line": {
+      "id": "printer-line-gen",
+      "name": "3D printer line",
+      "order": 6
+    },
+    "units": {
+      "length": "m",
+      "time": "s",
+      "angle": "deg"
+    },
+    "notes": [
+      "A library station (D28): its machines are library components and its process library ops; the compiler writes its code from this spec.",
+      "src/compiler/examples/printer-line.factory.json"
+    ]
+  },
+  "layout": {
+    "footprint": {
+      "shape": "rectangle",
+      "center": [
+        0,
+        -0.95
+      ],
+      "size": [
+        5.3,
+        5.7
+      ]
+    },
+    "maxHeight": 5.23,
+    "flowDirection": "+X",
+    "operatorSide": "+Z",
+    "workPosition": [
+      0,
+      0.85,
+      0
+    ],
+    "ports": {
+      "input": {
+        "at": [
+          -1.6,
+          0.85,
+          0
+        ],
+        "edge": [
+          -2.2,
+          0.85,
+          0
+        ]
+      },
+      "output": {
+        "at": [
+          1.6,
+          0.85,
+          0
+        ],
+        "edge": [
+          2.2,
+          0.85,
+          0
+        ]
+      }
+    }
+  },
+  "products": [
+    {
+      "id": "Product",
+      "name": "printer",
+      "description": "Every unit is a library product (catalog printer); the compiler builds it from products[0].library.",
+      "arrives": {
+        "stage": "inspected",
+        "description": "Arrives as 'inspected'."
+      },
+      "leaves": {
+        "stage": "finished",
+        "description": "Leaves as 'finished'."
+      },
+      "library": {
+        "kind": "catalog",
+        "type": "printer",
+        "params": {}
+      },
+      "frame": {
+        "description": "The product origin is the bottom centre of the unit; it sits on the conveyor at the work position.",
+        "originAtWork": [
+          0,
+          0.85,
+          0
+        ]
+      },
+      "parts": [
+        {
+          "id": "Unit",
+          "name": "printer",
+          "size": [
+            0.3,
+            0.3,
+            0.3
+          ],
+          "looks": "Built by the library product; see products[0].library.",
+          "handledHere": false
+        }
+      ]
+    }
+  ],
+  "equipment": [
+    {
+      "id": "StationShell",
+      "name": "Station shell (assemblyCell)",
+      "kind": "library",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "component": {
+        "type": "assemblyCell",
+        "params": {
+          "code": "ST6",
+          "title": "Packaging & Dispatch",
+          "color": "#8a6a2c",
+          "minZ": -3.5
+        },
+        "shell": true
+      }
+    },
+    {
+      "id": "gantry",
+      "name": "Gantry",
+      "kind": "library",
+      "position": [
+        0.08,
+        0,
+        -1.175
+      ],
+      "component": {
+        "type": "cartesianGantry",
+        "params": {
+          "spanX": 1.4,
+          "spanZ": 2.75,
+          "beamY": 2.7,
+          "maxGap": 0.64,
+          "fingerLength": 0.2,
+          "minToolY": 0.62
+        }
+      }
+    },
+    {
+      "id": "cartonLine",
+      "name": "Cartonline",
+      "kind": "library",
+      "position": [
+        -0.9,
+        0,
+        -1.15
+      ],
+      "component": {
+        "type": "rollerConveyor",
+        "params": {
+          "length": 2.8,
+          "rollerPitch": 0.11,
+          "color": "machineGrey",
+          "endStop": false,
+          "bayMarking": false
+        },
+        "beltHeight": 0.55
+      }
+    },
+    {
+      "id": "erector",
+      "name": "Erector",
+      "kind": "library",
+      "position": [
+        -1.85,
+        0,
+        -1.15
+      ],
+      "component": {
+        "type": "caseErector",
+        "params": {},
+        "beltHeight": 0.55
+      }
+    },
+    {
+      "id": "foamTable",
+      "name": "Foamtable",
+      "kind": "library",
+      "position": [
+        0.76,
+        0,
+        -0.62
+      ],
+      "component": {
+        "type": "workTable",
+        "params": {
+          "length": 0.5,
+          "width": 0.34,
+          "height": 0.75
+        }
+      }
+    },
+    {
+      "id": "taper",
+      "name": "Taper",
+      "kind": "library",
+      "position": [
+        0,
+        0,
+        -1.15
+      ],
+      "component": {
+        "type": "caseTaper",
+        "params": {
+          "topHeight": 1.24
+        },
+        "beltHeight": 0.55
+      }
+    },
+    {
+      "id": "labeller",
+      "name": "Labeller",
+      "kind": "library",
+      "position": [
+        -0.12,
+        0,
+        -0.49
+      ],
+      "component": {
+        "type": "labelApplicator",
+        "params": {
+          "applyHeight": 0.9295,
+          "stroke": 0.12,
+          "padWidth": 0.16
+        }
+      }
+    },
+    {
+      "id": "pallet",
+      "name": "Pallet",
+      "kind": "library",
+      "position": [
+        0,
+        0,
+        -2.27
+      ],
+      "component": {
+        "type": "blockPallet",
+        "params": {
+          "length": 1.25,
+          "width": 1.15,
+          "height": 0.144
+        }
+      }
+    },
+    {
+      "id": "dispatchBay",
+      "name": "Dispatchbay",
+      "kind": "library",
+      "position": [
+        0,
+        0,
+        -2.27
+      ],
+      "component": {
+        "type": "bayMarking",
+        "params": {}
+      }
+    }
+  ],
+  "process": {
+    "summary": "One unit per cycle: Carton infeed · bottom foam inserted, Gripper clearing up, Moving to printer, Descending to printer, Gripping printer, Lifting printer.",
+    "recipes": {},
+    "steps": [
+      {
+        "id": "intake-1",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Stop raised · carrier indexing",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "intake-2",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Carrier transport to work position",
+        "action": "custom",
+        "duration": 3.9056
+      },
+      {
+        "id": "intake-3",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Lift & locate carrier",
+        "action": "custom",
+        "duration": 0.4
+      },
+      {
+        "id": "process-4",
+        "phase": "work",
+        "state": "PACKING",
+        "name": "Carton infeed · bottom foam inserted",
+        "action": "custom",
+        "duration": 1.5
+      },
+      {
+        "id": "process-5",
+        "phase": "work",
+        "state": "PACKING",
+        "name": "Gripper clearing up",
+        "action": "custom",
+        "duration": 0.2
+      },
+      {
+        "id": "process-6",
+        "phase": "work",
+        "state": "PACKING",
+        "name": "Moving to printer",
+        "action": "custom",
+        "duration": 0.7
+      },
+      {
+        "id": "process-7",
+        "phase": "work",
+        "state": "PACKING",
+        "name": "Descending to printer",
+        "action": "custom",
+        "duration": 0.55
+      },
+      {
+        "id": "process-8",
+        "phase": "work",
+        "state": "PACKING",
+        "name": "Gripping printer",
+        "action": "custom",
+        "duration": 0.25
+      },
+      {
+        "id": "process-9",
+        "phase": "work",
+        "state": "PACKING",
+        "name": "Lifting printer",
+        "action": "custom",
+        "duration": 0.6
+      },
+      {
+        "id": "process-10",
+        "phase": "work",
+        "state": "PACKING",
+        "name": "Transferring printer",
+        "action": "custom",
+        "duration": 1.1
+      },
+      {
+        "id": "process-11",
+        "phase": "work",
+        "state": "PACKING",
+        "name": "Placing printer",
+        "action": "custom",
+        "duration": 0.6
+      },
+      {
+        "id": "process-12",
+        "phase": "work",
+        "state": "PACKING",
+        "name": "Releasing printer",
+        "action": "custom",
+        "duration": 0.25
+      },
+      {
+        "id": "process-13",
+        "phase": "work",
+        "state": "PACKING",
+        "name": "Dust-cover bag applied",
+        "action": "custom",
+        "duration": 0.5
+      },
+      {
+        "id": "process-14",
+        "phase": "work",
+        "state": "PACKING",
+        "name": "Gripper clearing up",
+        "action": "custom",
+        "duration": 0.2
+      },
+      {
+        "id": "process-15",
+        "phase": "work",
+        "state": "PACKING",
+        "name": "Moving to top foam",
+        "action": "custom",
+        "duration": 0.7
+      },
+      {
+        "id": "process-16",
+        "phase": "work",
+        "state": "PACKING",
+        "name": "Descending to top foam",
+        "action": "custom",
+        "duration": 0.55
+      },
+      {
+        "id": "process-17",
+        "phase": "work",
+        "state": "PACKING",
+        "name": "Gripping top foam",
+        "action": "custom",
+        "duration": 0.25
+      },
+      {
+        "id": "process-18",
+        "phase": "work",
+        "state": "PACKING",
+        "name": "Lifting top foam",
+        "action": "custom",
+        "duration": 0.6
+      },
+      {
+        "id": "process-19",
+        "phase": "work",
+        "state": "PACKING",
+        "name": "Transferring top foam",
+        "action": "custom",
+        "duration": 1.1
+      },
+      {
+        "id": "process-20",
+        "phase": "work",
+        "state": "PACKING",
+        "name": "Placing top foam",
+        "action": "custom",
+        "duration": 0.6
+      },
+      {
+        "id": "process-21",
+        "phase": "work",
+        "state": "PACKING",
+        "name": "Releasing top foam",
+        "action": "custom",
+        "duration": 0.25
+      },
+      {
+        "id": "process-22",
+        "phase": "work",
+        "state": "PACKING",
+        "name": "Gantry clear of case closer",
+        "action": "custom",
+        "duration": 0.56
+      },
+      {
+        "id": "process-23",
+        "phase": "work",
+        "state": "CASE_CLOSING",
+        "name": "Folding minor flaps",
+        "action": "custom",
+        "duration": 0.6
+      },
+      {
+        "id": "process-24",
+        "phase": "work",
+        "state": "CASE_CLOSING",
+        "name": "Folding major flaps",
+        "action": "custom",
+        "duration": 0.6
+      },
+      {
+        "id": "process-25",
+        "phase": "work",
+        "state": "CASE_CLOSING",
+        "name": "Tape head lowering",
+        "action": "custom",
+        "duration": 0.35
+      },
+      {
+        "id": "process-26",
+        "phase": "work",
+        "state": "CASE_CLOSING",
+        "name": "Taping case",
+        "action": "custom",
+        "duration": 1.2
+      },
+      {
+        "id": "process-27",
+        "phase": "work",
+        "state": "CASE_CLOSING",
+        "name": "Tape head returning",
+        "action": "custom",
+        "duration": 0.45
+      },
+      {
+        "id": "process-28",
+        "phase": "work",
+        "state": "CASE_CLOSING",
+        "name": "Printing shipping label",
+        "action": "custom",
+        "duration": 0.4
+      },
+      {
+        "id": "process-29",
+        "phase": "work",
+        "state": "CASE_CLOSING",
+        "name": "Applying shipping label",
+        "action": "custom",
+        "duration": 0.5
+      },
+      {
+        "id": "process-30",
+        "phase": "work",
+        "state": "CASE_CLOSING",
+        "name": "Labeller retracting",
+        "action": "custom",
+        "duration": 0.35
+      },
+      {
+        "id": "process-31",
+        "phase": "work",
+        "state": "PALLETIZING",
+        "name": "Gripper clearing up",
+        "action": "custom",
+        "duration": 0.2
+      },
+      {
+        "id": "process-32",
+        "phase": "work",
+        "state": "PALLETIZING",
+        "name": "Moving to carton",
+        "action": "custom",
+        "duration": 0.7
+      },
+      {
+        "id": "process-33",
+        "phase": "work",
+        "state": "PALLETIZING",
+        "name": "Descending to carton",
+        "action": "custom",
+        "duration": 0.55
+      },
+      {
+        "id": "process-34",
+        "phase": "work",
+        "state": "PALLETIZING",
+        "name": "Gripping carton",
+        "action": "custom",
+        "duration": 0.25
+      },
+      {
+        "id": "process-35",
+        "phase": "work",
+        "state": "PALLETIZING",
+        "name": "Lifting carton",
+        "action": "custom",
+        "duration": 0.6
+      },
+      {
+        "id": "process-36",
+        "phase": "work",
+        "state": "PALLETIZING",
+        "name": "Transferring carton",
+        "action": "custom",
+        "duration": 1.1
+      },
+      {
+        "id": "process-37",
+        "phase": "work",
+        "state": "PALLETIZING",
+        "name": "Placing carton",
+        "action": "custom",
+        "duration": 0.6
+      },
+      {
+        "id": "process-38",
+        "phase": "work",
+        "state": "PALLETIZING",
+        "name": "Releasing carton",
+        "action": "custom",
+        "duration": 0.25
+      },
+      {
+        "id": "process-39",
+        "phase": "work",
+        "state": "PALLETIZING",
+        "name": "Gantry returning home",
+        "action": "custom",
+        "duration": 0.8
+      },
+      {
+        "id": "process-40",
+        "phase": "work",
+        "state": "PACKING",
+        "name": "Decide on palletFills",
+        "action": "custom",
+        "duration": 1.6
+      },
+      {
+        "id": "process-41",
+        "phase": "work",
+        "state": "PACKING",
+        "name": "Process complete",
+        "action": "custom",
+        "duration": 0
+      },
+      {
+        "id": "output-42",
+        "phase": "output",
+        "state": "OUTPUT",
+        "name": "Releasing carrier",
+        "action": "custom",
+        "duration": 0.35
+      },
+      {
+        "id": "output-43",
+        "phase": "output",
+        "state": "OUTPUT",
+        "name": "Transport to output port",
+        "action": "custom",
+        "duration": 3.9056
+      }
+    ],
+    "ops": {
+      "process": [
+        {
+          "op": "spawn",
+          "items": [
+            {
+              "item": "carton",
+              "product": {
+                "type": "carton",
+                "params": {
+                  "length": 0.6,
+                  "width": 0.54,
+                  "height": 0.69,
+                  "wall": 0.006,
+                  "flap": 0.005,
+                  "foam": 0.035,
+                  "title": "TWINGEN P1 3D PRINTER",
+                  "code": "{label}"
+                }
+              },
+              "at": {
+                "machine": "cartonLine",
+                "port": "input",
+                "offset": [
+                  0.55,
+                  0,
+                  0
+                ]
+              },
+              "to": {
+                "machine": "cartonLine",
+                "port": "input",
+                "offset": [
+                  2.3,
+                  0,
+                  0
+                ]
+              },
+              "conveyor": "cartonLine"
+            },
+            {
+              "item": "foam",
+              "product": {
+                "type": "packingFoam",
+                "params": {}
+              },
+              "at": {
+                "machine": "foamTable",
+                "port": "top"
+              }
+            }
+          ],
+          "seconds": 1.5,
+          "label": "Carton infeed · bottom foam inserted",
+          "state": "PACKING",
+          "status": {
+            "carton": "INFEED"
+          }
+        },
+        {
+          "op": "pickPlace",
+          "machine": "gantry",
+          "openGap": 0.62,
+          "clearY": 2.2,
+          "timing": {
+            "approach": 0.7,
+            "descend": 0.55,
+            "grip": 0.25,
+            "lift": 0.6,
+            "transfer": 1.1,
+            "place": 0.6,
+            "release": 0.25
+          },
+          "item": "printer",
+          "name": "printer",
+          "gap": 0.025,
+          "onto": "carton",
+          "state": "PACKING",
+          "status": {
+            "carton": "PRINTER IN"
+          },
+          "from": {
+            "item": "product",
+            "ref": "printerOrigin",
+            "offset": [
+              0.09,
+              0.466,
+              -0.035
+            ]
+          },
+          "to": {
+            "item": "carton",
+            "ref": "bottom",
+            "offset": [
+              0.09,
+              0.466,
+              -0.052
+            ]
+          }
+        },
+        {
+          "op": "transform",
+          "item": "carton",
+          "set": {
+            "bag": "on"
+          },
+          "seconds": 0.5,
+          "label": "Dust-cover bag applied",
+          "state": "PACKING",
+          "status": {
+            "carton": "BAGGED"
+          }
+        },
+        {
+          "op": "pickPlace",
+          "machine": "gantry",
+          "openGap": 0.62,
+          "clearY": 2.2,
+          "timing": {
+            "approach": 0.7,
+            "descend": 0.55,
+            "grip": 0.25,
+            "lift": 0.6,
+            "transfer": 1.1,
+            "place": 0.6,
+            "release": 0.25
+          },
+          "item": "foam",
+          "name": "top foam",
+          "gap": 0.5,
+          "onto": "carton",
+          "state": "PACKING",
+          "status": {
+            "carton": "FOAM IN"
+          },
+          "from": {
+            "item": "foam",
+            "ref": "grasp"
+          },
+          "to": {
+            "item": "carton",
+            "ref": "bottom",
+            "offset": [
+              0,
+              0.585,
+              0
+            ]
+          }
+        },
+        {
+          "op": "move",
+          "machine": "gantry",
+          "to": {
+            "x": 0,
+            "y": 2.2,
+            "z": 0.725,
+            "yaw": 0
+          },
+          "seconds": 0.56,
+          "label": "Gantry clear of case closer",
+          "state": "PACKING",
+          "status": {
+            "robot": "CLEAR",
+            "gripper": "OPEN"
+          }
+        },
+        {
+          "op": "runRoutine",
+          "item": "carton",
+          "routine": "foldMinor",
+          "seconds": 0.6,
+          "label": "Folding minor flaps",
+          "state": "CASE_CLOSING",
+          "status": {
+            "carton": "CLOSING"
+          }
+        },
+        {
+          "op": "runRoutine",
+          "item": "carton",
+          "routine": "foldMajor",
+          "seconds": 0.6,
+          "label": "Folding major flaps",
+          "state": "CASE_CLOSING"
+        },
+        {
+          "op": "move",
+          "machine": "taper",
+          "to": {
+            "x": 0.3,
+            "lower": 1
+          },
+          "seconds": 0.35,
+          "label": "Tape head lowering",
+          "state": "CASE_CLOSING"
+        },
+        {
+          "op": "move",
+          "machine": "taper",
+          "to": {
+            "x": -0.32
+          },
+          "seconds": 1.2,
+          "profile": "linear",
+          "label": "Taping case",
+          "state": "CASE_CLOSING",
+          "status": {
+            "carton": "TAPING"
+          },
+          "routine": {
+            "item": "carton",
+            "routine": "tape",
+            "args": {
+              "from": 0.35,
+              "to": -0.27
+            }
+          }
+        },
+        {
+          "op": "move",
+          "machine": "taper",
+          "to": {
+            "x": 0.68,
+            "lower": 0
+          },
+          "seconds": 0.45,
+          "label": "Tape head returning",
+          "state": "CASE_CLOSING",
+          "status": {
+            "carton": "TAPED"
+          }
+        },
+        {
+          "op": "wait",
+          "seconds": 0.4,
+          "label": "Printing shipping label",
+          "state": "CASE_CLOSING"
+        },
+        {
+          "op": "move",
+          "machine": "labeller",
+          "to": {
+            "tamp": 0.116
+          },
+          "seconds": 0.5,
+          "label": "Applying shipping label",
+          "state": "CASE_CLOSING",
+          "status": {
+            "carton": "LABELLED"
+          },
+          "after": [
+            {
+              "item": "carton",
+              "set": {
+                "label": "on"
+              }
+            }
+          ]
+        },
+        {
+          "op": "move",
+          "machine": "labeller",
+          "to": {
+            "tamp": 0
+          },
+          "seconds": 0.35,
+          "label": "Labeller retracting",
+          "state": "CASE_CLOSING"
+        },
+        {
+          "op": "palletize",
+          "machine": "gantry",
+          "openGap": 0.62,
+          "clearY": 2.2,
+          "timing": {
+            "approach": 0.7,
+            "descend": 0.55,
+            "grip": 0.25,
+            "lift": 0.6,
+            "transfer": 1.1,
+            "place": 0.6,
+            "release": 0.25
+          },
+          "item": "carton",
+          "name": "carton",
+          "gap": 0.54,
+          "from": {
+            "item": "carton",
+            "ref": "grasp"
+          },
+          "stack": "pallet",
+          "state": "PALLETIZING",
+          "status": {
+            "carton": "TO PALLET"
+          }
+        },
+        {
+          "op": "move",
+          "machine": "gantry",
+          "to": {
+            "x": 0,
+            "y": 2.05,
+            "z": 0.575,
+            "yaw": 0
+          },
+          "seconds": 0.8,
+          "label": "Gantry returning home",
+          "state": "PALLETIZING",
+          "status": {
+            "robot": "HOME",
+            "gripper": "OPEN",
+            "carton": "NONE"
+          }
+        },
+        {
+          "op": "decide",
+          "on": "palletFills",
+          "cases": {
+            "yes": [
+              {
+                "op": "dispatch",
+                "stack": "pallet",
+                "seconds": 1.6,
+                "label": "Pallet complete · wrapped & loaded for dispatch",
+                "state": "DISPATCH"
+              }
+            ],
+            "no": []
+          }
+        }
+      ]
+    }
+  },
+  "states": {
+    "list": [
+      {
+        "id": "IDLE",
+        "meaning": "Stopped, waiting for Start.",
+        "color": "#f2a516"
+      },
+      {
+        "id": "INFEED",
+        "meaning": "A unit is coming in.",
+        "color": "#2c8fd6"
+      },
+      {
+        "id": "PACKING",
+        "meaning": "Working: packing.",
+        "color": "#2f9a4a"
+      },
+      {
+        "id": "CASE_CLOSING",
+        "meaning": "Working: case closing.",
+        "color": "#2f9a4a"
+      },
+      {
+        "id": "PALLETIZING",
+        "meaning": "Working: palletizing.",
+        "color": "#2f9a4a"
+      },
+      {
+        "id": "OUTPUT",
+        "meaning": "The finished unit is leaving.",
+        "color": "#2c8fd6"
+      },
+      {
+        "id": "WAITING",
+        "meaning": "Nothing to work on: waiting for the station upstream.",
+        "color": "#f2a516",
+        "lineOnly": true
+      },
+      {
+        "id": "HOLDING",
+        "meaning": "Finished, but the station downstream is not ready.",
+        "color": "#f2a516",
+        "lineOnly": true
+      },
+      {
+        "id": "ALARM",
+        "meaning": "Stopped by a fault (shown in Current Step).",
+        "color": "#d7332b"
+      }
+    ],
+    "status": [
+      {
+        "key": "state",
+        "name": "Process State",
+        "type": "state"
+      },
+      {
+        "key": "step",
+        "name": "Current Step",
+        "type": "text"
+      },
+      {
+        "key": "unit",
+        "name": "Unit",
+        "type": "text"
+      },
+      {
+        "key": "completed",
+        "name": "Units Completed",
+        "type": "count"
+      },
+      {
+        "key": "cycles",
+        "name": "Cycles",
+        "type": "count"
+      },
+      {
+        "key": "conveyor",
+        "name": "Conveyor",
+        "type": "text"
+      },
+      {
+        "key": "speed",
+        "name": "Speed",
+        "type": "number"
+      },
+      {
+        "key": "alarm",
+        "name": "Alarm",
+        "type": "text"
+      },
+      {
+        "key": "robot",
+        "name": "Robot",
+        "type": "text"
+      },
+      {
+        "key": "gripper",
+        "name": "Gripper",
+        "type": "text"
+      },
+      {
+        "key": "carton",
+        "name": "Carton",
+        "type": "text"
+      }
+    ],
+    "panel": {
+      "title": "ST6 · PACKAGING & DISPATCH",
+      "rows": [
+        {
+          "label": "Unit",
+          "show": "{unit}"
+        },
+        {
+          "label": "Step",
+          "show": "{step}"
+        },
+        {
+          "label": "Completed",
+          "show": "{completed}"
+        }
+      ]
+    },
+    "sidebar": [
+      {
+        "label": "Process State",
+        "show": "{state}"
+      },
+      {
+        "label": "Current Step",
+        "show": "{step}"
+      },
+      {
+        "label": "Unit",
+        "show": "{unit}"
+      },
+      {
+        "label": "Units Completed",
+        "show": "{completed}"
+      }
+    ],
+    "stackLight": {
+      "off": "Stopped",
+      "run": "Running",
+      "wait": "WAITING or HOLDING",
+      "alarm": "ALARM"
+    }
+  },
+  "connections": {
+    "upstream": {
+      "station": "printer-line-gen-st5",
+      "name": "Quality Inspection",
+      "stage": "inspected"
+    },
+    "downstream": null,
+    "interface": {
+      "kind": "palletConveyor",
+      "height": 0.85
+    },
+    "handshake": "One unit at a time: the station takes a unit only when upstream offers one (otherwise WAITING) and sends it on only when downstream has room (otherwise HOLDING).",
+    "standAlone": "Without neighbours a new unit is fed at the input each cycle and the finished one is taken away at the output."
+  },
+  "kpis": [
+    {
+      "id": "throughput",
+      "name": "Units per hour (in a line, never starved)",
+      "unit": "1/h",
+      "target": 116,
+      "headline": true,
+      "how": "3600 ÷ the time of one cycle without the stand-alone-only steps."
+    },
+    {
+      "id": "cycleTime",
+      "name": "Cycle time",
+      "unit": "s",
+      "target": 31.02,
+      "headline": true,
+      "how": "Sum of every step of one cycle, as the dry run of the library ops works it out."
+    }
+  ],
+  "acceptance": [
+    {
+      "id": "AC-checks",
+      "text": "The automatic checks find no problem (names, positions, floor, reach, jumps).",
+      "checkedBy": "code",
+      "check": {
+        "kind": "automaticChecks"
+      }
+    },
+    {
+      "id": "AC-budget",
+      "text": "Within the station budget (150,000 triangles, 800 meshes).",
+      "checkedBy": "code",
+      "check": {
+        "kind": "budget",
+        "triangles": 150000,
+        "meshes": 800
+      }
+    },
+    {
+      "id": "AC-work-state",
+      "text": "The station shows PACKING while it works.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statesSeen",
+        "states": [
+          "PACKING"
+        ]
+      }
+    },
+    {
+      "id": "AC-looks",
+      "text": "Every machine stands on the floor or on what carries it, and the unit visibly moves through the station.",
+      "checkedBy": "reviewer",
+      "views": [
+        "iso",
+        "front"
+      ],
+      "times": [
+        15.5
+      ]
+    }
+  ],
+  "simulation": {
+    "resources": [
+      {
+        "id": "cell",
+        "equipment": [
+          "gantry",
+          "cartonLine",
+          "erector",
+          "foamTable",
+          "taper",
+          "labeller",
+          "pallet",
+          "dispatchBay"
+        ],
+        "capacity": 1
+      }
+    ],
+    "phases": [
+      {
+        "phase": "intake",
+        "resource": "cell",
+        "distribution": "fixed",
+        "min": 4.6056,
+        "typical": 4.6056,
+        "max": 4.6056
+      },
+      {
+        "phase": "work",
+        "resource": "cell",
+        "distribution": "fixed",
+        "min": 22.16,
+        "typical": 22.16,
+        "max": 22.16
+      },
+      {
+        "phase": "output",
+        "resource": "cell",
+        "distribution": "fixed",
+        "min": 4.2556,
+        "typical": 4.2556,
+        "max": 4.2556
+      }
+    ],
+    "breakdowns": [],
+    "scrapRate": 0,
+    "details": [
+      "Each phase takes exactly what the 3D cycle shows (fixed times), in a line (stand-alone-only steps left out)."
+    ]
+  },
+  "assumptions": [
+    {
+      "id": "A-times",
+      "text": "The simulated times equal the 3D cycle; nobody has stated how much they vary.",
+      "refs": [
+        "/simulation/phases"
+      ],
+      "confirmed": false
+    },
+    {
+      "id": "A-reliability",
+      "text": "No breakdowns and no scrap were stated, so none are simulated.",
+      "refs": [
+        "/simulation/breakdowns",
+        "/simulation/scrapRate"
+      ],
+      "confirmed": false
+    }
+  ],
+  "build": {
+    "ir": 1,
+    "station": {
+      "id": "st6",
+      "code": "ST6",
+      "title": "Packaging & Dispatch",
+      "workState": "PACKING",
+      "inputStage": "inspected",
+      "stacks": {
+        "pallet": {
+          "machine": "pallet",
+          "port": "top",
+          "columns": [
+            -0.31,
+            0.31
+          ],
+          "rows": [
+            -0.28,
+            0.28
+          ],
+          "layers": 2,
+          "layerHeight": 0.69,
+          "gap": 0.002
+        }
+      },
+      "home": {
+        "gantry": {
+          "x": 0,
+          "y": 2.05,
+          "z": 0.575,
+          "yaw": 0,
+          "grip": 0.62
+        },
+        "taper": {
+          "x": 0.68,
+          "lower": 0
+        },
+        "labeller": {
+          "tamp": 0
+        }
+      },
+      "status": {
+        "robot": "HOME",
+        "gripper": "OPEN",
+        "carton": "NONE"
+      },
+      "signals": {
+        "display": {
+          "rows": [
+            [
+              "Unit",
+              "unit"
+            ],
+            [
+              "Gantry",
+              "robot"
+            ],
+            [
+              "Carton",
+              "carton"
+            ],
+            [
+              "Dispatched",
+              "completed"
+            ],
+            [
+              "Pallets shipped",
+              "palletShipped"
+            ]
+          ],
+          "bar": {
+            "value": "palletCount",
+            "total": "palletCapacity",
+            "label": "Pallet {palletCount}/{palletCapacity} cartons   ·   Speed {speed}×"
+          }
+        }
+      }
+    }
+  }
+}

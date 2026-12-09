@@ -1,0 +1,112 @@
+{
+  "$schema": "../../../spec/line-spec.schema.json",
+  "format": "twingen-line-spec",
+  "formatVersion": 1,
+  "meta": {
+    "id": "printer-line-gen",
+    "name": "3D printer line",
+    "summary": "6 library stations, takt 74.81 s (bottleneck st3).",
+    "status": "approved",
+    "revision": 1,
+    "order": 100,
+    "source": "src/compiler/examples/printer-line.factory.json"
+  },
+  "line": {
+    "id": "printerLine",
+    "title": "3D printer assembly line",
+    "runSize": 8
+  },
+  "product": {
+    "kind": "catalog",
+    "type": "printer",
+    "params": {}
+  },
+  "stations": [
+    {
+      "id": "st1",
+      "folder": "st1"
+    },
+    {
+      "id": "st2",
+      "folder": "st2"
+    },
+    {
+      "id": "st3",
+      "folder": "st3"
+    },
+    {
+      "id": "st4",
+      "folder": "st4"
+    },
+    {
+      "id": "st5",
+      "folder": "st5"
+    },
+    {
+      "id": "st6",
+      "folder": "st6"
+    }
+  ],
+  "edges": [
+    {
+      "from": "st1.output",
+      "to": "st2.input",
+      "carries": "pallet",
+      "transport": {
+        "type": "palletConveyor",
+        "params": {
+          "workStop": false,
+          "drive": true
+        }
+      }
+    },
+    {
+      "from": "st2.output",
+      "to": "st3.input",
+      "carries": "pallet",
+      "transport": {
+        "type": "palletConveyor",
+        "params": {
+          "workStop": false,
+          "drive": false
+        }
+      }
+    },
+    {
+      "from": "st3.output",
+      "to": "st4.input",
+      "carries": "pallet",
+      "transport": {
+        "type": "palletConveyor",
+        "params": {
+          "workStop": false,
+          "drive": true
+        }
+      }
+    },
+    {
+      "from": "st4.output",
+      "to": "st5.input",
+      "carries": "pallet",
+      "transport": {
+        "type": "palletConveyor",
+        "params": {
+          "workStop": false,
+          "drive": false
+        }
+      }
+    },
+    {
+      "from": "st5.output",
+      "to": "st6.input",
+      "carries": "pallet",
+      "transport": {
+        "type": "palletConveyor",
+        "params": {
+          "workStop": false,
+          "drive": true
+        }
+      }
+    }
+  ]
+}

@@ -162,3 +162,28 @@ describe('test address', () => {
     }
   });
 });
+
+describe('checks for compiled library scenes (merge, D28)', () => {
+  const named = (object, name) => Object.assign(object, { name });
+
+  it('an InstancedMesh is measured where its instances are, not where its template is', () => {
+    const root = named(new THREE.Group(), 'Station');
+    const stock = named(new THREE.InstancedMesh(new THREE.BoxGeometry(0.4, 0.4, 0.4), new THREE.MeshBasicMaterial(), 2), 'Stock');
+    stock.position.y = -0.5; // the template would be under the floor…
+    [1, 1.5].forEach((y, i) => stock.setMatrixAt(i, new THREE.Matrix4().makeTranslation(0, y, 0))); // …the cases stand on a rack
+    root.add(stock);
+    expect(sceneProblems(root, { bounds: null }).filter((p) => p.check === 'belowFloor')).toEqual([]);
+    stock.setMatrixAt(1, new THREE.Matrix4().makeTranslation(0, 0, 0)); // one instance sinks in
+    stock.instanceMatrix.needsUpdate = true;
+    expect(sceneProblems(root, { bounds: null }).map((p) => p.check)).toContain('belowFloor');
+  });
+
+  it('a full-line scene gets one station budget per station it holds', () => {
+    const root = named(new THREE.Group(), 'Line');
+    const geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array((STATION_BUDGET.triangles + 1) * 9), 3));
+    root.add(named(new THREE.Mesh(geometry, new THREE.MeshBasicMaterial()), 'Heavy'));
+    expect(structureProblems(root).problems.map((p) => p.check)).toEqual(['budget']);
+    root.userData.stationCount = 2;
+    expect(structureProblems(root).problems).toEqual([]);
+  });
+});

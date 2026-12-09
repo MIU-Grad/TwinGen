@@ -1,0 +1,1881 @@
+{
+  "$schema": "../../../../spec/station-spec.schema.json",
+  "format": "twingen-station-spec",
+  "formatVersion": 1,
+  "meta": {
+    "id": "printer-line-gen-st2",
+    "code": "ST2",
+    "name": "Frame Assembly",
+    "summary": "Frame Assembly: 6 library machines working each printer in 124 steps, about 51.9 s per unit.",
+    "status": "approved",
+    "revision": 1,
+    "line": {
+      "id": "printer-line-gen",
+      "name": "3D printer line",
+      "order": 2
+    },
+    "units": {
+      "length": "m",
+      "time": "s",
+      "angle": "deg"
+    },
+    "notes": [
+      "A library station (D28): its machines are library components and its process library ops; the compiler writes its code from this spec.",
+      "src/compiler/examples/printer-line.factory.json"
+    ]
+  },
+  "layout": {
+    "footprint": {
+      "shape": "rectangle",
+      "center": [
+        0,
+        -0.1
+      ],
+      "size": [
+        5.3,
+        4
+      ]
+    },
+    "maxHeight": 4.2,
+    "flowDirection": "+X",
+    "operatorSide": "+Z",
+    "workPosition": [
+      0,
+      0.85,
+      0
+    ],
+    "ports": {
+      "input": {
+        "at": [
+          -1.6,
+          0.85,
+          0
+        ],
+        "edge": [
+          -2.2,
+          0.85,
+          0
+        ]
+      },
+      "output": {
+        "at": [
+          1.6,
+          0.85,
+          0
+        ],
+        "edge": [
+          2.2,
+          0.85,
+          0
+        ]
+      }
+    }
+  },
+  "products": [
+    {
+      "id": "Product",
+      "name": "printer",
+      "description": "Every unit is a library product (catalog printer); the compiler builds it from products[0].library.",
+      "arrives": {
+        "stage": "kitted",
+        "description": "Arrives as 'kitted'."
+      },
+      "leaves": {
+        "stage": "framed",
+        "description": "Leaves as 'framed'."
+      },
+      "library": {
+        "kind": "catalog",
+        "type": "printer",
+        "params": {}
+      },
+      "frame": {
+        "description": "The product origin is the bottom centre of the unit; it sits on the conveyor at the work position.",
+        "originAtWork": [
+          0,
+          0.85,
+          0
+        ]
+      },
+      "parts": [
+        {
+          "id": "Unit",
+          "name": "printer",
+          "size": [
+            0.3,
+            0.3,
+            0.3
+          ],
+          "looks": "Built by the library product; see products[0].library.",
+          "handledHere": false
+        }
+      ]
+    }
+  ],
+  "equipment": [
+    {
+      "id": "StationShell",
+      "name": "Station shell (assemblyCell)",
+      "kind": "library",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "component": {
+        "type": "assemblyCell",
+        "params": {
+          "code": "ST2",
+          "title": "Frame Assembly",
+          "color": "#e0782a",
+          "minZ": -1.8
+        },
+        "shell": true
+      }
+    },
+    {
+      "id": "gantry",
+      "name": "Gantry",
+      "kind": "library",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "component": {
+        "type": "cartesianGantry",
+        "params": {
+          "spanX": 1.5,
+          "spanZ": 0.9,
+          "beamY": 2.3,
+          "maxGap": 0.26,
+          "screwdriver": true
+        }
+      }
+    },
+    {
+      "id": "presenter",
+      "name": "Presenter",
+      "kind": "library",
+      "position": [
+        1.15,
+        0,
+        -1.05
+      ],
+      "component": {
+        "type": "workTable",
+        "params": {
+          "length": 1.2,
+          "width": 0.42,
+          "height": 0.8
+        }
+      }
+    },
+    {
+      "id": "feederM3",
+      "name": "Feederm3",
+      "kind": "library",
+      "position": [
+        0.77,
+        0.8,
+        -1.05
+      ],
+      "component": {
+        "type": "vibratoryFeeder",
+        "params": {}
+      }
+    },
+    {
+      "id": "feederM4",
+      "name": "Feederm4",
+      "kind": "library",
+      "position": [
+        1.15,
+        0.8,
+        -1.05
+      ],
+      "component": {
+        "type": "vibratoryFeeder",
+        "params": {}
+      }
+    },
+    {
+      "id": "feederM5",
+      "name": "Feederm5",
+      "kind": "library",
+      "position": [
+        1.53,
+        0.8,
+        -1.05
+      ],
+      "component": {
+        "type": "vibratoryFeeder",
+        "params": {}
+      }
+    }
+  ],
+  "process": {
+    "summary": "One unit per cycle: RFID read · build order P1 frame, Gripper clearing up, Moving to Z motor assy, Descending to Z motor assy, Gripping Z motor assy, Lifting Z motor assy.",
+    "recipes": {},
+    "steps": [
+      {
+        "id": "intake-1",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Stop raised · carrier indexing",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "intake-2",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Carrier transport to work position",
+        "action": "custom",
+        "duration": 3.9056
+      },
+      {
+        "id": "intake-3",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Lift & locate carrier",
+        "action": "custom",
+        "duration": 0.4
+      },
+      {
+        "id": "process-4",
+        "phase": "work",
+        "state": "FRAME_ASSEMBLY",
+        "name": "RFID read · build order P1 frame",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-5",
+        "phase": "work",
+        "state": "FRAME_ASSEMBLY",
+        "name": "Gripper clearing up",
+        "action": "custom",
+        "duration": 0.2
+      },
+      {
+        "id": "process-6",
+        "phase": "work",
+        "state": "FRAME_ASSEMBLY",
+        "name": "Moving to Z motor assy",
+        "action": "custom",
+        "duration": 0.6
+      },
+      {
+        "id": "process-7",
+        "phase": "work",
+        "state": "FRAME_ASSEMBLY",
+        "name": "Descending to Z motor assy",
+        "action": "custom",
+        "duration": 0.35
+      },
+      {
+        "id": "process-8",
+        "phase": "work",
+        "state": "FRAME_ASSEMBLY",
+        "name": "Gripping Z motor assy",
+        "action": "custom",
+        "duration": 0.2
+      },
+      {
+        "id": "process-9",
+        "phase": "work",
+        "state": "FRAME_ASSEMBLY",
+        "name": "Lifting Z motor assy",
+        "action": "custom",
+        "duration": 0.35
+      },
+      {
+        "id": "process-10",
+        "phase": "work",
+        "state": "FRAME_ASSEMBLY",
+        "name": "Transferring Z motor assy",
+        "action": "custom",
+        "duration": 0.8
+      },
+      {
+        "id": "process-11",
+        "phase": "work",
+        "state": "FRAME_ASSEMBLY",
+        "name": "Placing Z motor assy",
+        "action": "custom",
+        "duration": 0.5
+      },
+      {
+        "id": "process-12",
+        "phase": "work",
+        "state": "FRAME_ASSEMBLY",
+        "name": "Releasing Z motor assy",
+        "action": "custom",
+        "duration": 0.2
+      },
+      {
+        "id": "process-13",
+        "phase": "work",
+        "state": "FASTENING",
+        "name": "Screw fed · Z motor assy 1/2",
+        "action": "custom",
+        "duration": 0.35
+      },
+      {
+        "id": "process-14",
+        "phase": "work",
+        "state": "FASTENING",
+        "name": "Screwdriver down · Z motor assy 1/2",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-15",
+        "phase": "work",
+        "state": "FASTENING",
+        "name": "Driving screw · Z motor assy 1/2",
+        "action": "custom",
+        "duration": 0.4
+      },
+      {
+        "id": "process-16",
+        "phase": "work",
+        "state": "FASTENING",
+        "name": "Torque OK · Z motor assy 1/2",
+        "action": "custom",
+        "duration": 0.15
+      },
+      {
+        "id": "process-17",
+        "phase": "work",
+        "state": "FASTENING",
+        "name": "Screw fed · Z motor assy 2/2",
+        "action": "custom",
+        "duration": 0.35
+      },
+      {
+        "id": "process-18",
+        "phase": "work",
+        "state": "FASTENING",
+        "name": "Screwdriver down · Z motor assy 2/2",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-19",
+        "phase": "work",
+        "state": "FASTENING",
+        "name": "Driving screw · Z motor assy 2/2",
+        "action": "custom",
+        "duration": 0.4
+      },
+      {
+        "id": "process-20",
+        "phase": "work",
+        "state": "FASTENING",
+        "name": "Torque OK · Z motor assy 2/2",
+        "action": "custom",
+        "duration": 0.15
+      },
+      {
+        "id": "process-21",
+        "phase": "work",
+        "state": "FRAME_ASSEMBLY",
+        "name": "Gripper clearing up",
+        "action": "custom",
+        "duration": 0.2
+      },
+      {
+        "id": "process-22",
+        "phase": "work",
+        "state": "FRAME_ASSEMBLY",
+        "name": "Moving to Y motor assy",
+        "action": "custom",
+        "duration": 0.6
+      },
+      {
+        "id": "process-23",
+        "phase": "work",
+        "state": "FRAME_ASSEMBLY",
+        "name": "Descending to Y motor assy",
+        "action": "custom",
+        "duration": 0.35
+      },
+      {
+        "id": "process-24",
+        "phase": "work",
+        "state": "FRAME_ASSEMBLY",
+        "name": "Gripping Y motor assy",
+        "action": "custom",
+        "duration": 0.2
+      },
+      {
+        "id": "process-25",
+        "phase": "work",
+        "state": "FRAME_ASSEMBLY",
+        "name": "Lifting Y motor assy",
+        "action": "custom",
+        "duration": 0.35
+      },
+      {
+        "id": "process-26",
+        "phase": "work",
+        "state": "FRAME_ASSEMBLY",
+        "name": "Transferring Y motor assy",
+        "action": "custom",
+        "duration": 0.8
+      },
+      {
+        "id": "process-27",
+        "phase": "work",
+        "state": "FRAME_ASSEMBLY",
+        "name": "Placing Y motor assy",
+        "action": "custom",
+        "duration": 0.5
+      },
+      {
+        "id": "process-28",
+        "phase": "work",
+        "state": "FRAME_ASSEMBLY",
+        "name": "Releasing Y motor assy",
+        "action": "custom",
+        "duration": 0.2
+      },
+      {
+        "id": "process-29",
+        "phase": "work",
+        "state": "FASTENING",
+        "name": "Screw fed · Y motor assy 1/2",
+        "action": "custom",
+        "duration": 0.35
+      },
+      {
+        "id": "process-30",
+        "phase": "work",
+        "state": "FASTENING",
+        "name": "Screwdriver down · Y motor assy 1/2",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-31",
+        "phase": "work",
+        "state": "FASTENING",
+        "name": "Driving screw · Y motor assy 1/2",
+        "action": "custom",
+        "duration": 0.4
+      },
+      {
+        "id": "process-32",
+        "phase": "work",
+        "state": "FASTENING",
+        "name": "Torque OK · Y motor assy 1/2",
+        "action": "custom",
+        "duration": 0.15
+      },
+      {
+        "id": "process-33",
+        "phase": "work",
+        "state": "FASTENING",
+        "name": "Screw fed · Y motor assy 2/2",
+        "action": "custom",
+        "duration": 0.35
+      },
+      {
+        "id": "process-34",
+        "phase": "work",
+        "state": "FASTENING",
+        "name": "Screwdriver down · Y motor assy 2/2",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-35",
+        "phase": "work",
+        "state": "FASTENING",
+        "name": "Driving screw · Y motor assy 2/2",
+        "action": "custom",
+        "duration": 0.4
+      },
+      {
+        "id": "process-36",
+        "phase": "work",
+        "state": "FASTENING",
+        "name": "Torque OK · Y motor assy 2/2",
+        "action": "custom",
+        "duration": 0.15
+      },
+      {
+        "id": "process-37",
+        "phase": "work",
+        "state": "ADJUSTING",
+        "name": "Y belt looped on motor pulley · tensioned",
+        "action": "custom",
+        "duration": 0.6
+      },
+      {
+        "id": "process-38",
+        "phase": "work",
+        "state": "FRAME_ASSEMBLY",
+        "name": "Gripper clearing up",
+        "action": "custom",
+        "duration": 0.2
+      },
+      {
+        "id": "process-39",
+        "phase": "work",
+        "state": "FRAME_ASSEMBLY",
+        "name": "Moving to bed assy",
+        "action": "custom",
+        "duration": 0.6
+      },
+      {
+        "id": "process-40",
+        "phase": "work",
+        "state": "FRAME_ASSEMBLY",
+        "name": "Descending to bed assy",
+        "action": "custom",
+        "duration": 0.35
+      },
+      {
+        "id": "process-41",
+        "phase": "work",
+        "state": "FRAME_ASSEMBLY",
+        "name": "Gripping bed assy",
+        "action": "custom",
+        "duration": 0.2
+      },
+      {
+        "id": "process-42",
+        "phase": "work",
+        "state": "FRAME_ASSEMBLY",
+        "name": "Lifting bed assy",
+        "action": "custom",
+        "duration": 0.35
+      },
+      {
+        "id": "process-43",
+        "phase": "work",
+        "state": "FRAME_ASSEMBLY",
+        "name": "Transferring bed assy",
+        "action": "custom",
+        "duration": 0.8
+      },
+      {
+        "id": "process-44",
+        "phase": "work",
+        "state": "FRAME_ASSEMBLY",
+        "name": "Placing bed assy",
+        "action": "custom",
+        "duration": 0.5
+      },
+      {
+        "id": "process-45",
+        "phase": "work",
+        "state": "FRAME_ASSEMBLY",
+        "name": "Releasing bed assy",
+        "action": "custom",
+        "duration": 0.2
+      },
+      {
+        "id": "process-46",
+        "phase": "work",
+        "state": "FASTENING",
+        "name": "Screw fed · bed assy 1/2",
+        "action": "custom",
+        "duration": 0.35
+      },
+      {
+        "id": "process-47",
+        "phase": "work",
+        "state": "FASTENING",
+        "name": "Screwdriver down · bed assy 1/2",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-48",
+        "phase": "work",
+        "state": "FASTENING",
+        "name": "Driving screw · bed assy 1/2",
+        "action": "custom",
+        "duration": 0.4
+      },
+      {
+        "id": "process-49",
+        "phase": "work",
+        "state": "FASTENING",
+        "name": "Torque OK · bed assy 1/2",
+        "action": "custom",
+        "duration": 0.15
+      },
+      {
+        "id": "process-50",
+        "phase": "work",
+        "state": "FASTENING",
+        "name": "Screw fed · bed assy 2/2",
+        "action": "custom",
+        "duration": 0.35
+      },
+      {
+        "id": "process-51",
+        "phase": "work",
+        "state": "FASTENING",
+        "name": "Screwdriver down · bed assy 2/2",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-52",
+        "phase": "work",
+        "state": "FASTENING",
+        "name": "Driving screw · bed assy 2/2",
+        "action": "custom",
+        "duration": 0.4
+      },
+      {
+        "id": "process-53",
+        "phase": "work",
+        "state": "FASTENING",
+        "name": "Torque OK · bed assy 2/2",
+        "action": "custom",
+        "duration": 0.15
+      },
+      {
+        "id": "process-54",
+        "phase": "work",
+        "state": "FRAME_ASSEMBLY",
+        "name": "Gripper clearing up",
+        "action": "custom",
+        "duration": 0.2
+      },
+      {
+        "id": "process-55",
+        "phase": "work",
+        "state": "FRAME_ASSEMBLY",
+        "name": "Moving to left upright",
+        "action": "custom",
+        "duration": 0.6
+      },
+      {
+        "id": "process-56",
+        "phase": "work",
+        "state": "FRAME_ASSEMBLY",
+        "name": "Descending to left upright",
+        "action": "custom",
+        "duration": 0.35
+      },
+      {
+        "id": "process-57",
+        "phase": "work",
+        "state": "FRAME_ASSEMBLY",
+        "name": "Gripping left upright",
+        "action": "custom",
+        "duration": 0.2
+      },
+      {
+        "id": "process-58",
+        "phase": "work",
+        "state": "FRAME_ASSEMBLY",
+        "name": "Lifting left upright",
+        "action": "custom",
+        "duration": 0.35
+      },
+      {
+        "id": "process-59",
+        "phase": "work",
+        "state": "FRAME_ASSEMBLY",
+        "name": "Transferring left upright",
+        "action": "custom",
+        "duration": 0.8
+      },
+      {
+        "id": "process-60",
+        "phase": "work",
+        "state": "FRAME_ASSEMBLY",
+        "name": "Placing left upright",
+        "action": "custom",
+        "duration": 0.5
+      },
+      {
+        "id": "process-61",
+        "phase": "work",
+        "state": "FRAME_ASSEMBLY",
+        "name": "Releasing left upright",
+        "action": "custom",
+        "duration": 0.2
+      },
+      {
+        "id": "process-62",
+        "phase": "work",
+        "state": "FASTENING",
+        "name": "Screw fed · left upright 1/2",
+        "action": "custom",
+        "duration": 0.35
+      },
+      {
+        "id": "process-63",
+        "phase": "work",
+        "state": "FASTENING",
+        "name": "Screwdriver down · left upright 1/2",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-64",
+        "phase": "work",
+        "state": "FASTENING",
+        "name": "Driving screw · left upright 1/2",
+        "action": "custom",
+        "duration": 0.4
+      },
+      {
+        "id": "process-65",
+        "phase": "work",
+        "state": "FASTENING",
+        "name": "Torque OK · left upright 1/2",
+        "action": "custom",
+        "duration": 0.15
+      },
+      {
+        "id": "process-66",
+        "phase": "work",
+        "state": "FASTENING",
+        "name": "Screw fed · left upright 2/2",
+        "action": "custom",
+        "duration": 0.35
+      },
+      {
+        "id": "process-67",
+        "phase": "work",
+        "state": "FASTENING",
+        "name": "Screwdriver down · left upright 2/2",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-68",
+        "phase": "work",
+        "state": "FASTENING",
+        "name": "Driving screw · left upright 2/2",
+        "action": "custom",
+        "duration": 0.4
+      },
+      {
+        "id": "process-69",
+        "phase": "work",
+        "state": "FASTENING",
+        "name": "Torque OK · left upright 2/2",
+        "action": "custom",
+        "duration": 0.15
+      },
+      {
+        "id": "process-70",
+        "phase": "work",
+        "state": "FRAME_ASSEMBLY",
+        "name": "Gripper clearing up",
+        "action": "custom",
+        "duration": 0.2
+      },
+      {
+        "id": "process-71",
+        "phase": "work",
+        "state": "FRAME_ASSEMBLY",
+        "name": "Moving to right upright",
+        "action": "custom",
+        "duration": 0.6
+      },
+      {
+        "id": "process-72",
+        "phase": "work",
+        "state": "FRAME_ASSEMBLY",
+        "name": "Descending to right upright",
+        "action": "custom",
+        "duration": 0.35
+      },
+      {
+        "id": "process-73",
+        "phase": "work",
+        "state": "FRAME_ASSEMBLY",
+        "name": "Gripping right upright",
+        "action": "custom",
+        "duration": 0.2
+      },
+      {
+        "id": "process-74",
+        "phase": "work",
+        "state": "FRAME_ASSEMBLY",
+        "name": "Lifting right upright",
+        "action": "custom",
+        "duration": 0.35
+      },
+      {
+        "id": "process-75",
+        "phase": "work",
+        "state": "FRAME_ASSEMBLY",
+        "name": "Transferring right upright",
+        "action": "custom",
+        "duration": 0.8
+      },
+      {
+        "id": "process-76",
+        "phase": "work",
+        "state": "FRAME_ASSEMBLY",
+        "name": "Placing right upright",
+        "action": "custom",
+        "duration": 0.5
+      },
+      {
+        "id": "process-77",
+        "phase": "work",
+        "state": "FRAME_ASSEMBLY",
+        "name": "Releasing right upright",
+        "action": "custom",
+        "duration": 0.2
+      },
+      {
+        "id": "process-78",
+        "phase": "work",
+        "state": "FASTENING",
+        "name": "Screw fed · right upright 1/2",
+        "action": "custom",
+        "duration": 0.35
+      },
+      {
+        "id": "process-79",
+        "phase": "work",
+        "state": "FASTENING",
+        "name": "Screwdriver down · right upright 1/2",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-80",
+        "phase": "work",
+        "state": "FASTENING",
+        "name": "Driving screw · right upright 1/2",
+        "action": "custom",
+        "duration": 0.4
+      },
+      {
+        "id": "process-81",
+        "phase": "work",
+        "state": "FASTENING",
+        "name": "Torque OK · right upright 1/2",
+        "action": "custom",
+        "duration": 0.15
+      },
+      {
+        "id": "process-82",
+        "phase": "work",
+        "state": "FASTENING",
+        "name": "Screw fed · right upright 2/2",
+        "action": "custom",
+        "duration": 0.35
+      },
+      {
+        "id": "process-83",
+        "phase": "work",
+        "state": "FASTENING",
+        "name": "Screwdriver down · right upright 2/2",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-84",
+        "phase": "work",
+        "state": "FASTENING",
+        "name": "Driving screw · right upright 2/2",
+        "action": "custom",
+        "duration": 0.4
+      },
+      {
+        "id": "process-85",
+        "phase": "work",
+        "state": "FASTENING",
+        "name": "Torque OK · right upright 2/2",
+        "action": "custom",
+        "duration": 0.15
+      },
+      {
+        "id": "process-86",
+        "phase": "work",
+        "state": "FRAME_ASSEMBLY",
+        "name": "Gripper clearing up",
+        "action": "custom",
+        "duration": 0.2
+      },
+      {
+        "id": "process-87",
+        "phase": "work",
+        "state": "FRAME_ASSEMBLY",
+        "name": "Moving to X-axis assy",
+        "action": "custom",
+        "duration": 0.6
+      },
+      {
+        "id": "process-88",
+        "phase": "work",
+        "state": "FRAME_ASSEMBLY",
+        "name": "Descending to X-axis assy",
+        "action": "custom",
+        "duration": 0.35
+      },
+      {
+        "id": "process-89",
+        "phase": "work",
+        "state": "FRAME_ASSEMBLY",
+        "name": "Gripping X-axis assy",
+        "action": "custom",
+        "duration": 0.2
+      },
+      {
+        "id": "process-90",
+        "phase": "work",
+        "state": "FRAME_ASSEMBLY",
+        "name": "Lifting X-axis assy",
+        "action": "custom",
+        "duration": 0.35
+      },
+      {
+        "id": "process-91",
+        "phase": "work",
+        "state": "FRAME_ASSEMBLY",
+        "name": "Transferring X-axis assy",
+        "action": "custom",
+        "duration": 0.8
+      },
+      {
+        "id": "process-92",
+        "phase": "work",
+        "state": "FRAME_ASSEMBLY",
+        "name": "Placing X-axis assy",
+        "action": "custom",
+        "duration": 0.5
+      },
+      {
+        "id": "process-93",
+        "phase": "work",
+        "state": "FRAME_ASSEMBLY",
+        "name": "Releasing X-axis assy",
+        "action": "custom",
+        "duration": 0.2
+      },
+      {
+        "id": "process-94",
+        "phase": "work",
+        "state": "ADJUSTING",
+        "name": "Setting V-wheel eccentric nuts",
+        "action": "custom",
+        "duration": 0.5
+      },
+      {
+        "id": "process-95",
+        "phase": "work",
+        "state": "FRAME_ASSEMBLY",
+        "name": "Gripper clearing up",
+        "action": "custom",
+        "duration": 0.2
+      },
+      {
+        "id": "process-96",
+        "phase": "work",
+        "state": "FRAME_ASSEMBLY",
+        "name": "Moving to Z lead screw",
+        "action": "custom",
+        "duration": 0.6
+      },
+      {
+        "id": "process-97",
+        "phase": "work",
+        "state": "FRAME_ASSEMBLY",
+        "name": "Descending to Z lead screw",
+        "action": "custom",
+        "duration": 0.35
+      },
+      {
+        "id": "process-98",
+        "phase": "work",
+        "state": "FRAME_ASSEMBLY",
+        "name": "Gripping Z lead screw",
+        "action": "custom",
+        "duration": 0.2
+      },
+      {
+        "id": "process-99",
+        "phase": "work",
+        "state": "FRAME_ASSEMBLY",
+        "name": "Lifting Z lead screw",
+        "action": "custom",
+        "duration": 0.35
+      },
+      {
+        "id": "process-100",
+        "phase": "work",
+        "state": "FRAME_ASSEMBLY",
+        "name": "Transferring Z lead screw",
+        "action": "custom",
+        "duration": 0.8
+      },
+      {
+        "id": "process-101",
+        "phase": "work",
+        "state": "FRAME_ASSEMBLY",
+        "name": "Placing Z lead screw",
+        "action": "custom",
+        "duration": 0.5
+      },
+      {
+        "id": "process-102",
+        "phase": "work",
+        "state": "FRAME_ASSEMBLY",
+        "name": "Releasing Z lead screw",
+        "action": "custom",
+        "duration": 0.2
+      },
+      {
+        "id": "process-103",
+        "phase": "work",
+        "state": "ADJUSTING",
+        "name": "Tightening Z coupler set screws",
+        "action": "custom",
+        "duration": 0.4
+      },
+      {
+        "id": "process-104",
+        "phase": "work",
+        "state": "FRAME_ASSEMBLY",
+        "name": "Gripper clearing up",
+        "action": "custom",
+        "duration": 0.2
+      },
+      {
+        "id": "process-105",
+        "phase": "work",
+        "state": "FRAME_ASSEMBLY",
+        "name": "Moving to top bar",
+        "action": "custom",
+        "duration": 0.6
+      },
+      {
+        "id": "process-106",
+        "phase": "work",
+        "state": "FRAME_ASSEMBLY",
+        "name": "Descending to top bar",
+        "action": "custom",
+        "duration": 0.35
+      },
+      {
+        "id": "process-107",
+        "phase": "work",
+        "state": "FRAME_ASSEMBLY",
+        "name": "Gripping top bar",
+        "action": "custom",
+        "duration": 0.2
+      },
+      {
+        "id": "process-108",
+        "phase": "work",
+        "state": "FRAME_ASSEMBLY",
+        "name": "Lifting top bar",
+        "action": "custom",
+        "duration": 0.35
+      },
+      {
+        "id": "process-109",
+        "phase": "work",
+        "state": "FRAME_ASSEMBLY",
+        "name": "Transferring top bar",
+        "action": "custom",
+        "duration": 0.8
+      },
+      {
+        "id": "process-110",
+        "phase": "work",
+        "state": "FRAME_ASSEMBLY",
+        "name": "Placing top bar",
+        "action": "custom",
+        "duration": 0.5
+      },
+      {
+        "id": "process-111",
+        "phase": "work",
+        "state": "FRAME_ASSEMBLY",
+        "name": "Releasing top bar",
+        "action": "custom",
+        "duration": 0.2
+      },
+      {
+        "id": "process-112",
+        "phase": "work",
+        "state": "FASTENING",
+        "name": "Screw fed · top bar 1/2",
+        "action": "custom",
+        "duration": 0.35
+      },
+      {
+        "id": "process-113",
+        "phase": "work",
+        "state": "FASTENING",
+        "name": "Screwdriver down · top bar 1/2",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-114",
+        "phase": "work",
+        "state": "FASTENING",
+        "name": "Driving screw · top bar 1/2",
+        "action": "custom",
+        "duration": 0.4
+      },
+      {
+        "id": "process-115",
+        "phase": "work",
+        "state": "FASTENING",
+        "name": "Torque OK · top bar 1/2",
+        "action": "custom",
+        "duration": 0.15
+      },
+      {
+        "id": "process-116",
+        "phase": "work",
+        "state": "FASTENING",
+        "name": "Screw fed · top bar 2/2",
+        "action": "custom",
+        "duration": 0.35
+      },
+      {
+        "id": "process-117",
+        "phase": "work",
+        "state": "FASTENING",
+        "name": "Screwdriver down · top bar 2/2",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-118",
+        "phase": "work",
+        "state": "FASTENING",
+        "name": "Driving screw · top bar 2/2",
+        "action": "custom",
+        "duration": 0.4
+      },
+      {
+        "id": "process-119",
+        "phase": "work",
+        "state": "FASTENING",
+        "name": "Torque OK · top bar 2/2",
+        "action": "custom",
+        "duration": 0.15
+      },
+      {
+        "id": "process-120",
+        "phase": "work",
+        "state": "ADJUSTING",
+        "name": "Frame squareness check · uprights 90°",
+        "action": "custom",
+        "duration": 0.5
+      },
+      {
+        "id": "process-121",
+        "phase": "work",
+        "state": "FRAME_ASSEMBLY",
+        "name": "Gantry returning home",
+        "action": "custom",
+        "duration": 0.7
+      },
+      {
+        "id": "process-122",
+        "phase": "work",
+        "state": "FRAME_ASSEMBLY",
+        "name": "Process complete",
+        "action": "custom",
+        "duration": 0
+      },
+      {
+        "id": "output-123",
+        "phase": "output",
+        "state": "OUTPUT",
+        "name": "Releasing carrier",
+        "action": "custom",
+        "duration": 0.35
+      },
+      {
+        "id": "output-124",
+        "phase": "output",
+        "state": "OUTPUT",
+        "name": "Transport to output port",
+        "action": "custom",
+        "duration": 3.9056
+      }
+    ],
+    "ops": {
+      "process": [
+        {
+          "op": "wait",
+          "seconds": 0.3,
+          "label": "RFID read · build order P1 frame",
+          "status": {
+            "installed": 0,
+            "screws": "0 / 12",
+            "fastening": "IDLE"
+          }
+        },
+        {
+          "op": "installPart",
+          "machine": "gantry",
+          "part": "Motor_Z",
+          "name": "Z motor assy",
+          "gap": 0.047,
+          "openGap": 0.26,
+          "clearance": 0.12,
+          "clearAbove": 0.22,
+          "status": {
+            "installed": 1
+          }
+        },
+        {
+          "op": "driveScrew",
+          "machine": "gantry",
+          "screw": "Motor_Z:0",
+          "name": "Z motor assy 1/2",
+          "state": "FASTENING",
+          "status": {
+            "screws": "1 / 12"
+          }
+        },
+        {
+          "op": "driveScrew",
+          "machine": "gantry",
+          "screw": "Motor_Z:1",
+          "name": "Z motor assy 2/2",
+          "state": "FASTENING",
+          "status": {
+            "screws": "2 / 12"
+          }
+        },
+        {
+          "op": "installPart",
+          "machine": "gantry",
+          "part": "Motor_Y",
+          "name": "Y motor assy",
+          "gap": 0.047,
+          "openGap": 0.26,
+          "clearance": 0.12,
+          "clearAbove": 0.22,
+          "status": {
+            "installed": 2
+          }
+        },
+        {
+          "op": "driveScrew",
+          "machine": "gantry",
+          "screw": "Motor_Y:0",
+          "name": "Y motor assy 1/2",
+          "state": "FASTENING",
+          "status": {
+            "screws": "3 / 12"
+          }
+        },
+        {
+          "op": "driveScrew",
+          "machine": "gantry",
+          "screw": "Motor_Y:1",
+          "name": "Y motor assy 2/2",
+          "state": "FASTENING",
+          "status": {
+            "screws": "4 / 12"
+          }
+        },
+        {
+          "op": "transform",
+          "set": {
+            "yBelt": "engaged"
+          },
+          "seconds": 0.6,
+          "label": "Y belt looped on motor pulley · tensioned",
+          "state": "ADJUSTING",
+          "status": {
+            "fastening": "BELT"
+          }
+        },
+        {
+          "op": "installPart",
+          "machine": "gantry",
+          "part": "Bed",
+          "name": "bed assy",
+          "gap": 0.24,
+          "openGap": 0.26,
+          "clearance": 0.12,
+          "clearAbove": 0.3,
+          "onPlaced": [
+            {
+              "feature": "bedCable",
+              "to": "stowed"
+            }
+          ],
+          "status": {
+            "installed": 3
+          }
+        },
+        {
+          "op": "driveScrew",
+          "machine": "gantry",
+          "screw": "Bed:0",
+          "name": "bed assy 1/2",
+          "state": "FASTENING",
+          "status": {
+            "screws": "5 / 12"
+          }
+        },
+        {
+          "op": "driveScrew",
+          "machine": "gantry",
+          "screw": "Bed:1",
+          "name": "bed assy 2/2",
+          "state": "FASTENING",
+          "status": {
+            "screws": "6 / 12"
+          }
+        },
+        {
+          "op": "installPart",
+          "machine": "gantry",
+          "part": "Upright_L",
+          "name": "left upright",
+          "gap": 0.045,
+          "openGap": 0.26,
+          "clearance": 0.12,
+          "clearAbove": 0.53,
+          "status": {
+            "installed": 4
+          }
+        },
+        {
+          "op": "driveScrew",
+          "machine": "gantry",
+          "screw": "Upright_L:0",
+          "name": "left upright 1/2",
+          "state": "FASTENING",
+          "status": {
+            "screws": "7 / 12"
+          }
+        },
+        {
+          "op": "driveScrew",
+          "machine": "gantry",
+          "screw": "Upright_L:1",
+          "name": "left upright 2/2",
+          "state": "FASTENING",
+          "status": {
+            "screws": "8 / 12"
+          }
+        },
+        {
+          "op": "installPart",
+          "machine": "gantry",
+          "part": "Upright_R",
+          "name": "right upright",
+          "gap": 0.045,
+          "openGap": 0.26,
+          "clearance": 0.12,
+          "clearAbove": 0.53,
+          "status": {
+            "installed": 5
+          }
+        },
+        {
+          "op": "driveScrew",
+          "machine": "gantry",
+          "screw": "Upright_R:0",
+          "name": "right upright 1/2",
+          "state": "FASTENING",
+          "status": {
+            "screws": "9 / 12"
+          }
+        },
+        {
+          "op": "driveScrew",
+          "machine": "gantry",
+          "screw": "Upright_R:1",
+          "name": "right upright 2/2",
+          "state": "FASTENING",
+          "status": {
+            "screws": "10 / 12"
+          }
+        },
+        {
+          "op": "installPart",
+          "machine": "gantry",
+          "part": "XGantry",
+          "name": "X-axis assy",
+          "gap": 0.025,
+          "openGap": 0.26,
+          "clearance": 0.12,
+          "clearAbove": 0.56,
+          "status": {
+            "installed": 6
+          }
+        },
+        {
+          "op": "wait",
+          "seconds": 0.5,
+          "label": "Setting V-wheel eccentric nuts",
+          "state": "ADJUSTING",
+          "status": {
+            "fastening": "ECCENTRICS"
+          }
+        },
+        {
+          "op": "installPart",
+          "machine": "gantry",
+          "part": "LeadScrew",
+          "name": "Z lead screw",
+          "gap": 0.012,
+          "openGap": 0.26,
+          "clearance": 0.12,
+          "clearAbove": 0.62,
+          "spinTurns": 5,
+          "status": {
+            "installed": 7
+          }
+        },
+        {
+          "op": "wait",
+          "seconds": 0.4,
+          "label": "Tightening Z coupler set screws",
+          "state": "ADJUSTING",
+          "status": {
+            "fastening": "COUPLER"
+          }
+        },
+        {
+          "op": "installPart",
+          "machine": "gantry",
+          "part": "TopBar",
+          "name": "top bar",
+          "gap": 0.025,
+          "openGap": 0.26,
+          "clearance": 0.12,
+          "clearAbove": 0.55,
+          "status": {
+            "installed": 8
+          }
+        },
+        {
+          "op": "driveScrew",
+          "machine": "gantry",
+          "screw": "TopBar:0",
+          "name": "top bar 1/2",
+          "state": "FASTENING",
+          "status": {
+            "screws": "11 / 12"
+          }
+        },
+        {
+          "op": "driveScrew",
+          "machine": "gantry",
+          "screw": "TopBar:1",
+          "name": "top bar 2/2",
+          "state": "FASTENING",
+          "status": {
+            "screws": "12 / 12"
+          }
+        },
+        {
+          "op": "wait",
+          "seconds": 0.5,
+          "label": "Frame squareness check · uprights 90°",
+          "state": "ADJUSTING",
+          "status": {
+            "fastening": "DONE"
+          }
+        },
+        {
+          "op": "move",
+          "machine": "gantry",
+          "to": {
+            "x": 0,
+            "y": 1.75,
+            "z": 0,
+            "yaw": 0
+          },
+          "seconds": 0.7,
+          "label": "Gantry returning home",
+          "status": {
+            "robot": "HOME",
+            "gripper": "OPEN"
+          }
+        }
+      ]
+    }
+  },
+  "states": {
+    "list": [
+      {
+        "id": "IDLE",
+        "meaning": "Stopped, waiting for Start.",
+        "color": "#f2a516"
+      },
+      {
+        "id": "INFEED",
+        "meaning": "A unit is coming in.",
+        "color": "#2c8fd6"
+      },
+      {
+        "id": "FRAME_ASSEMBLY",
+        "meaning": "Working: frame assembly.",
+        "color": "#2f9a4a"
+      },
+      {
+        "id": "FASTENING",
+        "meaning": "Working: fastening.",
+        "color": "#2f9a4a"
+      },
+      {
+        "id": "ADJUSTING",
+        "meaning": "Working: adjusting.",
+        "color": "#2f9a4a"
+      },
+      {
+        "id": "OUTPUT",
+        "meaning": "The finished unit is leaving.",
+        "color": "#2c8fd6"
+      },
+      {
+        "id": "WAITING",
+        "meaning": "Nothing to work on: waiting for the station upstream.",
+        "color": "#f2a516",
+        "lineOnly": true
+      },
+      {
+        "id": "HOLDING",
+        "meaning": "Finished, but the station downstream is not ready.",
+        "color": "#f2a516",
+        "lineOnly": true
+      },
+      {
+        "id": "ALARM",
+        "meaning": "Stopped by a fault (shown in Current Step).",
+        "color": "#d7332b"
+      }
+    ],
+    "status": [
+      {
+        "key": "state",
+        "name": "Process State",
+        "type": "state"
+      },
+      {
+        "key": "step",
+        "name": "Current Step",
+        "type": "text"
+      },
+      {
+        "key": "unit",
+        "name": "Unit",
+        "type": "text"
+      },
+      {
+        "key": "completed",
+        "name": "Units Completed",
+        "type": "count"
+      },
+      {
+        "key": "cycles",
+        "name": "Cycles",
+        "type": "count"
+      },
+      {
+        "key": "conveyor",
+        "name": "Conveyor",
+        "type": "text"
+      },
+      {
+        "key": "speed",
+        "name": "Speed",
+        "type": "number"
+      },
+      {
+        "key": "alarm",
+        "name": "Alarm",
+        "type": "text"
+      },
+      {
+        "key": "robot",
+        "name": "Robot",
+        "type": "text"
+      },
+      {
+        "key": "gripper",
+        "name": "Gripper",
+        "type": "text"
+      },
+      {
+        "key": "installed",
+        "name": "Installed",
+        "type": "count"
+      },
+      {
+        "key": "total",
+        "name": "Total",
+        "type": "count"
+      },
+      {
+        "key": "screws",
+        "name": "Screws",
+        "type": "text"
+      },
+      {
+        "key": "fastening",
+        "name": "Fastening",
+        "type": "text"
+      }
+    ],
+    "panel": {
+      "title": "ST2 · FRAME ASSEMBLY",
+      "rows": [
+        {
+          "label": "Unit",
+          "show": "{unit}"
+        },
+        {
+          "label": "Step",
+          "show": "{step}"
+        },
+        {
+          "label": "Completed",
+          "show": "{completed}"
+        }
+      ]
+    },
+    "sidebar": [
+      {
+        "label": "Process State",
+        "show": "{state}"
+      },
+      {
+        "label": "Current Step",
+        "show": "{step}"
+      },
+      {
+        "label": "Unit",
+        "show": "{unit}"
+      },
+      {
+        "label": "Units Completed",
+        "show": "{completed}"
+      }
+    ],
+    "stackLight": {
+      "off": "Stopped",
+      "run": "Running",
+      "wait": "WAITING or HOLDING",
+      "alarm": "ALARM"
+    }
+  },
+  "connections": {
+    "upstream": {
+      "station": "printer-line-gen-st1",
+      "name": "Component Kitting",
+      "stage": "kitted"
+    },
+    "downstream": {
+      "station": "printer-line-gen-st3",
+      "name": "Electronics Wiring",
+      "stage": "framed"
+    },
+    "interface": {
+      "kind": "palletConveyor",
+      "height": 0.85
+    },
+    "handshake": "One unit at a time: the station takes a unit only when upstream offers one (otherwise WAITING) and sends it on only when downstream has room (otherwise HOLDING).",
+    "standAlone": "Without neighbours a new unit is fed at the input each cycle and the finished one is taken away at the output."
+  },
+  "kpis": [
+    {
+      "id": "throughput",
+      "name": "Units per hour (in a line, never starved)",
+      "unit": "1/h",
+      "target": 69.4,
+      "headline": true,
+      "how": "3600 ÷ the time of one cycle without the stand-alone-only steps."
+    },
+    {
+      "id": "cycleTime",
+      "name": "Cycle time",
+      "unit": "s",
+      "target": 51.86,
+      "headline": true,
+      "how": "Sum of every step of one cycle, as the dry run of the library ops works it out."
+    }
+  ],
+  "acceptance": [
+    {
+      "id": "AC-checks",
+      "text": "The automatic checks find no problem (names, positions, floor, reach, jumps).",
+      "checkedBy": "code",
+      "check": {
+        "kind": "automaticChecks"
+      }
+    },
+    {
+      "id": "AC-budget",
+      "text": "Within the station budget (150,000 triangles, 800 meshes).",
+      "checkedBy": "code",
+      "check": {
+        "kind": "budget",
+        "triangles": 150000,
+        "meshes": 800
+      }
+    },
+    {
+      "id": "AC-work-state",
+      "text": "The station shows FRAME_ASSEMBLY while it works.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statesSeen",
+        "states": [
+          "FRAME_ASSEMBLY"
+        ]
+      }
+    },
+    {
+      "id": "AC-looks",
+      "text": "Every machine stands on the floor or on what carries it, and the unit visibly moves through the station.",
+      "checkedBy": "reviewer",
+      "views": [
+        "iso",
+        "front"
+      ],
+      "times": [
+        25.9
+      ]
+    }
+  ],
+  "simulation": {
+    "resources": [
+      {
+        "id": "cell",
+        "equipment": [
+          "gantry",
+          "presenter",
+          "feederM3",
+          "feederM4",
+          "feederM5"
+        ],
+        "capacity": 1
+      }
+    ],
+    "phases": [
+      {
+        "phase": "intake",
+        "resource": "cell",
+        "distribution": "fixed",
+        "min": 4.6056,
+        "typical": 4.6056,
+        "max": 4.6056
+      },
+      {
+        "phase": "work",
+        "resource": "cell",
+        "distribution": "fixed",
+        "min": 43,
+        "typical": 43,
+        "max": 43
+      },
+      {
+        "phase": "output",
+        "resource": "cell",
+        "distribution": "fixed",
+        "min": 4.2556,
+        "typical": 4.2556,
+        "max": 4.2556
+      }
+    ],
+    "breakdowns": [],
+    "scrapRate": 0,
+    "details": [
+      "Each phase takes exactly what the 3D cycle shows (fixed times), in a line (stand-alone-only steps left out)."
+    ]
+  },
+  "assumptions": [
+    {
+      "id": "A-times",
+      "text": "The simulated times equal the 3D cycle; nobody has stated how much they vary.",
+      "refs": [
+        "/simulation/phases"
+      ],
+      "confirmed": false
+    },
+    {
+      "id": "A-reliability",
+      "text": "No breakdowns and no scrap were stated, so none are simulated.",
+      "refs": [
+        "/simulation/breakdowns",
+        "/simulation/scrapRate"
+      ],
+      "confirmed": false
+    }
+  ],
+  "build": {
+    "ir": 1,
+    "station": {
+      "id": "st2",
+      "code": "ST2",
+      "title": "Frame Assembly",
+      "workState": "FRAME_ASSEMBLY",
+      "inputStage": "kitted",
+      "home": {
+        "gantry": {
+          "x": 0,
+          "y": 1.75,
+          "z": 0,
+          "yaw": 0,
+          "grip": 0.26
+        }
+      },
+      "status": {
+        "robot": "HOME",
+        "gripper": "OPEN",
+        "installed": 0,
+        "total": 8,
+        "screws": "0 / 12",
+        "fastening": "IDLE"
+      },
+      "signals": {
+        "display": {
+          "rows": [
+            [
+              "Unit",
+              "unit"
+            ],
+            [
+              "Gantry",
+              "robot"
+            ],
+            [
+              "Gripper",
+              "gripper"
+            ],
+            [
+              "Screws driven",
+              "screws"
+            ],
+            [
+              "Frames built",
+              "completed"
+            ]
+          ],
+          "bar": {
+            "value": "installed",
+            "total": "total",
+            "label": "Frame {installed}/{total} parts   ·   Speed {speed}×"
+          }
+        }
+      }
+    }
+  }
+}

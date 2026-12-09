@@ -30,6 +30,7 @@ defineComponent({
     const root = group(null, 'floorSlab');
     const slab = addMesh(root, new THREE.BoxGeometry(length, THICKNESS, depth), materials.floor, 'Floor slab', [0, -THICKNESS / 2, 0], { castShadow: false });
     slab.receiveShadow = true;
+    slab.userData.floor = true; // TwinGen's convention (kit/StationBase.js): the checks let the slab sit below y = 0
 
     // Markings 1 mm above the slab; the floorLine material's polygon offset wins the depth test.
     const line = (len, thickness, x, z, alongZ = false) => {

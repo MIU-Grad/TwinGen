@@ -1,0 +1,2942 @@
+{
+  "$schema": "../../../../spec/station-spec.schema.json",
+  "format": "twingen-station-spec",
+  "formatVersion": 1,
+  "meta": {
+    "id": "printer-line-gen-st1",
+    "code": "ST1",
+    "name": "Component Kitting",
+    "summary": "Component Kitting: 29 library machines working each printer in 136 steps, about 49.4 s per unit.",
+    "status": "approved",
+    "revision": 1,
+    "line": {
+      "id": "printer-line-gen",
+      "name": "3D printer line",
+      "order": 1
+    },
+    "units": {
+      "length": "m",
+      "time": "s",
+      "angle": "deg"
+    },
+    "notes": [
+      "A library station (D28): its machines are library components and its process library ops; the compiler writes its code from this spec.",
+      "src/compiler/examples/printer-line.factory.json"
+    ]
+  },
+  "layout": {
+    "footprint": {
+      "shape": "rectangle",
+      "center": [
+        0,
+        -0.55
+      ],
+      "size": [
+        5.3,
+        4.9
+      ]
+    },
+    "maxHeight": 3.43,
+    "flowDirection": "+X",
+    "operatorSide": "+Z",
+    "workPosition": [
+      0,
+      0.85,
+      0
+    ],
+    "ports": {
+      "input": {
+        "at": [
+          -1.6,
+          0.85,
+          0
+        ],
+        "edge": [
+          -2.2,
+          0.85,
+          0
+        ]
+      },
+      "output": {
+        "at": [
+          1.6,
+          0.85,
+          0
+        ],
+        "edge": [
+          2.2,
+          0.85,
+          0
+        ]
+      }
+    }
+  },
+  "products": [
+    {
+      "id": "Product",
+      "name": "printer",
+      "description": "Every unit is a library product (catalog printer); the compiler builds it from products[0].library.",
+      "arrives": {
+        "stage": "empty",
+        "description": "Arrives as 'empty'."
+      },
+      "leaves": {
+        "stage": "kitted",
+        "description": "Leaves as 'kitted'."
+      },
+      "library": {
+        "kind": "catalog",
+        "type": "printer",
+        "params": {}
+      },
+      "frame": {
+        "description": "The product origin is the bottom centre of the unit; it sits on the conveyor at the work position.",
+        "originAtWork": [
+          0,
+          0.85,
+          0
+        ]
+      },
+      "parts": [
+        {
+          "id": "Unit",
+          "name": "printer",
+          "size": [
+            0.3,
+            0.3,
+            0.3
+          ],
+          "looks": "Built by the library product; see products[0].library.",
+          "handledHere": false
+        }
+      ]
+    }
+  ],
+  "equipment": [
+    {
+      "id": "StationShell",
+      "name": "Station shell (assemblyCell)",
+      "kind": "library",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "component": {
+        "type": "assemblyCell",
+        "params": {
+          "code": "ST1",
+          "title": "Component Kitting",
+          "color": "#2c5d8f",
+          "minZ": -2.7
+        },
+        "shell": true
+      }
+    },
+    {
+      "id": "scara",
+      "name": "Scara",
+      "kind": "library",
+      "position": [
+        0.15,
+        0,
+        -0.62
+      ],
+      "component": {
+        "type": "scara",
+        "params": {
+          "link1": 0.55,
+          "link2": 0.5,
+          "armHeight": 1.3,
+          "maxGap": 0.26
+        }
+      }
+    },
+    {
+      "id": "keepOut",
+      "name": "Keepout",
+      "kind": "library",
+      "position": [
+        0.15,
+        0,
+        -0.62
+      ],
+      "component": {
+        "type": "keepOutRing",
+        "params": {
+          "radius": 0.2,
+          "band": 0.2
+        }
+      }
+    },
+    {
+      "id": "toteTable",
+      "name": "Totetable",
+      "kind": "library",
+      "position": [
+        0.25,
+        0,
+        -1.1
+      ],
+      "component": {
+        "type": "workTable",
+        "params": {
+          "length": 1.2,
+          "width": 0.5,
+          "height": 0.75
+        }
+      }
+    },
+    {
+      "id": "cradle",
+      "name": "Cradle",
+      "kind": "library",
+      "position": [
+        -0.66,
+        0,
+        -1.16
+      ],
+      "component": {
+        "type": "partCradle",
+        "params": {
+          "length": 0.6,
+          "width": 0.5,
+          "height": 0.75,
+          "lanes": [
+            -0.17,
+            -0.08,
+            0,
+            0.06,
+            0.15
+          ]
+        }
+      }
+    },
+    {
+      "id": "bedNest",
+      "name": "Bednest",
+      "kind": "library",
+      "position": [
+        0.8,
+        0,
+        -0.6
+      ],
+      "component": {
+        "type": "partNest",
+        "params": {
+          "height": 0.72,
+          "guides": "cornerPosts"
+        }
+      }
+    },
+    {
+      "id": "frameNest",
+      "name": "Framenest",
+      "kind": "library",
+      "position": [
+        -0.72,
+        0,
+        -0.64
+      ],
+      "component": {
+        "type": "partNest",
+        "params": {
+          "length": 0.56,
+          "width": 0.5,
+          "height": 0.72,
+          "guides": "locators",
+          "guideX": 0.16,
+          "guideZ": 0.18
+        }
+      }
+    },
+    {
+      "id": "flowRack",
+      "name": "Flowrack",
+      "kind": "library",
+      "position": [
+        0.2,
+        0,
+        -1.85
+      ],
+      "component": {
+        "type": "flowRack",
+        "params": {
+          "length": 1.7
+        }
+      }
+    },
+    {
+      "id": "toteMotorZ",
+      "name": "Totemotorz",
+      "kind": "library",
+      "position": [
+        -0.25,
+        0.75,
+        -0.97
+      ],
+      "component": {
+        "type": "tote",
+        "params": {
+          "width": 0.2,
+          "depth": 0.11
+        }
+      }
+    },
+    {
+      "id": "lightMotorZ",
+      "name": "Lightmotorz",
+      "kind": "library",
+      "position": [
+        -0.25,
+        0.775,
+        -0.897
+      ],
+      "component": {
+        "type": "pickToLight",
+        "params": {}
+      }
+    },
+    {
+      "id": "toteMotorY",
+      "name": "Totemotory",
+      "kind": "library",
+      "position": [
+        -0.03,
+        0.75,
+        -0.97
+      ],
+      "component": {
+        "type": "tote",
+        "params": {
+          "width": 0.22,
+          "depth": 0.1
+        }
+      }
+    },
+    {
+      "id": "lightMotorY",
+      "name": "Lightmotory",
+      "kind": "library",
+      "position": [
+        -0.03,
+        0.775,
+        -0.902
+      ],
+      "component": {
+        "type": "pickToLight",
+        "params": {}
+      }
+    },
+    {
+      "id": "totePrintHead",
+      "name": "Toteprinthead",
+      "kind": "library",
+      "position": [
+        0.17,
+        0.75,
+        -0.97
+      ],
+      "component": {
+        "type": "tote",
+        "params": {
+          "width": 0.15,
+          "depth": 0.1
+        }
+      }
+    },
+    {
+      "id": "lightPrintHead",
+      "name": "Lightprinthead",
+      "kind": "library",
+      "position": [
+        0.17,
+        0.775,
+        -0.902
+      ],
+      "component": {
+        "type": "pickToLight",
+        "params": {}
+      }
+    },
+    {
+      "id": "toteDisplay",
+      "name": "Totedisplay",
+      "kind": "library",
+      "position": [
+        0.35,
+        0.75,
+        -0.97
+      ],
+      "component": {
+        "type": "tote",
+        "params": {
+          "width": 0.15,
+          "depth": 0.1
+        }
+      }
+    },
+    {
+      "id": "lightDisplay",
+      "name": "Lightdisplay",
+      "kind": "library",
+      "position": [
+        0.35,
+        0.775,
+        -0.902
+      ],
+      "component": {
+        "type": "pickToLight",
+        "params": {}
+      }
+    },
+    {
+      "id": "toteHarness",
+      "name": "Toteharness",
+      "kind": "library",
+      "position": [
+        0.53,
+        0.75,
+        -0.97
+      ],
+      "component": {
+        "type": "tote",
+        "params": {
+          "width": 0.17,
+          "depth": 0.1
+        }
+      }
+    },
+    {
+      "id": "lightHarness",
+      "name": "Lightharness",
+      "kind": "library",
+      "position": [
+        0.53,
+        0.775,
+        -0.902
+      ],
+      "component": {
+        "type": "pickToLight",
+        "params": {}
+      }
+    },
+    {
+      "id": "toteElectronicsBox",
+      "name": "Toteelectronicsbox",
+      "kind": "library",
+      "position": [
+        0.02,
+        0.75,
+        -1.21
+      ],
+      "component": {
+        "type": "tote",
+        "params": {
+          "width": 0.2,
+          "depth": 0.2
+        }
+      }
+    },
+    {
+      "id": "lightElectronicsBox",
+      "name": "Lightelectronicsbox",
+      "kind": "library",
+      "position": [
+        0.02,
+        0.775,
+        -1.092
+      ],
+      "component": {
+        "type": "pickToLight",
+        "params": {}
+      }
+    },
+    {
+      "id": "totePSU",
+      "name": "Totepsu",
+      "kind": "library",
+      "position": [
+        0.33,
+        0.75,
+        -1.21
+      ],
+      "component": {
+        "type": "tote",
+        "params": {
+          "width": 0.24,
+          "depth": 0.24
+        }
+      }
+    },
+    {
+      "id": "lightPSU",
+      "name": "Lightpsu",
+      "kind": "library",
+      "position": [
+        0.33,
+        0.775,
+        -1.072
+      ],
+      "component": {
+        "type": "pickToLight",
+        "params": {}
+      }
+    },
+    {
+      "id": "lightUprightL",
+      "name": "Lightuprightl",
+      "kind": "library",
+      "position": [
+        -0.77,
+        0.721,
+        -0.905
+      ],
+      "component": {
+        "type": "pickToLight",
+        "params": {}
+      }
+    },
+    {
+      "id": "lightUprightR",
+      "name": "Lightuprightr",
+      "kind": "library",
+      "position": [
+        -0.68,
+        0.721,
+        -0.905
+      ],
+      "component": {
+        "type": "pickToLight",
+        "params": {}
+      }
+    },
+    {
+      "id": "lightTopBar",
+      "name": "Lighttopbar",
+      "kind": "library",
+      "position": [
+        -0.6,
+        0.721,
+        -0.905
+      ],
+      "component": {
+        "type": "pickToLight",
+        "params": {}
+      }
+    },
+    {
+      "id": "lightLeadScrew",
+      "name": "Lightleadscrew",
+      "kind": "library",
+      "position": [
+        -0.54,
+        0.721,
+        -0.905
+      ],
+      "component": {
+        "type": "pickToLight",
+        "params": {}
+      }
+    },
+    {
+      "id": "lightXGantry",
+      "name": "Lightxgantry",
+      "kind": "library",
+      "position": [
+        -0.45,
+        0.721,
+        -0.905
+      ],
+      "component": {
+        "type": "pickToLight",
+        "params": {}
+      }
+    },
+    {
+      "id": "lightBed",
+      "name": "Lightbed",
+      "kind": "library",
+      "position": [
+        0.8,
+        0.749,
+        -0.43
+      ],
+      "component": {
+        "type": "pickToLight",
+        "params": {}
+      }
+    },
+    {
+      "id": "lightBaseFrame",
+      "name": "Lightbaseframe",
+      "kind": "library",
+      "position": [
+        -0.49,
+        0.729,
+        -0.39
+      ],
+      "component": {
+        "type": "pickToLight",
+        "params": {}
+      }
+    }
+  ],
+  "process": {
+    "summary": "One unit per cycle: RFID read · kit list P1-KIT (14 positions), Pick light on · P1-100 base frame (Y-axis assy), Gripper clearing up, Moving to P1-100 base frame (Y-axis assy), Descending to P1-100 base frame (Y-axis assy), Gripping P1-100 base frame (Y-axis assy).",
+    "recipes": {},
+    "steps": [
+      {
+        "id": "intake-1",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Stop raised · carrier indexing",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "intake-2",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Carrier transport to work position",
+        "action": "custom",
+        "duration": 3.9056
+      },
+      {
+        "id": "intake-3",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Lift & locate carrier",
+        "action": "custom",
+        "duration": 0.4
+      },
+      {
+        "id": "process-4",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "RFID read · kit list P1-KIT (14 positions)",
+        "action": "custom",
+        "duration": 0.35
+      },
+      {
+        "id": "process-5",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Pick light on · P1-100 base frame (Y-axis assy)",
+        "action": "custom",
+        "duration": 0.12
+      },
+      {
+        "id": "process-6",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Gripper clearing up",
+        "action": "custom",
+        "duration": 0.2
+      },
+      {
+        "id": "process-7",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Moving to P1-100 base frame (Y-axis assy)",
+        "action": "custom",
+        "duration": 0.55
+      },
+      {
+        "id": "process-8",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Descending to P1-100 base frame (Y-axis assy)",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-9",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Gripping P1-100 base frame (Y-axis assy)",
+        "action": "custom",
+        "duration": 0.15
+      },
+      {
+        "id": "process-10",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Lifting P1-100 base frame (Y-axis assy)",
+        "action": "custom",
+        "duration": 0.25
+      },
+      {
+        "id": "process-11",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Transferring P1-100 base frame (Y-axis assy)",
+        "action": "custom",
+        "duration": 0.7
+      },
+      {
+        "id": "process-12",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Placing P1-100 base frame (Y-axis assy)",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-13",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Releasing P1-100 base frame (Y-axis assy)",
+        "action": "custom",
+        "duration": 0.15
+      },
+      {
+        "id": "process-14",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Pick light on · P1-110 left upright",
+        "action": "custom",
+        "duration": 0.12
+      },
+      {
+        "id": "process-15",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Gripper clearing up",
+        "action": "custom",
+        "duration": 0.2
+      },
+      {
+        "id": "process-16",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Moving to P1-110 left upright",
+        "action": "custom",
+        "duration": 0.55
+      },
+      {
+        "id": "process-17",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Descending to P1-110 left upright",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-18",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Gripping P1-110 left upright",
+        "action": "custom",
+        "duration": 0.15
+      },
+      {
+        "id": "process-19",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Lifting P1-110 left upright",
+        "action": "custom",
+        "duration": 0.25
+      },
+      {
+        "id": "process-20",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Transferring P1-110 left upright",
+        "action": "custom",
+        "duration": 0.7
+      },
+      {
+        "id": "process-21",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Placing P1-110 left upright",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-22",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Releasing P1-110 left upright",
+        "action": "custom",
+        "duration": 0.15
+      },
+      {
+        "id": "process-23",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Pick light on · P1-111 right upright",
+        "action": "custom",
+        "duration": 0.12
+      },
+      {
+        "id": "process-24",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Gripper clearing up",
+        "action": "custom",
+        "duration": 0.2
+      },
+      {
+        "id": "process-25",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Moving to P1-111 right upright",
+        "action": "custom",
+        "duration": 0.55
+      },
+      {
+        "id": "process-26",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Descending to P1-111 right upright",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-27",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Gripping P1-111 right upright",
+        "action": "custom",
+        "duration": 0.15
+      },
+      {
+        "id": "process-28",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Lifting P1-111 right upright",
+        "action": "custom",
+        "duration": 0.25
+      },
+      {
+        "id": "process-29",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Transferring P1-111 right upright",
+        "action": "custom",
+        "duration": 0.7
+      },
+      {
+        "id": "process-30",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Placing P1-111 right upright",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-31",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Releasing P1-111 right upright",
+        "action": "custom",
+        "duration": 0.15
+      },
+      {
+        "id": "process-32",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Pick light on · P1-120 top bar",
+        "action": "custom",
+        "duration": 0.12
+      },
+      {
+        "id": "process-33",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Gripper clearing up",
+        "action": "custom",
+        "duration": 0.2
+      },
+      {
+        "id": "process-34",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Moving to P1-120 top bar",
+        "action": "custom",
+        "duration": 0.55
+      },
+      {
+        "id": "process-35",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Descending to P1-120 top bar",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-36",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Gripping P1-120 top bar",
+        "action": "custom",
+        "duration": 0.15
+      },
+      {
+        "id": "process-37",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Lifting P1-120 top bar",
+        "action": "custom",
+        "duration": 0.25
+      },
+      {
+        "id": "process-38",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Transferring P1-120 top bar",
+        "action": "custom",
+        "duration": 0.7
+      },
+      {
+        "id": "process-39",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Placing P1-120 top bar",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-40",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Releasing P1-120 top bar",
+        "action": "custom",
+        "duration": 0.15
+      },
+      {
+        "id": "process-41",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Pick light on · P1-230 Z lead screw",
+        "action": "custom",
+        "duration": 0.12
+      },
+      {
+        "id": "process-42",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Gripper clearing up",
+        "action": "custom",
+        "duration": 0.2
+      },
+      {
+        "id": "process-43",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Moving to P1-230 Z lead screw",
+        "action": "custom",
+        "duration": 0.55
+      },
+      {
+        "id": "process-44",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Descending to P1-230 Z lead screw",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-45",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Gripping P1-230 Z lead screw",
+        "action": "custom",
+        "duration": 0.15
+      },
+      {
+        "id": "process-46",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Lifting P1-230 Z lead screw",
+        "action": "custom",
+        "duration": 0.25
+      },
+      {
+        "id": "process-47",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Transferring P1-230 Z lead screw",
+        "action": "custom",
+        "duration": 0.7
+      },
+      {
+        "id": "process-48",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Placing P1-230 Z lead screw",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-49",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Releasing P1-230 Z lead screw",
+        "action": "custom",
+        "duration": 0.15
+      },
+      {
+        "id": "process-50",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Pick light on · P1-300 X-axis assy",
+        "action": "custom",
+        "duration": 0.12
+      },
+      {
+        "id": "process-51",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Gripper clearing up",
+        "action": "custom",
+        "duration": 0.2
+      },
+      {
+        "id": "process-52",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Moving to P1-300 X-axis assy",
+        "action": "custom",
+        "duration": 0.55
+      },
+      {
+        "id": "process-53",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Descending to P1-300 X-axis assy",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-54",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Gripping P1-300 X-axis assy",
+        "action": "custom",
+        "duration": 0.15
+      },
+      {
+        "id": "process-55",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Lifting P1-300 X-axis assy",
+        "action": "custom",
+        "duration": 0.25
+      },
+      {
+        "id": "process-56",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Transferring P1-300 X-axis assy",
+        "action": "custom",
+        "duration": 0.7
+      },
+      {
+        "id": "process-57",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Placing P1-300 X-axis assy",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-58",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Releasing P1-300 X-axis assy",
+        "action": "custom",
+        "duration": 0.15
+      },
+      {
+        "id": "process-59",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Pick light on · P1-400 bed assy",
+        "action": "custom",
+        "duration": 0.12
+      },
+      {
+        "id": "process-60",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Gripper clearing up",
+        "action": "custom",
+        "duration": 0.2
+      },
+      {
+        "id": "process-61",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Moving to P1-400 bed assy",
+        "action": "custom",
+        "duration": 0.55
+      },
+      {
+        "id": "process-62",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Descending to P1-400 bed assy",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-63",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Gripping P1-400 bed assy",
+        "action": "custom",
+        "duration": 0.15
+      },
+      {
+        "id": "process-64",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Lifting P1-400 bed assy",
+        "action": "custom",
+        "duration": 0.25
+      },
+      {
+        "id": "process-65",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Transferring P1-400 bed assy",
+        "action": "custom",
+        "duration": 0.7
+      },
+      {
+        "id": "process-66",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Placing P1-400 bed assy",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-67",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Releasing P1-400 bed assy",
+        "action": "custom",
+        "duration": 0.15
+      },
+      {
+        "id": "process-68",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Pick light on · P1-210 Z motor assy",
+        "action": "custom",
+        "duration": 0.12
+      },
+      {
+        "id": "process-69",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Gripper clearing up",
+        "action": "custom",
+        "duration": 0.2
+      },
+      {
+        "id": "process-70",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Moving to P1-210 Z motor assy",
+        "action": "custom",
+        "duration": 0.55
+      },
+      {
+        "id": "process-71",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Descending to P1-210 Z motor assy",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-72",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Gripping P1-210 Z motor assy",
+        "action": "custom",
+        "duration": 0.15
+      },
+      {
+        "id": "process-73",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Lifting P1-210 Z motor assy",
+        "action": "custom",
+        "duration": 0.25
+      },
+      {
+        "id": "process-74",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Transferring P1-210 Z motor assy",
+        "action": "custom",
+        "duration": 0.7
+      },
+      {
+        "id": "process-75",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Placing P1-210 Z motor assy",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-76",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Releasing P1-210 Z motor assy",
+        "action": "custom",
+        "duration": 0.15
+      },
+      {
+        "id": "process-77",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Pick light on · P1-220 Y motor assy",
+        "action": "custom",
+        "duration": 0.12
+      },
+      {
+        "id": "process-78",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Gripper clearing up",
+        "action": "custom",
+        "duration": 0.2
+      },
+      {
+        "id": "process-79",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Moving to P1-220 Y motor assy",
+        "action": "custom",
+        "duration": 0.55
+      },
+      {
+        "id": "process-80",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Descending to P1-220 Y motor assy",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-81",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Gripping P1-220 Y motor assy",
+        "action": "custom",
+        "duration": 0.15
+      },
+      {
+        "id": "process-82",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Lifting P1-220 Y motor assy",
+        "action": "custom",
+        "duration": 0.25
+      },
+      {
+        "id": "process-83",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Transferring P1-220 Y motor assy",
+        "action": "custom",
+        "duration": 0.7
+      },
+      {
+        "id": "process-84",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Placing P1-220 Y motor assy",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-85",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Releasing P1-220 Y motor assy",
+        "action": "custom",
+        "duration": 0.15
+      },
+      {
+        "id": "process-86",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Pick light on · P1-600 hotend assy",
+        "action": "custom",
+        "duration": 0.12
+      },
+      {
+        "id": "process-87",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Gripper clearing up",
+        "action": "custom",
+        "duration": 0.2
+      },
+      {
+        "id": "process-88",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Moving to P1-600 hotend assy",
+        "action": "custom",
+        "duration": 0.55
+      },
+      {
+        "id": "process-89",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Descending to P1-600 hotend assy",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-90",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Gripping P1-600 hotend assy",
+        "action": "custom",
+        "duration": 0.15
+      },
+      {
+        "id": "process-91",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Lifting P1-600 hotend assy",
+        "action": "custom",
+        "duration": 0.25
+      },
+      {
+        "id": "process-92",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Transferring P1-600 hotend assy",
+        "action": "custom",
+        "duration": 0.7
+      },
+      {
+        "id": "process-93",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Placing P1-600 hotend assy",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-94",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Releasing P1-600 hotend assy",
+        "action": "custom",
+        "duration": 0.15
+      },
+      {
+        "id": "process-95",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Pick light on · P1-500 mainboard enclosure",
+        "action": "custom",
+        "duration": 0.12
+      },
+      {
+        "id": "process-96",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Gripper clearing up",
+        "action": "custom",
+        "duration": 0.2
+      },
+      {
+        "id": "process-97",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Moving to P1-500 mainboard enclosure",
+        "action": "custom",
+        "duration": 0.55
+      },
+      {
+        "id": "process-98",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Descending to P1-500 mainboard enclosure",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-99",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Gripping P1-500 mainboard enclosure",
+        "action": "custom",
+        "duration": 0.15
+      },
+      {
+        "id": "process-100",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Lifting P1-500 mainboard enclosure",
+        "action": "custom",
+        "duration": 0.25
+      },
+      {
+        "id": "process-101",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Transferring P1-500 mainboard enclosure",
+        "action": "custom",
+        "duration": 0.7
+      },
+      {
+        "id": "process-102",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Placing P1-500 mainboard enclosure",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-103",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Releasing P1-500 mainboard enclosure",
+        "action": "custom",
+        "duration": 0.15
+      },
+      {
+        "id": "process-104",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Pick light on · P1-510 power supply",
+        "action": "custom",
+        "duration": 0.12
+      },
+      {
+        "id": "process-105",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Gripper clearing up",
+        "action": "custom",
+        "duration": 0.2
+      },
+      {
+        "id": "process-106",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Moving to P1-510 power supply",
+        "action": "custom",
+        "duration": 0.55
+      },
+      {
+        "id": "process-107",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Descending to P1-510 power supply",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-108",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Gripping P1-510 power supply",
+        "action": "custom",
+        "duration": 0.15
+      },
+      {
+        "id": "process-109",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Lifting P1-510 power supply",
+        "action": "custom",
+        "duration": 0.25
+      },
+      {
+        "id": "process-110",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Transferring P1-510 power supply",
+        "action": "custom",
+        "duration": 0.7
+      },
+      {
+        "id": "process-111",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Placing P1-510 power supply",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-112",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Releasing P1-510 power supply",
+        "action": "custom",
+        "duration": 0.15
+      },
+      {
+        "id": "process-113",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Pick light on · P1-520 LCD module",
+        "action": "custom",
+        "duration": 0.12
+      },
+      {
+        "id": "process-114",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Gripper clearing up",
+        "action": "custom",
+        "duration": 0.2
+      },
+      {
+        "id": "process-115",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Moving to P1-520 LCD module",
+        "action": "custom",
+        "duration": 0.55
+      },
+      {
+        "id": "process-116",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Descending to P1-520 LCD module",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-117",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Gripping P1-520 LCD module",
+        "action": "custom",
+        "duration": 0.15
+      },
+      {
+        "id": "process-118",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Lifting P1-520 LCD module",
+        "action": "custom",
+        "duration": 0.25
+      },
+      {
+        "id": "process-119",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Transferring P1-520 LCD module",
+        "action": "custom",
+        "duration": 0.7
+      },
+      {
+        "id": "process-120",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Placing P1-520 LCD module",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-121",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Releasing P1-520 LCD module",
+        "action": "custom",
+        "duration": 0.15
+      },
+      {
+        "id": "process-122",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Pick light on · P1-530 cable harness",
+        "action": "custom",
+        "duration": 0.12
+      },
+      {
+        "id": "process-123",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Gripper clearing up",
+        "action": "custom",
+        "duration": 0.2
+      },
+      {
+        "id": "process-124",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Moving to P1-530 cable harness",
+        "action": "custom",
+        "duration": 0.55
+      },
+      {
+        "id": "process-125",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Descending to P1-530 cable harness",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-126",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Gripping P1-530 cable harness",
+        "action": "custom",
+        "duration": 0.15
+      },
+      {
+        "id": "process-127",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Lifting P1-530 cable harness",
+        "action": "custom",
+        "duration": 0.25
+      },
+      {
+        "id": "process-128",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Transferring P1-530 cable harness",
+        "action": "custom",
+        "duration": 0.7
+      },
+      {
+        "id": "process-129",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Placing P1-530 cable harness",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-130",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Releasing P1-530 cable harness",
+        "action": "custom",
+        "duration": 0.15
+      },
+      {
+        "id": "process-131",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Kit complete · 14/14 confirmed",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-132",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Robot returning home",
+        "action": "custom",
+        "duration": 0.6
+      },
+      {
+        "id": "process-133",
+        "phase": "work",
+        "state": "REPLENISH",
+        "name": "Kanban: supermarket replenished from flow rack",
+        "action": "custom",
+        "duration": 1.2
+      },
+      {
+        "id": "process-134",
+        "phase": "work",
+        "state": "KITTING",
+        "name": "Process complete",
+        "action": "custom",
+        "duration": 0
+      },
+      {
+        "id": "output-135",
+        "phase": "output",
+        "state": "OUTPUT",
+        "name": "Releasing carrier",
+        "action": "custom",
+        "duration": 0.35
+      },
+      {
+        "id": "output-136",
+        "phase": "output",
+        "state": "OUTPUT",
+        "name": "Transport to output port",
+        "action": "custom",
+        "duration": 3.9056
+      }
+    ],
+    "ops": {
+      "process": [
+        {
+          "op": "wait",
+          "seconds": 0.35,
+          "label": "RFID read · kit list P1-KIT (14 positions)",
+          "status": {
+            "robot": "HOME",
+            "picked": 0
+          }
+        },
+        {
+          "op": "toolOn",
+          "machine": "lightBaseFrame",
+          "motion": "lamp",
+          "value": "on",
+          "seconds": 0.12,
+          "label": "Pick light on · P1-100 base frame (Y-axis assy)",
+          "status": {
+            "pickLight": "P1-100"
+          }
+        },
+        {
+          "op": "installPart",
+          "machine": "scara",
+          "part": "BaseFrame",
+          "from": "baseFrameA",
+          "mode": "asm",
+          "name": "P1-100 base frame (Y-axis assy)",
+          "gap": 0.025,
+          "openGap": 0.26,
+          "clearance": 0.14,
+          "timing": {
+            "approach": 0.55,
+            "descend": 0.3,
+            "grip": 0.15,
+            "lift": 0.25,
+            "transfer": 0.7,
+            "place": 0.3,
+            "release": 0.15
+          },
+          "onPlaced": [
+            {
+              "machine": "lightBaseFrame",
+              "motion": "lamp",
+              "to": "off"
+            }
+          ],
+          "status": {
+            "pickLight": "P1-100",
+            "picked": 1
+          }
+        },
+        {
+          "op": "toolOn",
+          "machine": "lightUprightL",
+          "motion": "lamp",
+          "value": "on",
+          "seconds": 0.12,
+          "label": "Pick light on · P1-110 left upright",
+          "status": {
+            "pickLight": "P1-110"
+          }
+        },
+        {
+          "op": "installPart",
+          "machine": "scara",
+          "part": "Upright_L",
+          "from": "uprightLA",
+          "mode": "kit",
+          "name": "P1-110 left upright",
+          "gap": 0.045,
+          "openGap": 0.26,
+          "clearance": 0.14,
+          "timing": {
+            "approach": 0.55,
+            "descend": 0.3,
+            "grip": 0.15,
+            "lift": 0.25,
+            "transfer": 0.7,
+            "place": 0.3,
+            "release": 0.15
+          },
+          "onPlaced": [
+            {
+              "machine": "lightUprightL",
+              "motion": "lamp",
+              "to": "off"
+            }
+          ],
+          "status": {
+            "pickLight": "P1-110",
+            "picked": 2
+          }
+        },
+        {
+          "op": "toolOn",
+          "machine": "lightUprightR",
+          "motion": "lamp",
+          "value": "on",
+          "seconds": 0.12,
+          "label": "Pick light on · P1-111 right upright",
+          "status": {
+            "pickLight": "P1-111"
+          }
+        },
+        {
+          "op": "installPart",
+          "machine": "scara",
+          "part": "Upright_R",
+          "from": "uprightRA",
+          "mode": "kit",
+          "name": "P1-111 right upright",
+          "gap": 0.045,
+          "openGap": 0.26,
+          "clearance": 0.14,
+          "timing": {
+            "approach": 0.55,
+            "descend": 0.3,
+            "grip": 0.15,
+            "lift": 0.25,
+            "transfer": 0.7,
+            "place": 0.3,
+            "release": 0.15
+          },
+          "onPlaced": [
+            {
+              "machine": "lightUprightR",
+              "motion": "lamp",
+              "to": "off"
+            }
+          ],
+          "status": {
+            "pickLight": "P1-111",
+            "picked": 3
+          }
+        },
+        {
+          "op": "toolOn",
+          "machine": "lightTopBar",
+          "motion": "lamp",
+          "value": "on",
+          "seconds": 0.12,
+          "label": "Pick light on · P1-120 top bar",
+          "status": {
+            "pickLight": "P1-120"
+          }
+        },
+        {
+          "op": "installPart",
+          "machine": "scara",
+          "part": "TopBar",
+          "from": "topBarA",
+          "mode": "kit",
+          "name": "P1-120 top bar",
+          "gap": 0.025,
+          "openGap": 0.26,
+          "clearance": 0.14,
+          "timing": {
+            "approach": 0.55,
+            "descend": 0.3,
+            "grip": 0.15,
+            "lift": 0.25,
+            "transfer": 0.7,
+            "place": 0.3,
+            "release": 0.15
+          },
+          "onPlaced": [
+            {
+              "machine": "lightTopBar",
+              "motion": "lamp",
+              "to": "off"
+            }
+          ],
+          "status": {
+            "pickLight": "P1-120",
+            "picked": 4
+          }
+        },
+        {
+          "op": "toolOn",
+          "machine": "lightLeadScrew",
+          "motion": "lamp",
+          "value": "on",
+          "seconds": 0.12,
+          "label": "Pick light on · P1-230 Z lead screw",
+          "status": {
+            "pickLight": "P1-230"
+          }
+        },
+        {
+          "op": "installPart",
+          "machine": "scara",
+          "part": "LeadScrew",
+          "from": "leadScrewA",
+          "mode": "kit",
+          "name": "P1-230 Z lead screw",
+          "gap": 0.012,
+          "openGap": 0.26,
+          "clearance": 0.14,
+          "timing": {
+            "approach": 0.55,
+            "descend": 0.3,
+            "grip": 0.15,
+            "lift": 0.25,
+            "transfer": 0.7,
+            "place": 0.3,
+            "release": 0.15
+          },
+          "onPlaced": [
+            {
+              "machine": "lightLeadScrew",
+              "motion": "lamp",
+              "to": "off"
+            }
+          ],
+          "status": {
+            "pickLight": "P1-230",
+            "picked": 5
+          }
+        },
+        {
+          "op": "toolOn",
+          "machine": "lightXGantry",
+          "motion": "lamp",
+          "value": "on",
+          "seconds": 0.12,
+          "label": "Pick light on · P1-300 X-axis assy",
+          "status": {
+            "pickLight": "P1-300"
+          }
+        },
+        {
+          "op": "installPart",
+          "machine": "scara",
+          "part": "XGantry",
+          "from": "xGantryA",
+          "mode": "kit",
+          "name": "P1-300 X-axis assy",
+          "gap": 0.025,
+          "openGap": 0.26,
+          "clearance": 0.14,
+          "timing": {
+            "approach": 0.55,
+            "descend": 0.3,
+            "grip": 0.15,
+            "lift": 0.25,
+            "transfer": 0.7,
+            "place": 0.3,
+            "release": 0.15
+          },
+          "onPlaced": [
+            {
+              "machine": "lightXGantry",
+              "motion": "lamp",
+              "to": "off"
+            }
+          ],
+          "status": {
+            "pickLight": "P1-300",
+            "picked": 6
+          }
+        },
+        {
+          "op": "toolOn",
+          "machine": "lightBed",
+          "motion": "lamp",
+          "value": "on",
+          "seconds": 0.12,
+          "label": "Pick light on · P1-400 bed assy",
+          "status": {
+            "pickLight": "P1-400"
+          }
+        },
+        {
+          "op": "installPart",
+          "machine": "scara",
+          "part": "Bed",
+          "from": "bedA",
+          "mode": "kit",
+          "name": "P1-400 bed assy",
+          "gap": 0.24,
+          "openGap": 0.26,
+          "clearance": 0.14,
+          "timing": {
+            "approach": 0.55,
+            "descend": 0.3,
+            "grip": 0.15,
+            "lift": 0.25,
+            "transfer": 0.7,
+            "place": 0.3,
+            "release": 0.15
+          },
+          "onPlaced": [
+            {
+              "machine": "lightBed",
+              "motion": "lamp",
+              "to": "off"
+            }
+          ],
+          "status": {
+            "pickLight": "P1-400",
+            "picked": 7
+          }
+        },
+        {
+          "op": "toolOn",
+          "machine": "lightMotorZ",
+          "motion": "lamp",
+          "value": "on",
+          "seconds": 0.12,
+          "label": "Pick light on · P1-210 Z motor assy",
+          "status": {
+            "pickLight": "P1-210"
+          }
+        },
+        {
+          "op": "installPart",
+          "machine": "scara",
+          "part": "Motor_Z",
+          "from": "motorZA",
+          "mode": "kit",
+          "name": "P1-210 Z motor assy",
+          "gap": 0.047,
+          "openGap": 0.26,
+          "clearance": 0.14,
+          "timing": {
+            "approach": 0.55,
+            "descend": 0.3,
+            "grip": 0.15,
+            "lift": 0.25,
+            "transfer": 0.7,
+            "place": 0.3,
+            "release": 0.15
+          },
+          "onPlaced": [
+            {
+              "machine": "lightMotorZ",
+              "motion": "lamp",
+              "to": "off"
+            }
+          ],
+          "status": {
+            "pickLight": "P1-210",
+            "picked": 8
+          }
+        },
+        {
+          "op": "toolOn",
+          "machine": "lightMotorY",
+          "motion": "lamp",
+          "value": "on",
+          "seconds": 0.12,
+          "label": "Pick light on · P1-220 Y motor assy",
+          "status": {
+            "pickLight": "P1-220"
+          }
+        },
+        {
+          "op": "installPart",
+          "machine": "scara",
+          "part": "Motor_Y",
+          "from": "motorYA",
+          "mode": "kit",
+          "name": "P1-220 Y motor assy",
+          "gap": 0.047,
+          "openGap": 0.26,
+          "clearance": 0.14,
+          "timing": {
+            "approach": 0.55,
+            "descend": 0.3,
+            "grip": 0.15,
+            "lift": 0.25,
+            "transfer": 0.7,
+            "place": 0.3,
+            "release": 0.15
+          },
+          "onPlaced": [
+            {
+              "machine": "lightMotorY",
+              "motion": "lamp",
+              "to": "off"
+            }
+          ],
+          "status": {
+            "pickLight": "P1-220",
+            "picked": 9
+          }
+        },
+        {
+          "op": "toolOn",
+          "machine": "lightPrintHead",
+          "motion": "lamp",
+          "value": "on",
+          "seconds": 0.12,
+          "label": "Pick light on · P1-600 hotend assy",
+          "status": {
+            "pickLight": "P1-600"
+          }
+        },
+        {
+          "op": "installPart",
+          "machine": "scara",
+          "part": "PrintHead",
+          "from": "printHeadA",
+          "mode": "kit",
+          "name": "P1-600 hotend assy",
+          "gap": 0.04,
+          "openGap": 0.26,
+          "clearance": 0.14,
+          "timing": {
+            "approach": 0.55,
+            "descend": 0.3,
+            "grip": 0.15,
+            "lift": 0.25,
+            "transfer": 0.7,
+            "place": 0.3,
+            "release": 0.15
+          },
+          "onPlaced": [
+            {
+              "machine": "lightPrintHead",
+              "motion": "lamp",
+              "to": "off"
+            }
+          ],
+          "status": {
+            "pickLight": "P1-600",
+            "picked": 10
+          }
+        },
+        {
+          "op": "toolOn",
+          "machine": "lightElectronicsBox",
+          "motion": "lamp",
+          "value": "on",
+          "seconds": 0.12,
+          "label": "Pick light on · P1-500 mainboard enclosure",
+          "status": {
+            "pickLight": "P1-500"
+          }
+        },
+        {
+          "op": "installPart",
+          "machine": "scara",
+          "part": "ElectronicsBox",
+          "from": "electronicsBoxA",
+          "mode": "kit",
+          "name": "P1-500 mainboard enclosure",
+          "gap": 0.165,
+          "openGap": 0.26,
+          "clearance": 0.14,
+          "timing": {
+            "approach": 0.55,
+            "descend": 0.3,
+            "grip": 0.15,
+            "lift": 0.25,
+            "transfer": 0.7,
+            "place": 0.3,
+            "release": 0.15
+          },
+          "onPlaced": [
+            {
+              "machine": "lightElectronicsBox",
+              "motion": "lamp",
+              "to": "off"
+            }
+          ],
+          "status": {
+            "pickLight": "P1-500",
+            "picked": 11
+          }
+        },
+        {
+          "op": "toolOn",
+          "machine": "lightPSU",
+          "motion": "lamp",
+          "value": "on",
+          "seconds": 0.12,
+          "label": "Pick light on · P1-510 power supply",
+          "status": {
+            "pickLight": "P1-510"
+          }
+        },
+        {
+          "op": "installPart",
+          "machine": "scara",
+          "part": "PSU",
+          "from": "pSUA",
+          "mode": "kit",
+          "name": "P1-510 power supply",
+          "gap": 0.205,
+          "openGap": 0.26,
+          "clearance": 0.14,
+          "timing": {
+            "approach": 0.55,
+            "descend": 0.3,
+            "grip": 0.15,
+            "lift": 0.25,
+            "transfer": 0.7,
+            "place": 0.3,
+            "release": 0.15
+          },
+          "onPlaced": [
+            {
+              "machine": "lightPSU",
+              "motion": "lamp",
+              "to": "off"
+            }
+          ],
+          "status": {
+            "pickLight": "P1-510",
+            "picked": 12
+          }
+        },
+        {
+          "op": "toolOn",
+          "machine": "lightDisplay",
+          "motion": "lamp",
+          "value": "on",
+          "seconds": 0.12,
+          "label": "Pick light on · P1-520 LCD module",
+          "status": {
+            "pickLight": "P1-520"
+          }
+        },
+        {
+          "op": "installPart",
+          "machine": "scara",
+          "part": "Display",
+          "from": "displayA",
+          "mode": "kit",
+          "name": "P1-520 LCD module",
+          "gap": 0.025,
+          "openGap": 0.26,
+          "clearance": 0.14,
+          "timing": {
+            "approach": 0.55,
+            "descend": 0.3,
+            "grip": 0.15,
+            "lift": 0.25,
+            "transfer": 0.7,
+            "place": 0.3,
+            "release": 0.15
+          },
+          "onPlaced": [
+            {
+              "machine": "lightDisplay",
+              "motion": "lamp",
+              "to": "off"
+            }
+          ],
+          "status": {
+            "pickLight": "P1-520",
+            "picked": 13
+          }
+        },
+        {
+          "op": "toolOn",
+          "machine": "lightHarness",
+          "motion": "lamp",
+          "value": "on",
+          "seconds": 0.12,
+          "label": "Pick light on · P1-530 cable harness",
+          "status": {
+            "pickLight": "P1-530"
+          }
+        },
+        {
+          "op": "installPart",
+          "machine": "scara",
+          "part": "Harness",
+          "from": "harnessA",
+          "mode": "kit",
+          "name": "P1-530 cable harness",
+          "gap": 0.06,
+          "openGap": 0.26,
+          "clearance": 0.14,
+          "timing": {
+            "approach": 0.55,
+            "descend": 0.3,
+            "grip": 0.15,
+            "lift": 0.25,
+            "transfer": 0.7,
+            "place": 0.3,
+            "release": 0.15
+          },
+          "onPlaced": [
+            {
+              "machine": "lightHarness",
+              "motion": "lamp",
+              "to": "off"
+            }
+          ],
+          "status": {
+            "pickLight": "P1-530",
+            "picked": 14
+          }
+        },
+        {
+          "op": "wait",
+          "seconds": 0.3,
+          "label": "Kit complete · 14/14 confirmed",
+          "status": {
+            "pickLight": "—"
+          }
+        },
+        {
+          "op": "move",
+          "machine": "scara",
+          "to": {
+            "x": 0,
+            "y": 1.12,
+            "z": 0.52,
+            "yaw": 0
+          },
+          "seconds": 0.6,
+          "label": "Robot returning home",
+          "status": {
+            "robot": "HOME",
+            "gripper": "OPEN"
+          }
+        },
+        {
+          "op": "replenish",
+          "seconds": 1.2,
+          "label": "Kanban: supermarket replenished from flow rack",
+          "state": "REPLENISH"
+        }
+      ]
+    }
+  },
+  "states": {
+    "list": [
+      {
+        "id": "IDLE",
+        "meaning": "Stopped, waiting for Start.",
+        "color": "#f2a516"
+      },
+      {
+        "id": "INFEED",
+        "meaning": "A unit is coming in.",
+        "color": "#2c8fd6"
+      },
+      {
+        "id": "KITTING",
+        "meaning": "Working: kitting.",
+        "color": "#2f9a4a"
+      },
+      {
+        "id": "REPLENISH",
+        "meaning": "Working: replenish.",
+        "color": "#2f9a4a"
+      },
+      {
+        "id": "OUTPUT",
+        "meaning": "The finished unit is leaving.",
+        "color": "#2c8fd6"
+      },
+      {
+        "id": "WAITING",
+        "meaning": "Nothing to work on: waiting for the station upstream.",
+        "color": "#f2a516",
+        "lineOnly": true
+      },
+      {
+        "id": "HOLDING",
+        "meaning": "Finished, but the station downstream is not ready.",
+        "color": "#f2a516",
+        "lineOnly": true
+      },
+      {
+        "id": "ALARM",
+        "meaning": "Stopped by a fault (shown in Current Step).",
+        "color": "#d7332b"
+      }
+    ],
+    "status": [
+      {
+        "key": "state",
+        "name": "Process State",
+        "type": "state"
+      },
+      {
+        "key": "step",
+        "name": "Current Step",
+        "type": "text"
+      },
+      {
+        "key": "unit",
+        "name": "Unit",
+        "type": "text"
+      },
+      {
+        "key": "completed",
+        "name": "Units Completed",
+        "type": "count"
+      },
+      {
+        "key": "cycles",
+        "name": "Cycles",
+        "type": "count"
+      },
+      {
+        "key": "conveyor",
+        "name": "Conveyor",
+        "type": "text"
+      },
+      {
+        "key": "speed",
+        "name": "Speed",
+        "type": "number"
+      },
+      {
+        "key": "alarm",
+        "name": "Alarm",
+        "type": "text"
+      },
+      {
+        "key": "robot",
+        "name": "Robot",
+        "type": "text"
+      },
+      {
+        "key": "gripper",
+        "name": "Gripper",
+        "type": "text"
+      },
+      {
+        "key": "picked",
+        "name": "Picked",
+        "type": "count"
+      },
+      {
+        "key": "total",
+        "name": "Total",
+        "type": "count"
+      },
+      {
+        "key": "pickLight",
+        "name": "Picklight",
+        "type": "text"
+      }
+    ],
+    "panel": {
+      "title": "ST1 · COMPONENT KITTING",
+      "rows": [
+        {
+          "label": "Unit",
+          "show": "{unit}"
+        },
+        {
+          "label": "Step",
+          "show": "{step}"
+        },
+        {
+          "label": "Completed",
+          "show": "{completed}"
+        }
+      ]
+    },
+    "sidebar": [
+      {
+        "label": "Process State",
+        "show": "{state}"
+      },
+      {
+        "label": "Current Step",
+        "show": "{step}"
+      },
+      {
+        "label": "Unit",
+        "show": "{unit}"
+      },
+      {
+        "label": "Units Completed",
+        "show": "{completed}"
+      }
+    ],
+    "stackLight": {
+      "off": "Stopped",
+      "run": "Running",
+      "wait": "WAITING or HOLDING",
+      "alarm": "ALARM"
+    }
+  },
+  "connections": {
+    "upstream": null,
+    "downstream": {
+      "station": "printer-line-gen-st2",
+      "name": "Frame Assembly",
+      "stage": "kitted"
+    },
+    "interface": {
+      "kind": "palletConveyor",
+      "height": 0.85
+    },
+    "handshake": "One unit at a time: the station takes a unit only when upstream offers one (otherwise WAITING) and sends it on only when downstream has room (otherwise HOLDING).",
+    "standAlone": "Without neighbours a new unit is fed at the input each cycle and the finished one is taken away at the output."
+  },
+  "kpis": [
+    {
+      "id": "throughput",
+      "name": "Units per hour (in a line, never starved)",
+      "unit": "1/h",
+      "target": 72.9,
+      "headline": true,
+      "how": "3600 ÷ the time of one cycle without the stand-alone-only steps."
+    },
+    {
+      "id": "cycleTime",
+      "name": "Cycle time",
+      "unit": "s",
+      "target": 49.39,
+      "headline": true,
+      "how": "Sum of every step of one cycle, as the dry run of the library ops works it out."
+    }
+  ],
+  "acceptance": [
+    {
+      "id": "AC-checks",
+      "text": "The automatic checks find no problem (names, positions, floor, reach, jumps).",
+      "checkedBy": "code",
+      "check": {
+        "kind": "automaticChecks"
+      }
+    },
+    {
+      "id": "AC-budget",
+      "text": "Within the station budget (150,000 triangles, 800 meshes).",
+      "checkedBy": "code",
+      "check": {
+        "kind": "budget",
+        "triangles": 150000,
+        "meshes": 800
+      }
+    },
+    {
+      "id": "AC-work-state",
+      "text": "The station shows KITTING while it works.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statesSeen",
+        "states": [
+          "KITTING"
+        ]
+      }
+    },
+    {
+      "id": "AC-looks",
+      "text": "Every machine stands on the floor or on what carries it, and the unit visibly moves through the station.",
+      "checkedBy": "reviewer",
+      "views": [
+        "iso",
+        "front"
+      ],
+      "times": [
+        24.7
+      ]
+    }
+  ],
+  "simulation": {
+    "resources": [
+      {
+        "id": "cell",
+        "equipment": [
+          "scara",
+          "keepOut",
+          "toteTable",
+          "cradle",
+          "bedNest",
+          "frameNest",
+          "flowRack",
+          "toteMotorZ",
+          "lightMotorZ",
+          "toteMotorY",
+          "lightMotorY",
+          "totePrintHead",
+          "lightPrintHead",
+          "toteDisplay",
+          "lightDisplay",
+          "toteHarness",
+          "lightHarness",
+          "toteElectronicsBox",
+          "lightElectronicsBox",
+          "totePSU",
+          "lightPSU",
+          "lightUprightL",
+          "lightUprightR",
+          "lightTopBar",
+          "lightLeadScrew",
+          "lightXGantry",
+          "lightBed",
+          "lightBaseFrame"
+        ],
+        "capacity": 1
+      }
+    ],
+    "phases": [
+      {
+        "phase": "intake",
+        "resource": "cell",
+        "distribution": "fixed",
+        "min": 4.6056,
+        "typical": 4.6056,
+        "max": 4.6056
+      },
+      {
+        "phase": "work",
+        "resource": "cell",
+        "distribution": "fixed",
+        "min": 40.53,
+        "typical": 40.53,
+        "max": 40.53
+      },
+      {
+        "phase": "output",
+        "resource": "cell",
+        "distribution": "fixed",
+        "min": 4.2556,
+        "typical": 4.2556,
+        "max": 4.2556
+      }
+    ],
+    "breakdowns": [],
+    "scrapRate": 0,
+    "details": [
+      "Each phase takes exactly what the 3D cycle shows (fixed times), in a line (stand-alone-only steps left out)."
+    ]
+  },
+  "assumptions": [
+    {
+      "id": "A-times",
+      "text": "The simulated times equal the 3D cycle; nobody has stated how much they vary.",
+      "refs": [
+        "/simulation/phases"
+      ],
+      "confirmed": false
+    },
+    {
+      "id": "A-reliability",
+      "text": "No breakdowns and no scrap were stated, so none are simulated.",
+      "refs": [
+        "/simulation/breakdowns",
+        "/simulation/scrapRate"
+      ],
+      "confirmed": false
+    }
+  ],
+  "build": {
+    "ir": 1,
+    "station": {
+      "id": "st1",
+      "code": "ST1",
+      "title": "Component Kitting",
+      "workState": "KITTING",
+      "inputStage": "empty",
+      "home": {
+        "scara": {
+          "x": 0,
+          "y": 1.12,
+          "z": 0.52,
+          "yaw": 0,
+          "grip": 0.26
+        }
+      },
+      "status": {
+        "robot": "HOME",
+        "gripper": "OPEN",
+        "picked": 0,
+        "total": 14,
+        "pickLight": "—"
+      },
+      "signals": {
+        "display": {
+          "rows": [
+            [
+              "Unit",
+              "unit"
+            ],
+            [
+              "SCARA robot",
+              "robot"
+            ],
+            [
+              "Gripper",
+              "gripper"
+            ],
+            [
+              "Pick light",
+              "pickLight"
+            ],
+            [
+              "Kitted units",
+              "completed"
+            ]
+          ],
+          "bar": {
+            "value": "picked",
+            "total": "total",
+            "label": "Kit {picked}/{total} parts   ·   Speed {speed}×"
+          }
+        }
+      },
+      "stock": {
+        "motorZA": {
+          "part": "Motor_Z",
+          "mode": "kit",
+          "at": {
+            "machine": "toteMotorZ",
+            "port": "inside",
+            "offset": [
+              -0.05,
+              0,
+              0
+            ]
+          }
+        },
+        "motorZB": {
+          "part": "Motor_Z",
+          "mode": "kit",
+          "at": {
+            "machine": "toteMotorZ",
+            "port": "inside",
+            "offset": [
+              0.05,
+              0,
+              0
+            ]
+          }
+        },
+        "motorYA": {
+          "part": "Motor_Y",
+          "mode": "kit",
+          "at": {
+            "machine": "toteMotorY",
+            "port": "inside",
+            "offset": [
+              -0.055,
+              0,
+              0
+            ]
+          }
+        },
+        "motorYB": {
+          "part": "Motor_Y",
+          "mode": "kit",
+          "at": {
+            "machine": "toteMotorY",
+            "port": "inside",
+            "offset": [
+              0.055,
+              0,
+              0
+            ]
+          }
+        },
+        "printHeadA": {
+          "part": "PrintHead",
+          "mode": "kit",
+          "at": {
+            "machine": "totePrintHead",
+            "port": "inside",
+            "offset": [
+              -0.0375,
+              0,
+              0
+            ]
+          }
+        },
+        "printHeadB": {
+          "part": "PrintHead",
+          "mode": "kit",
+          "at": {
+            "machine": "totePrintHead",
+            "port": "inside",
+            "offset": [
+              0.0375,
+              0,
+              0
+            ]
+          }
+        },
+        "displayA": {
+          "part": "Display",
+          "mode": "kit",
+          "at": {
+            "machine": "toteDisplay",
+            "port": "inside",
+            "offset": [
+              -0.0375,
+              0,
+              0
+            ]
+          }
+        },
+        "displayB": {
+          "part": "Display",
+          "mode": "kit",
+          "at": {
+            "machine": "toteDisplay",
+            "port": "inside",
+            "offset": [
+              0.0375,
+              0,
+              0
+            ]
+          }
+        },
+        "harnessA": {
+          "part": "Harness",
+          "mode": "kit",
+          "at": {
+            "machine": "toteHarness",
+            "port": "inside",
+            "offset": [
+              -0.0425,
+              0,
+              0
+            ]
+          }
+        },
+        "harnessB": {
+          "part": "Harness",
+          "mode": "kit",
+          "at": {
+            "machine": "toteHarness",
+            "port": "inside",
+            "offset": [
+              0.0425,
+              0,
+              0
+            ]
+          }
+        },
+        "electronicsBoxA": {
+          "part": "ElectronicsBox",
+          "mode": "kit",
+          "at": {
+            "machine": "toteElectronicsBox",
+            "port": "inside",
+            "offset": [
+              -0.05,
+              0,
+              0
+            ]
+          }
+        },
+        "electronicsBoxB": {
+          "part": "ElectronicsBox",
+          "mode": "kit",
+          "at": {
+            "machine": "toteElectronicsBox",
+            "port": "inside",
+            "offset": [
+              0.05,
+              0,
+              0
+            ]
+          }
+        },
+        "pSUA": {
+          "part": "PSU",
+          "mode": "kit",
+          "at": {
+            "machine": "totePSU",
+            "port": "inside",
+            "offset": [
+              -0.06,
+              0,
+              0
+            ]
+          }
+        },
+        "pSUB": {
+          "part": "PSU",
+          "mode": "kit",
+          "at": {
+            "machine": "totePSU",
+            "port": "inside",
+            "offset": [
+              0.06,
+              0,
+              0
+            ]
+          }
+        },
+        "uprightLA": {
+          "part": "Upright_L",
+          "mode": "kit",
+          "at": {
+            "machine": "cradle",
+            "port": "lane1"
+          }
+        },
+        "uprightRA": {
+          "part": "Upright_R",
+          "mode": "kit",
+          "at": {
+            "machine": "cradle",
+            "port": "lane2"
+          }
+        },
+        "topBarA": {
+          "part": "TopBar",
+          "mode": "kit",
+          "at": {
+            "machine": "cradle",
+            "port": "lane3"
+          }
+        },
+        "leadScrewA": {
+          "part": "LeadScrew",
+          "mode": "kit",
+          "at": {
+            "machine": "cradle",
+            "port": "lane4"
+          }
+        },
+        "xGantryA": {
+          "part": "XGantry",
+          "mode": "kit",
+          "at": {
+            "machine": "cradle",
+            "port": "lane5"
+          }
+        },
+        "bedA": {
+          "part": "Bed",
+          "mode": "kit",
+          "at": {
+            "machine": "bedNest",
+            "port": "seat",
+            "offset": [
+              0,
+              0.092,
+              0
+            ]
+          }
+        },
+        "bedB": {
+          "part": "Bed",
+          "mode": "kit",
+          "at": {
+            "machine": "bedNest",
+            "port": "seat"
+          }
+        },
+        "baseFrameA": {
+          "part": "BaseFrame",
+          "mode": "asm",
+          "at": {
+            "machine": "frameNest",
+            "port": "seat",
+            "offset": [
+              0,
+              -0.008,
+              0
+            ]
+          }
+        }
+      }
+    }
+  }
+}

@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import { z } from 'zod';
 import { defineProduct } from '../../registry.js';
-import { group, addMesh, roundedBoxGeometry } from '../../core/primitives.js';
+import { group, addMesh, roundedBoxGeometry, LIBRARY_BEVEL_SEGMENTS } from '../../core/primitives.js';
 import { canvasTexture } from '../../core/textures.js';
 import { createScrewCap } from '../../core/screwCap.js';
 
@@ -159,14 +159,14 @@ defineProduct({
     const size = `${p.length}:${p.width}:${p.height}:${p.cornerRadius}`;
     const neck = `${p.neckRadius}:${p.neckHeight}`;
     const g = {
-      body: cached(`body:${size}`, () => roundedBoxGeometry([p.length, p.height, p.width], p.cornerRadius, 4).translate(0, p.height / 2, 0)),
+      body: cached(`body:${size}`, () => roundedBoxGeometry([p.length, p.height, p.width], p.cornerRadius, 3).translate(0, p.height / 2, 0)),
       oil: cached(`oil:${size}`, () => new THREE.BoxGeometry(p.length - OIL_INSET * 2, 1, p.width - OIL_INSET * 2).translate(0, 0.5, 0)),
-      foot: cached(`foot:${size}`, () => roundedBoxGeometry([p.length - 0.03, 0.008, p.width - 0.03], 0.003)),
+      foot: cached(`foot:${size}`, () => roundedBoxGeometry([p.length - 0.03, 0.008, p.width - 0.03], 0.003, LIBRARY_BEVEL_SEGMENTS)),
       shoulder: cached(`shoulder:${neck}`, () => new THREE.CylinderGeometry(p.neckRadius + 0.011, p.neckRadius + 0.014, SHOULDER, 28)),
       neck: cached(`neck:${neck}`, () => new THREE.CylinderGeometry(p.neckRadius, p.neckRadius, p.neckHeight, 28)),
       thread: cached(`thread:${neck}`, () => new THREE.TorusGeometry(p.neckRadius + 0.001, 0.0018, 6, 28).rotateX(Math.PI / 2)),
-      handlePost: cached(`handlePost:${d.k}`, () => roundedBoxGeometry([0.03 * d.k, 0.05, 0.05], 0.009)),
-      handleGrip: cached(`handleGrip:${d.k}`, () => roundedBoxGeometry([d.handle.gripLength, 0.026, 0.038], 0.011)),
+      handlePost: cached(`handlePost:${d.k}`, () => roundedBoxGeometry([0.03 * d.k, 0.05, 0.05], 0.009, LIBRARY_BEVEL_SEGMENTS)),
+      handleGrip: cached(`handleGrip:${d.k}`, () => roundedBoxGeometry([d.handle.gripLength, 0.026, 0.038], 0.011, LIBRARY_BEVEL_SEGMENTS)),
       label: cached(`label:${d.label.width}:${d.label.height}`, () => new THREE.PlaneGeometry(d.label.width, d.label.height)),
     };
 

@@ -1,0 +1,86 @@
+{
+  "$schema": "../../../spec/line-spec.schema.json",
+  "format": "twingen-line-spec",
+  "formatVersion": 1,
+  "meta": {
+    "id": "lubricant-line-gen",
+    "name": "Lubricant line",
+    "summary": "4 library stations, takt 31.55 s (bottleneck packing).",
+    "status": "approved",
+    "revision": 1,
+    "order": 101,
+    "source": "src/compiler/examples/lubricant-line.factory.json"
+  },
+  "line": {
+    "id": "lubricantLine",
+    "title": "Lubricant line",
+    "runSize": 27,
+    "conventions": {
+      "beltHeight": 0.86,
+      "conveyor": {
+        "speed": 0.6,
+        "ramp": 0.5
+      },
+      "holdSeconds": 0.1,
+      "transferLength": 1.62
+    }
+  },
+  "product": {
+    "kind": "catalog",
+    "type": "jerryCan",
+    "params": {
+      "height": 0.33
+    }
+  },
+  "stations": [
+    {
+      "id": "filling",
+      "folder": "filling"
+    },
+    {
+      "id": "canTransfer",
+      "folder": "can-transfer"
+    },
+    {
+      "id": "packing",
+      "folder": "packing"
+    },
+    {
+      "id": "palletizing",
+      "folder": "palletizing"
+    }
+  ],
+  "edges": [
+    {
+      "from": "filling.output",
+      "to": "canTransfer.input",
+      "carries": "batch",
+      "transport": {
+        "kind": "direct"
+      }
+    },
+    {
+      "from": "canTransfer.output",
+      "to": "packing.input",
+      "carries": "batch",
+      "transport": {
+        "kind": "direct"
+      }
+    },
+    {
+      "from": "packing.output",
+      "to": "palletizing.input",
+      "carries": "case",
+      "transport": {
+        "kind": "conveyor",
+        "type": "beltConveyor",
+        "params": {
+          "beltWidth": 0.52,
+          "guideGap": 0.43,
+          "drive": false,
+          "carries": "case"
+        }
+      }
+    }
+  ]
+}

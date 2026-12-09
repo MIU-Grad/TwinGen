@@ -1,0 +1,1698 @@
+{
+  "$schema": "../../../../spec/station-spec.schema.json",
+  "format": "twingen-station-spec",
+  "formatVersion": 1,
+  "meta": {
+    "id": "printer-line-gen-st4",
+    "code": "ST4",
+    "name": "Calibration & Testing",
+    "summary": "Calibration & Testing: 5 library machines working each printer in 48 steps, about 33.4 s per unit.",
+    "status": "approved",
+    "revision": 1,
+    "line": {
+      "id": "printer-line-gen",
+      "name": "3D printer line",
+      "order": 4
+    },
+    "units": {
+      "length": "m",
+      "time": "s",
+      "angle": "deg"
+    },
+    "notes": [
+      "A library station (D28): its machines are library components and its process library ops; the compiler writes its code from this spec.",
+      "src/compiler/examples/printer-line.factory.json"
+    ]
+  },
+  "layout": {
+    "footprint": {
+      "shape": "rectangle",
+      "center": [
+        0,
+        -0.05
+      ],
+      "size": [
+        5.3,
+        3.9
+      ]
+    },
+    "maxHeight": 3.43,
+    "flowDirection": "+X",
+    "operatorSide": "+Z",
+    "workPosition": [
+      0,
+      0.85,
+      0
+    ],
+    "ports": {
+      "input": {
+        "at": [
+          -1.6,
+          0.85,
+          0
+        ],
+        "edge": [
+          -2.2,
+          0.85,
+          0
+        ]
+      },
+      "output": {
+        "at": [
+          1.6,
+          0.85,
+          0
+        ],
+        "edge": [
+          2.2,
+          0.85,
+          0
+        ]
+      }
+    }
+  },
+  "products": [
+    {
+      "id": "Product",
+      "name": "printer",
+      "description": "Every unit is a library product (catalog printer); the compiler builds it from products[0].library.",
+      "arrives": {
+        "stage": "wired",
+        "description": "Arrives as 'wired'."
+      },
+      "leaves": {
+        "stage": "tested",
+        "description": "Leaves as 'tested'."
+      },
+      "library": {
+        "kind": "catalog",
+        "type": "printer",
+        "params": {}
+      },
+      "frame": {
+        "description": "The product origin is the bottom centre of the unit; it sits on the conveyor at the work position.",
+        "originAtWork": [
+          0,
+          0.85,
+          0
+        ]
+      },
+      "parts": [
+        {
+          "id": "Unit",
+          "name": "printer",
+          "size": [
+            0.3,
+            0.3,
+            0.3
+          ],
+          "looks": "Built by the library product; see products[0].library.",
+          "handledHere": false
+        }
+      ]
+    }
+  ],
+  "equipment": [
+    {
+      "id": "StationShell",
+      "name": "Station shell (assemblyCell)",
+      "kind": "library",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "component": {
+        "type": "assemblyCell",
+        "params": {
+          "code": "ST4",
+          "title": "Calibration & Testing",
+          "color": "#7a4fc4",
+          "minZ": -1.7
+        },
+        "shell": true
+      }
+    },
+    {
+      "id": "enclosure",
+      "name": "Enclosure",
+      "kind": "library",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "component": {
+        "type": "shutterEnclosure",
+        "params": {}
+      }
+    },
+    {
+      "id": "dock",
+      "name": "Dock",
+      "kind": "library",
+      "position": [
+        -0.086,
+        0,
+        -1.14
+      ],
+      "component": {
+        "type": "dockingUnit",
+        "params": {
+          "axisHeight": 0.92,
+          "stroke": 0.46
+        }
+      }
+    },
+    {
+      "id": "monitor",
+      "name": "Monitor",
+      "kind": "library",
+      "position": [
+        1.25,
+        0,
+        0.95
+      ],
+      "yaw": -20.0535,
+      "component": {
+        "type": "statusMonitor",
+        "params": {
+          "screenWidth": 0.8,
+          "screenHeight": 0.45
+        },
+        "rotationY": -0.35
+      }
+    },
+    {
+      "id": "rack",
+      "name": "Rack",
+      "kind": "library",
+      "position": [
+        -0.48,
+        0,
+        -1.15
+      ],
+      "component": {
+        "type": "equipmentRack",
+        "params": {
+          "width": 0.6,
+          "height": 1.8,
+          "depth": 0.5
+        }
+      }
+    }
+  ],
+  "process": {
+    "summary": "One unit per cycle: Docking power & data connector, Power-on self test · firmware, thermistors, endstops, Fan test · hotend fan spin-up, Homing X axis, Homing Y axis, Homing Z axis.",
+    "recipes": {},
+    "steps": [
+      {
+        "id": "intake-1",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Opening entry shutter",
+        "action": "custom",
+        "duration": 0.5
+      },
+      {
+        "id": "intake-2",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Stop raised · carrier indexing",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "intake-3",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Carrier transport to work position",
+        "action": "custom",
+        "duration": 3.9056
+      },
+      {
+        "id": "intake-4",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Lift & locate carrier",
+        "action": "custom",
+        "duration": 0.4
+      },
+      {
+        "id": "intake-5",
+        "phase": "intake",
+        "state": "TESTING",
+        "name": "Closing entry shutter",
+        "action": "custom",
+        "duration": 0.5
+      },
+      {
+        "id": "process-6",
+        "phase": "work",
+        "state": "TESTING",
+        "name": "Docking power & data connector",
+        "action": "custom",
+        "duration": 0.55
+      },
+      {
+        "id": "process-7",
+        "phase": "work",
+        "state": "TESTING",
+        "name": "Power-on self test · firmware, thermistors, endstops",
+        "action": "custom",
+        "duration": 0.8
+      },
+      {
+        "id": "process-8",
+        "phase": "work",
+        "state": "TESTING",
+        "name": "Fan test · hotend fan spin-up",
+        "action": "custom",
+        "duration": 0.6
+      },
+      {
+        "id": "process-9",
+        "phase": "work",
+        "state": "CALIBRATING",
+        "name": "Homing X axis",
+        "action": "custom",
+        "duration": 0.5
+      },
+      {
+        "id": "process-10",
+        "phase": "work",
+        "state": "CALIBRATING",
+        "name": "Homing Y axis",
+        "action": "custom",
+        "duration": 0.5
+      },
+      {
+        "id": "process-11",
+        "phase": "work",
+        "state": "CALIBRATING",
+        "name": "Homing Z axis",
+        "action": "custom",
+        "duration": 0.5
+      },
+      {
+        "id": "process-12",
+        "phase": "work",
+        "state": "CALIBRATING",
+        "name": "Z clear for axis tests",
+        "action": "custom",
+        "duration": 0.3
+      },
+      {
+        "id": "process-13",
+        "phase": "work",
+        "state": "CALIBRATING",
+        "name": "Belt tension check · X / Y",
+        "action": "custom",
+        "duration": 0.7
+      },
+      {
+        "id": "process-14",
+        "phase": "work",
+        "state": "CALIBRATING",
+        "name": "Resonance test · input shaper X / Y",
+        "action": "custom",
+        "duration": 1.2
+      },
+      {
+        "id": "process-15",
+        "phase": "work",
+        "state": "CALIBRATING",
+        "name": "Deploying bed probe",
+        "action": "custom",
+        "duration": 0.25
+      },
+      {
+        "id": "process-16",
+        "phase": "work",
+        "state": "CALIBRATING",
+        "name": "Probing bed point 1/9",
+        "action": "custom",
+        "duration": 0.2
+      },
+      {
+        "id": "process-17",
+        "phase": "work",
+        "state": "CALIBRATING",
+        "name": "Probing bed point 1/9",
+        "action": "custom",
+        "duration": 0.16
+      },
+      {
+        "id": "process-18",
+        "phase": "work",
+        "state": "CALIBRATING",
+        "name": "Probing bed point 2/9",
+        "action": "custom",
+        "duration": 0.2
+      },
+      {
+        "id": "process-19",
+        "phase": "work",
+        "state": "CALIBRATING",
+        "name": "Probing bed point 2/9",
+        "action": "custom",
+        "duration": 0.16
+      },
+      {
+        "id": "process-20",
+        "phase": "work",
+        "state": "CALIBRATING",
+        "name": "Probing bed point 3/9",
+        "action": "custom",
+        "duration": 0.2
+      },
+      {
+        "id": "process-21",
+        "phase": "work",
+        "state": "CALIBRATING",
+        "name": "Probing bed point 3/9",
+        "action": "custom",
+        "duration": 0.16
+      },
+      {
+        "id": "process-22",
+        "phase": "work",
+        "state": "CALIBRATING",
+        "name": "Probing bed point 4/9",
+        "action": "custom",
+        "duration": 0.2
+      },
+      {
+        "id": "process-23",
+        "phase": "work",
+        "state": "CALIBRATING",
+        "name": "Probing bed point 4/9",
+        "action": "custom",
+        "duration": 0.16
+      },
+      {
+        "id": "process-24",
+        "phase": "work",
+        "state": "CALIBRATING",
+        "name": "Probing bed point 5/9",
+        "action": "custom",
+        "duration": 0.2
+      },
+      {
+        "id": "process-25",
+        "phase": "work",
+        "state": "CALIBRATING",
+        "name": "Probing bed point 5/9",
+        "action": "custom",
+        "duration": 0.16
+      },
+      {
+        "id": "process-26",
+        "phase": "work",
+        "state": "CALIBRATING",
+        "name": "Probing bed point 6/9",
+        "action": "custom",
+        "duration": 0.2
+      },
+      {
+        "id": "process-27",
+        "phase": "work",
+        "state": "CALIBRATING",
+        "name": "Probing bed point 6/9",
+        "action": "custom",
+        "duration": 0.16
+      },
+      {
+        "id": "process-28",
+        "phase": "work",
+        "state": "CALIBRATING",
+        "name": "Probing bed point 7/9",
+        "action": "custom",
+        "duration": 0.2
+      },
+      {
+        "id": "process-29",
+        "phase": "work",
+        "state": "CALIBRATING",
+        "name": "Probing bed point 7/9",
+        "action": "custom",
+        "duration": 0.16
+      },
+      {
+        "id": "process-30",
+        "phase": "work",
+        "state": "CALIBRATING",
+        "name": "Probing bed point 8/9",
+        "action": "custom",
+        "duration": 0.2
+      },
+      {
+        "id": "process-31",
+        "phase": "work",
+        "state": "CALIBRATING",
+        "name": "Probing bed point 8/9",
+        "action": "custom",
+        "duration": 0.16
+      },
+      {
+        "id": "process-32",
+        "phase": "work",
+        "state": "CALIBRATING",
+        "name": "Probing bed point 9/9",
+        "action": "custom",
+        "duration": 0.2
+      },
+      {
+        "id": "process-33",
+        "phase": "work",
+        "state": "CALIBRATING",
+        "name": "Probing bed point 9/9",
+        "action": "custom",
+        "duration": 0.16
+      },
+      {
+        "id": "process-34",
+        "phase": "work",
+        "state": "CALIBRATING",
+        "name": "Bed mesh stored · probe stowed",
+        "action": "custom",
+        "duration": 0.25
+      },
+      {
+        "id": "process-35",
+        "phase": "work",
+        "state": "CALIBRATING",
+        "name": "Moving to purge start",
+        "action": "custom",
+        "duration": 0.4
+      },
+      {
+        "id": "process-36",
+        "phase": "work",
+        "state": "TESTING",
+        "name": "Heating hotend 215 °C · bed 60 °C",
+        "action": "custom",
+        "duration": 2
+      },
+      {
+        "id": "process-37",
+        "phase": "work",
+        "state": "TEST_PRINT",
+        "name": "First layer · purge line",
+        "action": "custom",
+        "duration": 1.2
+      },
+      {
+        "id": "process-38",
+        "phase": "work",
+        "state": "TEST_PRINT",
+        "name": "Moving to cube start",
+        "action": "custom",
+        "duration": 0.4
+      },
+      {
+        "id": "process-39",
+        "phase": "work",
+        "state": "TEST_PRINT",
+        "name": "Printing 40 mm calibration cube",
+        "action": "custom",
+        "duration": 6.4
+      },
+      {
+        "id": "process-40",
+        "phase": "work",
+        "state": "TESTING",
+        "name": "Cooling down · presenting print",
+        "action": "custom",
+        "duration": 1.2
+      },
+      {
+        "id": "process-41",
+        "phase": "work",
+        "state": "TESTING",
+        "name": "Parking axes",
+        "action": "custom",
+        "duration": 0.6
+      },
+      {
+        "id": "process-42",
+        "phase": "work",
+        "state": "TESTING",
+        "name": "Recording test results to unit record",
+        "action": "custom",
+        "duration": 0.5
+      },
+      {
+        "id": "process-43",
+        "phase": "work",
+        "state": "TESTING",
+        "name": "Undocking connector",
+        "action": "custom",
+        "duration": 0.4
+      },
+      {
+        "id": "process-44",
+        "phase": "work",
+        "state": "TESTING",
+        "name": "Process complete",
+        "action": "custom",
+        "duration": 0
+      },
+      {
+        "id": "output-45",
+        "phase": "output",
+        "state": "INFEED",
+        "name": "Opening exit shutter",
+        "action": "custom",
+        "duration": 0.5
+      },
+      {
+        "id": "output-46",
+        "phase": "output",
+        "state": "OUTPUT",
+        "name": "Releasing carrier",
+        "action": "custom",
+        "duration": 0.35
+      },
+      {
+        "id": "output-47",
+        "phase": "output",
+        "state": "OUTPUT",
+        "name": "Transport to output port",
+        "action": "custom",
+        "duration": 3.9056
+      },
+      {
+        "id": "output-48",
+        "phase": "output",
+        "state": "TESTING",
+        "name": "Closing exit shutter",
+        "action": "custom",
+        "duration": 0.5
+      }
+    ],
+    "ops": {
+      "intake": [
+        {
+          "op": "move",
+          "machine": "enclosure",
+          "to": {
+            "entryShutter": 1
+          },
+          "seconds": 0.5,
+          "label": "Opening entry shutter",
+          "state": "INFEED"
+        },
+        {
+          "op": "move",
+          "machine": "line",
+          "to": {
+            "stop": 1
+          },
+          "seconds": 0.3,
+          "label": "Stop raised · carrier indexing",
+          "state": "INFEED",
+          "status": {
+            "conveyor": "STARTING"
+          }
+        },
+        {
+          "op": "transfer",
+          "conveyor": "line",
+          "from": "input",
+          "to": "work",
+          "label": "Carrier transport to work position",
+          "state": "INFEED"
+        },
+        {
+          "op": "grip",
+          "machine": "line",
+          "item": "product",
+          "motion": "locate",
+          "to": 1,
+          "anchor": "carrier",
+          "seconds": 0.4,
+          "label": "Lift & locate carrier",
+          "state": "INFEED",
+          "status": {
+            "conveyor": "STOPPED"
+          }
+        },
+        {
+          "op": "move",
+          "machine": "enclosure",
+          "to": {
+            "entryShutter": 0
+          },
+          "seconds": 0.5,
+          "label": "Closing entry shutter",
+          "state": "TESTING"
+        }
+      ],
+      "process": [
+        {
+          "op": "move",
+          "machine": "dock",
+          "to": {
+            "plug": 0.456
+          },
+          "seconds": 0.55,
+          "label": "Docking power & data connector",
+          "state": "TESTING",
+          "status": {
+            "test": "DOCKING",
+            "dock": "EXTENDING"
+          },
+          "before": [
+            {
+              "routine": "resetTest"
+            }
+          ]
+        },
+        {
+          "op": "runRoutine",
+          "routine": "display",
+          "args": {
+            "lines": [
+              "SELF TEST",
+              "FW 2.4.1"
+            ]
+          },
+          "seconds": 0.8,
+          "label": "Power-on self test · firmware, thermistors, endstops",
+          "state": "TESTING",
+          "status": {
+            "test": "POST",
+            "dock": "DOCKED"
+          }
+        },
+        {
+          "op": "runRoutine",
+          "routine": "fanSpin",
+          "args": {
+            "rate": 80
+          },
+          "seconds": 0.6,
+          "label": "Fan test · hotend fan spin-up",
+          "state": "TESTING",
+          "status": {
+            "test": "FANS"
+          },
+          "after": [
+            {
+              "routine": "display",
+              "args": {
+                "lines": [
+                  "P1 READY",
+                  "{label}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "op": "runRoutine",
+          "routine": "axes",
+          "args": {
+            "head": -0.09
+          },
+          "seconds": 0.5,
+          "label": "Homing X axis",
+          "state": "CALIBRATING",
+          "status": {
+            "test": "HOMING"
+          }
+        },
+        {
+          "op": "runRoutine",
+          "routine": "axes",
+          "args": {
+            "bed": 0.07
+          },
+          "seconds": 0.5,
+          "label": "Homing Y axis",
+          "state": "CALIBRATING"
+        },
+        {
+          "op": "runRoutine",
+          "routine": "axes",
+          "args": {
+            "nozzle": 0.012
+          },
+          "seconds": 0.5,
+          "label": "Homing Z axis",
+          "state": "CALIBRATING"
+        },
+        {
+          "op": "runRoutine",
+          "routine": "axes",
+          "args": {
+            "head": 0,
+            "bed": 0,
+            "nozzle": 0.06
+          },
+          "seconds": 0.3,
+          "label": "Z clear for axis tests",
+          "state": "CALIBRATING"
+        },
+        {
+          "op": "runRoutine",
+          "routine": "beltTest",
+          "args": {
+            "x": 92,
+            "y": 88
+          },
+          "seconds": 0.7,
+          "label": "Belt tension check · X / Y",
+          "state": "CALIBRATING",
+          "status": {
+            "test": "BELTS"
+          }
+        },
+        {
+          "op": "runRoutine",
+          "routine": "resonanceTest",
+          "args": {
+            "x": 47.2,
+            "y": 38.6
+          },
+          "seconds": 1.2,
+          "label": "Resonance test · input shaper X / Y",
+          "state": "CALIBRATING",
+          "status": {
+            "test": "RESONANCE"
+          }
+        },
+        {
+          "op": "runRoutine",
+          "routine": "probe",
+          "args": {
+            "to": 1
+          },
+          "seconds": 0.25,
+          "label": "Deploying bed probe",
+          "state": "CALIBRATING",
+          "status": {
+            "test": "PROBING"
+          }
+        },
+        {
+          "op": "runRoutine",
+          "routine": "axes",
+          "args": {
+            "head": -0.02,
+            "bed": 0.05,
+            "nozzle": 0.024
+          },
+          "seconds": 0.2,
+          "label": "Probing bed point 1/9",
+          "state": "CALIBRATING",
+          "status": {
+            "test": "PROBING"
+          }
+        },
+        {
+          "op": "runRoutine",
+          "routine": "probeDip",
+          "args": {
+            "index": 0,
+            "height": 0.012,
+            "depth": 0.012
+          },
+          "seconds": 0.16,
+          "label": "Probing bed point 1/9",
+          "state": "CALIBRATING"
+        },
+        {
+          "op": "runRoutine",
+          "routine": "axes",
+          "args": {
+            "head": 0.03,
+            "bed": 0.05,
+            "nozzle": 0.024
+          },
+          "seconds": 0.2,
+          "label": "Probing bed point 2/9",
+          "state": "CALIBRATING",
+          "status": {
+            "test": "PROBING"
+          }
+        },
+        {
+          "op": "runRoutine",
+          "routine": "probeDip",
+          "args": {
+            "index": 1,
+            "height": 0.012,
+            "depth": 0.012
+          },
+          "seconds": 0.16,
+          "label": "Probing bed point 2/9",
+          "state": "CALIBRATING"
+        },
+        {
+          "op": "runRoutine",
+          "routine": "axes",
+          "args": {
+            "head": 0.08,
+            "bed": 0.05,
+            "nozzle": 0.024
+          },
+          "seconds": 0.2,
+          "label": "Probing bed point 3/9",
+          "state": "CALIBRATING",
+          "status": {
+            "test": "PROBING"
+          }
+        },
+        {
+          "op": "runRoutine",
+          "routine": "probeDip",
+          "args": {
+            "index": 2,
+            "height": 0.012,
+            "depth": 0.012
+          },
+          "seconds": 0.16,
+          "label": "Probing bed point 3/9",
+          "state": "CALIBRATING"
+        },
+        {
+          "op": "runRoutine",
+          "routine": "axes",
+          "args": {
+            "head": -0.02,
+            "bed": 0,
+            "nozzle": 0.024
+          },
+          "seconds": 0.2,
+          "label": "Probing bed point 4/9",
+          "state": "CALIBRATING",
+          "status": {
+            "test": "PROBING"
+          }
+        },
+        {
+          "op": "runRoutine",
+          "routine": "probeDip",
+          "args": {
+            "index": 3,
+            "height": 0.012,
+            "depth": 0.012
+          },
+          "seconds": 0.16,
+          "label": "Probing bed point 4/9",
+          "state": "CALIBRATING"
+        },
+        {
+          "op": "runRoutine",
+          "routine": "axes",
+          "args": {
+            "head": 0.03,
+            "bed": 0,
+            "nozzle": 0.024
+          },
+          "seconds": 0.2,
+          "label": "Probing bed point 5/9",
+          "state": "CALIBRATING",
+          "status": {
+            "test": "PROBING"
+          }
+        },
+        {
+          "op": "runRoutine",
+          "routine": "probeDip",
+          "args": {
+            "index": 4,
+            "height": 0.012,
+            "depth": 0.012
+          },
+          "seconds": 0.16,
+          "label": "Probing bed point 5/9",
+          "state": "CALIBRATING"
+        },
+        {
+          "op": "runRoutine",
+          "routine": "axes",
+          "args": {
+            "head": 0.08,
+            "bed": 0,
+            "nozzle": 0.024
+          },
+          "seconds": 0.2,
+          "label": "Probing bed point 6/9",
+          "state": "CALIBRATING",
+          "status": {
+            "test": "PROBING"
+          }
+        },
+        {
+          "op": "runRoutine",
+          "routine": "probeDip",
+          "args": {
+            "index": 5,
+            "height": 0.012,
+            "depth": 0.012
+          },
+          "seconds": 0.16,
+          "label": "Probing bed point 6/9",
+          "state": "CALIBRATING"
+        },
+        {
+          "op": "runRoutine",
+          "routine": "axes",
+          "args": {
+            "head": -0.02,
+            "bed": -0.05,
+            "nozzle": 0.024
+          },
+          "seconds": 0.2,
+          "label": "Probing bed point 7/9",
+          "state": "CALIBRATING",
+          "status": {
+            "test": "PROBING"
+          }
+        },
+        {
+          "op": "runRoutine",
+          "routine": "probeDip",
+          "args": {
+            "index": 6,
+            "height": 0.012,
+            "depth": 0.012
+          },
+          "seconds": 0.16,
+          "label": "Probing bed point 7/9",
+          "state": "CALIBRATING"
+        },
+        {
+          "op": "runRoutine",
+          "routine": "axes",
+          "args": {
+            "head": 0.03,
+            "bed": -0.05,
+            "nozzle": 0.024
+          },
+          "seconds": 0.2,
+          "label": "Probing bed point 8/9",
+          "state": "CALIBRATING",
+          "status": {
+            "test": "PROBING"
+          }
+        },
+        {
+          "op": "runRoutine",
+          "routine": "probeDip",
+          "args": {
+            "index": 7,
+            "height": 0.012,
+            "depth": 0.012
+          },
+          "seconds": 0.16,
+          "label": "Probing bed point 8/9",
+          "state": "CALIBRATING"
+        },
+        {
+          "op": "runRoutine",
+          "routine": "axes",
+          "args": {
+            "head": 0.08,
+            "bed": -0.05,
+            "nozzle": 0.024
+          },
+          "seconds": 0.2,
+          "label": "Probing bed point 9/9",
+          "state": "CALIBRATING",
+          "status": {
+            "test": "PROBING"
+          }
+        },
+        {
+          "op": "runRoutine",
+          "routine": "probeDip",
+          "args": {
+            "index": 8,
+            "height": 0.012,
+            "depth": 0.012
+          },
+          "seconds": 0.16,
+          "label": "Probing bed point 9/9",
+          "state": "CALIBRATING"
+        },
+        {
+          "op": "runRoutine",
+          "routine": "probe",
+          "args": {
+            "to": 0,
+            "reportFlatness": true
+          },
+          "seconds": 0.25,
+          "label": "Bed mesh stored · probe stowed",
+          "state": "CALIBRATING"
+        },
+        {
+          "op": "runRoutine",
+          "routine": "axes",
+          "args": {
+            "head": -0.09,
+            "bed": -0.06,
+            "nozzle": 0.01
+          },
+          "seconds": 0.4,
+          "label": "Moving to purge start",
+          "state": "CALIBRATING"
+        },
+        {
+          "op": "runRoutine",
+          "routine": "heat",
+          "args": {
+            "hotend": 215,
+            "bed": 60,
+            "ambient": 24
+          },
+          "seconds": 2,
+          "label": "Heating hotend 215 °C · bed 60 °C",
+          "state": "TESTING",
+          "status": {
+            "test": "HEATING"
+          }
+        },
+        {
+          "op": "runRoutine",
+          "routine": "purge",
+          "args": {
+            "from": -0.09,
+            "to": 0.09,
+            "bed": -0.06,
+            "nozzle": 0.002857142857142857
+          },
+          "seconds": 1.2,
+          "label": "First layer · purge line",
+          "state": "TEST_PRINT",
+          "status": {
+            "test": "FIRST LAYER"
+          }
+        },
+        {
+          "op": "runRoutine",
+          "routine": "axes",
+          "args": {
+            "head": -0.02,
+            "bed": 0.02,
+            "nozzle": 0.002857142857142857
+          },
+          "seconds": 0.4,
+          "label": "Moving to cube start",
+          "state": "TEST_PRINT"
+        },
+        {
+          "op": "runRoutine",
+          "routine": "printCube",
+          "args": {
+            "layers": 14,
+            "layerHeight": 0.002857142857142857,
+            "side": 0.04
+          },
+          "seconds": 6.4,
+          "label": "Printing 40 mm calibration cube",
+          "state": "TEST_PRINT",
+          "status": {
+            "test": "PRINTING"
+          },
+          "before": [
+            {
+              "routine": "display",
+              "args": {
+                "lines": [
+                  "PRINTING",
+                  "cal_cube.gcode"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "op": "runRoutine",
+          "routine": "cool",
+          "args": {
+            "hotend": 215,
+            "bed": 60,
+            "ambient": 24
+          },
+          "seconds": 1.2,
+          "label": "Cooling down · presenting print",
+          "state": "TESTING",
+          "status": {
+            "test": "COOLING"
+          },
+          "before": [
+            {
+              "routine": "display",
+              "args": {
+                "lines": [
+                  "PRINT DONE",
+                  "Cooling..."
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "op": "runRoutine",
+          "routine": "axes",
+          "args": {
+            "head": 0,
+            "bed": 0,
+            "nozzle": 0.09200000000000001
+          },
+          "seconds": 0.6,
+          "label": "Parking axes",
+          "state": "TESTING"
+        },
+        {
+          "op": "runRoutine",
+          "routine": "record",
+          "seconds": 0.5,
+          "label": "Recording test results to unit record",
+          "state": "TESTING",
+          "status": {
+            "test": "RESULTS"
+          }
+        },
+        {
+          "op": "move",
+          "machine": "dock",
+          "to": {
+            "plug": 0
+          },
+          "seconds": 0.4,
+          "label": "Undocking connector",
+          "state": "TESTING",
+          "status": {
+            "dock": "RETRACTING"
+          },
+          "after": [
+            {
+              "routine": "display",
+              "args": {
+                "lines": [
+                  "READY",
+                  "Test print OK"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "output": [
+        {
+          "op": "move",
+          "machine": "enclosure",
+          "to": {
+            "exitShutter": 1
+          },
+          "seconds": 0.5,
+          "label": "Opening exit shutter",
+          "state": "INFEED"
+        },
+        {
+          "op": "release",
+          "machine": "line",
+          "item": "product",
+          "motion": "locate",
+          "to": 0,
+          "also": {
+            "stop": 0
+          },
+          "seconds": 0.35,
+          "label": "Releasing carrier",
+          "state": "OUTPUT",
+          "status": {
+            "conveyor": "STOPPED"
+          }
+        },
+        {
+          "op": "transfer",
+          "conveyor": "line",
+          "from": "work",
+          "to": "output",
+          "label": "Transport to output port",
+          "state": "OUTPUT"
+        },
+        {
+          "op": "move",
+          "machine": "enclosure",
+          "to": {
+            "exitShutter": 0
+          },
+          "seconds": 0.5,
+          "label": "Closing exit shutter",
+          "state": "TESTING"
+        }
+      ]
+    }
+  },
+  "states": {
+    "list": [
+      {
+        "id": "IDLE",
+        "meaning": "Stopped, waiting for Start.",
+        "color": "#f2a516"
+      },
+      {
+        "id": "INFEED",
+        "meaning": "A unit is coming in.",
+        "color": "#2c8fd6"
+      },
+      {
+        "id": "TESTING",
+        "meaning": "Working: testing.",
+        "color": "#2f9a4a"
+      },
+      {
+        "id": "CALIBRATING",
+        "meaning": "Working: calibrating.",
+        "color": "#2f9a4a"
+      },
+      {
+        "id": "TEST_PRINT",
+        "meaning": "Working: test print.",
+        "color": "#2f9a4a"
+      },
+      {
+        "id": "OUTPUT",
+        "meaning": "The finished unit is leaving.",
+        "color": "#2c8fd6"
+      },
+      {
+        "id": "WAITING",
+        "meaning": "Nothing to work on: waiting for the station upstream.",
+        "color": "#f2a516",
+        "lineOnly": true
+      },
+      {
+        "id": "HOLDING",
+        "meaning": "Finished, but the station downstream is not ready.",
+        "color": "#f2a516",
+        "lineOnly": true
+      },
+      {
+        "id": "ALARM",
+        "meaning": "Stopped by a fault (shown in Current Step).",
+        "color": "#d7332b"
+      }
+    ],
+    "status": [
+      {
+        "key": "state",
+        "name": "Process State",
+        "type": "state"
+      },
+      {
+        "key": "step",
+        "name": "Current Step",
+        "type": "text"
+      },
+      {
+        "key": "unit",
+        "name": "Unit",
+        "type": "text"
+      },
+      {
+        "key": "completed",
+        "name": "Units Completed",
+        "type": "count"
+      },
+      {
+        "key": "cycles",
+        "name": "Cycles",
+        "type": "count"
+      },
+      {
+        "key": "conveyor",
+        "name": "Conveyor",
+        "type": "text"
+      },
+      {
+        "key": "speed",
+        "name": "Speed",
+        "type": "number"
+      },
+      {
+        "key": "alarm",
+        "name": "Alarm",
+        "type": "text"
+      },
+      {
+        "key": "test",
+        "name": "Test",
+        "type": "text"
+      },
+      {
+        "key": "hotend",
+        "name": "Hotend",
+        "type": "count"
+      },
+      {
+        "key": "bed",
+        "name": "Bed",
+        "type": "count"
+      },
+      {
+        "key": "temps",
+        "name": "Temps",
+        "type": "text"
+      },
+      {
+        "key": "probed",
+        "name": "Probed",
+        "type": "count"
+      },
+      {
+        "key": "flatness",
+        "name": "Flatness",
+        "type": "text"
+      },
+      {
+        "key": "dimError",
+        "name": "Dimerror",
+        "type": "text"
+      },
+      {
+        "key": "print",
+        "name": "Print",
+        "type": "count"
+      },
+      {
+        "key": "printTotal",
+        "name": "Printtotal",
+        "type": "count"
+      },
+      {
+        "key": "printPercent",
+        "name": "Printpercent",
+        "type": "count"
+      },
+      {
+        "key": "result",
+        "name": "Result",
+        "type": "text"
+      },
+      {
+        "key": "dock",
+        "name": "Dock",
+        "type": "text"
+      },
+      {
+        "key": "belts",
+        "name": "Belts",
+        "type": "text"
+      },
+      {
+        "key": "resonance",
+        "name": "Resonance",
+        "type": "text"
+      }
+    ],
+    "panel": {
+      "title": "ST4 · CALIBRATION & TESTING",
+      "rows": [
+        {
+          "label": "Unit",
+          "show": "{unit}"
+        },
+        {
+          "label": "Step",
+          "show": "{step}"
+        },
+        {
+          "label": "Completed",
+          "show": "{completed}"
+        }
+      ]
+    },
+    "sidebar": [
+      {
+        "label": "Process State",
+        "show": "{state}"
+      },
+      {
+        "label": "Current Step",
+        "show": "{step}"
+      },
+      {
+        "label": "Unit",
+        "show": "{unit}"
+      },
+      {
+        "label": "Units Completed",
+        "show": "{completed}"
+      }
+    ],
+    "stackLight": {
+      "off": "Stopped",
+      "run": "Running",
+      "wait": "WAITING or HOLDING",
+      "alarm": "ALARM"
+    }
+  },
+  "connections": {
+    "upstream": {
+      "station": "printer-line-gen-st3",
+      "name": "Electronics Wiring",
+      "stage": "wired"
+    },
+    "downstream": {
+      "station": "printer-line-gen-st5",
+      "name": "Quality Inspection",
+      "stage": "tested"
+    },
+    "interface": {
+      "kind": "palletConveyor",
+      "height": 0.85
+    },
+    "handshake": "One unit at a time: the station takes a unit only when upstream offers one (otherwise WAITING) and sends it on only when downstream has room (otherwise HOLDING).",
+    "standAlone": "Without neighbours a new unit is fed at the input each cycle and the finished one is taken away at the output."
+  },
+  "kpis": [
+    {
+      "id": "throughput",
+      "name": "Units per hour (in a line, never starved)",
+      "unit": "1/h",
+      "target": 107.9,
+      "headline": true,
+      "how": "3600 ÷ the time of one cycle without the stand-alone-only steps."
+    },
+    {
+      "id": "cycleTime",
+      "name": "Cycle time",
+      "unit": "s",
+      "target": 33.35,
+      "headline": true,
+      "how": "Sum of every step of one cycle, as the dry run of the library ops works it out."
+    }
+  ],
+  "acceptance": [
+    {
+      "id": "AC-checks",
+      "text": "The automatic checks find no problem (names, positions, floor, reach, jumps).",
+      "checkedBy": "code",
+      "check": {
+        "kind": "automaticChecks"
+      }
+    },
+    {
+      "id": "AC-budget",
+      "text": "Within the station budget (150,000 triangles, 800 meshes).",
+      "checkedBy": "code",
+      "check": {
+        "kind": "budget",
+        "triangles": 150000,
+        "meshes": 800
+      }
+    },
+    {
+      "id": "AC-work-state",
+      "text": "The station shows TESTING while it works.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statesSeen",
+        "states": [
+          "TESTING"
+        ]
+      }
+    },
+    {
+      "id": "AC-looks",
+      "text": "Every machine stands on the floor or on what carries it, and the unit visibly moves through the station.",
+      "checkedBy": "reviewer",
+      "views": [
+        "iso",
+        "front"
+      ],
+      "times": [
+        16.7
+      ]
+    }
+  ],
+  "simulation": {
+    "resources": [
+      {
+        "id": "cell",
+        "equipment": [
+          "enclosure",
+          "dock",
+          "monitor",
+          "rack"
+        ],
+        "capacity": 1
+      }
+    ],
+    "phases": [
+      {
+        "phase": "intake",
+        "resource": "cell",
+        "distribution": "fixed",
+        "min": 5.6056,
+        "typical": 5.6056,
+        "max": 5.6056
+      },
+      {
+        "phase": "work",
+        "resource": "cell",
+        "distribution": "fixed",
+        "min": 22.49,
+        "typical": 22.49,
+        "max": 22.49
+      },
+      {
+        "phase": "output",
+        "resource": "cell",
+        "distribution": "fixed",
+        "min": 5.2556,
+        "typical": 5.2556,
+        "max": 5.2556
+      }
+    ],
+    "breakdowns": [],
+    "scrapRate": 0,
+    "details": [
+      "Each phase takes exactly what the 3D cycle shows (fixed times), in a line (stand-alone-only steps left out)."
+    ]
+  },
+  "assumptions": [
+    {
+      "id": "A-times",
+      "text": "The simulated times equal the 3D cycle; nobody has stated how much they vary.",
+      "refs": [
+        "/simulation/phases"
+      ],
+      "confirmed": false
+    },
+    {
+      "id": "A-reliability",
+      "text": "No breakdowns and no scrap were stated, so none are simulated.",
+      "refs": [
+        "/simulation/breakdowns",
+        "/simulation/scrapRate"
+      ],
+      "confirmed": false
+    }
+  ],
+  "build": {
+    "ir": 1,
+    "station": {
+      "id": "st4",
+      "code": "ST4",
+      "title": "Calibration & Testing",
+      "workState": "TESTING",
+      "inputStage": "wired",
+      "home": {
+        "dock": {
+          "plug": 0
+        },
+        "enclosure": {
+          "entryShutter": 0,
+          "exitShutter": 0
+        }
+      },
+      "status": {
+        "test": "IDLE",
+        "hotend": 24,
+        "bed": 24,
+        "temps": "24 / 24 °C",
+        "probed": 0,
+        "flatness": "—",
+        "dimError": "—",
+        "print": 0,
+        "printTotal": 1,
+        "printPercent": 0,
+        "result": "—",
+        "dock": "RETRACTED",
+        "belts": "—",
+        "resonance": "—"
+      },
+      "signals": {
+        "display": {
+          "rows": [
+            [
+              "Unit",
+              "unit"
+            ],
+            [
+              "Test",
+              "test"
+            ],
+            [
+              "Hotend / bed",
+              "temps"
+            ],
+            [
+              "Bed flatness",
+              "flatness"
+            ],
+            [
+              "Units tested",
+              "completed"
+            ]
+          ],
+          "bar": {
+            "value": "print",
+            "total": "printTotal",
+            "label": "Test print {printPercent} %   ·   Speed {speed}×"
+          }
+        },
+        "dashboard": {
+          "machine": "monitor",
+          "title": "ST4 TEST BENCH · {unit}",
+          "gauges": [
+            {
+              "label": "Hotend",
+              "value": "hotend",
+              "target": 215,
+              "unit": "°C",
+              "color": "#e8661c"
+            },
+            {
+              "label": "Bed",
+              "value": "bed",
+              "target": 60,
+              "unit": "°C",
+              "color": "#e3a52b"
+            }
+          ],
+          "grid": {
+            "label": "Bed mesh (µm)",
+            "cols": 3,
+            "values": "mesh",
+            "range": [
+              -80,
+              80
+            ]
+          },
+          "footer": "Flatness {flatness}   ·   Cube error {dimError}   ·   Print {printPercent} %"
+        }
+      }
+    }
+  }
+}

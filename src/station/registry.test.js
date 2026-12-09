@@ -3,6 +3,10 @@ import { BUILT_IN_SCENES, PRODUCTION_LINES, builtInPlace, collectStations, getBu
 import { defineStation, manifestProblems } from './kit/StationManifest.js';
 
 const manifests = import.meta.glob('./**/manifest.js', { eager: true, import: 'default' });
+// Compiled stations (src/station/generated/, npm run compile) come and go with their specs; the
+// hand-written scenes and their menu stay pinned, and generated lines are listed after them.
+const generatedIds = new Set(Object.entries(manifests).filter(([path]) => path.startsWith('./generated/')).map(([, m]) => m.id));
+const handWritten = (ids) => ids.filter((id) => !generatedIds.has(id));
 
 describe('station manifests', () => {
   it('every manifest in the project is valid', () => {
@@ -11,7 +15,7 @@ describe('station manifests', () => {
   });
 
   it('finds every built-in scene, in menu order', () => {
-    expect(BUILT_IN_SCENES.map((entry) => entry.id)).toEqual([
+    expect(handWritten(BUILT_IN_SCENES.map((entry) => entry.id))).toEqual([
       'factory', 'oil-station', 'packing-station', 'station-3',
       'printer-line', 'printer-st1', 'printer-st2', 'printer-st3', 'printer-st4', 'printer-st5', 'printer-st6',
       'arm-demo', 'pick-demo',
@@ -19,7 +23,7 @@ describe('station manifests', () => {
   });
 
   it('builds the production lines for the scene menu', () => {
-    expect(PRODUCTION_LINES).toEqual([
+    expect(PRODUCTION_LINES.filter((line) => !generatedIds.has(line.full))).toEqual([
       {
         id: 'lubricant',
         name: 'Lubricant Line',
@@ -44,6 +48,15 @@ describe('station manifests', () => {
         ],
       },
     ]);
+  });
+
+  it('lists the generated test lines after the hand-written ones', () => {
+    const ids = PRODUCTION_LINES.map((line) => line.id);
+    expect(ids.slice(0, 2)).toEqual(['lubricant', 'printer']);
+    expect(ids).toEqual(expect.arrayContaining(['printer-line-gen', 'lubricant-line-gen']));
+    expect(PRODUCTION_LINES.find((line) => line.id === 'printer-line-gen').stations.map((s) => s.tag)).toEqual(['ST1', 'ST2', 'ST3', 'ST4', 'ST5', 'ST6']);
+    const scenes = BUILT_IN_SCENES.map((entry) => entry.id);
+    expect(scenes.indexOf('printer-line-gen')).toBeGreaterThan(scenes.indexOf('printer-st6'));
   });
 
   it('keeps the scene flags the app relies on', () => {

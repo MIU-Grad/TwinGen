@@ -1,0 +1,911 @@
+{
+  "$schema": "../../../../spec/station-spec.schema.json",
+  "format": "twingen-station-spec",
+  "formatVersion": 1,
+  "meta": {
+    "id": "lubricant-line-gen-palletizing",
+    "code": "S3",
+    "name": "Palletizing",
+    "summary": "Palletizing: 8 library machines working each jerryCan in 15 steps, about 16.8 s per unit.",
+    "status": "approved",
+    "revision": 1,
+    "line": {
+      "id": "lubricant-line-gen",
+      "name": "Lubricant line",
+      "order": 4
+    },
+    "units": {
+      "length": "m",
+      "time": "s",
+      "angle": "deg"
+    },
+    "notes": [
+      "A library station (D28): its machines are library components and its process library ops; the compiler writes its code from this spec.",
+      "src/compiler/examples/lubricant-line.factory.json"
+    ]
+  },
+  "layout": {
+    "footprint": {
+      "shape": "rectangle",
+      "center": [
+        -2.119,
+        2.84
+      ],
+      "size": [
+        17.838,
+        17.557
+      ]
+    },
+    "maxHeight": 4.3,
+    "flowDirection": "+X",
+    "operatorSide": "+Z",
+    "workPosition": [
+      0,
+      0.86,
+      0
+    ],
+    "ports": {
+      "input": {
+        "at": [
+          -1.6,
+          0.86,
+          0
+        ],
+        "edge": [
+          -2.2,
+          0.86,
+          0
+        ]
+      },
+      "output": {
+        "at": [
+          1.6,
+          0.86,
+          0
+        ],
+        "edge": [
+          2.2,
+          0.86,
+          0
+        ]
+      }
+    }
+  },
+  "products": [
+    {
+      "id": "Product",
+      "name": "jerryCan",
+      "description": "Every unit is a library product (catalog jerryCan); the compiler builds it from products[0].library.",
+      "arrives": {
+        "stage": "closed",
+        "description": "Arrives as 'closed'."
+      },
+      "leaves": {
+        "stage": "finished",
+        "description": "Leaves as 'finished'."
+      },
+      "library": {
+        "kind": "catalog",
+        "type": "jerryCan",
+        "params": {
+          "height": 0.33
+        }
+      },
+      "frame": {
+        "description": "The product origin is the bottom centre of the unit; it sits on the conveyor at the work position.",
+        "originAtWork": [
+          0,
+          0.86,
+          0
+        ]
+      },
+      "parts": [
+        {
+          "id": "Unit",
+          "name": "jerryCan",
+          "size": [
+            0.3,
+            0.3,
+            0.3
+          ],
+          "looks": "Built by the library product; see products[0].library.",
+          "handledHere": false
+        }
+      ]
+    }
+  ],
+  "equipment": [
+    {
+      "id": "slab",
+      "name": "Slab",
+      "kind": "library",
+      "position": [
+        1.2,
+        0,
+        1.6
+      ],
+      "component": {
+        "type": "floorSlab",
+        "params": {
+          "length": 10.6,
+          "depth": 5.8,
+          "walkway": 0.55
+        }
+      }
+    },
+    {
+      "id": "belt",
+      "name": "Belt",
+      "kind": "library",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "component": {
+        "type": "beltConveyor",
+        "params": {
+          "length": 4.8,
+          "beltWidth": 1.05,
+          "guides": false,
+          "drive": false,
+          "carries": "case"
+        },
+        "beltHeight": 0.82
+      }
+    },
+    {
+      "id": "source",
+      "name": "Source",
+      "kind": "library",
+      "position": [
+        -2.4,
+        0,
+        0
+      ],
+      "component": {
+        "type": "caseSource",
+        "params": {
+          "depth": 1.55,
+          "width": 1.45,
+          "height": 1.85,
+          "caseHeight": 0.42,
+          "rearPort": true
+        },
+        "beltHeight": 0.82
+      }
+    },
+    {
+      "id": "robot",
+      "name": "Robot",
+      "kind": "library",
+      "position": [
+        0.90097,
+        0,
+        1.408
+      ],
+      "yaw": 180,
+      "component": {
+        "type": "abbIrb6760",
+        "params": {},
+        "rotationY": 3.141592653589793
+      }
+    },
+    {
+      "id": "pallet",
+      "name": "Pallet",
+      "kind": "library",
+      "position": [
+        0.14,
+        0,
+        2.84
+      ],
+      "component": {
+        "type": "blockPallet",
+        "params": {
+          "length": 2.06,
+          "width": 1.46
+        }
+      }
+    },
+    {
+      "id": "bay",
+      "name": "Bay",
+      "kind": "library",
+      "position": [
+        -2.06,
+        0,
+        2.84
+      ],
+      "component": {
+        "type": "bayMarking",
+        "params": {
+          "length": 2.3,
+          "width": 1.1,
+          "color": "yellow"
+        }
+      }
+    },
+    {
+      "id": "worker",
+      "name": "Worker",
+      "kind": "library",
+      "position": [
+        -2.26,
+        0,
+        2.84
+      ],
+      "component": {
+        "type": "palletJackWorker",
+        "params": {
+          "travel": 7
+        }
+      }
+    },
+    {
+      "id": "wrapper",
+      "name": "Wrapper",
+      "kind": "library",
+      "position": [
+        4.34,
+        0,
+        2.84
+      ],
+      "component": {
+        "type": "stretchWrapper",
+        "params": {
+          "deckHeight": 0.44
+        }
+      }
+    }
+  ],
+  "process": {
+    "summary": "One unit per cycle: Approaching case, Lowering to case, Gripping case, Lifting case, Moving to stack, Lowering onto stack.",
+    "recipes": {},
+    "steps": [
+      {
+        "id": "intake-1",
+        "phase": "intake",
+        "state": "CONVEYOR_RUNNING",
+        "name": "Case into the cell",
+        "action": "custom",
+        "duration": 1.8333
+      },
+      {
+        "id": "intake-2",
+        "phase": "intake",
+        "state": "CONVEYOR_RUNNING",
+        "name": "Conveying to the pick point",
+        "action": "custom",
+        "duration": 3.7029
+      },
+      {
+        "id": "intake-3",
+        "phase": "intake",
+        "state": "BOX_AT_PICKUP",
+        "name": "Case at the pick point",
+        "action": "custom",
+        "duration": 0.25
+      },
+      {
+        "id": "process-4",
+        "phase": "work",
+        "state": "APPROACH_BOX",
+        "name": "Approaching case",
+        "action": "custom",
+        "duration": 1.8
+      },
+      {
+        "id": "process-5",
+        "phase": "work",
+        "state": "LOWER_TO_BOX",
+        "name": "Lowering to case",
+        "action": "custom",
+        "duration": 1
+      },
+      {
+        "id": "process-6",
+        "phase": "work",
+        "state": "GRIPPING",
+        "name": "Gripping case",
+        "action": "custom",
+        "duration": 0.45
+      },
+      {
+        "id": "process-7",
+        "phase": "work",
+        "state": "LIFT",
+        "name": "Lifting case",
+        "action": "custom",
+        "duration": 1.1
+      },
+      {
+        "id": "process-8",
+        "phase": "work",
+        "state": "MOVE_TO_STACK",
+        "name": "Moving to stack",
+        "action": "custom",
+        "duration": 2
+      },
+      {
+        "id": "process-9",
+        "phase": "work",
+        "state": "LOWER_TO_STACK",
+        "name": "Lowering onto stack",
+        "action": "custom",
+        "duration": 0.9
+      },
+      {
+        "id": "process-10",
+        "phase": "work",
+        "state": "RELEASING",
+        "name": "Releasing case",
+        "action": "custom",
+        "duration": 0.45
+      },
+      {
+        "id": "process-11",
+        "phase": "work",
+        "state": "VERIFY_PLACEMENT",
+        "name": "Verifying placement",
+        "action": "custom",
+        "duration": 0.16
+      },
+      {
+        "id": "process-12",
+        "phase": "work",
+        "state": "RETRACT",
+        "name": "Retracting",
+        "action": "custom",
+        "duration": 0.8
+      },
+      {
+        "id": "process-13",
+        "phase": "work",
+        "state": "RETURN_HOME",
+        "name": "Returning home",
+        "action": "custom",
+        "duration": 2.2
+      },
+      {
+        "id": "process-14",
+        "phase": "work",
+        "state": "SPAWN_BOX",
+        "name": "Ready for the next case",
+        "action": "custom",
+        "duration": 0.2
+      },
+      {
+        "id": "process-15",
+        "phase": "work",
+        "state": "PALLETIZING",
+        "name": "Process complete",
+        "action": "custom",
+        "duration": 0
+      }
+    ],
+    "ops": {
+      "intake": [
+        {
+          "op": "transfer",
+          "conveyor": "source",
+          "to": {
+            "machine": "belt",
+            "port": "input"
+          },
+          "state": "CONVEYOR_RUNNING",
+          "label": "Case into the cell"
+        },
+        {
+          "op": "transfer",
+          "conveyor": "belt",
+          "to": {
+            "machine": "belt",
+            "port": "input",
+            "offset": [
+              2.592,
+              0,
+              0
+            ]
+          },
+          "speed": 0.7,
+          "ramp": 0,
+          "state": "CONVEYOR_RUNNING",
+          "label": "Conveying to the pick point"
+        },
+        {
+          "op": "wait",
+          "seconds": 0.25,
+          "state": "BOX_AT_PICKUP",
+          "label": "Case at the pick point"
+        }
+      ],
+      "process": [
+        {
+          "op": "armPalletize",
+          "machine": "robot",
+          "stack": "pallet",
+          "states": {
+            "approach": "APPROACH_BOX",
+            "lower": "LOWER_TO_BOX",
+            "grip": "GRIPPING",
+            "lift": "LIFT",
+            "move": "MOVE_TO_STACK",
+            "place": "LOWER_TO_STACK",
+            "release": "RELEASING",
+            "settle": "VERIFY_PLACEMENT",
+            "retract": "RETRACT",
+            "home": "RETURN_HOME"
+          },
+          "labels": {
+            "approach": "Approaching case",
+            "lower": "Lowering to case",
+            "grip": "Gripping case",
+            "lift": "Lifting case",
+            "move": "Moving to stack",
+            "place": "Lowering onto stack",
+            "release": "Releasing case",
+            "settle": "Verifying placement",
+            "retract": "Retracting",
+            "home": "Returning home"
+          }
+        },
+        {
+          "op": "decide",
+          "on": "palletFills",
+          "planAs": "otherwise",
+          "cases": {
+            "yes": [
+              {
+                "op": "haulStack",
+                "machine": "worker",
+                "stack": "pallet",
+                "to": {
+                  "machine": "wrapper",
+                  "anchor": "deck"
+                },
+                "at": {
+                  "under": 1.85,
+                  "destination": 4.215,
+                  "place": 6.05,
+                  "clear": 3.97
+                },
+                "forks": {
+                  "down": 0.045,
+                  "lift": 0.55,
+                  "set": 0.485,
+                  "free": 0.455
+                },
+                "states": {
+                  "ready": "WORKER_SPAWN",
+                  "approach": "WORKER_APPROACH",
+                  "insert": "JACK_INSERT",
+                  "lift": "JACK_LIFT",
+                  "transport": "TRANSPORT_PALLET",
+                  "place": "PLACE_IN_WRAP",
+                  "lower": "JACK_LOWER",
+                  "release": "JACK_RELEASE",
+                  "withdraw": "WORKER_WITHDRAW",
+                  "stow": "JACK_STOW"
+                }
+              },
+              {
+                "op": "move",
+                "machine": "wrapper",
+                "to": {
+                  "wrap": 1
+                },
+                "seconds": 12,
+                "state": "WRAPPING",
+                "label": "Wrapping the pallet"
+              }
+            ]
+          },
+          "otherwise": [
+            {
+              "op": "wait",
+              "seconds": 0.2,
+              "state": "SPAWN_BOX",
+              "label": "Ready for the next case"
+            }
+          ]
+        }
+      ],
+      "output": []
+    }
+  },
+  "states": {
+    "list": [
+      {
+        "id": "IDLE",
+        "meaning": "Stopped, waiting for Start.",
+        "color": "#f2a516"
+      },
+      {
+        "id": "CONVEYOR_RUNNING",
+        "meaning": "Working: conveyor running.",
+        "color": "#2f9a4a"
+      },
+      {
+        "id": "BOX_AT_PICKUP",
+        "meaning": "Working: box at pickup.",
+        "color": "#2f9a4a"
+      },
+      {
+        "id": "APPROACH_BOX",
+        "meaning": "Working: approach box.",
+        "color": "#2f9a4a"
+      },
+      {
+        "id": "LOWER_TO_BOX",
+        "meaning": "Working: lower to box.",
+        "color": "#2f9a4a"
+      },
+      {
+        "id": "GRIPPING",
+        "meaning": "Working: gripping.",
+        "color": "#2f9a4a"
+      },
+      {
+        "id": "LIFT",
+        "meaning": "Working: lift.",
+        "color": "#2f9a4a"
+      },
+      {
+        "id": "MOVE_TO_STACK",
+        "meaning": "Working: move to stack.",
+        "color": "#2f9a4a"
+      },
+      {
+        "id": "LOWER_TO_STACK",
+        "meaning": "Working: lower to stack.",
+        "color": "#2f9a4a"
+      },
+      {
+        "id": "RELEASING",
+        "meaning": "Working: releasing.",
+        "color": "#2f9a4a"
+      },
+      {
+        "id": "VERIFY_PLACEMENT",
+        "meaning": "Working: verify placement.",
+        "color": "#2f9a4a"
+      },
+      {
+        "id": "RETRACT",
+        "meaning": "Working: retract.",
+        "color": "#2f9a4a"
+      },
+      {
+        "id": "RETURN_HOME",
+        "meaning": "Working: return home.",
+        "color": "#2f9a4a"
+      },
+      {
+        "id": "SPAWN_BOX",
+        "meaning": "Working: spawn box.",
+        "color": "#2f9a4a"
+      },
+      {
+        "id": "PALLETIZING",
+        "meaning": "Working: palletizing.",
+        "color": "#2f9a4a"
+      },
+      {
+        "id": "WAITING",
+        "meaning": "Nothing to work on: waiting for the station upstream.",
+        "color": "#f2a516",
+        "lineOnly": true
+      },
+      {
+        "id": "HOLDING",
+        "meaning": "Finished, but the station downstream is not ready.",
+        "color": "#f2a516",
+        "lineOnly": true
+      },
+      {
+        "id": "ALARM",
+        "meaning": "Stopped by a fault (shown in Current Step).",
+        "color": "#d7332b"
+      }
+    ],
+    "status": [
+      {
+        "key": "state",
+        "name": "Process State",
+        "type": "state"
+      },
+      {
+        "key": "step",
+        "name": "Current Step",
+        "type": "text"
+      },
+      {
+        "key": "unit",
+        "name": "Unit",
+        "type": "text"
+      },
+      {
+        "key": "completed",
+        "name": "Units Completed",
+        "type": "count"
+      },
+      {
+        "key": "cycles",
+        "name": "Cycles",
+        "type": "count"
+      },
+      {
+        "key": "conveyor",
+        "name": "Conveyor",
+        "type": "text"
+      },
+      {
+        "key": "speed",
+        "name": "Speed",
+        "type": "number"
+      },
+      {
+        "key": "alarm",
+        "name": "Alarm",
+        "type": "text"
+      },
+      {
+        "key": "robot",
+        "name": "Robot",
+        "type": "text"
+      },
+      {
+        "key": "gripper",
+        "name": "Gripper",
+        "type": "text"
+      }
+    ],
+    "panel": {
+      "title": "S3 · PALLETIZING",
+      "rows": [
+        {
+          "label": "Unit",
+          "show": "{unit}"
+        },
+        {
+          "label": "Step",
+          "show": "{step}"
+        },
+        {
+          "label": "Completed",
+          "show": "{completed}"
+        }
+      ]
+    },
+    "sidebar": [
+      {
+        "label": "Process State",
+        "show": "{state}"
+      },
+      {
+        "label": "Current Step",
+        "show": "{step}"
+      },
+      {
+        "label": "Unit",
+        "show": "{unit}"
+      },
+      {
+        "label": "Units Completed",
+        "show": "{completed}"
+      }
+    ],
+    "stackLight": {
+      "off": "Stopped",
+      "run": "Running",
+      "wait": "WAITING or HOLDING",
+      "alarm": "ALARM"
+    }
+  },
+  "connections": {
+    "upstream": {
+      "station": "lubricant-line-gen-packing",
+      "name": "Case Packing",
+      "stage": "closed"
+    },
+    "downstream": null,
+    "interface": {
+      "kind": "beltConveyor",
+      "height": 0.86
+    },
+    "handshake": "One unit at a time: the station takes a unit only when upstream offers one (otherwise WAITING) and sends it on only when downstream has room (otherwise HOLDING).",
+    "standAlone": "Without neighbours a new unit is fed at the input each cycle and the finished one is taken away at the output."
+  },
+  "kpis": [
+    {
+      "id": "throughput",
+      "name": "Units per hour (in a line, never starved)",
+      "unit": "1/h",
+      "target": 213.7,
+      "headline": true,
+      "how": "3600 ÷ the time of one cycle without the stand-alone-only steps."
+    },
+    {
+      "id": "cycleTime",
+      "name": "Cycle time",
+      "unit": "s",
+      "target": 16.85,
+      "headline": true,
+      "how": "Sum of every step of one cycle, as the dry run of the library ops works it out."
+    }
+  ],
+  "acceptance": [
+    {
+      "id": "AC-checks",
+      "text": "The automatic checks find no problem (names, positions, floor, reach, jumps).",
+      "checkedBy": "code",
+      "check": {
+        "kind": "automaticChecks"
+      }
+    },
+    {
+      "id": "AC-budget",
+      "text": "Within the station budget (150,000 triangles, 800 meshes).",
+      "checkedBy": "code",
+      "check": {
+        "kind": "budget",
+        "triangles": 150000,
+        "meshes": 800
+      }
+    },
+    {
+      "id": "AC-work-state",
+      "text": "The station shows APPROACH_BOX while it works.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statesSeen",
+        "states": [
+          "APPROACH_BOX"
+        ]
+      }
+    },
+    {
+      "id": "AC-looks",
+      "text": "Every machine stands on the floor or on what carries it, and the unit visibly moves through the station.",
+      "checkedBy": "reviewer",
+      "views": [
+        "iso",
+        "front"
+      ],
+      "times": [
+        8.4
+      ]
+    }
+  ],
+  "simulation": {
+    "resources": [
+      {
+        "id": "cell",
+        "equipment": [
+          "slab",
+          "belt",
+          "source",
+          "robot",
+          "pallet",
+          "bay",
+          "worker",
+          "wrapper"
+        ],
+        "capacity": 1
+      }
+    ],
+    "phases": [
+      {
+        "phase": "intake",
+        "resource": "cell",
+        "distribution": "fixed",
+        "min": 5.7862,
+        "typical": 5.7862,
+        "max": 5.7862
+      },
+      {
+        "phase": "work",
+        "resource": "cell",
+        "distribution": "fixed",
+        "min": 11.06,
+        "typical": 11.06,
+        "max": 11.06
+      }
+    ],
+    "breakdowns": [],
+    "scrapRate": 0,
+    "details": [
+      "Each phase takes exactly what the 3D cycle shows (fixed times), in a line (stand-alone-only steps left out)."
+    ]
+  },
+  "assumptions": [
+    {
+      "id": "A-times",
+      "text": "The simulated times equal the 3D cycle; nobody has stated how much they vary.",
+      "refs": [
+        "/simulation/phases"
+      ],
+      "confirmed": false
+    },
+    {
+      "id": "A-reliability",
+      "text": "No breakdowns and no scrap were stated, so none are simulated.",
+      "refs": [
+        "/simulation/breakdowns",
+        "/simulation/scrapRate"
+      ],
+      "confirmed": false
+    }
+  ],
+  "build": {
+    "ir": 1,
+    "station": {
+      "id": "palletizing",
+      "code": "S3",
+      "title": "Palletizing",
+      "conveyor": "belt",
+      "workState": "PALLETIZING",
+      "inputStage": "closed",
+      "unit": {
+        "type": "carton",
+        "params": {
+          "length": 0.62,
+          "width": 0.42,
+          "height": 0.42,
+          "wall": 0.006,
+          "flap": 0.005,
+          "foam": 0
+        }
+      },
+      "feed": {
+        "fromLift": false
+      },
+      "ports": {
+        "input": {
+          "machine": "source",
+          "port": "input",
+          "offset": [
+            0.75,
+            0.04,
+            0
+          ]
+        },
+        "output": {
+          "machine": "belt",
+          "port": "output"
+        }
+      },
+      "stacks": {
+        "pallet": {
+          "machine": "pallet",
+          "port": "top",
+          "columns": [
+            -0.64,
+            0,
+            0.64
+          ],
+          "rows": [
+            -0.44,
+            0,
+            0.44
+          ],
+          "layers": 3,
+          "layerHeight": 0.42
+        }
+      },
+      "home": {
+        "robot": {
+          "x": 2.2,
+          "y": 2,
+          "z": 0,
+          "yaw": 0
+        }
+      },
+      "status": {
+        "robot": "HOME",
+        "gripper": "OPEN"
+      }
+    }
+  }
+}
