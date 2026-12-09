@@ -431,3 +431,4 @@ if (import.meta.env.DEV) {
   };
 }
 
+const unusedvar = "hi"; // This is an unused variable to demonstrate the ESLint rule for no-unused-vars.
