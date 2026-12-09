@@ -1,10 +1,12 @@
-// Meet the crew: the lineup of crews, the flow strip, the presets, and one bay per crew with a card
-// per role (Runs on, Model, Effort behind Advanced, Spent), then the total against the spending cap. Choices are saved through
+// Meet the crew, step 1: a guided walkthrough. How a station gets built (with the spending caps),
+// then one crew at a time, each a card per role (Runs on, Model, Effort behind Advanced, Spent);
+// the lineup of crew bots at the top shows where you are. Choices are saved through
 // PUT /api/crew into agent/config/crew.json; keys stay in .env on the server.
 import { api, ApiUnavailable, money } from './api.js';
 import { h, icon, notice, toast } from './dom.js';
 
 const ADVANCED_KEY = 'twingen.agent.advanced';
+const STAGE_KEY = 'twingen.agent.crewStage';
 
 const PRESET_TILES = [
   { id: 'best', name: 'Best quality', icon: 'sparkles', line: 'Claude Opus 5.5 on every role, at the effort each job needs.' },
@@ -14,7 +16,7 @@ const PRESET_TILES = [
 
 const AUTONOMY_LABEL = { talks: 'Talks with you', 'one step': 'One step', 'works in a loop': 'Works in a loop' };
 
-export async function renderCrew(root, { refreshSpend }) {
+export async function renderCrew(root, { refreshSpend, setNav = () => {} }) {
   root.append(skeleton());
   let data;
   let status;
@@ -77,109 +79,109 @@ export async function renderCrew(root, { refreshSpend }) {
   const view = h('section', { class: 'ag-crew' });
   root.replaceChildren(view);
 
-  // The crews arrive one by one: each bay waits until it scrolls into view, then they come in turn,
-  // a beat apart, and its bot powers on. Once in, a bay stays in when the page repaints.
-  const revealed = new Set();
-  const queue = [];
-  let observer = null;
-  let timer = null;
+  // A guided walkthrough: first how a station gets built, then each crew in turn. Back and Next in
+  // the step footer move between stages; past the last crew, Next goes on to the brief. The lineup at
+  // the top shows which crew is on screen. The stage is kept for the session.
+  const stages = [{ id: 'flow', label: 'How a station gets built', short: 'Overview' }, ...data.groups.map((g) => ({ id: g.id, label: g.name, short: g.name, group: g }))];
+  const kept = Number(sessionStorage.getItem(STAGE_KEY));
+  state.stage = Number.isInteger(kept) && kept >= 0 && kept < stages.length ? kept : 0;
+  let enter = 'is-enter-first';
   let painted = false;
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function pump() {
-    if (timer || queue.length === 0) return;
-    const el = queue.shift();
-    if (!el.isConnected) return pump();
-    el.classList.replace('is-waiting', 'is-in');
-    revealed.add(el.dataset.group);
-    timer = setTimeout(() => { timer = null; pump(); }, 420);
-  }
-  function watchBays() {
-    observer?.disconnect();
-    queue.length = 0;
-    const waiting = [...view.querySelectorAll('.ag-bay.is-waiting')];
-    if (still || !('IntersectionObserver' in window)) {
-      for (const el of waiting) { el.classList.replace('is-waiting', 'is-shown'); revealed.add(el.dataset.group); }
-      return;
-    }
-    observer = new IntersectionObserver((entries) => {
-      for (const e of entries.filter((x) => x.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)) {
-        observer.unobserve(e.target);
-        queue.push(e.target);
-      }
-      pump();
-    }, { threshold: 0.12, rootMargin: '0px 0px -8% 0px' });
-    for (const el of waiting) observer.observe(el);
+
+  function goStage(i) {
+    if (i < 0 || i >= stages.length || i === state.stage) return;
+    enter = i > state.stage ? 'is-enter-next' : 'is-enter-back';
+    state.stage = i;
+    sessionStorage.setItem(STAGE_KEY, String(i));
+    paint();
   }
 
+  // Arrow keys walk the stages too, unless you are typing or choosing.
+  const onKey = (e) => {
+    if (!view.isConnected) return document.removeEventListener('keydown', onKey);
+    if (e.target.closest?.('input, select, textarea') || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === 'ArrowRight') goStage(state.stage + 1);
+    if (e.key === 'ArrowLeft') goStage(state.stage - 1);
+  };
+  document.addEventListener('keydown', onKey);
+
   function paint() {
-    if (painted) view.classList.add('is-settled'); // entrance animations play once
+    if (painted) view.classList.add('is-settled'); // the lineup's entrance plays once
     painted = true;
+    const stage = stages[state.stage];
     view.replaceChildren(
       h('header', { class: 'ag-crew-hero' },
         h('div', { class: 'ag-crew-hero-text' },
           h('p', { class: 'ag-eyebrow' }, 'Step 1 of 4'),
           h('h1', {}, 'Meet the crew'),
-          h('p', { class: 'ag-lede' }, 'Four crews of bots turn your request into a working station. Meet them, pick what each one runs on, then write the brief.')),
+          h('p', { class: 'ag-lede' }, 'Four crews of bots turn your request into a working station.'),
+          presetBar()),
         roster()),
-      flowStrip(data.flow, memberById),
-      h('div', { class: 'ag-controls' },
-        h('div', { class: 'ag-presets', role: 'radiogroup', 'aria-label': 'Preset' },
-          PRESET_TILES.map((t) => {
-            const on = state.settings.preset === t.id;
-            return h('button', { type: 'button', class: 'ag-preset', role: 'radio', 'aria-checked': String(on), onclick: () => choosePreset(t.id) },
-              h('span', { class: 'ag-preset-icon' }, icon(t.icon, 18)),
-              h('span', { class: 'ag-preset-text' }, h('strong', {}, t.name), h('small', {}, t.line)),
-              h('span', { class: 'ag-preset-check' }, icon('check', 14)));
-          })),
-        h('button', {
-          type: 'button', class: 'ag-switch', 'aria-pressed': String(state.advanced),
-          onclick: () => {
-            state.advanced = !state.advanced;
-            localStorage.setItem(ADVANCED_KEY, state.advanced ? '1' : '0');
-            paint();
-          },
-        }, h('span', { class: 'ag-switch-track' }, h('span', { class: 'ag-switch-thumb' })), 'Advanced')),
-      h('div', { class: 'ag-bays' }, data.groups.map((g, i) => bay(g, i))),
-      totals(status.spent.total),
+      h('div', { class: `ag-stage is-${stage.id} ${enter ?? ''}`.trim(), 'aria-live': 'polite' },
+        stage.id === 'flow'
+          ? h('div', { class: 'ag-stage-flow' }, flowStrip(data.flow, memberById), totals(status.spent.total))
+          : bay(stage.group)),
     );
-    watchBays();
+    enter = null;
+    const prev = stages[state.stage - 1];
+    const next = stages[state.stage + 1];
+    setNav({
+      prev: prev ? { label: prev.short, onClick: () => goStage(state.stage - 1) } : null,
+      next: next ? { label: `Next: ${next.short}`, onClick: () => goStage(state.stage + 1) } : null,
+      pips: { labels: stages.map((x) => x.label), at: state.stage, onPick: goStage },
+    });
+  }
+
+  /** The presets as one compact switch, with Advanced beside it; the chosen one is described below. */
+  function presetBar() {
+    const chosen = PRESET_TILES.find((t) => t.id === state.settings.preset) ?? PRESET_TILES[2];
+    return h('div', { class: 'ag-preset-bar' },
+      h('div', { class: 'ag-segment', role: 'radiogroup', 'aria-label': 'Preset' },
+        PRESET_TILES.map((t) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(t.id === state.settings.preset), title: t.line, onclick: () => choosePreset(t.id) },
+          icon(t.icon, 15), t.name))),
+      h('button', {
+        type: 'button', class: 'ag-switch', 'aria-pressed': String(state.advanced),
+        onclick: () => {
+          state.advanced = !state.advanced;
+          localStorage.setItem(ADVANCED_KEY, state.advanced ? '1' : '0');
+          paint();
+        },
+      }, h('span', { class: 'ag-switch-track' }, h('span', { class: 'ag-switch-thumb' })), 'Advanced'),
+      h('small', { class: 'ag-preset-line' }, chosen.line));
   }
 
   const membersOf = (groupId) => data.crew.filter((m) => m.group === groupId);
-  const readiness = (members) => {
-    const ready = members.filter((m) => m.status === 'ready').length;
-    return { ready, all: members.length, label: ready === members.length ? `${ready} ready` : ready === 0 ? 'Coming soon' : `${ready} of ${members.length} ready` };
-  };
+  const countOf = (n) => `${n} ${n === 1 ? 'bot' : 'bots'}`;
 
-  /** The hero's lineup: one bot per crew, standing on the floor line; each jumps to its bay. */
+  /** The lineup: one bot per crew on a floor line; the crew on screen steps forward. */
   function roster() {
-    return h('nav', { class: 'ag-roster', 'aria-label': 'The crews' },
-      data.groups.map((g, i) => {
-        const r = readiness(membersOf(g.id));
-        return h('button', {
-          type: 'button', class: `ag-roster-unit is-${g.id}${r.ready === 0 ? ' is-standby' : ''}`, style: { '--i': i },
-          onclick: () => document.getElementById(`bay-${g.id}`)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }),
-        }, botHead(g.id, r.ready === 0), h('strong', {}, shortName(g)), h('small', {}, r.label));
-      }));
+    const at = stages[state.stage].id;
+    return h('nav', { class: `ag-roster${at === 'flow' ? '' : ' has-current'}`, 'aria-label': 'The crews' },
+      data.groups.map((g, i) => h('button', {
+        type: 'button', class: `ag-roster-unit is-${g.id}${g.id === at ? ' is-current' : ''}`, style: { '--i': i },
+        'aria-current': g.id === at ? 'step' : null, onclick: () => goStage(i + 1),
+      }, botHead(g.id), h('strong', {}, shortName(g)), h('small', {}, countOf(membersOf(g.id).length)))));
   }
 
-  /** One crew: its bot, name and status, then its members in the layout that suits the crew. */
-  function bay(group, index) {
+  /** One crew: its bot, name and size, then its members in the layout that suits the crew. */
+  function bay(group) {
     const members = membersOf(group.id);
-    const r = readiness(members);
-    const standby = r.ready === 0;
-    const arrival = revealed.has(group.id) ? 'is-shown' : 'is-waiting';
-    return h('section', { id: `bay-${group.id}`, 'data-group': group.id, class: `ag-bay is-${group.id}${standby ? ' is-standby' : ''} ${arrival}`, style: { '--i': index }, 'aria-labelledby': `bay-${group.id}-name` },
+    return h('section', { class: `ag-bay is-${group.id}`, 'aria-labelledby': `bay-${group.id}-name` },
       h('header', { class: 'ag-bay-head' },
-        botHead(group.id, standby, 'is-small'),
+        botHead(group.id, 'is-small'),
         h('div', { class: 'ag-bay-title' },
           h('h2', { id: `bay-${group.id}-name` }, group.name),
           h('p', {}, group.summary)),
-        h('span', { class: `ag-bay-status${standby ? ' is-standby' : ''}` }, icon(standby ? 'moon' : 'power', 13), r.label)),
-      group.id === 'spec' ? specBay(members)
-        : group.id === 'running' ? h('div', { class: 'ag-bay-body' }, members.map((m) => botCard(m, { wide: true })))
+        h('span', { class: 'ag-bay-status' }, icon('bot', 13), countOf(members.length))),
+      group.id === 'spec' ? feature(group, specBay(members))
+        : group.id === 'running' ? feature(group, h('div', { class: 'ag-bay-body' }, members.map((m) => botCard(m, { wide: true }))))
           : group.id === 'scene' ? h('div', { class: 'ag-bay-body' }, members.map((m, i) => botCard(m, { lead: i === 0 })))
             : h('div', { class: 'ag-bay-body' }, members.map((m) => botCard(m))));
+  }
+
+  /** A small crew gets its bot at full size beside its cards, standing on a lit spot. */
+  function feature(group, body) {
+    return h('div', { class: 'ag-bay-feature' }, h('div', { class: 'ag-feature-bot' }, botHead(group.id, 'is-large')), body);
   }
 
   /** Clarifier hands the spec to the Spec writer: two cards and the handover between them. */
@@ -192,19 +194,16 @@ export async function renderCrew(root, { refreshSpend }) {
   }
 
   function botCard(m, { lead = false, wide = false } = {}) {
-    const soon = m.status === 'coming soon';
     const spent = status.byRole[m.id] ?? 0;
-    return h('article', { class: `ag-bot${soon ? ' is-soon' : ''}${lead ? ' is-lead' : ''}${wide ? ' is-wide' : ''}` },
+    return h('article', { class: `ag-bot${lead ? ' is-lead' : ''}${wide ? ' is-wide' : ''}` },
       h('div', { class: 'ag-bot-top' },
-        h('span', { class: `ag-avatar is-${m.group}${soon ? ' is-off' : ''}` }, icon(m.icon, lead ? 22 : 18)),
+        h('span', { class: `ag-avatar is-${m.group}` }, icon(m.icon, 18)),
         h('div', { class: 'ag-bot-name' },
           h('strong', {}, m.name),
           h('div', { class: 'ag-bot-chips' },
-            soon && h('span', { class: 'ag-chip is-soon' }, 'Coming soon'),
             h('span', { class: 'ag-chip is-quiet', title: `Can touch: ${m.canTouch.join(', ')}` }, AUTONOMY_LABEL[m.autonomy]))),
         h('span', { class: `ag-bot-spent${spent > 0 ? ' has-spend' : ''}`, title: 'Spent' }, money(spent))),
       h('p', { class: 'ag-bot-job' }, m.job),
-      m.note && h('p', { class: 'ag-bot-note' }, icon('info', 13), m.note),
       lead && phases(),
       wide ? h('div', { class: 'ag-bot-foot' }, config(m), flowTrace()) : config(m));
   }
@@ -231,7 +230,7 @@ export async function renderCrew(root, { refreshSpend }) {
     const steps = [['layers', 'Layout', 'Where each machine stands'], ['boxes', 'Machines', 'What does the work'], ['play', 'Process', 'How a unit moves through']];
     return h('ol', { class: 'ag-phases', 'aria-label': 'Build phases' },
       steps.map(([ic, name, line], i) => h('li', { style: { '--i': i } },
-        h('span', { class: 'ag-phase-icon' }, icon(ic, 16)),
+        h('span', { class: 'ag-phase-icon' }, icon(ic, 15)),
         h('div', {}, h('strong', {}, name), h('small', {}, line)),
         h('span', { class: 'ag-phase-gate', title: 'You approve before the next phase' }, icon('lock', 12)))));
   }
@@ -285,7 +284,7 @@ function flowStrip(flow, memberById) {
   return h('section', { class: 'ag-flow', 'aria-label': 'How a station gets built' },
     h('div', { class: 'ag-flow-head' },
       h('h2', {}, 'How a station gets built'),
-      h('span', { class: 'ag-chip is-quiet' }, icon('workflow', 13), 'LangGraph: coming soon')),
+      h('p', {}, 'Each crew hands its work to the next. Nothing is built before you approve the spec.')),
     h('ol', { class: 'ag-flow-steps', style: { '--n': flow.length } },
       h('li', { class: 'ag-flow-track', 'aria-hidden': 'true' }),
       flow.map((s, i) => {
@@ -305,17 +304,17 @@ const shortName = (group) => SHORT[group.id] ?? group.name;
 
 /**
  * A crew's bot, drawn from plain shapes so each crew reads differently at a glance:
- * spec talks (round head, eyes, a mouth that speaks), simulation is on standby (eyes shut),
+ * spec talks (round head, eyes, a mouth that speaks), simulation scans (a wide visor with a sweep),
  * scene builds (square head, one camera lens, side bolts), running signals (a tower of lights).
  */
-function botHead(kind, standby = false, size = '') {
+function botHead(kind, size = '') {
   const face = {
     spec: [h('span', { class: 'bot-eyes' }, h('i'), h('i')), h('span', { class: 'bot-mouth' }, h('i'), h('i'), h('i'))],
-    simulation: [h('span', { class: 'bot-eyes is-shut' }, h('i'), h('i')), h('span', { class: 'bot-zz' }, 'z', h('span', {}, 'z'))],
+    simulation: [h('span', { class: 'bot-scan' }, h('i'))],
     scene: [h('span', { class: 'bot-lens' }, h('i'))],
     running: [h('span', { class: 'bot-lights' }, h('i'), h('i'), h('i'))],
   }[kind] ?? [h('span', { class: 'bot-eyes' }, h('i'), h('i'))];
-  return h('span', { class: `bot is-${kind}${standby ? ' is-standby' : ''} ${size}`.trim(), 'aria-hidden': 'true' },
+  return h('span', { class: `bot is-${kind} ${size}`.trim(), 'aria-hidden': 'true' },
     h('span', { class: 'bot-antenna' }),
     h('span', { class: 'bot-head' }, h('span', { class: 'bot-face' }, face)),
     h('span', { class: 'bot-neck' }));
@@ -325,5 +324,5 @@ function skeleton() {
   return h('section', { class: 'ag-crew is-loading', 'aria-busy': 'true' },
     h('div', { class: 'ag-skel ag-skel-title' }), h('div', { class: 'ag-skel ag-skel-flow' }),
     h('div', { class: 'ag-skel-row' }, [0, 1, 2].map(() => h('div', { class: 'ag-skel ag-skel-tile' }))),
-    [0, 1, 2, 3].map(() => h('div', { class: 'ag-skel ag-skel-bay' })));
+    h('div', { class: 'ag-skel ag-skel-bay' }));
 }

@@ -22,6 +22,12 @@ const main = document.getElementById('agent');
 const stepper = document.querySelector('[data-stepper]');
 const footer = document.querySelector('[data-stepfoot]');
 let current = 0;
+/** A step's own Back / Next, for a walkthrough inside it: { prev, next, pips }. Reset on every route. */
+let nav = null;
+export function setNav(n) {
+  nav = n;
+  paintChrome();
+}
 
 /** How far the work has got, as a step number (2 to 4): the Brief is always open. */
 const reach = () => Math.min(4, Math.max(2, Number(localStorage.getItem(REACH_KEY)) || 2));
@@ -60,10 +66,17 @@ function paintChrome() {
   const prev = STEPS[current - 1];
   const next = STEPS[current + 1];
   const nextOpen = next && current + 2 <= open;
+  const own = (b, kind) => h('button', { type: 'button', class: `ag-btn ${kind}`, onclick: b.onClick },
+    kind === 'is-ghost' && icon('arrow-left', 16), b.label, kind === 'is-primary' && icon('arrow-right', 16));
+  const pips = nav?.pips && h('div', { class: 'ag-pips', role: 'tablist', 'aria-label': 'Walkthrough' },
+    nav.pips.labels.map((label, i) => h('button', { type: 'button', role: 'tab', class: `ag-pip${i === nav.pips.at ? ' is-current' : i < nav.pips.at ? ' is-done' : ''}`,
+      'aria-selected': String(i === nav.pips.at), 'aria-label': label, title: label, onclick: () => nav.pips.onPick(i) })));
   footer.replaceChildren(h('div', { class: 'ag-stepfoot-inner' },
-    prev ? h('a', { class: 'ag-btn is-ghost', href: `#/${prev.id}` }, icon('arrow-left', 16), prev.short) : h('span'),
-    h('span', { class: 'ag-stepfoot-count' }, `Step ${current + 1} of ${STEPS.length}`),
-    next
+    nav?.prev ? own(nav.prev, 'is-ghost') : prev ? h('a', { class: 'ag-btn is-ghost', href: `#/${prev.id}` }, icon('arrow-left', 16), prev.short) : h('span'),
+    pips || h('span', { class: 'ag-stepfoot-count' }, `Step ${current + 1} of ${STEPS.length}`),
+    nav?.next
+      ? own(nav.next, 'is-primary')
+      : next
       ? nextOpen
         ? h('a', { class: 'ag-btn is-primary', href: `#/${next.id}` }, `Next: ${next.short}`, icon('arrow-right', 16))
         : h('span', { class: 'ag-stepfoot-locked' }, h('small', {}, LOCKED[next.id]), h('button', { type: 'button', class: 'ag-btn is-primary', disabled: true }, `Next: ${next.short}`, icon('arrow-right', 16)))
@@ -81,13 +94,14 @@ async function route() {
   const step = STEPS[index];
   document.title = `${step.title} · TwinGen Station Builder`;
   main.dataset.view = step.id;
+  nav = null;
   paintChrome();
   main.replaceChildren();
   main.classList.remove('is-entering');
   void main.offsetWidth; // restart the enter animation
   main.classList.add('is-entering');
   window.scrollTo({ top: 0 });
-  if (step.id === 'crew') await renderCrew(main, { refreshSpend });
+  if (step.id === 'crew') await renderCrew(main, { refreshSpend, setNav });
   else await renderNew(main, { refreshSpend, step: step.id, setReach, goTo });
 }
 
