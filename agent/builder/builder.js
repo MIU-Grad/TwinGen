@@ -266,7 +266,7 @@ export function createBuilder({ registry, llm, root = null, maxRetries = 2, play
     if (type === 'composite') return true;
     const k = `${type}|${JSON.stringify(needs)}`;
     if (!canCache.has(k)) {
-      let ok = false;
+      let ok;
       try {
         const spec = registry.componentSpec(type, {}, {});
         const motions = spec.motions ?? {};
