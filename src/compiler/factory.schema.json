@@ -1,0 +1,1505 @@
+{
+  "$id": "https://twingen.local/spec/factory.schema.json",
+  "title": "factory.json",
+  "description": "A production line digital twin: line, product, stations (shell, equipment, process as ops) and the graph of typed ports. Generated from spec/factory.schema.js; do not edit.",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "version": {
+      "type": "number",
+      "const": 1
+    },
+    "line": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-zA-Z0-9]*$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "units": {
+          "default": "m",
+          "type": "string",
+          "const": "m"
+        },
+        "flow": {
+          "default": "+X",
+          "type": "string",
+          "const": "+X"
+        },
+        "runSize": {
+          "default": 8,
+          "description": "Units released per run",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 999
+        },
+        "taktTarget": {
+          "description": "Wanted takt (s per unit); the reviewer reports a line slower than this, with its bottleneck",
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 36000
+        },
+        "speeds": {
+          "default": [
+            1,
+            2,
+            10
+          ],
+          "description": "Simulation speed choices",
+          "minItems": 1,
+          "maxItems": 6,
+          "type": "array",
+          "items": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 100
+          }
+        },
+        "conventions": {
+          "default": {},
+          "type": "object",
+          "properties": {
+            "beltHeight": {
+              "description": "Top of the conveyor belts (m)",
+              "type": "number",
+              "minimum": 0.4,
+              "maximum": 1.5
+            },
+            "conveyor": {
+              "type": "object",
+              "properties": {
+                "speed": {
+                  "description": "m/s",
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 3
+                },
+                "ramp": {
+                  "description": "Acceleration ramp (s)",
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 3
+                }
+              }
+            },
+            "lift": {
+              "type": "object",
+              "properties": {
+                "drop": {
+                  "description": "Return line depth below the belt (m)",
+                  "type": "number",
+                  "minimum": 0.2,
+                  "maximum": 1
+                },
+                "duration": {
+                  "description": "Lift move (s)",
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 10
+                }
+              }
+            },
+            "transferLength": {
+              "description": "Gap between station conveyors (m)",
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 10
+            },
+            "holdSeconds": {
+              "description": "Re-check interval of a waiting station (s)",
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 5
+            }
+          },
+          "description": "Overrides of the line conventions (constitution.md); anything left out keeps its default"
+        }
+      },
+      "required": [
+        "id",
+        "title"
+      ]
+    },
+    "product": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "catalog"
+            },
+            "type": {
+              "type": "string",
+              "pattern": "^[a-z][a-zA-Z0-9]*$",
+              "description": "Catalog product type"
+            },
+            "params": {
+              "default": {},
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {}
+            }
+          },
+          "required": [
+            "kind",
+            "type"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "parametric"
+            },
+            "params": {
+              "default": {},
+              "description": "Shape (box | cylinder | bottle | tray), length / width / height (m), finish, colours, fill level, label text; stages raw → processed → filled → capped → labelled",
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {}
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "glb"
+            },
+            "file": {
+              "type": "string",
+              "pattern": "^[\\w.-]+\\.glb$",
+              "description": "The owner's model of the product"
+            },
+            "params": {
+              "default": {},
+              "description": "scale, turn, grasp [x, y, z] (the grasp point the user marked), processedTint, labelText",
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {}
+            }
+          },
+          "required": [
+            "kind",
+            "file"
+          ]
+        }
+      ],
+      "description": "What flows down the line: a catalog product, a parametric one, or the owner's GLB model"
+    },
+    "stations": {
+      "minItems": 1,
+      "maxItems": 40,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-zA-Z0-9]*$"
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 8
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "shell": {
+            "description": "Shared furniture (slab, conveyor, lifts, sign, HMI, stack light)",
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "pattern": "^[a-z][a-zA-Z0-9]*$",
+                "description": "Catalog shell preset"
+              },
+              "params": {
+                "default": {},
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "equipment": {
+            "default": [],
+            "description": "This station's own machines",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-zA-Z0-9]*$"
+                },
+                "type": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-zA-Z0-9]*$",
+                  "description": "Catalog component type; \"composite\" for a machine put together from parts (params.parts: basic frames, axes, tools, each on a mount point of an earlier one)"
+                },
+                "params": {
+                  "default": {},
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string"
+                  },
+                  "additionalProperties": {}
+                },
+                "position": {
+                  "default": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "description": "Station-local position (m): flow +X, walkway +Z",
+                  "type": "array",
+                  "prefixItems": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ],
+                  "items": false,
+                  "minItems": 3,
+                  "maxItems": 3
+                },
+                "rotationY": {
+                  "default": 0,
+                  "description": "Turn about the vertical axis (rad)",
+                  "type": "number",
+                  "minimum": -6.283185307179586,
+                  "maximum": 6.283185307179586
+                },
+                "beltHeight": {
+                  "description": "This machine's own belt / surface height when it differs from the line (a lower carton line)",
+                  "type": "number",
+                  "minimum": 0.2,
+                  "maximum": 1.5
+                }
+              },
+              "required": [
+                "id",
+                "type"
+              ]
+            }
+          },
+          "conveyor": {
+            "description": "Station conveyor id (default: the shell's)",
+            "type": "string",
+            "pattern": "^[a-z][a-zA-Z0-9]*$"
+          },
+          "workState": {
+            "default": "WORKING",
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9_]*$"
+          },
+          "role": {
+            "default": "station",
+            "description": "transfer: a station that carries units between two others (a row former); a line plays it with its transfers, after the stations each frame",
+            "type": "string",
+            "enum": [
+              "station",
+              "transfer"
+            ]
+          },
+          "parallel": {
+            "description": "Copies of this station working side by side (a slow station): ids <id>1 … <id>N, each edge to or from it repeated for every copy; units go to whichever copy has room",
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 6
+          },
+          "inputStage": {
+            "description": "Product stage a unit arrives in",
+            "type": "string"
+          },
+          "unit": {
+            "description": "What this station's units are, when not the line product (cases a station upstream packed the products into): fed stand-alone and planned with",
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "pattern": "^[a-z][a-zA-Z0-9]*$",
+                "description": "Catalog product type"
+              },
+              "params": {
+                "default": {},
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "ports": {
+            "default": {},
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "pattern": "^[a-z][a-zA-Z0-9]*$"
+            },
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "machine": {
+                  "description": "Machine the port belongs to (default: the station conveyor)",
+                  "type": "string",
+                  "pattern": "^[a-z][a-zA-Z0-9]*$"
+                },
+                "port": {
+                  "description": "Port name on that machine (default: the station port name)",
+                  "type": "string",
+                  "pattern": "^[a-z][a-zA-Z0-9]*$"
+                },
+                "offset": {
+                  "description": "The place is this far from the machine port, in the machine frame (m): e.g. inside an infeed tunnel",
+                  "type": "array",
+                  "prefixItems": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ],
+                  "items": false,
+                  "minItems": 3,
+                  "maxItems": 3
+                },
+                "direction": {
+                  "type": "string",
+                  "enum": [
+                    "in",
+                    "out"
+                  ]
+                },
+                "slots": {
+                  "description": "Extra output: places it holds, filled in turn (the oldest is cleared when full); the station offers the fact <port>Slot",
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 20
+                },
+                "standalone": {
+                  "description": "Machines that only serve this port when it is not connected",
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-zA-Z0-9]*$"
+                  }
+                },
+                "connected": {
+                  "description": "Machines that only exist when the port is connected (an open-ended hood instead of a closed tunnel)",
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-zA-Z0-9]*$"
+                  }
+                }
+              }
+            }
+          },
+          "prepare": {
+            "description": "Ops played at the start of each cycle once a unit is waiting, before it is taken in (the station readies itself; they cannot touch the unit)",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "op": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-zA-Z0-9]*$"
+                }
+              },
+              "required": [
+                "op"
+              ],
+              "additionalProperties": {}
+            }
+          },
+          "intake": {
+            "description": "Default: raise stop, convey to work, locate",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "op": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-zA-Z0-9]*$"
+                }
+              },
+              "required": [
+                "op"
+              ],
+              "additionalProperties": {}
+            }
+          },
+          "process": {
+            "default": [],
+            "description": "The station's process as ops (an indexing station leaves it empty)",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "op": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-zA-Z0-9]*$"
+                }
+              },
+              "required": [
+                "op"
+              ],
+              "additionalProperties": {}
+            }
+          },
+          "batch": {
+            "description": "Units arrive as batches standing like this (a 2 × 2 group of cans); ops reach single members as items member1 … memberN",
+            "type": "object",
+            "properties": {
+              "members": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 12,
+                "description": "Units per batch"
+              },
+              "pitch": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 2,
+                "description": "Distance between the units of a row, along X (m)"
+              },
+              "rows": {
+                "default": 1,
+                "description": "Rows across the flow (Z)",
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 4
+              },
+              "rowPitch": {
+                "default": 0,
+                "description": "Distance between rows, along Z (m)",
+                "type": "number",
+                "minimum": 0,
+                "maximum": 2
+              },
+              "rowsFrom": {
+                "default": "rear",
+                "description": "Which row the member numbers start in (rear = −Z)",
+                "type": "string",
+                "enum": [
+                  "rear",
+                  "front"
+                ]
+              }
+            },
+            "required": [
+              "members",
+              "pitch"
+            ]
+          },
+          "indexing": {
+            "description": "Indexing station: batches of units at positions along the conveyor, moved together one position per machine cycle",
+            "type": "object",
+            "properties": {
+              "members": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 12,
+                "description": "Units per batch"
+              },
+              "pitch": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 2,
+                "description": "Distance between the units of a batch, along X (m)"
+              },
+              "positions": {
+                "minItems": 2,
+                "maxItems": 12,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-zA-Z0-9]*$"
+                    },
+                    "x": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "x"
+                  ]
+                },
+                "description": "Batch-centre places along the conveyor, in flow order, evenly spaced (station frame, m)"
+              },
+              "enter": {
+                "type": "string",
+                "pattern": "^[a-z][a-zA-Z0-9]*$",
+                "description": "Position where a new batch is taken in (before the index moves it on)"
+              },
+              "exit": {
+                "type": "string",
+                "pattern": "^[a-z][a-zA-Z0-9]*$",
+                "description": "Position the exit phase takes a batch from"
+              },
+              "index": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "op": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-zA-Z0-9]*$"
+                    }
+                  },
+                  "required": [
+                    "op"
+                  ],
+                  "additionalProperties": {}
+                },
+                "description": "Ops of the index phase; one indexBatches moves the batches"
+              },
+              "exitOps": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "op": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-zA-Z0-9]*$"
+                    }
+                  },
+                  "required": [
+                    "op"
+                  ],
+                  "additionalProperties": {}
+                },
+                "description": "Ops that take the batch at `exit` away (e.g. dischargeBatch)"
+              },
+              "work": {
+                "default": [],
+                "description": "Work at positions, e.g. filling, capping",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "at": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-zA-Z0-9]*$"
+                    },
+                    "ops": {
+                      "minItems": 1,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "op": {
+                            "type": "string",
+                            "pattern": "^[a-z][a-zA-Z0-9]*$"
+                          }
+                        },
+                        "required": [
+                          "op"
+                        ],
+                        "additionalProperties": {}
+                      }
+                    }
+                  },
+                  "required": [
+                    "at",
+                    "ops"
+                  ]
+                }
+              },
+              "order": {
+                "description": "Phase order in a machine cycle: \"index\", \"exit\" and work positions (default: index, exit, then work in order)",
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-zA-Z0-9]*$"
+                }
+              },
+              "preload": {
+                "default": [],
+                "description": "Positions that hold a batch when the station is reset (the reference filling line starts with one at staging)",
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-zA-Z0-9]*$"
+                }
+              },
+              "startWhen": {
+                "default": "always",
+                "description": "downstreamEmpty: a machine cycle (the index) only starts while the next station holds no unit (the reference factory holds its filling line so)",
+                "type": "string",
+                "enum": [
+                  "always",
+                  "downstreamEmpty"
+                ]
+              }
+            },
+            "required": [
+              "members",
+              "pitch",
+              "positions",
+              "enter",
+              "exit",
+              "index",
+              "exitOps"
+            ]
+          },
+          "output": {
+            "description": "Default: release, convey to output",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "op": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-zA-Z0-9]*$"
+                }
+              },
+              "required": [
+                "op"
+              ],
+              "additionalProperties": {}
+            }
+          },
+          "home": {
+            "default": {},
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "pattern": "^[a-z][a-zA-Z0-9]*$"
+            },
+            "additionalProperties": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string",
+                "pattern": "^[a-z][a-zA-Z0-9]*$"
+              },
+              "additionalProperties": {
+                "type": [
+                  "string",
+                  "number"
+                ]
+              }
+            }
+          },
+          "stock": {
+            "default": {},
+            "description": "Stock items: copies of product parts presented at machine ports (a supermarket)",
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "pattern": "^[a-z][a-zA-Z0-9]*$"
+            },
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "part": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z][A-Za-z0-9_]*$",
+                  "description": "Product part this is a copy of"
+                },
+                "mode": {
+                  "default": "kit",
+                  "description": "How it rests: as in the kit tray, or as assembled",
+                  "type": "string",
+                  "enum": [
+                    "kit",
+                    "asm"
+                  ]
+                },
+                "at": {
+                  "type": "object",
+                  "properties": {
+                    "machine": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-zA-Z0-9]*$",
+                      "description": "Machine holding it (a bin, saddle, nest…)"
+                    },
+                    "port": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-zA-Z0-9]*$",
+                      "description": "Port it rests on"
+                    },
+                    "offset": {
+                      "default": [
+                        0,
+                        0,
+                        0
+                      ],
+                      "description": "From the port, machine frame (m)",
+                      "type": "array",
+                      "prefixItems": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "number"
+                        }
+                      ],
+                      "items": false,
+                      "minItems": 3,
+                      "maxItems": 3
+                    }
+                  },
+                  "required": [
+                    "machine",
+                    "port"
+                  ]
+                }
+              },
+              "required": [
+                "part",
+                "at"
+              ]
+            }
+          },
+          "stacks": {
+            "default": {},
+            "description": "Stacks the station builds across units (cases on a pallet); facts <stack>Slot and <stack>Fills",
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "pattern": "^[a-z][a-zA-Z0-9]*$"
+            },
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "machine": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-zA-Z0-9]*$",
+                  "description": "Machine the stack is built on (a pallet)"
+                },
+                "port": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-zA-Z0-9]*$",
+                  "description": "Its surface port"
+                },
+                "columns": {
+                  "minItems": 1,
+                  "maxItems": 10,
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "description": "Spot offsets along the machine X (m)"
+                },
+                "rows": {
+                  "minItems": 1,
+                  "maxItems": 10,
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "description": "Spot offsets along the machine Z (m)"
+                },
+                "layers": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 10
+                },
+                "layerHeight": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 2,
+                  "description": "Height of one layer (m)"
+                },
+                "gap": {
+                  "default": 0,
+                  "description": "Clearance above the surface / layer below (m)",
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 0.05
+                }
+              },
+              "required": [
+                "machine",
+                "port",
+                "columns",
+                "rows",
+                "layers",
+                "layerHeight"
+              ]
+            }
+          },
+          "sensors": {
+            "default": [],
+            "description": "Presence sensors: a machine motion that reads blocked while a unit crosses it (photo-eyes)",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "machine": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-zA-Z0-9]*$",
+                  "description": "The sensor (e.g. a photo-eye standing on the conveyor)"
+                },
+                "motion": {
+                  "default": "beam",
+                  "description": "Its motion with the two values below",
+                  "type": "string",
+                  "pattern": "^[a-z][a-zA-Z0-9]*$"
+                },
+                "clear": {
+                  "default": "clear",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "blocked": {
+                  "default": "blocked",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "across": {
+                  "default": 0.75,
+                  "description": "Units within this distance across the conveyor (Z) count (m)",
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 3
+                }
+              },
+              "required": [
+                "machine"
+              ]
+            }
+          },
+          "supplies": {
+            "default": {},
+            "description": "Supply stock on the decks of a machine (a rack of empty containers, flat cases), drawn one by one as the station brings units in or makes items",
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "pattern": "^[a-z][a-zA-Z0-9]*$"
+            },
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "machine": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-zA-Z0-9]*$",
+                  "description": "Machine holding the stock (a rack)"
+                },
+                "decks": {
+                  "minItems": 1,
+                  "maxItems": 8,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-zA-Z0-9]*$"
+                  },
+                  "description": "Its ports the stock stands on, filled in this order (lowest first)"
+                },
+                "product": {
+                  "description": "What the items are (default: the station's units, at its input stage)",
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "params": {
+                      "default": {},
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    },
+                    "stage": {
+                      "description": "Stage the stock items show",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type"
+                  ]
+                },
+                "columns": {
+                  "minItems": 1,
+                  "maxItems": 12,
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "description": "Item offsets along the machine X (m)"
+                },
+                "rows": {
+                  "minItems": 1,
+                  "maxItems": 12,
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "description": "Item offsets along the machine Z (m)"
+                },
+                "layers": {
+                  "default": 1,
+                  "description": "Items stacked on each deck",
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 6
+                },
+                "layerHeight": {
+                  "default": 0,
+                  "description": "Height of one layer (m)",
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 2
+                },
+                "turn": {
+                  "default": 0,
+                  "description": "Items turned about Y (rad)",
+                  "type": "number",
+                  "minimum": -3.141592653589793,
+                  "maximum": 3.141592653589793
+                },
+                "draws": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "const": "units",
+                      "description": "one item per unit (batch member) the station brings in from outside"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "made": {
+                          "type": "string",
+                          "pattern": "^[a-z][a-zA-Z0-9]*$",
+                          "description": "one item each time an op makes an item of this name (spawn)"
+                        }
+                      },
+                      "required": [
+                        "made"
+                      ]
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "machine",
+                "decks",
+                "columns",
+                "rows",
+                "draws"
+              ]
+            }
+          },
+          "connections": {
+            "default": [],
+            "description": "Pipes and hoses between machine anchors (\"machine.anchor\"), e.g. from a supply pump to a machine inlet",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-zA-Z0-9]*$"
+                },
+                "from": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-zA-Z0-9]*\\.[a-z][a-zA-Z0-9]*$",
+                  "description": "Start: \"machine.anchor\""
+                },
+                "to": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-zA-Z0-9]*\\.[a-z][a-zA-Z0-9]*$",
+                  "description": "End: \"machine.anchor\""
+                },
+                "kind": {
+                  "default": "pipe",
+                  "description": "Rigid pipe run, or flexible hose",
+                  "type": "string",
+                  "enum": [
+                    "pipe",
+                    "hose"
+                  ]
+                },
+                "radius": {
+                  "description": "Outer radius (m); default 0.026 pipe, 0.018 hose",
+                  "type": "number",
+                  "minimum": 0.003,
+                  "maximum": 0.1
+                },
+                "material": {
+                  "description": "Default stainless (pipe), hose (hose)",
+                  "type": "string",
+                  "enum": [
+                    "stainless",
+                    "brushed",
+                    "aluminium",
+                    "hose",
+                    "airLine",
+                    "frame",
+                    "cableBlack"
+                  ]
+                },
+                "route": {
+                  "default": "up",
+                  "description": "Pipe: rise to the end height first, or run across first",
+                  "type": "string",
+                  "enum": [
+                    "up",
+                    "across"
+                  ]
+                },
+                "flanges": {
+                  "default": true,
+                  "description": "Pipe: a flange at each end",
+                  "type": "boolean"
+                },
+                "sag": {
+                  "default": [
+                    0,
+                    -0.1,
+                    0
+                  ],
+                  "description": "Hose: offset of its middle from the straight line (m)",
+                  "type": "array",
+                  "prefixItems": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ],
+                  "items": false,
+                  "minItems": 3,
+                  "maxItems": 3
+                },
+                "startTangent": {
+                  "default": [
+                    0,
+                    -0.12,
+                    0
+                  ],
+                  "description": "Hose: direction it leaves `from` (m)",
+                  "type": "array",
+                  "prefixItems": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ],
+                  "items": false,
+                  "minItems": 3,
+                  "maxItems": 3
+                },
+                "endTangent": {
+                  "default": [
+                    0,
+                    0.12,
+                    0
+                  ],
+                  "description": "Hose: direction it arrives at `to`, from the end (m)",
+                  "type": "array",
+                  "prefixItems": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ],
+                  "items": false,
+                  "minItems": 3,
+                  "maxItems": 3
+                }
+              },
+              "required": [
+                "id",
+                "from",
+                "to"
+              ]
+            }
+          },
+          "status": {
+            "default": {},
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "pattern": "^[a-zA-Z][a-zA-Z0-9]*$"
+            },
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number"
+              ]
+            }
+          },
+          "signals": {
+            "default": {},
+            "type": "object",
+            "properties": {
+              "beacon": {
+                "type": "object",
+                "properties": {
+                  "machine": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-zA-Z0-9]*$"
+                  },
+                  "motion": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-zA-Z0-9]*$"
+                  }
+                }
+              },
+              "display": {
+                "type": "object",
+                "properties": {
+                  "machine": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-zA-Z0-9]*$"
+                  },
+                  "screen": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-zA-Z0-9]*$"
+                  },
+                  "rows": {
+                    "maxItems": 6,
+                    "type": "array",
+                    "items": {
+                      "type": "array",
+                      "prefixItems": [
+                        {
+                          "type": "string",
+                          "maxLength": 24
+                        },
+                        {
+                          "type": "string",
+                          "pattern": "^[a-zA-Z][a-zA-Z0-9]*$"
+                        }
+                      ],
+                      "items": false,
+                      "minItems": 2,
+                      "maxItems": 2
+                    }
+                  },
+                  "bar": {
+                    "type": "object",
+                    "properties": {
+                      "value": {
+                        "type": "string",
+                        "pattern": "^[a-zA-Z][a-zA-Z0-9]*$"
+                      },
+                      "total": {
+                        "type": "string",
+                        "pattern": "^[a-zA-Z][a-zA-Z0-9]*$"
+                      },
+                      "label": {
+                        "type": "string",
+                        "maxLength": 100
+                      }
+                    },
+                    "required": [
+                      "value",
+                      "total",
+                      "label"
+                    ]
+                  }
+                }
+              },
+              "dashboard": {
+                "description": "A structured status dashboard (gauges, heat-map grid, footer)",
+                "type": "object",
+                "properties": {
+                  "machine": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-zA-Z0-9]*$"
+                  },
+                  "screen": {
+                    "default": "screen",
+                    "description": "Display name on that machine",
+                    "type": "string",
+                    "pattern": "^[a-z][a-zA-Z0-9]*$"
+                  },
+                  "title": {
+                    "default": "{unit}",
+                    "description": "Text with {statusKey} fields",
+                    "type": "string",
+                    "maxLength": 60
+                  },
+                  "gauges": {
+                    "default": [],
+                    "maxItems": 4,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "label": {
+                          "type": "string",
+                          "maxLength": 16
+                        },
+                        "value": {
+                          "type": "string",
+                          "pattern": "^[a-zA-Z][a-zA-Z0-9]*$",
+                          "description": "Status key with the value"
+                        },
+                        "target": {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        },
+                        "unit": {
+                          "default": "",
+                          "type": "string",
+                          "maxLength": 6
+                        },
+                        "color": {
+                          "default": "#2fd0c6",
+                          "type": "string",
+                          "pattern": "^#[0-9a-fA-F]{6}$"
+                        }
+                      },
+                      "required": [
+                        "label",
+                        "value",
+                        "target"
+                      ]
+                    }
+                  },
+                  "grid": {
+                    "type": "object",
+                    "properties": {
+                      "label": {
+                        "type": "string",
+                        "maxLength": 24
+                      },
+                      "cols": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 5
+                      },
+                      "values": {
+                        "type": "string",
+                        "pattern": "^[a-zA-Z][a-zA-Z0-9]*$",
+                        "description": "Status key holding a list of numbers (null = not yet)"
+                      },
+                      "range": {
+                        "type": "array",
+                        "prefixItems": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "number"
+                          }
+                        ],
+                        "items": false,
+                        "minItems": 2,
+                        "maxItems": 2
+                      }
+                    },
+                    "required": [
+                      "label",
+                      "cols",
+                      "values",
+                      "range"
+                    ]
+                  },
+                  "checks": {
+                    "default": [],
+                    "maxItems": 8,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "label": {
+                          "type": "string",
+                          "maxLength": 40
+                        },
+                        "value": {
+                          "default": "",
+                          "description": "Text with {statusKey} fields",
+                          "type": "string",
+                          "maxLength": 40
+                        },
+                        "state": {
+                          "default": "pending",
+                          "description": "pending | pass | fail, or a {statusKey} holding one",
+                          "type": "string",
+                          "maxLength": 40
+                        }
+                      },
+                      "required": [
+                        "label"
+                      ]
+                    }
+                  },
+                  "verdict": {
+                    "description": "Status key holding PASS / REJECT (anything else: none yet)",
+                    "type": "string",
+                    "pattern": "^[a-zA-Z][a-zA-Z0-9]*$"
+                  },
+                  "footer": {
+                    "default": "",
+                    "description": "Text with {statusKey} fields",
+                    "type": "string",
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "machine"
+                ]
+              }
+            }
+          },
+          "feed": {
+            "type": "object",
+            "properties": {
+              "fromLift": {
+                "default": true,
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "required": [
+          "id",
+          "title"
+        ]
+      }
+    },
+    "graph": {
+      "default": {
+        "edges": []
+      },
+      "type": "object",
+      "properties": {
+        "edges": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "from": {
+                "type": "string",
+                "pattern": "^[a-z][a-zA-Z0-9]*\\.[a-z][a-zA-Z0-9]*$",
+                "description": "Output port, \"station.port\""
+              },
+              "to": {
+                "type": "string",
+                "pattern": "^[a-z][a-zA-Z0-9]*\\.[a-z][a-zA-Z0-9]*$",
+                "description": "Input port, \"station.port\""
+              },
+              "carries": {
+                "description": "What flows (checked against both ports)",
+                "type": "string",
+                "enum": [
+                  "unit",
+                  "batch",
+                  "case",
+                  "pallet"
+                ]
+              },
+              "transport": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "default": "conveyor",
+                    "description": "conveyor: a transfer conveyor fills the gap; direct: the two ports meet (the layout stands the stations so) and the unit is handed over where it stands",
+                    "type": "string",
+                    "enum": [
+                      "conveyor",
+                      "direct"
+                    ]
+                  },
+                  "type": {
+                    "description": "Catalog component for the transfer (conveyor)",
+                    "type": "string",
+                    "pattern": "^[a-z][a-zA-Z0-9]*$"
+                  },
+                  "params": {
+                    "default": {},
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {}
+                  },
+                  "capacity": {
+                    "description": "Units the transfer holds queued, a pitch apart (a buffer between two stations); default 1",
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 20
+                  }
+                }
+              }
+            },
+            "required": [
+              "from",
+              "to",
+              "transport"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "required": [
+    "version",
+    "line",
+    "product",
+    "stations"
+  ]
+}

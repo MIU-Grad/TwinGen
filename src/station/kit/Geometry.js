@@ -20,7 +20,7 @@ export function addMesh(parent, geometry, material, name, position, { castShadow
   object.castShadow = castShadow;
   object.receiveShadow = receiveShadow;
   if (position) object.position.set(...position);
-  parent.add(object);
+  parent?.add(object);
   return object;
 }
 
@@ -76,7 +76,18 @@ export function flange(parent, radius, position, material, name, axis = 'y') {
   return cylinder(parent, radius, 0.018, position, material, name, { axis, segments: 20 });
 }
 
-export function canvasTexture(width, height, draw) {
+/**
+ * Canvas-drawn texture. In Node (tests, no DOM) there is no canvas, so a 1×1 texture of the
+ * `fallback` colour [r, g, b, a] (0–255) is returned instead: stations still build and can be measured.
+ */
+export function canvasTexture(width, height, draw, { fallback = [128, 128, 128, 255] } = {}) {
+  if (typeof document === 'undefined') {
+    const flat = new THREE.DataTexture(new Uint8Array(fallback), 1, 1);
+    flat.needsUpdate = true;
+    flat.userData.headless = true;
+    flat.colorSpace = THREE.SRGBColorSpace;
+    return flat;
+  }
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;

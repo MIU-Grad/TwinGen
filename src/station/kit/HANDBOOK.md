@@ -106,7 +106,7 @@ Every export, by file. "`parent`" is the group the new object is added to; posit
 | Export | Use |
 |---|---|
 | `group(parent, name, position?)` | New named `THREE.Group`; `parent` may be `null`. Returns the group. |
-| `addMesh(parent, geometry, material, name, position?, { castShadow = true, receiveShadow = true })` | Adds a named mesh with shadows on. Returns the mesh. |
+| `addMesh(parent, geometry, material, name, position?, { castShadow = true, receiveShadow = true })` | Adds a named mesh with shadows on. Returns the mesh. `parent` may be null (add it yourself later). |
 | `roundedBoxGeometry([w, h, d], radius = 0.01, segments = 3)` | Bevelled box geometry. The radius is clamped so thin plates stay valid. |
 | `roundedBox(parent, [w, h, d], position, material, name, radius = 0.01)` | **The default for anything boxy**: bevelled edges catch the light. Returns the mesh. |
 | `box(parent, [w, h, d], position, material, name)` | Sharp box, for small or hidden parts (rails, ties, strips). |
@@ -115,7 +115,7 @@ Every export, by file. "`parent`" is the group the new object is added to; posit
 | `cylinderBetween(parent, from, to, radius, material, name, segments = 16)` | A rod from point `from` to point `to` (arrays). Struts, rods, cables. |
 | `pipeRun(parent, points, radius, material, name)` | Rigid pipe through a list of points, with an elbow sphere at each bend. Returns a group. |
 | `flange(parent, radius, position, material, name, axis = 'y')` | 18 mm pipe flange disc. |
-| `canvasTexture(width, height, draw)` | Texture drawn by `draw(context2d, width, height)`. For screens, markings and custom labels. |
+| `canvasTexture(width, height, draw, { fallback }?)` | Texture drawn by `draw(context2d, width, height)`. For screens, markings and custom labels. In Node (tests, no DOM) it returns a 1×1 texture of `fallback` ([r, g, b, a], 0–255, grey by default), so a station still builds headless. |
 
 ### `Materials.js`: finishes
 
