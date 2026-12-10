@@ -60,8 +60,9 @@ function addToolScrewdriver(tool, materials, { fingerLength, offsetX = 0.13 }) {
   const root = group(tool, 'Screwdriver', [offsetX, 0, 0]);
   const bodyY = fingerLength + 0.02;
   box(root, [offsetX - 0.03, 0.02, 0.03], [-(offsetX - 0.03) / 2 - 0.02, bodyY + 0.01, 0], materials.aluminium, 'Screwdriver bracket');
-  cylinder(root, 0.022, 0.12, [0, bodyY + 0.06, 0], materials.machineBlue, 'Spindle motor', { segments: 18 });
-  cylinder(root, 0.016, 0.05, [0, bodyY - 0.025, 0], materials.machineGrey, 'Slide cylinder', { segments: 16 });
+  // Slim (24 mm) so it can drive a screw 34 mm from a tall part's centre without touching it.
+  cylinder(root, 0.012, 0.12, [0, bodyY + 0.06, 0], materials.machineBlue, 'Spindle motor', { segments: 18 });
+  cylinder(root, 0.012, 0.05, [0, bodyY - 0.025, 0], materials.machineGrey, 'Slide cylinder', { segments: 16 });
   cylinder(root, 0.004, 0.22, [0.03, bodyY + 0.09, 0], materials.guide, 'Screw feed tube', { segments: 8 });
   const bit = group(root, 'Bit');
   cylinder(bit, 0.009, 0.03, [0, 0.055, 0], materials.chrome, 'Bit holder', { segments: 14 });

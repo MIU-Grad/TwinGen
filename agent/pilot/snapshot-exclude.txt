@@ -1,0 +1,24 @@
+# What the pilot agent must not see (D28 (4)); paths relative to the repo root.
+/.git/
+/.github/
+/.claude/
+/.agent-cache/
+/agent/
+/sim/
+/docs/
+/CLAUDE.md
+/.env*
+/node_modules/
+/dist/
+/coverage/
+/verify-out/
+/floor-plan-shots/
+# The station being rebuilt (its spec is passed in separately). The full line stays: its files
+# only name ST2, and hiding them makes the app log errors that fail every verify run.
+/src/station/printer-line/st2-frame/
+# Earlier pilot output: a later run must not see an earlier one.
+/src/station/generated/
+# Tests that import the hidden ST2.
+/src/station/printer-line/line/PrinterLine.test.js
+/src/spec/validateSpec.test.js
+/src/verify/SpecChecks.test.js

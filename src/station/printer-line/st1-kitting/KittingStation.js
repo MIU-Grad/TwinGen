@@ -1,4 +1,5 @@
-import { AssemblyStation, createStationShell } from '../common/AssemblyStation.js';
+import { StationController } from '../../kit/StationController.js';
+import { createStationShell } from '../common/PrinterStationShell.js';
 import { KITTING_DEFINITION } from './KittingDefinition.js';
 import { addKittingEquipment } from './KittingEquipment.js';
 import { KittingCycle } from './KittingCycle.js';
@@ -31,7 +32,7 @@ export function buildKittingStation(definition = KITTING_DEFINITION) {
   return parts;
 }
 
-export class KittingStation extends AssemblyStation {
+export class KittingStation extends StationController {
   constructor(options) {
     super({
       ...options,

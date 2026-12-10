@@ -38,3 +38,6 @@ CLAUDE.md
 
 # SimPy output (generated; kept local)
 sim/out/
+
+# Pilot run records (step 9; transcripts, screenshots)
+agent/pilot/runs/
