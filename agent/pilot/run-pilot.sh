@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# The pilot (step 9 of docs/STATION_BUILDER_AGENT.md): Claude Code rebuilds ST2 from its spec
+# and the kit handbook, in a capped, offline container (D28), signed in with the user's
+# Claude Code subscription (a token from `claude setup-token`, never the login files).
+#
+#   agent/pilot/run-pilot.sh sonnet|opus [run tag]
+#
+# Output: the station in src/station/generated/st2-pilot-<model>[-<tag>]/ (e.g. `sonnet 2` for a
+# second Sonnet run gives st2-pilot-sonnet-2), the run's record in
+# agent/pilot/runs/<slug>-<time>/ (transcript.jsonl, stderr.log, verify-out/, summary.txt).
+# One run at a time; refuses to start with less than 7 GB of free memory.
+set -euo pipefail
+
+REPO="$(cd "$(dirname "$0")/../.." && pwd)"
+PILOT="$REPO/agent/pilot"
+TOKEN_FILE="${TWINGEN_PILOT_TOKEN:-$HOME/.config/twingen-pilot/token.env}"
+NAME=twingen-pilot
+LIMIT_SECONDS=$((47 * 60))   # the container stops itself at 45 min; this is the backstop
+
+die() { echo "run-pilot: $*" >&2; exit 1; }
+
+case "${1:-}" in
+  sonnet) MODEL=claude-sonnet-5-5 ;;
+  opus) MODEL=claude-opus-5-5 ;;
+  *) die "usage: agent/pilot/run-pilot.sh sonnet|opus [run tag]" ;;
+esac
+[[ "${2:-}" =~ ^[a-z0-9]*$ ]] || die "the run tag may only hold lower-case letters and digits"
+SLUG="st2-pilot-$1${2:+-$2}"
+OUT="$REPO/src/station/generated/$SLUG"
+RUN="$PILOT/runs/$SLUG-$(date +%Y%m%d-%H%M)"
+
+[ -r "$TOKEN_FILE" ] || die "no token file at $TOKEN_FILE (see agent/pilot/README.md)"
+grep -q '^CLAUDE_CODE_OAUTH_TOKEN=.' "$TOKEN_FILE" || die "$TOKEN_FILE has no CLAUDE_CODE_OAUTH_TOKEN= line"
+[ -z "$(docker ps -q --filter "name=^${NAME}$")" ] || die "a pilot is already running"
+[ ! -e "$OUT" ] || die "$OUT already exists; move it away first"
+FREE_GB=$(awk '/MemAvailable/ { print int($2 / 1048576) }' /proc/meminfo)
+[ "$FREE_GB" -ge 7 ] || die "only $FREE_GB GB of memory free; need 7 (stop other containers first)"
+
+echo "run-pilot: building the image (cached after the first time)…"
+docker build -q -t "$NAME" -f "$PILOT/Dockerfile" "$REPO" >/dev/null
+
+mkdir -p "$RUN/verify-out" "$OUT"
+echo "run-pilot: snapshot of the repo without the hidden files…"
+rsync -a --exclude-from="$PILOT/snapshot-exclude.txt" "$REPO/" "$RUN/snapshot/"
+# The sandbox is offline: drop the Google Fonts link, whose failed load would fail every verify
+# run (a console error). Only the snapshot changes; the page falls back to the system font.
+sed -i '/fonts\.googleapis\.com\|fonts\.gstatic\.com/d' "$RUN/snapshot/index.html"
+
+# The spec, renamed to the pilot station's id so verify finds it and nothing clashes with ST2.
+node -e '
+  const fs = require("fs");
+  const [from, to, slug] = process.argv.slice(1);
+  const spec = JSON.parse(fs.readFileSync(from, "utf8"));
+  spec.meta.id = slug;
+  delete spec.meta.line;
+  spec.meta.notes = [...(spec.meta.notes ?? []), `Pilot copy: meta.id set to ${slug}, meta.line removed.`];
+  fs.writeFileSync(to, JSON.stringify(spec, null, 2) + "\n");
+' "$REPO/src/station/printer-line/st2-frame/spec.json" "$OUT/spec.json" "$SLUG"
+
+echo "run-pilot: $SLUG on $MODEL, started $(date +%H:%M). Record: $RUN"
+START=$(date +%s)
+( sleep "$LIMIT_SECONDS"; docker stop -t 20 "$NAME" >/dev/null 2>&1 ) &
+WATCHDOG=$!
+STATUS=0
+docker run --rm --name "$NAME" \
+  --cpus 4 --memory 6g --memory-swap 6g --pids-limit 512 \
+  --cap-add NET_ADMIN --cap-add NET_RAW --sysctl net.ipv6.conf.all.disable_ipv6=1 \
+  --env-file "$TOKEN_FILE" -e PILOT_MODEL="$MODEL" -e PILOT_SLUG="$SLUG" \
+  -v "$RUN/snapshot:/snapshot:ro" \
+  -v "$PILOT/PROMPT.md:/pilot/PROMPT.md:ro" \
+  -v "$OUT:/work/src/station/generated/$SLUG" \
+  -v "$RUN/verify-out:/work/verify-out" \
+  "$NAME" >"$RUN/transcript.jsonl" 2>"$RUN/stderr.log" || STATUS=$?
+kill "$WATCHDOG" 2>/dev/null || true
+MINUTES=$(( ($(date +%s) - START + 30) / 60 ))
+rm -rf "$RUN/snapshot"
+
+node "$PILOT/summarize.cjs" "$RUN/transcript.jsonl" "$MODEL" "$MINUTES" "$STATUS"
+echo "run-pilot: done. Station: $OUT"

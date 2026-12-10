@@ -20,7 +20,7 @@ export function addMesh(parent, geometry, material, name, position, { castShadow
   object.castShadow = castShadow;
   object.receiveShadow = receiveShadow;
   if (position) object.position.set(...position);
-  parent.add(object);
+  parent?.add(object);
   return object;
 }
 
@@ -30,8 +30,8 @@ export function roundedBoxGeometry([width, height, depth], radius = 0.01, segmen
   return new RoundedBoxGeometry(width, height, depth, segments, safeRadius);
 }
 
-export function roundedBox(parent, size, position, material, name, radius = 0.01) {
-  return addMesh(parent, roundedBoxGeometry(size, radius), material, name, position);
+export function roundedBox(parent, size, position, material, name, radius = 0.01, segments = 3) {
+  return addMesh(parent, roundedBoxGeometry(size, radius, segments), material, name, position);
 }
 
 export function box(parent, size, position, material, name) {

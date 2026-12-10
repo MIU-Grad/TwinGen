@@ -37,6 +37,9 @@ import { fileURLToPath } from 'node:url';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CAP = { memory: '4G', cpu: '400%' };
+// Software rendering: a close view of a detailed product can take a minute on a busy or capped
+// machine (the agent's sandbox), past Playwright's 30 s default.
+const SCREENSHOT_TIMEOUT = 120_000;
 
 // ---- Options -----------------------------------------------------------------------------------
 
@@ -229,7 +232,7 @@ async function verifyStation(chromium, baseUrl, id) {
         const shotStarted = Date.now();
         await page.evaluate(() => window.__station.settled());
         const file = path.join(folder, `t${fileTime(t)}-${cam.replace(/[^\w-]+/g, '-')}.png`);
-        await page.screenshot({ path: file });
+        await page.screenshot({ path: file, timeout: SCREENSHOT_TIMEOUT });
         result.screenshots.push({ time: t, cam, file });
         console.log(`  t=${t} s ${cam}: ${file} (${seconds(shotStarted)})`);
       }
@@ -276,7 +279,7 @@ async function reviewShots(page, folder, spec) {
         }
         await page.evaluate(() => window.__station.settled());
         const file = path.join(folder, `review-${criterion.id}-t${fileTime(t)}-${cam.replace(/[^\w-]+/g, '-')}.png`);
-        await page.screenshot({ path: file });
+        await page.screenshot({ path: file, timeout: SCREENSHOT_TIMEOUT });
         entry.screenshots.push({ time: t, cam, file });
         console.log(`  review ${criterion.id} t=${t} s ${cam}: ${file}`);
       }

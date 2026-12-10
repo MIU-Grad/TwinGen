@@ -1,0 +1,5 @@
+*
+!package.json
+!package-lock.json
+!agent/pilot/init-firewall.sh
+!agent/pilot/entrypoint.sh
