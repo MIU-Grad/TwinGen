@@ -1,0 +1,600 @@
+{
+  "$schema": "../../../spec/station-spec.schema.json",
+  "format": "twingen-station-spec",
+  "formatVersion": 1,
+  "meta": {
+    "id": "printer-st1",
+    "code": "ST1",
+    "name": "Component Kitting",
+    "summary": "A SCARA robot picks one of each of the 14 parts of a desktop 3D printer from a line-side supermarket into the carrier's kit tray, guided by pick-to-light, and sets the base frame on the carrier's locators.",
+    "status": "approved",
+    "revision": 1,
+    "line": { "id": "printer", "name": "3D printer assembly line", "order": 1 },
+    "color": "#2c5d8f",
+    "units": { "length": "m", "time": "s", "angle": "deg" },
+    "notes": [
+      "Describes the existing hand-written ST1, as a benchmark the agent rebuilds from this spec and the kit handbook alone.",
+      "Timings, sizes and positions were measured from the running station on 2026-12-10.",
+      "Written and reviewed by Claude; approved 2026-12-10 under the user's delegation (as for ST2), assumptions included."
+    ]
+  },
+
+  "layout": {
+    "footprint": { "shape": "rectangle", "center": [0, -0.375], "size": [4.7, 3.95] },
+    "maxHeight": 3.34,
+    "flowDirection": "+X",
+    "operatorSide": "+Z",
+    "workPosition": [0, 0.888, 0],
+    "ports": {
+      "input": { "at": [-1.6, 0.85, 0], "edge": [-2.2, 0.85, 0], "details": ["Carrier centre where a carrier arrives (alone: where it rises from the return line)."] },
+      "output": { "at": [1.6, 0.85, 0], "edge": [2.2, 0.85, 0], "details": ["Carrier centre where a carrier leaves (alone: where it is lowered to the return line)."] }
+    },
+    "zones": [
+      { "id": "Walkway", "name": "Operator walkway", "x": [-2.35, 2.35], "z": [1.05, 1.6] },
+      { "id": "Supermarket", "name": "Line-side supermarket and robot behind the conveyor", "x": [-2.35, 2.35], "z": [-2.35, -0.4] }
+    ],
+    "details": [
+      "The conveyor runs along the station's centre line (z = 0) at belt height 0.85 m; the work position is at x = 0.",
+      "The station is deeper than its neighbours (to z = −2.35) to make room for the supermarket and the flow rack behind it.",
+      "The SCARA stands between the conveyor and the supermarket; the nests flank it left and right, the tote table and the long-part cradle are behind it, the flow rack at the back.",
+      "The control panel stands at the front left, angled towards the operator; the stack light at the rear right of the conveyor."
+    ]
+  },
+
+  "products": [
+    {
+      "id": "Printer",
+      "name": "Desktop FDM 3D printer (open-frame, i3 style)",
+      "description": "An open-frame desktop printer of the very common 'Ender-3 class' layout, modelled part by part with real mounting. At this station it is only a kit: its parts are laid into the carrier's kit tray.",
+      "size": [0.55, 0.48, 0.44],
+      "arrives": { "stage": "empty", "description": "An empty work carrier: an empty kit tray with its foam insert, and free frame locators in the build zone." },
+      "leaves": { "stage": "kitted", "description": "Kitted: the base frame stands on the carrier's frame locators and the other 13 parts lie in their foam cut-outs in the kit tray." },
+      "carrier": {
+        "id": "WorkCarrier",
+        "name": "Work carrier (pallet)",
+        "size": [1.2, 0.03, 0.62],
+        "details": [
+          "Grey plate with rounded edges; wear strips underneath over the two conveyor strands (z = ±0.24).",
+          "Build zone centred at carrier x = −0.31, kit tray centred at x = +0.29.",
+          "Four chrome locating bushings near the corners; four black frame locators the base frame's feet sit in.",
+          "RFID tag and a serial plate (P1-0001, P1-0002, …) on the front edge."
+        ]
+      },
+      "frame": {
+        "description": "Printer space: origin at the bottom centre of the printer on the carrier's top, at the build zone. Axes as the station's; the product never rotates.",
+        "originAtWork": [-0.31, 0.888, 0]
+      },
+      "containers": [
+        {
+          "id": "KitTray",
+          "name": "Kit tray",
+          "size": [0.6, 0.045, 0.6],
+          "pose": { "at": [0.6, 0, 0] },
+          "details": [
+            "Blue tray: 12 mm floor, 6 mm walls, 45 mm high. Its origin is the centre of its underside.",
+            "A foam insert covers the floor, printed with a darker cut-out and the part number under each part."
+          ]
+        }
+      ],
+      "parts": [
+        {
+          "id": "BaseFrame",
+          "name": "Base frame (Y-axis sub-assembly)",
+          "partNumber": "P1-100",
+          "size": [0.455, 0.088, 0.433],
+          "looks": "Two 4040 aluminium side rails and two 2040 cross members on rubber feet with corner gussets, a 4040 centre rail for the bed's V-wheels, front Y idler, the Y belt tied off at the rear, LCD bracket and cable clips.",
+          "handledHere": true,
+          "start": { "place": "FrameNest", "at": [-0.72, 0.752, -0.6] },
+          "end": { "place": "assembled", "at": [0, 0.032, 0] },
+          "grasp": [0, 0, 0.19],
+          "gripWidth": 0.025,
+          "travelHeight": 0.172,
+          "details": ["Built upstream in a Y-axis pre-assembly cell and fed to the frame nest. Gripped by its rear cross member and set on the carrier's four frame locators."]
+        },
+        {
+          "id": "Upright_L",
+          "name": "Left upright",
+          "partNumber": "P1-110",
+          "size": [0.04, 0.404, 0.08],
+          "looks": "2040 aluminium extrusion on a foot plate with a gusset, two cable clips.",
+          "handledHere": true,
+          "start": { "place": "LongPartCradle", "at": [-0.77, 0.782, -1.16], "yaw": 90, "swing": 90 },
+          "end": { "place": "KitTray", "at": [0.34, 0.032, 0], "yaw": 90, "swing": 90 },
+          "grasp": [0, 0.17, 0],
+          "gripWidth": 0.045,
+          "travelHeight": 0.172,
+          "details": ["Lies on the cradle's V-saddles along Z and goes into the tray lying the same way."]
+        },
+        {
+          "id": "Upright_R",
+          "name": "Right upright",
+          "partNumber": "P1-111",
+          "size": [0.04, 0.404, 0.08],
+          "looks": "2040 aluminium extrusion on a foot plate with a gusset, and a QC label.",
+          "handledHere": true,
+          "start": { "place": "LongPartCradle", "at": [-0.68, 0.782, -1.16], "yaw": 90, "swing": 90 },
+          "end": { "place": "KitTray", "at": [0.43, 0.032, 0], "yaw": 90, "swing": 90 },
+          "grasp": [0, 0.17, 0],
+          "gripWidth": 0.045,
+          "travelHeight": 0.172
+        },
+        {
+          "id": "TopBar",
+          "name": "Top bar",
+          "partNumber": "P1-120",
+          "size": [0.36, 0.092, 0.1],
+          "looks": "2020 extrusion with a spool holder post and spindle.",
+          "handledHere": true,
+          "start": { "place": "LongPartCradle", "at": [-0.6, 0.772, -1.16], "yaw": 90 },
+          "end": { "place": "KitTray", "at": [0.49, 0.022, 0], "yaw": 90 },
+          "grasp": [0.09, 0, 0],
+          "gripWidth": 0.025,
+          "travelHeight": 0.162
+        },
+        {
+          "id": "LeadScrew",
+          "name": "Z lead screw",
+          "partNumber": "P1-230",
+          "size": [0.008, 0.33, 0.008],
+          "looks": "Stainless T8 lead screw, 330 mm long.",
+          "handledHere": true,
+          "start": { "place": "LongPartCradle", "at": [-0.54, 0.766, -1.16], "yaw": 90, "swing": 90 },
+          "end": { "place": "KitTray", "at": [0.525, 0.016, 0], "yaw": 90, "swing": 90 },
+          "grasp": [0, 0.13, 0],
+          "gripWidth": 0.012,
+          "travelHeight": 0.156
+        },
+        {
+          "id": "XGantry",
+          "name": "X-axis assy",
+          "partNumber": "P1-300",
+          "size": [0.423, 0.08, 0.12],
+          "looks": "2020 X rail with end plates and V-wheels around each upright, a carriage with the hotend shelf, X motor, X belt, and the brass lead-screw nut on an arm.",
+          "handledHere": true,
+          "start": { "place": "LongPartCradle", "at": [-0.45, 0.802, -1.16], "yaw": 90 },
+          "end": { "place": "KitTray", "at": [0.605, 0.052, 0], "yaw": 90 },
+          "grasp": [0.09, 0.015, 0],
+          "gripWidth": 0.025,
+          "travelHeight": 0.207
+        },
+        {
+          "id": "Bed",
+          "name": "Bed assy",
+          "partNumber": "P1-400",
+          "size": [0.235, 0.083, 0.247],
+          "looks": "Y carriage plate on four V-wheels with a belt clamp, four levelling springs and knobs, heated bed and build sheet; its heater cable is attached.",
+          "handledHere": true,
+          "start": { "place": "BedNest", "at": [0.8, 0.881, -0.6] },
+          "end": { "place": "KitTray", "at": [0.7725, 0.081, -0.1775] },
+          "grasp": [0.07, 0.017, 0],
+          "gripWidth": 0.24,
+          "travelHeight": 0.238,
+          "details": ["Taken from the top of a stack of two in the bed nest."]
+        },
+        {
+          "id": "Motor_Z",
+          "name": "Z motor assy",
+          "partNumber": "P1-210",
+          "size": [0.066, 0.068, 0.05],
+          "looks": "NEMA 17 stepper on a bent bracket plate, shaft coupler on top with two set screws, motor socket.",
+          "handledHere": true,
+          "start": { "place": "ToteTable", "at": [-0.3, 0.781, -0.97] },
+          "end": { "place": "KitTray", "at": [0.69, 0.037, -0.025] },
+          "grasp": [0, 0.021, 0],
+          "gripWidth": 0.047,
+          "travelHeight": 0.198
+        },
+        {
+          "id": "Motor_Y",
+          "name": "Y motor assy",
+          "partNumber": "P1-220",
+          "size": [0.087, 0.05, 0.042],
+          "looks": "NEMA 17 stepper on its bracket plate with a GT2 pulley, motor socket.",
+          "handledHere": true,
+          "start": { "place": "ToteTable", "at": [-0.085, 0.781, -0.97] },
+          "end": { "place": "KitTray", "at": [0.77, 0.037, -0.025] },
+          "grasp": [0, 0.021, 0],
+          "gripWidth": 0.047,
+          "travelHeight": 0.198
+        },
+        {
+          "id": "PrintHead",
+          "name": "Hotend assy",
+          "partNumber": "P1-600",
+          "size": [0.059, 0.081, 0.038],
+          "looks": "Mount block, finned heatsink, heat break, fan shroud and fan, heater block, nozzle and bed probe; its cable is attached.",
+          "handledHere": true,
+          "start": { "place": "ToteTable", "at": [0.1325, 0.802, -0.97] },
+          "end": { "place": "KitTray", "at": [0.85, 0.058, -0.025] },
+          "grasp": [0, 0.02, 0],
+          "gripWidth": 0.04,
+          "travelHeight": 0.218
+        },
+        {
+          "id": "ElectronicsBox",
+          "name": "Mainboard enclosure",
+          "partNumber": "P1-500",
+          "size": [0.118, 0.047, 0.162],
+          "looks": "Black enclosure with mounting tabs, fan grille, vent slots and a row of board sockets on top.",
+          "handledHere": true,
+          "start": { "place": "ToteTable", "at": [-0.03, 0.776, -1.21], "yaw": 90 },
+          "end": { "place": "KitTray", "at": [0.775, 0.032, 0.05], "yaw": 90 },
+          "grasp": [0, 0, 0],
+          "gripWidth": 0.165,
+          "travelHeight": 0.172
+        },
+        {
+          "id": "PSU",
+          "name": "Power supply",
+          "partNumber": "P1-510",
+          "size": [0.136, 0.047, 0.206],
+          "looks": "Metal housing with mounting tabs, terminal block cover, mains inlet and DC output; its power cable is attached.",
+          "handledHere": true,
+          "start": { "place": "ToteTable", "at": [0.27, 0.776, -1.21], "yaw": 90 },
+          "end": { "place": "KitTray", "at": [0.775, 0.032, 0.155], "yaw": 90 },
+          "grasp": [0, 0, 0],
+          "gripWidth": 0.205,
+          "travelHeight": 0.172
+        },
+        {
+          "id": "Display",
+          "name": "LCD module",
+          "partNumber": "P1-520",
+          "size": [0.122, 0.058, 0.03],
+          "looks": "LCD housing with screen, encoder knob and mounting tabs.",
+          "handledHere": true,
+          "start": { "place": "ToteTable", "at": [0.3125, 0.7835, -0.97] },
+          "end": { "place": "KitTray", "at": [0.72, 0.0395, 0.255] },
+          "grasp": [-0.02, 0.02, 0],
+          "gripWidth": 0.025,
+          "travelHeight": 0.2
+        },
+        {
+          "id": "Harness",
+          "name": "Cable harness",
+          "partNumber": "P1-530",
+          "size": [0.06, 0.03, 0.055],
+          "looks": "Four coiled cables in a clear bag.",
+          "handledHere": true,
+          "start": { "place": "ToteTable", "at": [0.4875, 0.759, -0.97] },
+          "end": { "place": "KitTray", "at": [0.84, 0.015, 0.255] },
+          "grasp": [0, 0.02, 0],
+          "gripWidth": 0.06,
+          "travelHeight": 0.175
+        }
+      ]
+    }
+  ],
+
+  "equipment": [
+    {
+      "id": "StationBase",
+      "name": "Floor slab",
+      "kind": "floor",
+      "kit": "createStationBase",
+      "position": [0, 0, -0.375],
+      "size": [4.7, 0.02, 3.95],
+      "options": { "bounds": { "minX": -2.35, "maxX": 2.35, "minZ": -2.35, "maxZ": 1.6 }, "walkwayZ": 1.05 },
+      "details": [
+        "The slab's centre; the kit builder takes the bounds below and its own origin stays at the station origin.",
+        "Epoxy slab with a safety-yellow walkway line and a 2 m wire-mesh guard fence along the rear (the kit draws both)."
+      ]
+    },
+    {
+      "id": "MainConveyor",
+      "name": "Pallet conveyor",
+      "kind": "palletConveyor",
+      "kit": "createPalletConveyor",
+      "position": [0, 0, 0],
+      "size": [4.4, 0.9, 0.7],
+      "options": { "start": -2.2, "end": 2.2, "beltHeight": 0.85, "strandZ": 0.24, "strandWidth": 0.06, "carrierLength": 1.2, "stopX": 0 },
+      "details": ["Twin-strand belt conveyor. At the work position: a pneumatic stop and a lift-and-locate plate that raises the carrier 8 mm onto two index pins."]
+    },
+    {
+      "id": "InputLift",
+      "name": "Input lift",
+      "kind": "lift",
+      "kit": "createLiftUnit",
+      "position": [-1.6, 0, 0],
+      "size": [1.32, 1.03, 0.76],
+      "details": ["Yellow lift frame. It raises each empty carrier 0.5 m from the return line to the belt in 0.9 s, alone and in a line."]
+    },
+    {
+      "id": "OutputLift",
+      "name": "Output lift",
+      "kind": "lift",
+      "kit": "createLiftUnit",
+      "position": [1.6, 0, 0],
+      "size": [1.32, 1.03, 0.76],
+      "details": ["Alone, it lowers each kitted carrier 0.5 m to the return line in 0.9 s."]
+    },
+    {
+      "id": "StationSign",
+      "name": "Station sign",
+      "kind": "sign",
+      "kit": "createStationSign",
+      "position": [0, 0, -1.9],
+      "size": [2.0, 3.33, 0.08],
+      "options": { "code": "ST1", "title": "Component Kitting", "color": "#2c5d8f" }
+    },
+    {
+      "id": "ControlPanel",
+      "name": "Operator panel (HMI)",
+      "kind": "controlPanel",
+      "kit": "createControlPanel",
+      "position": [-1.55, 0, 0.95],
+      "yaw": 17.2,
+      "size": [0.68, 1.44, 0.46],
+      "details": ["Pedestal with a live screen; see states.panel for what it shows."]
+    },
+    {
+      "id": "StackLight",
+      "name": "Stack light",
+      "kind": "stackLight",
+      "kit": "createStackLight",
+      "position": [1.95, 0, -0.55],
+      "size": [0.12, 2.11, 0.12]
+    },
+    {
+      "id": "ScaraRobot",
+      "name": "SCARA robot",
+      "kind": "scara",
+      "kit": "createScaraRobot",
+      "position": [0.15, 0, -0.62],
+      "size": [0.73, 2.0, 0.84],
+      "options": { "links": [0.55, 0.5], "armHeight": 1.3 },
+      "workspace": { "reach": 1.05, "y": [0.58, 1.12] },
+      "home": { "x": 0.15, "y": 1.12, "z": -0.1, "yaw": 0 },
+      "tools": [
+        { "id": "Gripper", "name": "Parallel gripper", "kind": "parallelGripper", "openGap": 0.26 }
+      ],
+      "details": [
+        "Kit SCARA (links 0.55 m and 0.5 m); size is the robot at home, its reach is a ring 0.05–1.05 m round the column.",
+        "A yellow keep-out ring (0.2 m radius) is painted on the floor round its base.",
+        "It swings round its column between the supermarket behind it and the kit tray in front."
+      ]
+    },
+    {
+      "id": "ToteTable",
+      "name": "Tote table (small parts)",
+      "kind": "table",
+      "kit": "createTable",
+      "position": [0.25, 0, -1.1],
+      "size": [1.2, 0.75, 0.5],
+      "options": { "length": 1.2, "width": 0.5, "height": 0.75 },
+      "details": [
+        "Seven open blue totes (6 mm walls, 80 mm high) stand on it, one per small part, each holding two of its part side by side.",
+        "Front row (z = −0.97), left to right: Z motor (inner 0.2 × 0.11 m, at x = −0.25), Y motor (0.22 × 0.1, x = −0.03), hotend (0.15 × 0.1, x = 0.17), LCD (0.15 × 0.1, x = 0.35), harness (0.17 × 0.1, x = 0.53).",
+        "Back row (z = −1.21): mainboard enclosure (0.2 × 0.2, x = 0.02) and power supply (0.24 × 0.24, x = 0.33).",
+        "Each tote carries a white location label (part number and name) and a green pick-to-light module on its front wall.",
+        "Parts rest in the same orientation as in the kit tray, so the robot never turns a part on the way; the left copy is always picked first."
+      ]
+    },
+    {
+      "id": "LongPartCradle",
+      "name": "Long-part cradle",
+      "kind": "table",
+      "kit": "createTable",
+      "position": [-0.6, 0, -1.16],
+      "size": [0.6, 0.75, 0.5],
+      "options": { "length": 0.6, "width": 0.5, "height": 0.75 },
+      "details": [
+        "Two black V-saddle bars across the top at z = −1.31 and −1.01, with a pair of lips per lane.",
+        "Five lanes, one part each, lying along Z: left upright (x = −0.77), right upright (−0.68), top bar (−0.6), lead screw (−0.54), X-axis assy (−0.45).",
+        "A location label and a pick-to-light module at the front of each lane."
+      ]
+    },
+    {
+      "id": "BedNest",
+      "name": "Bed nest",
+      "kind": "table",
+      "kit": "createTable",
+      "position": [0.8, 0, -0.6],
+      "size": [0.34, 0.92, 0.34],
+      "options": { "length": 0.34, "width": 0.34, "height": 0.72 },
+      "details": [
+        "A 0.72 m stand with four safety-yellow corner posts (0.2 m high) holding a stack of two bed assemblies, 92 mm apart; the top one is picked.",
+        "Location label and pick-to-light on its front."
+      ]
+    },
+    {
+      "id": "FrameNest",
+      "name": "Base-frame nest",
+      "kind": "table",
+      "kit": "createTable",
+      "position": [-0.72, 0, -0.6],
+      "size": [0.56, 0.85, 0.5],
+      "options": { "length": 0.56, "width": 0.5, "height": 0.72 },
+      "details": [
+        "A 0.72 m stand with a plate and four black locating blocks holding one base frame, fed from the Y-axis pre-assembly cell.",
+        "Location label and pick-to-light on its front."
+      ]
+    },
+    {
+      "id": "FlowRack",
+      "name": "Gravity flow rack",
+      "kind": "custom",
+      "position": [0.2, 0, -1.85],
+      "size": [1.75, 1.9, 0.75],
+      "details": [
+        "Four blue uprights (1.9 m), three roller-track shelves at 0.45, 0.95 and 1.45 m, each tilted about 7° down towards the cell.",
+        "Five coloured stock bins per shelf (blue, yellow, red, green in turn). It holds the supermarket's stock: the replenishment step refills the locations from it."
+      ]
+    }
+  ],
+
+  "process": {
+    "summary": "An empty carrier comes in and is located. For each of the 14 kit positions the location's pick light comes on and the SCARA picks one part and lays it into its foam cut-out (the base frame onto the carrier's locators). The kit is confirmed, the robot returns home, the supermarket is replenished and the carrier leaves.",
+    "recipes": {
+      "pickPlace": {
+        "kit": "queuePickPlace",
+        "timing": { "clear": 0.2, "approach": 0.55, "descend": 0.3, "grip": 0.15, "lift": 0.25, "transfer": 0.7, "place": 0.3, "release": 0.15 },
+        "clearance": 0.14,
+        "labels": ["Shows 'Gripper clearing up', 'Moving to <label>', 'Descending to <label>', 'Gripping <label>', 'Lifting <label>', 'Transferring <label>', 'Placing <label>', 'Releasing <label>' (2.6 s in all), with <label> like 'P1-210 Z motor assy'.", "'clear' (0.2 s) is fixed by the kit. Each part travels at 0.14 m above the higher of its pick and place points."]
+      },
+      "conveyorTravel": { "kit": "trapezoidTravel", "speed": 0.45, "ramp": 0.35 }
+    },
+    "steps": [
+      { "id": "carrier-rise", "phase": "intake", "state": "INFEED", "name": "Carrier rising from return line", "action": "lift", "duration": 0.9, "equipment": ["InputLift"], "status": { "conveyor": "LIFT" }, "details": ["Also in a line: ST1 is the line's start, so every empty carrier comes up from the return line."] },
+      { "id": "stop-raise", "phase": "intake", "state": "INFEED", "name": "Stop raised · carrier indexing", "action": "stop", "duration": 0.3, "equipment": ["MainConveyor"], "status": { "conveyor": "STARTING" } },
+      { "id": "carrier-in", "phase": "intake", "state": "INFEED", "name": "Carrier transport to work position", "action": "conveyorTravel", "distance": 1.6, "duration": 3.9, "equipment": ["MainConveyor"], "status": { "conveyor": "RUNNING" } },
+      { "id": "locate", "phase": "intake", "state": "INFEED", "name": "Lift & locate carrier", "action": "locate", "duration": 0.4, "equipment": ["MainConveyor"], "status": { "conveyor": "STOPPED" } },
+
+      { "id": "rfid", "phase": "work", "state": "KITTING", "name": "RFID read · kit list P1-KIT (14 positions)", "action": "inspect", "duration": 0.35, "status": { "robot": "HOME", "picked": 0 } },
+      { "id": "light-base-frame", "phase": "work", "state": "KITTING", "name": "Pick light on · P1-100 base frame (Y-axis assy)", "action": "custom", "duration": 0.12, "part": "BaseFrame", "status": { "pickLight": "P1-100" }, "details": ["The location's pick light turns on (and every other one off)."] },
+      { "id": "kit-base-frame", "phase": "work", "state": "KITTING", "name": "Kit P1-100 base frame (Y-axis assy)", "action": "pickPlace", "duration": 2.6, "robot": "ScaraRobot", "tool": "Gripper", "part": "BaseFrame", "details": ["The pick light turns off when the part is released."] },
+      { "id": "light-upright-l", "phase": "work", "state": "KITTING", "name": "Pick light on · P1-110 left upright", "action": "custom", "duration": 0.12, "part": "Upright_L", "status": { "pickLight": "P1-110" } },
+      { "id": "kit-upright-l", "phase": "work", "state": "KITTING", "name": "Kit P1-110 left upright", "action": "pickPlace", "duration": 2.6, "robot": "ScaraRobot", "tool": "Gripper", "part": "Upright_L" },
+      { "id": "light-upright-r", "phase": "work", "state": "KITTING", "name": "Pick light on · P1-111 right upright", "action": "custom", "duration": 0.12, "part": "Upright_R", "status": { "pickLight": "P1-111" } },
+      { "id": "kit-upright-r", "phase": "work", "state": "KITTING", "name": "Kit P1-111 right upright", "action": "pickPlace", "duration": 2.6, "robot": "ScaraRobot", "tool": "Gripper", "part": "Upright_R" },
+      { "id": "light-top-bar", "phase": "work", "state": "KITTING", "name": "Pick light on · P1-120 top bar", "action": "custom", "duration": 0.12, "part": "TopBar", "status": { "pickLight": "P1-120" } },
+      { "id": "kit-top-bar", "phase": "work", "state": "KITTING", "name": "Kit P1-120 top bar", "action": "pickPlace", "duration": 2.6, "robot": "ScaraRobot", "tool": "Gripper", "part": "TopBar" },
+      { "id": "light-lead-screw", "phase": "work", "state": "KITTING", "name": "Pick light on · P1-230 Z lead screw", "action": "custom", "duration": 0.12, "part": "LeadScrew", "status": { "pickLight": "P1-230" } },
+      { "id": "kit-lead-screw", "phase": "work", "state": "KITTING", "name": "Kit P1-230 Z lead screw", "action": "pickPlace", "duration": 2.6, "robot": "ScaraRobot", "tool": "Gripper", "part": "LeadScrew" },
+      { "id": "light-x-gantry", "phase": "work", "state": "KITTING", "name": "Pick light on · P1-300 X-axis assy", "action": "custom", "duration": 0.12, "part": "XGantry", "status": { "pickLight": "P1-300" } },
+      { "id": "kit-x-gantry", "phase": "work", "state": "KITTING", "name": "Kit P1-300 X-axis assy", "action": "pickPlace", "duration": 2.6, "robot": "ScaraRobot", "tool": "Gripper", "part": "XGantry" },
+      { "id": "light-bed", "phase": "work", "state": "KITTING", "name": "Pick light on · P1-400 bed assy", "action": "custom", "duration": 0.12, "part": "Bed", "status": { "pickLight": "P1-400" } },
+      { "id": "kit-bed", "phase": "work", "state": "KITTING", "name": "Kit P1-400 bed assy", "action": "pickPlace", "duration": 2.6, "robot": "ScaraRobot", "tool": "Gripper", "part": "Bed" },
+      { "id": "light-motor-z", "phase": "work", "state": "KITTING", "name": "Pick light on · P1-210 Z motor assy", "action": "custom", "duration": 0.12, "part": "Motor_Z", "status": { "pickLight": "P1-210" } },
+      { "id": "kit-motor-z", "phase": "work", "state": "KITTING", "name": "Kit P1-210 Z motor assy", "action": "pickPlace", "duration": 2.6, "robot": "ScaraRobot", "tool": "Gripper", "part": "Motor_Z" },
+      { "id": "light-motor-y", "phase": "work", "state": "KITTING", "name": "Pick light on · P1-220 Y motor assy", "action": "custom", "duration": 0.12, "part": "Motor_Y", "status": { "pickLight": "P1-220" } },
+      { "id": "kit-motor-y", "phase": "work", "state": "KITTING", "name": "Kit P1-220 Y motor assy", "action": "pickPlace", "duration": 2.6, "robot": "ScaraRobot", "tool": "Gripper", "part": "Motor_Y" },
+      { "id": "light-print-head", "phase": "work", "state": "KITTING", "name": "Pick light on · P1-600 hotend assy", "action": "custom", "duration": 0.12, "part": "PrintHead", "status": { "pickLight": "P1-600" } },
+      { "id": "kit-print-head", "phase": "work", "state": "KITTING", "name": "Kit P1-600 hotend assy", "action": "pickPlace", "duration": 2.6, "robot": "ScaraRobot", "tool": "Gripper", "part": "PrintHead" },
+      { "id": "light-electronics", "phase": "work", "state": "KITTING", "name": "Pick light on · P1-500 mainboard enclosure", "action": "custom", "duration": 0.12, "part": "ElectronicsBox", "status": { "pickLight": "P1-500" } },
+      { "id": "kit-electronics", "phase": "work", "state": "KITTING", "name": "Kit P1-500 mainboard enclosure", "action": "pickPlace", "duration": 2.6, "robot": "ScaraRobot", "tool": "Gripper", "part": "ElectronicsBox" },
+      { "id": "light-psu", "phase": "work", "state": "KITTING", "name": "Pick light on · P1-510 power supply", "action": "custom", "duration": 0.12, "part": "PSU", "status": { "pickLight": "P1-510" } },
+      { "id": "kit-psu", "phase": "work", "state": "KITTING", "name": "Kit P1-510 power supply", "action": "pickPlace", "duration": 2.6, "robot": "ScaraRobot", "tool": "Gripper", "part": "PSU" },
+      { "id": "light-display", "phase": "work", "state": "KITTING", "name": "Pick light on · P1-520 LCD module", "action": "custom", "duration": 0.12, "part": "Display", "status": { "pickLight": "P1-520" } },
+      { "id": "kit-display", "phase": "work", "state": "KITTING", "name": "Kit P1-520 LCD module", "action": "pickPlace", "duration": 2.6, "robot": "ScaraRobot", "tool": "Gripper", "part": "Display" },
+      { "id": "light-harness", "phase": "work", "state": "KITTING", "name": "Pick light on · P1-530 cable harness", "action": "custom", "duration": 0.12, "part": "Harness", "status": { "pickLight": "P1-530" } },
+      { "id": "kit-harness", "phase": "work", "state": "KITTING", "name": "Kit P1-530 cable harness", "action": "pickPlace", "duration": 2.6, "robot": "ScaraRobot", "tool": "Gripper", "part": "Harness" },
+      { "id": "kit-complete", "phase": "work", "state": "KITTING", "name": "Kit complete · 14/14 confirmed", "action": "inspect", "duration": 0.3, "status": { "pickLight": "—" } },
+      { "id": "home", "phase": "work", "state": "KITTING", "name": "Robot returning home", "action": "toolMove", "duration": 0.6, "robot": "ScaraRobot", "status": { "robot": "HOME", "gripper": "OPEN" } },
+      { "id": "replenish", "phase": "work", "state": "REPLENISH", "name": "Kanban: supermarket replenished from flow rack", "action": "custom", "duration": 1.2, "equipment": ["FlowRack", "ToteTable", "LongPartCradle", "BedNest", "FrameNest"], "details": ["At its end every location is full again (both copies in each tote, a part in every lane, two beds, one base frame)."] },
+
+      { "id": "release", "phase": "output", "state": "OUTPUT", "name": "Releasing carrier", "action": "release", "duration": 0.35, "equipment": ["MainConveyor"], "status": { "conveyor": "STOPPED" } },
+      { "id": "carrier-out", "phase": "output", "state": "OUTPUT", "name": "Transport to output port", "action": "conveyorTravel", "distance": 1.6, "duration": 3.9, "equipment": ["MainConveyor"], "status": { "conveyor": "RUNNING" } },
+      { "id": "carrier-lower", "phase": "output", "state": "OUTPUT", "name": "Carrier lowering to return line", "action": "lift", "duration": 0.9, "standAloneOnly": true, "equipment": ["OutputLift"], "status": { "conveyor": "LIFT" } }
+    ],
+    "details": [
+      "Kit order: base frame, both uprights, top bar, lead screw, X axis, bed, Z motor, Y motor, hotend, mainboard enclosure, power supply, LCD, harness.",
+      "The picked counter goes up when each part is released.",
+      "The SCARA swings round its column on every move (the kit's SCARA does this), so no move passes over its own base."
+    ]
+  },
+
+  "states": {
+    "list": [
+      { "id": "IDLE", "meaning": "Stopped, waiting for Start.", "color": "#f2a516" },
+      { "id": "INFEED", "meaning": "A carrier is coming in and being located.", "color": "#4fb3e8" },
+      { "id": "KITTING", "meaning": "The SCARA is picking parts into the kit, or returning home.", "color": "#e3a52b" },
+      { "id": "REPLENISH", "meaning": "The supermarket is being refilled from the flow rack.", "color": "#5d8de0" },
+      { "id": "OUTPUT", "meaning": "The kitted carrier is leaving.", "color": "#39c46a" },
+      { "id": "WAITING", "meaning": "No carrier to take: in a line, the run's carriers have all been released.", "color": "#f2a516", "lineOnly": true },
+      { "id": "HOLDING", "meaning": "Kit finished, but ST2 is not ready to take it.", "color": "#f2a516", "lineOnly": true }
+    ],
+    "status": [
+      { "key": "state", "name": "Process State", "type": "state" },
+      { "key": "step", "name": "Current Step", "type": "text" },
+      { "key": "unit", "name": "Unit", "type": "text", "meaning": "Serial of the carrier at the station (P1-0001…), or — when empty." },
+      { "key": "conveyor", "name": "Conveyor", "type": "text", "values": ["STOPPED", "STARTING", "RUNNING", "LIFT"] },
+      { "key": "robot", "name": "SCARA Robot", "type": "text", "values": ["HOME", "CLEAR", "APPROACH", "DESCEND", "GRIP", "LIFT", "TRANSFER", "PLACE", "RELEASE"] },
+      { "key": "gripper", "name": "Gripper", "type": "text", "values": ["OPEN", "CLOSING", "HOLDING", "OPENING"] },
+      { "key": "pickLight", "name": "Pick Light", "type": "text", "meaning": "Part number of the lit location, or — when none is lit." },
+      { "key": "picked", "name": "Parts kitted", "type": "count" },
+      { "key": "total", "name": "Parts per kit", "type": "count", "meaning": "Always 14." },
+      { "key": "completed", "name": "Units completed", "type": "count" },
+      { "key": "cycles", "name": "Machine cycles", "type": "count" },
+      { "key": "speed", "name": "Speed", "type": "number", "meaning": "Playback speed: 1, 2 or 10." }
+    ],
+    "panel": {
+      "title": "ST1 · COMPONENT KITTING",
+      "rows": [
+        { "label": "Unit", "show": "{unit}" },
+        { "label": "SCARA robot", "show": "{robot}" },
+        { "label": "Gripper", "show": "{gripper}" },
+        { "label": "Pick light", "show": "{pickLight}" },
+        { "label": "Kitted units", "show": "{completed}" }
+      ],
+      "bar": { "value": "picked", "total": "total", "label": "Kit {picked}/{total} parts   ·   Speed {speed}×" }
+    },
+    "sidebar": [
+      { "label": "Process State", "show": "{state}" },
+      { "label": "Current Step", "show": "{step}" },
+      { "label": "Unit", "show": "{unit}" },
+      { "label": "Conveyor", "show": "{conveyor}" },
+      { "label": "SCARA Robot", "show": "{robot}" },
+      { "label": "Gripper", "show": "{gripper}" },
+      { "label": "Pick Light", "show": "{pickLight}" },
+      { "label": "Kit Progress", "show": "{picked} / {total}" },
+      { "label": "Units Completed", "show": "{completed}" },
+      { "label": "Machine Cycles", "show": "{cycles}" }
+    ],
+    "stackLight": { "off": "Stopped", "run": "Running", "wait": "WAITING or HOLDING", "alarm": "Not used by this station" }
+  },
+
+  "connections": {
+    "upstream": null,
+    "downstream": { "station": "printer-st2", "name": "ST2 · Frame Assembly", "stage": "kitted" },
+    "interface": {
+      "kind": "palletConveyor",
+      "height": 0.85,
+      "options": { "strandZ": 0.24, "strandWidth": 0.06, "carrierLength": 1.2, "carrierWidth": 0.62, "transferLength": 1.2 },
+      "details": ["In a line, neighbouring stations' conveyors are joined by a 1.2 m transfer conveyor at the same height."]
+    },
+    "handshake": "One carrier at a time. ST1 is the first station: in a line it takes empty carriers from the return line until the run's carriers are all released (then WAITING), and sends a kit on only when ST2 is ready (otherwise HOLDING).",
+    "standAlone": "Without neighbours, each cycle an empty carrier rises from the return line at the input lift, and the kitted one is lowered at the output lift and removed. Units are numbered P1-0001, P1-0002, …"
+  },
+
+  "kpis": [
+    { "id": "throughput", "name": "Kits per hour (alone)", "unit": "1/h", "target": 70.3, "headline": true, "how": "3600 ÷ the unit-to-unit time. In a line, without the output lift step (the input lift is used in a line too), it would be 71.6 per hour if never starved or blocked." },
+    { "id": "unitInterval", "name": "Unit-to-unit time (alone)", "unit": "s", "target": 51.2, "headline": true, "how": "Time between two kits leaving the output lift." },
+    { "id": "workTime", "name": "Kitting time per unit", "unit": "s", "target": 40.5, "headline": true, "how": "Time per unit in KITTING and REPLENISH." },
+    { "id": "robotUtilisation", "name": "SCARA busy", "unit": "fraction", "target": 0.72, "how": "(14 picks × 2.6 s + 0.6 s home) ÷ unit-to-unit time." },
+    { "id": "partsPerKit", "name": "Parts per kit", "unit": "count", "target": 14, "headline": true, "how": "Parts kitted per unit." }
+  ],
+
+  "acceptance": [
+    { "id": "AC-work-time", "text": "Kitting time per unit is 40.5 s ±10%.", "checkedBy": "code", "check": { "kind": "stateTime", "states": ["KITTING", "REPLENISH"], "counter": "completed", "target": 40.5, "tolerance": 0.1 } },
+    { "id": "AC-unit-interval", "text": "Alone, a kitted carrier leaves every 51.2 s ±10%.", "checkedBy": "code", "check": { "kind": "unitInterval", "counter": "completed", "target": 51.2, "tolerance": 0.1 } },
+    { "id": "AC-kit-order", "text": "Parts are kitted in the kit list's order: base frame, uprights, top bar, lead screw, X axis, bed, motors, hotend, enclosure, power supply, LCD, harness.", "checkedBy": "code", "check": { "kind": "stepOrder", "contains": ["Placing P1-100 ", "Placing P1-110 ", "Placing P1-111 ", "Placing P1-120 ", "Placing P1-230 ", "Placing P1-300 ", "Placing P1-400 ", "Placing P1-210 ", "Placing P1-220 ", "Placing P1-600 ", "Placing P1-500 ", "Placing P1-510 ", "Placing P1-520 ", "Placing P1-530 "] } },
+    { "id": "AC-parts", "text": "All 14 parts are kitted on every carrier.", "checkedBy": "code", "check": { "kind": "statusReaches", "field": "picked", "value": 14 } },
+    { "id": "AC-states", "text": "The station shows each of its working states.", "checkedBy": "code", "check": { "kind": "statesSeen", "states": ["INFEED", "KITTING", "REPLENISH", "OUTPUT"] } },
+    { "id": "AC-automatic", "text": "The automatic checks pass: every object named, nothing below the floor or outside the footprint, no invalid positions, robots within reach.", "checkedBy": "code", "check": { "kind": "automaticChecks" } },
+    { "id": "AC-names", "text": "Every machine, tool, product, carrier, tray and part in this spec is an object of the same name in the scene.", "checkedBy": "code", "check": { "kind": "objectNames" } },
+    { "id": "AC-budget", "text": "At most 150,000 triangles and 1,200 meshes at the busiest moment (the hand-written ST1 peaks at about 103,000 and 871).", "checkedBy": "code", "check": { "kind": "budget", "triangles": 150000, "meshes": 1200 } },
+    { "id": "AC-placement", "text": "Every part ends within 5 mm of its place in the kit (the base frame on its locators).", "checkedBy": "code", "check": { "kind": "partPlacement", "parts": ["BaseFrame", "Upright_L", "Upright_R", "TopBar", "LeadScrew", "XGantry", "Bed", "Motor_Z", "Motor_Y", "PrintHead", "ElectronicsBox", "PSU", "Display", "Harness"], "tolerance": 0.005 } },
+    { "id": "AC-look-supermarket", "text": "Behind the conveyor stand a tote table with seven labelled blue totes, a V-saddle cradle with five long-part lanes, a bed nest with two stacked beds, a base-frame nest and a three-shelf flow rack with coloured bins.", "checkedBy": "reviewer", "views": ["iso", "focus:ToteTable"], "times": [5] },
+    { "id": "AC-pick-light", "text": "The pick light of the location being picked is lit green while its part is picked, and only that one.", "checkedBy": "reviewer", "views": ["focus:ToteTable"], "times": [25.3, 34.0] },
+    { "id": "AC-scara-swing", "text": "The SCARA swings round its column between the supermarket and the tray; the carried part never passes through the robot, a tote, a nest or the tray wall.", "checkedBy": "reviewer", "views": ["top", "iso"], "times": [7.8, 29.5, 34.9] },
+    { "id": "AC-orientation", "text": "Each part lies in the tray as it lay at its location (uprights and lead screw lying along X, top bar and X axis across); nothing is turned on the way.", "checkedBy": "reviewer", "views": ["top"], "times": [11.0, 21.9] },
+    { "id": "AC-kit-complete", "text": "With the kit complete, every part lies in its own foam cut-out, nothing overlaps, and the base frame stands on the frame locators of the build zone.", "checkedBy": "reviewer", "views": ["top", "focus:KitTray"], "times": [44.5] }
+  ],
+
+  "simulation": {
+    "resources": [
+      { "id": "cell", "equipment": ["MainConveyor", "ScaraRobot"], "capacity": 1 }
+    ],
+    "phases": [
+      { "phase": "intake", "resource": "cell", "distribution": "fixed", "min": 5.5, "typical": 5.5, "max": 5.5 },
+      { "phase": "work", "resource": "cell", "distribution": "triangular", "min": 40.53, "typical": 40.53, "max": 42.6 },
+      { "phase": "output", "resource": "cell", "distribution": "fixed", "min": 4.25, "typical": 4.25, "max": 4.25 }
+    ],
+    "breakdowns": [
+      { "resource": "cell", "name": "Mis-pick or dropped part", "mtbf": 7200, "mttr": 60 }
+    ],
+    "scrapRate": 0,
+    "details": [
+      "Times are for the station in a line: with the input lift (the line's start), without the output lift.",
+      "The station holds one carrier at a time, from intake to output, so all three phases use the same resource."
+    ]
+  },
+
+  "assumptions": [
+    { "id": "A-variation", "text": "Kitting time varies between 40.5 s and 42.6 s (a second pick attempt now and then). The 3D cycle always shows 40.5 s.", "refs": ["/simulation/phases/1"], "confirmed": true },
+    { "id": "A-breakdown", "text": "About once every two hours of running a part is mis-picked or dropped; clearing it takes about 60 s.", "refs": ["/simulation/breakdowns/0"], "confirmed": true },
+    { "id": "A-scrap", "text": "No kits are rejected at this station.", "refs": ["/simulation/scrapRate"], "confirmed": true },
+    { "id": "A-never-starved", "text": "Alone, an empty carrier is always ready at the input lift, and the supermarket never runs out (it is refilled after every kit).", "refs": ["/connections/standAlone", "/process/steps/35"], "confirmed": true }
+  ]
+}

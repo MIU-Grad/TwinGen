@@ -30,6 +30,8 @@ export function createStationShell({ code, title, color, minZ, maxZ = 1.6, descr
 
   // Return-line lifts. A line only shows the first station's input and the last station's output.
   const lifts = { input: createLiftUnit(materials, PALLET_CONVEYOR), output: createLiftUnit(materials, PALLET_CONVEYOR) };
+  lifts.input.name = 'InputLift';
+  lifts.output.name = 'OutputLift';
   lifts.input.position.x = ports.input;
   lifts.output.position.x = ports.output;
   root.add(lifts.input, lifts.output);

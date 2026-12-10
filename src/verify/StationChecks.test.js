@@ -52,7 +52,7 @@ describe('station checks', () => {
     expect(triangles).toBeGreaterThan(10);
     expect(meshes).toBeGreaterThan(2);
     expect(checksOf(problems)).toEqual(['budget', 'budget']);
-    expect(STATION_BUDGET).toEqual({ triangles: 150_000, meshes: 800 });
+    expect(STATION_BUDGET).toEqual({ triangles: 150_000, meshes: 1_200 });
   });
 
   it('find invalid positions, things below the floor and outside the footprint', () => {
@@ -119,19 +119,47 @@ describe('station checks', () => {
     run.advanceTo(12);
     expect(checksOf(run.report().problems)).toEqual(['noProgress']);
   });
+
+  it('judge the budget on the busiest moment, counting what the cycle makes', () => {
+    const root = station(unitBox('Machine', [0, 0.1, 0]));
+    let made = 0;
+    // A cycle that makes one more product per second, then clears them all.
+    const runtime = {
+      root,
+      setSpeed() {},
+      start() {},
+      update(delta) {
+        made += delta;
+        while (root.children.filter((child) => child.name === 'Product').length < Math.floor(made) && made < 4) root.add(unitBox('Product', [0, 0.1, 0]));
+        if (made >= 4) root.children.filter((child) => child.name === 'Product').forEach((child) => child.removeFromParent());
+      },
+    };
+    const start = structureProblems(root).meshes;
+    const run = new StationRun(runtime, { readStatus: () => ({ state: 'RUN', step: `Step ${Math.floor(made)}` }), budget: { triangles: 1e9, meshes: start + 2 } });
+    run.advanceTo(6);
+    const report = run.report();
+    expect(report.meshes).toBe(start + 3);
+    expect(report.problems.filter((problem) => problem.check === 'budget')).toHaveLength(1);
+    expect(report.problems.find((problem) => problem.check === 'budget').message).toContain('busiest moment');
+  });
 });
 
-// The checks must not cry wolf: stations known to be right have to pass them. The oil station
-// (over the budget, which applies to generated stations) and ST1 (its SCARA passes through the
-// ring it can't reach while transferring the Y motor assembly, a real finding) are left out.
+// The checks must not cry wolf: stations known to be right have to pass them. The budget (D20)
+// applies to generated stations; the prototype's lubricant stations are older and more detailed, so
+// they get a fixed allowance at their measured busiest moment instead.
+const PROTOTYPE_ALLOWANCE = {
+  'oil-station': { triangles: 250_000, meshes: 1_200 },
+  'packing-station': { triangles: 175_000, meshes: 1_200 },
+};
+
 describe('the hand-written kit stations pass the checks', () => {
-  ['packing-station', 'printer-st2', 'printer-st3', 'printer-st4', 'printer-st5', 'printer-st6', 'pick-demo'].forEach((id) => {
+  ['oil-station', 'packing-station', 'printer-st1', 'printer-st2', 'printer-st3', 'printer-st4', 'printer-st5', 'printer-st6', 'pick-demo'].forEach((id) => {
     it(id, async () => {
       const runtime = await getBuiltInScene(id).create({ scene: new THREE.Scene(), renderer: null, cameraManager: { frameObject() {} }, controls: null });
       let latest = null;
       runtime.listen((status) => { latest = status; });
       await runtime.show();
-      const run = new StationRun(runtime, { readStatus: () => latest });
+      const run = new StationRun(runtime, { readStatus: () => latest, ...(PROTOTYPE_ALLOWANCE[id] ? { budget: PROTOTYPE_ALLOWANCE[id] } : {}) });
       run.advanceTo(90);
       const report = run.report();
       expect(report.problems).toEqual([]);

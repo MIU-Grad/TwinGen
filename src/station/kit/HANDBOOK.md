@@ -85,7 +85,7 @@ Open any station at a chosen moment and view with the **test address**:
 | Check | Fails when |
 |---|---|
 | `unnamed` | An object has no name (its path is given). |
-| `budget` | More than 150,000 triangles or 800 meshes. |
+| `budget` | More than 150,000 triangles or 1,200 meshes at the busiest moment of the run (products and anything else made during the cycle count, hidden or not). |
 | `invalid` | A position is not a number (NaN or infinite). |
 | `belowFloor` | A visible mesh reaches more than 5 mm below the floor (the slab of `createStationBase` is exempt). |
 | `outside` | A visible mesh reaches more than 5 cm past the footprint given to `createStationBase`. |
@@ -157,7 +157,7 @@ Every export, by file. "`parent`" is the group the new object is added to; posit
 | `lerpTool(from, to, t)` | Blends two tool poses `{ x, y, z, yaw }`; yaw takes the short way round. |
 | `trapezoidDuration(distance, speed, ramp)` | Seconds for a conveyor move: accelerate for `ramp` s, cruise at `speed` m/s, decelerate. Keep `distance ≥ speed × ramp`. |
 | `trapezoidTravel(t, distance, speed, ramp)` | Metres covered `t` s into that move (signed like `distance`). |
-| `queueToolMove(cycle, robot, to, state, label, duration, status = {}, onUpdate = null)` | Queues an eased tool move from wherever the tool is when the step starts. `to` may give only some of `x, y, z, yaw`. `onUpdate(progress, pose)` runs after the tool moved (to carry something). |
+| `queueToolMove(cycle, robot, to, state, label, duration, status = {}, onUpdate = null)` | Queues an eased tool move from wherever the tool is when the step starts. `to` may give only some of `x, y, z, yaw`. `onUpdate(progress, pose)` runs after the tool moved (to carry something). The tool goes in a straight line, except on a robot with its own `blend` (the SCARA swings round its column). |
 
 ### `StepSequencer.js`: the timed step queue
 
@@ -217,6 +217,7 @@ All three return the robot interface of section 5. `robotOf(group)` returns the 
 | `setGrip(gap)` | Finger gap in metres. |
 | `tool` | The tool group (its origin is the tool point). |
 | `gripper` | `setGap(gap)`, `setHolding(true/false)` (the green grip LED), `root`. |
+| `blend(from, to, t)` | SCARA only: the pose a fraction `t` of the way between two tool poses, as its joints would move it. `queueToolMove` uses it; you don't call it. |
 
 - **The tool point is the centre between the fingertips.** To grip a part by its middle, put the tool point at the part's centre.
 - **The fingers close along the tool's local Z.** At `yaw = 0` they close along station Z, so the grip gap is the part's size along Z. Turn the tool with `yaw` to grip across another direction.
@@ -286,7 +287,7 @@ For every other move: home, park, wait positions, carrying something with `onUpd
 ## 8. Kinematics
 
 - **Cartesian gantry:** each axis moves directly, so there is no calculation: `setTool` places the bridge, carriage, ram and wrist.
-- **SCARA:** two-link inverse kinematics in the XZ plane by the law of cosines (elbow right-handed), done inside `setTool`. `state.reachable` reports targets outside the ring.
+- **SCARA:** two-link inverse kinematics in the XZ plane by the law of cosines (elbow right-handed), done inside `setTool`. `state.reachable` reports targets outside the ring. Its moves swing round the column, as a real SCARA's joint moves do: the distance from the column and the turn angle change evenly (`blend`), so a move between two points on the ring never crosses the robot's own axis.
 - **Six-axis arm (`createSixAxisArm`):** built in code, its six joints described in the Rig format (`src/motion/Rig.js`) and moved by the project's IK solver (`solveReach` in `src/motion/InverseKinematics.js`; tested in plan step 7). Each `setTool` solves from the arm's current pose, so a smooth move gives a smooth arm motion; about 1–2 ms per call. It holds the tool straight down, turns A6 for `yaw`, and keeps one configuration: **elbow up and wrist not flipped**. Don't write your own solver for it, and don't import from `src/motion/` (rule 1): use the kit arm.
 - **Choosing a robot:** a gantry for work spread over a rectangle beneath a frame, a SCARA for fast moves within a ring at one working height, the six-axis arm for reaching round itself (conveyor to a table beside it, a pallet, a machine door) and over larger height differences.
 
@@ -302,7 +303,7 @@ For every other move: home, park, wait positions, carrying something with `onUpd
 - **Cylinder segments:** 20–28 for large visible round parts, 12–16 for small ones, 6–8 for tiny ones and hex shapes.
 - **Shadows:** on by default (`addMesh`). Transparent materials cast none: the controller's `build()` switches them off, as in the example.
 - **No z-fighting:** two surfaces less than ~1 mm apart flicker as the camera moves. Draw text into the texture of one box instead of a plane floating in front of another, and keep stickers at least a few millimetres off their surface.
-- **Budget:** at most **150,000 triangles and 800 meshes** per station (the test enforces it); aim for 30,000–90,000. For reference, the hand-written stations use 34,000 (ST4) to 171,000 (S1) triangles and 144 to 708 meshes.
+- **Budget:** at most **150,000 triangles and 1,200 meshes** per station, counted at the busiest moment of the run: the products, cartons and anything else the cycle makes count too, hidden or not (the test enforces it). Aim for 30,000–90,000 triangles. Remove what will never be seen again instead of hiding it. For reference, the hand-written printer stations peak at 56,000 (ST4) to 103,000 (ST1) triangles and 399 to 871 meshes.
 - **The station fits in its `bounds`**, and the robot's targets are all reachable.
 
 ## 11. Lessons already learned
@@ -326,7 +327,7 @@ For every other move: home, park, wait positions, carrying something with `onUpd
 
 - A status key a field reads but `reset()` doesn't create shows "undefined" on the card.
 - A SCARA target outside its ring stops at the edge: the checks report it (`unreachable`).
-- **A SCARA can't reach the middle of its ring either:** nothing closer to its axis than `|l1 − l2|` (5 cm with the default links). A straight move between two reachable points can pass through that dead zone, even though both points are fine. Place the robot so its moves don't cross its own base, or add a waypoint around it. (Found in ST1's transfer of the Y motor assembly.)
+- **A SCARA can't reach the middle of its ring either:** nothing closer to its axis than `|l1 − l2|` (5 cm with the default links). Moves made with `queueToolMove` or the recipes swing round the column, so they never pass through it; a target you give `setTool` yourself still must not be inside it. Because moves swing, a move between two points on opposite sides of the robot sweeps round it: keep the space round the robot at the travel height clear.
 - A gantry target outside its range stops at the end of the travel: the checks report it.
 - **A six-axis arm's straight move that passes close to its base axis spins A1 very fast**, as the tool sweeps past the axis (the same problem as the SCARA's dead zone). Keep moves at least 0.5 m from the base axis, or add a waypoint round it.
 - **A six-axis arm target can be in reach at the bottom and out of reach at `clearY`**: the reach shrinks with height (section 5). Check the far slots at travel height. (Found in EX2: the far corner of the tray at `clearY` = 1.15 m.)
