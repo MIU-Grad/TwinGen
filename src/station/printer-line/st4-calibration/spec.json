@@ -1,0 +1,1971 @@
+{
+  "$schema": "../../../spec/station-spec.schema.json",
+  "format": "twingen-station-spec",
+  "formatVersion": 1,
+  "meta": {
+    "id": "printer-st4",
+    "code": "ST4",
+    "name": "Calibration & Testing",
+    "summary": "End-of-line functional test in a closed enclosure: the printer is docked to power and data, self-tests, homes its axes, has its belts and resonance measured and its bed probed at nine points, heats up, prints a purge line and a 40 mm calibration cube, and its results go to the unit record.",
+    "status": "approved",
+    "revision": 1,
+    "line": {
+      "id": "printer",
+      "name": "3D printer assembly line",
+      "order": 4
+    },
+    "color": "#7a4fc4",
+    "units": {
+      "length": "m",
+      "time": "s",
+      "angle": "deg"
+    },
+    "notes": [
+      "Describes the existing hand-written ST4, as a benchmark the agent rebuilds from this spec and the kit handbook alone.",
+      "Timings, sizes and positions were measured from the running station on 2026-12-10.",
+      "Written and reviewed by Claude; approved 2026-12-10 under the user's delegation (as for ST2), assumptions included."
+    ]
+  },
+  "layout": {
+    "footprint": {
+      "shape": "rectangle",
+      "center": [
+        0,
+        -0.05
+      ],
+      "size": [
+        4.7,
+        3.3
+      ]
+    },
+    "maxHeight": 3.4,
+    "flowDirection": "+X",
+    "operatorSide": "+Z",
+    "workPosition": [
+      0,
+      0.888,
+      0
+    ],
+    "ports": {
+      "input": {
+        "at": [
+          -1.6,
+          0.85,
+          0
+        ],
+        "edge": [
+          -2.2,
+          0.85,
+          0
+        ],
+        "details": [
+          "Carrier centre where a carrier arrives (alone: where it rises from the return line)."
+        ]
+      },
+      "output": {
+        "at": [
+          1.6,
+          0.85,
+          0
+        ],
+        "edge": [
+          2.2,
+          0.85,
+          0
+        ],
+        "details": [
+          "Carrier centre where a carrier leaves (alone: where it is lowered to the return line)."
+        ]
+      }
+    },
+    "zones": [
+      {
+        "id": "Walkway",
+        "name": "Operator walkway",
+        "x": [
+          -2.35,
+          2.35
+        ],
+        "z": [
+          1.05,
+          1.6
+        ]
+      },
+      {
+        "id": "BehindLine",
+        "name": "Docking unit and test rack behind the enclosure",
+        "x": [
+          -2.35,
+          2.35
+        ],
+        "z": [
+          -1.7,
+          -0.6
+        ]
+      }
+    ],
+    "details": [
+      "The conveyor runs along the station's centre line (z = 0) at belt height 0.85 m; the work position is at x = 0, inside the enclosure.",
+      "The control panel stands at the front left, angled towards the operator; the test monitor at the front right, angled towards the walkway; the stack light at the rear right.",
+      "The docking unit stands behind the enclosure in line with the mainboard; the test rack behind it, in front of the sign."
+    ]
+  },
+  "products": [
+    {
+      "id": "Printer",
+      "name": "Desktop FDM 3D printer (open-frame, i3 style)",
+      "description": "An open-frame desktop printer of the very common 'Ender-3 class' layout. At this station nothing is added: the printer itself moves (head along X, bed along Z, the X axis up and down) under the test program.",
+      "size": [
+        0.55,
+        0.48,
+        0.44
+      ],
+      "arrives": {
+        "stage": "wired",
+        "description": "Fully assembled and wired; ST3's continuity test passed. Axes at rest (head and bed centred, nozzle at its rest height), cold, LCD off."
+      },
+      "leaves": {
+        "stage": "tested",
+        "description": "Same printer, axes parked back at rest, with a 40 mm calibration cube and a purge line on its bed; LCD shows 'READY · Test print OK'. Its bed flatness and the cube's error go with it to ST5."
+      },
+      "carrier": {
+        "id": "WorkCarrier",
+        "name": "Work carrier (pallet)",
+        "size": [
+          1.2,
+          0.03,
+          0.62
+        ],
+        "details": [
+          "Grey plate with rounded edges; wear strips underneath over the two conveyor strands (z = ±0.24).",
+          "Build zone centred at carrier x = −0.31, kit tray centred at x = +0.29.",
+          "Four chrome locating bushings near the corners; four black frame locators the base frame's feet sit in.",
+          "RFID tag and a serial plate (P1-0001, P1-0002, …) on the front edge."
+        ]
+      },
+      "frame": {
+        "description": "Printer space: origin at the bottom centre of the printer on the carrier's top, at the build zone. Axes as the station's; the product never rotates.",
+        "originAtWork": [
+          -0.31,
+          0.888,
+          0
+        ]
+      },
+      "containers": [
+        {
+          "id": "KitTray",
+          "name": "Kit tray",
+          "size": [
+            0.6,
+            0.045,
+            0.6
+          ],
+          "pose": {
+            "at": [
+              0.6,
+              0,
+              0
+            ]
+          },
+          "details": [
+            "Blue tray: 12 mm floor, 6 mm walls, 45 mm high. Its origin is the centre of its underside.",
+            "A foam insert covers the floor, printed with a darker cut-out and the part number under each part."
+          ]
+        }
+      ],
+      "parts": [
+        {
+          "id": "BaseFrame",
+          "name": "Base frame (Y-axis sub-assembly)",
+          "partNumber": "P1-100",
+          "size": [
+            0.455,
+            0.088,
+            0.433
+          ],
+          "looks": "Two 4040 aluminium side rails and two 2040 cross members on rubber feet, a 4040 centre rail, front Y idler, Y belt, LCD bracket and black cable clips along the rails.",
+          "handledHere": false,
+          "start": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.032,
+              0
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.032,
+              0
+            ]
+          }
+        },
+        {
+          "id": "Motor_Z",
+          "name": "Z motor assy",
+          "partNumber": "P1-210",
+          "size": [
+            0.066,
+            0.068,
+            0.05
+          ],
+          "looks": "NEMA 17 stepper on a bent bracket plate, shaft coupler on top, motor socket facing the front.",
+          "handledHere": false,
+          "start": {
+            "place": "assembled",
+            "at": [
+              -0.135,
+              0.077,
+              0.03
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              -0.135,
+              0.077,
+              0.03
+            ]
+          }
+        },
+        {
+          "id": "Motor_Y",
+          "name": "Y motor assy",
+          "partNumber": "P1-220",
+          "size": [
+            0.087,
+            0.05,
+            0.042
+          ],
+          "looks": "NEMA 17 stepper on its bracket plate with a GT2 pulley, motor socket on top.",
+          "handledHere": false,
+          "start": {
+            "place": "assembled",
+            "at": [
+              -0.045,
+              0.077,
+              -0.19
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              -0.045,
+              0.077,
+              -0.19
+            ]
+          }
+        },
+        {
+          "id": "Bed",
+          "name": "Bed assy",
+          "partNumber": "P1-400",
+          "size": [
+            0.235,
+            0.083,
+            0.247
+          ],
+          "looks": "Y carriage on V-wheels, levelling springs and knobs, heated bed and build sheet; its heater cable is attached.",
+          "handledHere": true,
+          "start": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.09,
+              0
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.09,
+              0
+            ]
+          },
+          "details": [
+            "Moves along Z on its own axis during the test (−0.05 to +0.07 m from centre); the test cube and purge line are printed on its build sheet."
+          ]
+        },
+        {
+          "id": "Upright_L",
+          "name": "Left upright",
+          "partNumber": "P1-110",
+          "size": [
+            0.04,
+            0.404,
+            0.08
+          ],
+          "looks": "2040 aluminium extrusion on a foot plate, two cable clips on its rear face.",
+          "handledHere": false,
+          "start": {
+            "place": "assembled",
+            "at": [
+              -0.16,
+              0.256,
+              -0.035
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              -0.16,
+              0.256,
+              -0.035
+            ]
+          }
+        },
+        {
+          "id": "Upright_R",
+          "name": "Right upright",
+          "partNumber": "P1-111",
+          "size": [
+            0.04,
+            0.404,
+            0.08
+          ],
+          "looks": "2040 aluminium extrusion on a foot plate, QC label.",
+          "handledHere": false,
+          "start": {
+            "place": "assembled",
+            "at": [
+              0.16,
+              0.256,
+              -0.035
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              0.16,
+              0.256,
+              -0.035
+            ]
+          }
+        },
+        {
+          "id": "XGantry",
+          "name": "X-axis assy",
+          "partNumber": "P1-300",
+          "size": [
+            0.423,
+            0.08,
+            0.12
+          ],
+          "looks": "2020 X rail with end plates and V-wheels, a carriage with the hotend shelf, X motor (socket on top) and X belt.",
+          "handledHere": true,
+          "start": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.245,
+              0.001
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.245,
+              0.001
+            ]
+          },
+          "details": [
+            "Rises and falls with the nozzle height during the test; its lead screw turns as it climbs (8 mm per turn)."
+          ]
+        },
+        {
+          "id": "LeadScrew",
+          "name": "Z lead screw",
+          "partNumber": "P1-230",
+          "size": [
+            0.008,
+            0.33,
+            0.008
+          ],
+          "looks": "Stainless T8 lead screw.",
+          "handledHere": false,
+          "start": {
+            "place": "assembled",
+            "at": [
+              -0.135,
+              0.275,
+              0.03
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              -0.135,
+              0.275,
+              0.03
+            ]
+          }
+        },
+        {
+          "id": "TopBar",
+          "name": "Top bar",
+          "partNumber": "P1-120",
+          "size": [
+            0.36,
+            0.092,
+            0.1
+          ],
+          "looks": "2020 extrusion with a spool holder.",
+          "handledHere": false,
+          "start": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.466,
+              -0.035
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.466,
+              -0.035
+            ]
+          }
+        },
+        {
+          "id": "ElectronicsBox",
+          "name": "Mainboard enclosure",
+          "partNumber": "P1-500",
+          "size": [
+            0.118,
+            0.047,
+            0.162
+          ],
+          "looks": "Black enclosure with mounting tabs, fan grille, vent slots and a row of seven board sockets (J1–J7) on top; a dock port on its rear face.",
+          "handledHere": false,
+          "start": {
+            "place": "assembled",
+            "at": [
+              0.224,
+              0.032,
+              -0.03
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              0.224,
+              0.032,
+              -0.03
+            ]
+          }
+        },
+        {
+          "id": "PSU",
+          "name": "Power supply",
+          "partNumber": "P1-510",
+          "size": [
+            0.136,
+            0.047,
+            0.206
+          ],
+          "looks": "Metal housing with mounting tabs, terminal block cover, mains inlet and DC output; its power cable is attached.",
+          "handledHere": false,
+          "start": {
+            "place": "assembled",
+            "at": [
+              -0.234,
+              0.032,
+              -0.01
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              -0.234,
+              0.032,
+              -0.01
+            ]
+          }
+        },
+        {
+          "id": "PrintHead",
+          "name": "Hotend assy",
+          "partNumber": "P1-600",
+          "size": [
+            0.059,
+            0.081,
+            0.038
+          ],
+          "looks": "Mount block, finned heatsink, heat break, fan shroud and fan, heater block, nozzle and bed probe; its cable is attached.",
+          "handledHere": true,
+          "start": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.2475,
+              0.0355
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.2475,
+              0.0355
+            ]
+          },
+          "details": [
+            "Moves along X with the carriage (−0.09 to +0.09 m) and with the X axis in height; the bed probe pin under it drops 12 mm when deployed."
+          ]
+        },
+        {
+          "id": "Display",
+          "name": "LCD module",
+          "partNumber": "P1-520",
+          "size": [
+            0.122,
+            0.058,
+            0.03
+          ],
+          "looks": "LCD housing with screen, encoder knob and mounting tabs, its socket on top.",
+          "handledHere": false,
+          "start": {
+            "place": "assembled",
+            "at": [
+              0.215,
+              0.047,
+              0.215
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              0.215,
+              0.047,
+              0.215
+            ]
+          }
+        },
+        {
+          "id": "Harness",
+          "name": "Cable harness",
+          "partNumber": "P1-530",
+          "size": [
+            0.06,
+            0.03,
+            0.055
+          ],
+          "looks": "The empty clear harness bag (its four cables were routed at ST3).",
+          "handledHere": false,
+          "start": {
+            "place": "KitTray",
+            "at": [
+              0.84,
+              0.015,
+              0.255
+            ]
+          },
+          "end": {
+            "place": "KitTray",
+            "at": [
+              0.84,
+              0.015,
+              0.255
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "equipment": [
+    {
+      "id": "StationBase",
+      "name": "Floor slab",
+      "kind": "floor",
+      "kit": "createStationBase",
+      "position": [
+        0,
+        0,
+        -0.05
+      ],
+      "size": [
+        4.7,
+        0.02,
+        3.3
+      ],
+      "options": {
+        "bounds": {
+          "minX": -2.35,
+          "maxX": 2.35,
+          "minZ": -1.7,
+          "maxZ": 1.6
+        },
+        "walkwayZ": 1.05
+      },
+      "details": [
+        "Epoxy slab with a safety-yellow walkway line and a 2 m wire-mesh guard fence along the rear (the kit draws both)."
+      ]
+    },
+    {
+      "id": "MainConveyor",
+      "name": "Pallet conveyor",
+      "kind": "palletConveyor",
+      "kit": "createPalletConveyor",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        4.4,
+        0.9,
+        0.7
+      ],
+      "options": {
+        "start": -2.2,
+        "end": 2.2,
+        "beltHeight": 0.85,
+        "strandZ": 0.24,
+        "strandWidth": 0.06,
+        "carrierLength": 1.2,
+        "stopX": 0
+      },
+      "details": [
+        "Twin-strand belt conveyor. At the work position: a pneumatic stop and a lift-and-locate plate that raises the carrier 8 mm onto two index pins."
+      ]
+    },
+    {
+      "id": "InputLift",
+      "name": "Input lift",
+      "kind": "lift",
+      "kit": "createLiftUnit",
+      "position": [
+        -1.6,
+        0,
+        0
+      ],
+      "size": [
+        1.32,
+        1.03,
+        0.76
+      ],
+      "details": [
+        "Alone, it raises each wired printer 0.5 m from the return line to the belt in 0.9 s."
+      ]
+    },
+    {
+      "id": "OutputLift",
+      "name": "Output lift",
+      "kind": "lift",
+      "kit": "createLiftUnit",
+      "position": [
+        1.6,
+        0,
+        0
+      ],
+      "size": [
+        1.32,
+        1.03,
+        0.76
+      ],
+      "details": [
+        "Alone, it lowers each tested printer 0.5 m to the return line in 0.9 s."
+      ]
+    },
+    {
+      "id": "StationSign",
+      "name": "Station sign",
+      "kind": "sign",
+      "kit": "createStationSign",
+      "position": [
+        0,
+        0,
+        -1.25
+      ],
+      "size": [
+        2.0,
+        3.33,
+        0.08
+      ],
+      "options": {
+        "code": "ST4",
+        "title": "Calibration & Testing",
+        "color": "#7a4fc4"
+      }
+    },
+    {
+      "id": "ControlPanel",
+      "name": "Operator panel (HMI)",
+      "kind": "controlPanel",
+      "kit": "createControlPanel",
+      "position": [
+        -1.55,
+        0,
+        0.95
+      ],
+      "yaw": 17.2,
+      "size": [
+        0.68,
+        1.44,
+        0.46
+      ],
+      "details": [
+        "Pedestal with a live screen; see states.panel for what it shows."
+      ]
+    },
+    {
+      "id": "StackLight",
+      "name": "Stack light",
+      "kind": "stackLight",
+      "kit": "createStackLight",
+      "position": [
+        1.95,
+        0,
+        -0.55
+      ],
+      "size": [
+        0.12,
+        2.11,
+        0.12
+      ]
+    },
+    {
+      "id": "TestEnclosure",
+      "name": "Test enclosure",
+      "kind": "custom",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        1.7,
+        3.03,
+        1.18
+      ],
+      "details": [
+        "Four aluminium posts 2.05 m tall at x = ±0.82, z = ±0.56, joined by roof rails; clear acrylic panels at the rear (full height) and front (from 0.55 m up), an acrylic roof, dark kick panels 0.6 m high front and rear.",
+        "An extraction hood (0.5 × 0.18 × 0.4 m) on the roof with a 0.8 m round duct above it.",
+        "Two glass shutters, one on each end (x = ±0.82), filling the opening from just above the belt (0.87 m) to the roof. Each rises 0.82 m to let the carrier pass under it; both are closed while testing."
+      ]
+    },
+    {
+      "id": "DockingUnit",
+      "name": "Docking unit",
+      "kind": "custom",
+      "position": [
+        -0.086,
+        0,
+        -0.72
+      ],
+      "size": [
+        0.12,
+        0.98,
+        0.72
+      ],
+      "details": [
+        "A grey cylinder (0.12 × 0.12 × 0.2 m) on a stand behind the conveyor, in line with the mainboard enclosure's rear dock port (station x = −0.086, y = 0.92).",
+        "Its plug (a blue connector head on a 12 mm chrome rod, with a black cable) slides along +Z from z = −0.48 into the dock port."
+      ]
+    },
+    {
+      "id": "TestMonitor",
+      "name": "Test monitor",
+      "kind": "monitor",
+      "kit": "createStatusMonitor",
+      "position": [
+        1.25,
+        0,
+        0.95
+      ],
+      "yaw": -20.1,
+      "size": [
+        0.806,
+        1.695,
+        0.405
+      ],
+      "details": [
+        "Screen 0.8 × 0.45 m. Shows 'ST4 TEST BENCH · <unit>', the current step, hotend and bed temperature bars (towards 215 °C and 60 °C), the 3 × 3 bed mesh in µm (blue low to red high, grey until probed) and a bottom line with flatness, cube error and print percentage."
+      ]
+    },
+    {
+      "id": "TestRack",
+      "name": "Test electronics rack",
+      "kind": "custom",
+      "position": [
+        -0.3,
+        0,
+        -1.15
+      ],
+      "size": [
+        0.6,
+        1.8,
+        0.5
+      ],
+      "details": [
+        "Dark cabinet with five grey rack units on its front face (0.5, 0.75, 1.0, 1.25 and 1.5 m up)."
+      ]
+    }
+  ],
+  "process": {
+    "summary": "A carrier with a wired printer comes in under the opened entry shutter, which closes behind it. The docking unit plugs into the mainboard; the printer runs its self test and fan test, homes X, Y and Z, has its belt tension and resonance measured, probes its bed at nine points, heats up, prints a purge line and a 40 mm cube, cools, parks its axes and the results are recorded. The connector undocks, the exit shutter opens and the carrier leaves.",
+    "recipes": {
+      "conveyorTravel": {
+        "kit": "trapezoidTravel",
+        "speed": 0.45,
+        "ramp": 0.35
+      }
+    },
+    "steps": [
+      {
+        "id": "entry-open",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Opening entry shutter",
+        "action": "custom",
+        "duration": 0.5,
+        "equipment": [
+          "TestEnclosure"
+        ],
+        "details": [
+          "The entry shutter (glass panel on the enclosure's −X end) rises 0.82 m so the carrier can pass under it."
+        ]
+      },
+      {
+        "id": "carrier-rise",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Carrier rising from return line",
+        "action": "lift",
+        "duration": 0.9,
+        "standAloneOnly": true,
+        "equipment": [
+          "InputLift"
+        ],
+        "status": {
+          "conveyor": "LIFT"
+        }
+      },
+      {
+        "id": "stop-raise",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Stop raised · carrier indexing",
+        "action": "stop",
+        "duration": 0.3,
+        "equipment": [
+          "MainConveyor"
+        ],
+        "status": {
+          "conveyor": "STARTING"
+        }
+      },
+      {
+        "id": "carrier-in",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Carrier transport to work position",
+        "action": "conveyorTravel",
+        "duration": 3.9,
+        "distance": 1.6,
+        "equipment": [
+          "MainConveyor"
+        ],
+        "status": {
+          "conveyor": "RUNNING"
+        }
+      },
+      {
+        "id": "locate",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Lift & locate carrier",
+        "action": "locate",
+        "duration": 0.4,
+        "equipment": [
+          "MainConveyor"
+        ],
+        "status": {
+          "conveyor": "STOPPED"
+        }
+      },
+      {
+        "id": "entry-close",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Closing entry shutter",
+        "action": "custom",
+        "duration": 0.5,
+        "equipment": [
+          "TestEnclosure"
+        ]
+      },
+      {
+        "id": "dock",
+        "phase": "work",
+        "state": "TESTING",
+        "name": "Docking power & data connector",
+        "action": "custom",
+        "duration": 0.55,
+        "equipment": [
+          "DockingUnit"
+        ],
+        "status": {
+          "test": "DOCKING",
+          "dock": "EXTENDING",
+          "probed": 0,
+          "print": 0,
+          "flatness": "—",
+          "dimError": "—",
+          "result": "—",
+          "belts": "—",
+          "resonance": "—"
+        },
+        "details": [
+          "The plug on its piston rod slides along +Z from z = −0.48 into the mainboard enclosure's rear dock port. At the end the dock status becomes DOCKED."
+        ]
+      },
+      {
+        "id": "post",
+        "phase": "work",
+        "state": "TESTING",
+        "name": "Power-on self test · firmware, thermistors, endstops",
+        "action": "inspect",
+        "duration": 0.8,
+        "status": {
+          "test": "POST"
+        },
+        "details": [
+          "The printer's LCD switches on: 'SELF TEST · FW 2.4.1'."
+        ]
+      },
+      {
+        "id": "fans",
+        "phase": "work",
+        "state": "TESTING",
+        "name": "Fan test · hotend fan spin-up",
+        "action": "inspect",
+        "duration": 0.6,
+        "status": {
+          "test": "FANS"
+        },
+        "details": [
+          "The hotend fan turns (about 80 rad over the step). At the end the LCD shows 'P1 READY' and the unit serial."
+        ]
+      },
+      {
+        "id": "home-x",
+        "phase": "work",
+        "state": "CALIBRATING",
+        "name": "Homing X axis",
+        "action": "adjust",
+        "duration": 0.5,
+        "status": {
+          "test": "HOMING"
+        },
+        "details": [
+          "The print head moves to its −X end (−0.09 m)."
+        ]
+      },
+      {
+        "id": "home-y",
+        "phase": "work",
+        "state": "CALIBRATING",
+        "name": "Homing Y axis",
+        "action": "adjust",
+        "duration": 0.5,
+        "details": [
+          "The bed moves to its +Z end (+0.07 m)."
+        ]
+      },
+      {
+        "id": "home-z",
+        "phase": "work",
+        "state": "CALIBRATING",
+        "name": "Homing Z axis",
+        "action": "adjust",
+        "duration": 0.5,
+        "details": [
+          "The X axis lowers until the nozzle is 12 mm above the bed."
+        ]
+      },
+      {
+        "id": "z-clear",
+        "phase": "work",
+        "state": "CALIBRATING",
+        "name": "Z clear for axis tests",
+        "action": "adjust",
+        "duration": 0.3,
+        "details": [
+          "Head and bed back to centre, nozzle 60 mm above the bed."
+        ]
+      },
+      {
+        "id": "belts",
+        "phase": "work",
+        "state": "CALIBRATING",
+        "name": "Belt tension check · X / Y",
+        "action": "inspect",
+        "duration": 0.7,
+        "status": {
+          "test": "BELTS"
+        },
+        "details": [
+          "The head, then the bed, is plucked with a decaying ±12 mm shake. At the end belts = 'X 92 Hz · Y 88 Hz'."
+        ]
+      },
+      {
+        "id": "resonance",
+        "phase": "work",
+        "state": "CALIBRATING",
+        "name": "Resonance test · input shaper X / Y",
+        "action": "inspect",
+        "duration": 1.2,
+        "status": {
+          "test": "RESONANCE"
+        },
+        "details": [
+          "The head, then the bed, is swept with a ±4 mm shake of rising frequency. At the end resonance = 'X 47.2 Hz · Y 38.6 Hz' and both axes are centred."
+        ]
+      },
+      {
+        "id": "probe-deploy",
+        "phase": "work",
+        "state": "CALIBRATING",
+        "name": "Deploying bed probe",
+        "action": "adjust",
+        "duration": 0.25,
+        "status": {
+          "test": "PROBING"
+        },
+        "details": [
+          "The probe pin under the print head drops 12 mm."
+        ]
+      },
+      {
+        "id": "probe-1",
+        "phase": "work",
+        "state": "CALIBRATING",
+        "name": "Probing bed point 1/9",
+        "action": "inspect",
+        "duration": 0.36,
+        "details": [
+          "Each point: 0.2 s moving the probe (30 mm left of the nozzle) over the point at 24 mm above the bed, then a 0.16 s dip of 12 mm and back. The points form a 3 × 3 grid at bed X and Z of −0.05, 0 and +0.05 m, row by row.",
+          "At the end of each dip, probed goes up by one and that point's height appears on the test monitor's mesh."
+        ]
+      },
+      {
+        "id": "probe-2",
+        "phase": "work",
+        "state": "CALIBRATING",
+        "name": "Probing bed point 2/9",
+        "action": "inspect",
+        "duration": 0.36
+      },
+      {
+        "id": "probe-3",
+        "phase": "work",
+        "state": "CALIBRATING",
+        "name": "Probing bed point 3/9",
+        "action": "inspect",
+        "duration": 0.36
+      },
+      {
+        "id": "probe-4",
+        "phase": "work",
+        "state": "CALIBRATING",
+        "name": "Probing bed point 4/9",
+        "action": "inspect",
+        "duration": 0.36
+      },
+      {
+        "id": "probe-5",
+        "phase": "work",
+        "state": "CALIBRATING",
+        "name": "Probing bed point 5/9",
+        "action": "inspect",
+        "duration": 0.36
+      },
+      {
+        "id": "probe-6",
+        "phase": "work",
+        "state": "CALIBRATING",
+        "name": "Probing bed point 6/9",
+        "action": "inspect",
+        "duration": 0.36
+      },
+      {
+        "id": "probe-7",
+        "phase": "work",
+        "state": "CALIBRATING",
+        "name": "Probing bed point 7/9",
+        "action": "inspect",
+        "duration": 0.36
+      },
+      {
+        "id": "probe-8",
+        "phase": "work",
+        "state": "CALIBRATING",
+        "name": "Probing bed point 8/9",
+        "action": "inspect",
+        "duration": 0.36
+      },
+      {
+        "id": "probe-9",
+        "phase": "work",
+        "state": "CALIBRATING",
+        "name": "Probing bed point 9/9",
+        "action": "inspect",
+        "duration": 0.36
+      },
+      {
+        "id": "probe-stow",
+        "phase": "work",
+        "state": "CALIBRATING",
+        "name": "Bed mesh stored · probe stowed",
+        "action": "adjust",
+        "duration": 0.25,
+        "details": [
+          "The probe pin retracts. At the end flatness shows the bed flatness, e.g. '0.08 mm'."
+        ]
+      },
+      {
+        "id": "purge-start",
+        "phase": "work",
+        "state": "CALIBRATING",
+        "name": "Moving to purge start",
+        "action": "adjust",
+        "duration": 0.4,
+        "details": [
+          "Head to −0.09 m, bed to −0.06 m, nozzle 10 mm above the bed."
+        ]
+      },
+      {
+        "id": "heat",
+        "phase": "work",
+        "state": "TESTING",
+        "name": "Heating hotend 215 °C · bed 60 °C",
+        "action": "wait",
+        "duration": 2.0,
+        "status": {
+          "test": "HEATING"
+        },
+        "details": [
+          "Hotend and bed rise from 24 °C to 215 °C and 60 °C (fast at first, slowing at the end); the heater block and build sheet glow; the LCD shows both temperatures."
+        ]
+      },
+      {
+        "id": "purge",
+        "phase": "work",
+        "state": "TEST_PRINT",
+        "name": "First layer · purge line",
+        "action": "custom",
+        "duration": 1.2,
+        "status": {
+          "test": "FIRST LAYER"
+        },
+        "details": [
+          "The nozzle, one layer high, draws a 0.18 m purge line along X near the front of the bed."
+        ]
+      },
+      {
+        "id": "cube-start",
+        "phase": "work",
+        "state": "TEST_PRINT",
+        "name": "Moving to cube start",
+        "action": "adjust",
+        "duration": 0.4
+      },
+      {
+        "id": "print",
+        "phase": "work",
+        "state": "TEST_PRINT",
+        "name": "Printing 40 mm calibration cube",
+        "action": "custom",
+        "duration": 6.4,
+        "status": {
+          "test": "PRINTING"
+        },
+        "details": [
+          "14 layers. The nozzle traces the cube's 40 mm square outline once per layer while the cube grows from the bed; the fan turns; the LCD shows 'PRINTING · cal_cube.gcode'. print goes from 0 to 1 over the step."
+        ]
+      },
+      {
+        "id": "cool",
+        "phase": "work",
+        "state": "TESTING",
+        "name": "Cooling down · presenting print",
+        "action": "wait",
+        "duration": 1.2,
+        "status": {
+          "test": "COOLING"
+        },
+        "details": [
+          "Glow fades; the hotend falls to 64 °C and the bed to 34 °C."
+        ]
+      },
+      {
+        "id": "park",
+        "phase": "work",
+        "state": "TESTING",
+        "name": "Parking axes",
+        "action": "adjust",
+        "duration": 0.6,
+        "details": [
+          "Head and bed centred, nozzle back at its rest height: every part is back at its assembled position."
+        ]
+      },
+      {
+        "id": "record",
+        "phase": "work",
+        "state": "TESTING",
+        "name": "Recording test results to unit record",
+        "action": "custom",
+        "duration": 0.5,
+        "status": {
+          "test": "RESULTS"
+        },
+        "details": [
+          "At the end: the cube error (dimError, e.g. '0.05 mm') is shown, result becomes IN SPEC (or OUT OF SPEC when bed flatness is over 0.12 mm) and the LCD shows 'TEST DONE' with the flatness."
+        ]
+      },
+      {
+        "id": "undock",
+        "phase": "work",
+        "state": "TESTING",
+        "name": "Undocking connector",
+        "action": "custom",
+        "duration": 0.4,
+        "equipment": [
+          "DockingUnit"
+        ],
+        "status": {
+          "dock": "RETRACTING"
+        },
+        "details": [
+          "The plug slides back to z = −0.48; dock becomes RETRACTED and the LCD shows 'READY · Test print OK'."
+        ]
+      },
+      {
+        "id": "exit-open",
+        "phase": "output",
+        "state": "OUTPUT",
+        "name": "Opening exit shutter",
+        "action": "custom",
+        "duration": 0.5,
+        "equipment": [
+          "TestEnclosure"
+        ]
+      },
+      {
+        "id": "release",
+        "phase": "output",
+        "state": "OUTPUT",
+        "name": "Releasing carrier",
+        "action": "release",
+        "duration": 0.35,
+        "equipment": [
+          "MainConveyor"
+        ],
+        "status": {
+          "conveyor": "STOPPED"
+        }
+      },
+      {
+        "id": "carrier-out",
+        "phase": "output",
+        "state": "OUTPUT",
+        "name": "Transport to output port",
+        "action": "conveyorTravel",
+        "duration": 3.9,
+        "distance": 1.6,
+        "equipment": [
+          "MainConveyor"
+        ],
+        "status": {
+          "conveyor": "RUNNING"
+        }
+      },
+      {
+        "id": "exit-close",
+        "phase": "output",
+        "state": "OUTPUT",
+        "name": "Closing exit shutter",
+        "action": "custom",
+        "duration": 0.5,
+        "equipment": [
+          "TestEnclosure"
+        ]
+      },
+      {
+        "id": "carrier-lower",
+        "phase": "output",
+        "state": "OUTPUT",
+        "name": "Carrier lowering to return line",
+        "action": "lift",
+        "duration": 0.9,
+        "standAloneOnly": true,
+        "equipment": [
+          "OutputLift"
+        ],
+        "status": {
+          "conveyor": "LIFT"
+        }
+      }
+    ],
+    "details": [
+      "Every printer axis move is smoothed (eased in and out). The printer's own axes: head along X −0.09 to +0.09 m, bed along Z −0.05 to +0.07 m, nozzle height above the bed; the X axis and print head rise and fall with the nozzle.",
+      "Bed flatness and cube error are fixed per serial (deterministic): flatness 0.04–0.14 mm, error 0.02–0.08 mm, so roughly 2 printers in 11 are OUT OF SPEC (flatness over 0.12 mm). ST4 only records the result; ST5 rejects them.",
+      "The monitor and the LCD redraw only when their text changes."
+    ]
+  },
+  "states": {
+    "list": [
+      {
+        "id": "IDLE",
+        "meaning": "Stopped, waiting for Start.",
+        "color": "#f2a516"
+      },
+      {
+        "id": "INFEED",
+        "meaning": "A carrier is coming in and being located; entry shutter open, then closing.",
+        "color": "#4fb3e8"
+      },
+      {
+        "id": "TESTING",
+        "meaning": "Docking, self test, fans, heating, cool-down, results and undocking.",
+        "color": "#5d8de0"
+      },
+      {
+        "id": "CALIBRATING",
+        "meaning": "Homing, belt and resonance tests, bed probing.",
+        "color": "#e3a52b"
+      },
+      {
+        "id": "TEST_PRINT",
+        "meaning": "Purge line and calibration cube.",
+        "color": "#c98d16"
+      },
+      {
+        "id": "OUTPUT",
+        "meaning": "Exit shutter open, the tested printer is leaving, shutter closing.",
+        "color": "#39c46a"
+      },
+      {
+        "id": "WAITING",
+        "meaning": "No carrier offered by ST3.",
+        "color": "#f2a516",
+        "lineOnly": true
+      },
+      {
+        "id": "HOLDING",
+        "meaning": "Finished, but ST5 is not ready.",
+        "color": "#f2a516",
+        "lineOnly": true
+      }
+    ],
+    "status": [
+      {
+        "key": "state",
+        "name": "Process State",
+        "type": "state"
+      },
+      {
+        "key": "step",
+        "name": "Current Step",
+        "type": "text"
+      },
+      {
+        "key": "unit",
+        "name": "Unit",
+        "type": "text",
+        "meaning": "Serial of the printer at the station (P1-0001…), or — when empty."
+      },
+      {
+        "key": "conveyor",
+        "name": "Conveyor",
+        "type": "text",
+        "values": [
+          "STOPPED",
+          "STARTING",
+          "RUNNING",
+          "LIFT"
+        ]
+      },
+      {
+        "key": "test",
+        "name": "Test",
+        "type": "text",
+        "values": [
+          "IDLE",
+          "DOCKING",
+          "POST",
+          "FANS",
+          "HOMING",
+          "BELTS",
+          "RESONANCE",
+          "PROBING",
+          "HEATING",
+          "FIRST LAYER",
+          "PRINTING",
+          "COOLING",
+          "RESULTS"
+        ]
+      },
+      {
+        "key": "dock",
+        "name": "Dock",
+        "type": "text",
+        "values": [
+          "RETRACTED",
+          "EXTENDING",
+          "DOCKED",
+          "RETRACTING"
+        ]
+      },
+      {
+        "key": "hotend",
+        "name": "Hotend",
+        "type": "number",
+        "meaning": "°C, 24 at rest; shown rounded."
+      },
+      {
+        "key": "bed",
+        "name": "Bed",
+        "type": "number",
+        "meaning": "°C, 24 at rest; shown rounded."
+      },
+      {
+        "key": "probed",
+        "name": "Bed mesh points",
+        "type": "count",
+        "meaning": "0–9."
+      },
+      {
+        "key": "belts",
+        "name": "Belts",
+        "type": "text",
+        "meaning": "— until measured, then 'X 92 Hz · Y 88 Hz'."
+      },
+      {
+        "key": "resonance",
+        "name": "Resonance",
+        "type": "text",
+        "meaning": "— until measured, then 'X 47.2 Hz · Y 38.6 Hz'."
+      },
+      {
+        "key": "flatness",
+        "name": "Bed flatness",
+        "type": "text",
+        "meaning": "— until the mesh is stored, then e.g. '0.08 mm'."
+      },
+      {
+        "key": "dimError",
+        "name": "Cube error",
+        "type": "text",
+        "meaning": "— until recorded, then e.g. '0.05 mm'."
+      },
+      {
+        "key": "print",
+        "name": "Test print",
+        "type": "number",
+        "meaning": "Fraction of the cube printed, 0–1; shown as a whole percentage."
+      },
+      {
+        "key": "result",
+        "name": "Result",
+        "type": "text",
+        "values": [
+          "—",
+          "IN SPEC",
+          "OUT OF SPEC"
+        ]
+      },
+      {
+        "key": "completed",
+        "name": "Units completed",
+        "type": "count"
+      },
+      {
+        "key": "cycles",
+        "name": "Machine cycles",
+        "type": "count"
+      },
+      {
+        "key": "speed",
+        "name": "Speed",
+        "type": "number",
+        "meaning": "Playback speed: 1, 2 or 10."
+      }
+    ],
+    "panel": {
+      "title": "ST4 · CALIBRATION & TESTING",
+      "rows": [
+        {
+          "label": "Unit",
+          "show": "{unit}"
+        },
+        {
+          "label": "Test",
+          "show": "{test}"
+        },
+        {
+          "label": "Hotend / bed",
+          "show": "{hotend} / {bed} °C"
+        },
+        {
+          "label": "Bed flatness",
+          "show": "{flatness}"
+        },
+        {
+          "label": "Units tested",
+          "show": "{completed}"
+        }
+      ],
+      "bar": {
+        "value": "print",
+        "total": 1,
+        "label": "Test print {print} %   ·   Speed {speed}×"
+      }
+    },
+    "sidebar": [
+      {
+        "label": "Process State",
+        "show": "{state}"
+      },
+      {
+        "label": "Current Step",
+        "show": "{step}"
+      },
+      {
+        "label": "Unit",
+        "show": "{unit}"
+      },
+      {
+        "label": "Conveyor",
+        "show": "{conveyor}"
+      },
+      {
+        "label": "Test",
+        "show": "{test}"
+      },
+      {
+        "label": "Hotend / Bed",
+        "show": "{hotend} / {bed} °C"
+      },
+      {
+        "label": "Bed Mesh Points",
+        "show": "{probed} / 9"
+      },
+      {
+        "label": "Belts",
+        "show": "{belts}"
+      },
+      {
+        "label": "Resonance",
+        "show": "{resonance}"
+      },
+      {
+        "label": "Bed Flatness",
+        "show": "{flatness}"
+      },
+      {
+        "label": "Test Print",
+        "show": "{print} %"
+      },
+      {
+        "label": "Result",
+        "show": "{result}"
+      },
+      {
+        "label": "Units Completed",
+        "show": "{completed}"
+      },
+      {
+        "label": "Machine Cycles",
+        "show": "{cycles}"
+      }
+    ],
+    "stackLight": {
+      "off": "Stopped",
+      "run": "Running",
+      "wait": "WAITING or HOLDING",
+      "alarm": "Not used by this station"
+    }
+  },
+  "connections": {
+    "upstream": {
+      "station": "printer-st3",
+      "name": "ST3 · Electronics Wiring",
+      "stage": "wired"
+    },
+    "downstream": {
+      "station": "printer-st5",
+      "name": "ST5 · Inspection",
+      "stage": "tested"
+    },
+    "interface": {
+      "kind": "palletConveyor",
+      "height": 0.85,
+      "options": {
+        "strandZ": 0.24,
+        "strandWidth": 0.06,
+        "carrierLength": 1.2,
+        "carrierWidth": 0.62,
+        "transferLength": 1.2
+      },
+      "details": [
+        "In a line, neighbouring stations' conveyors are joined by a 1.2 m transfer conveyor at the same height."
+      ]
+    },
+    "handshake": "One carrier at a time. The station takes a carrier only when ST3 offers one (otherwise WAITING) and sends it on only when ST5 is ready (otherwise HOLDING). The test results (bed flatness, cube error) travel with the unit.",
+    "standAlone": "Without neighbours, each cycle a new wired printer rises from the return line at the input lift, and the tested one is lowered at the output lift and removed. Units are numbered P1-0001, P1-0002, …"
+  },
+  "kpis": [
+    {
+      "id": "throughput",
+      "name": "Printers tested per hour (alone)",
+      "unit": "1/h",
+      "target": 102.4,
+      "headline": true,
+      "how": "3600 ÷ the unit-to-unit time. In a line, without the two lift steps, it would be 108 per hour if never starved or blocked."
+    },
+    {
+      "id": "unitInterval",
+      "name": "Unit-to-unit time (alone)",
+      "unit": "s",
+      "target": 35.2,
+      "headline": true,
+      "how": "Time between two printers leaving the output lift."
+    },
+    {
+      "id": "workTime",
+      "name": "Test time per printer",
+      "unit": "s",
+      "target": 22.5,
+      "headline": true,
+      "how": "Time per unit in TESTING, CALIBRATING and TEST_PRINT."
+    },
+    {
+      "id": "printTime",
+      "name": "Test print time",
+      "unit": "s",
+      "target": 8.0,
+      "how": "Time per unit in TEST_PRINT (purge line and cube)."
+    },
+    {
+      "id": "inSpec",
+      "name": "Printers in spec",
+      "unit": "fraction",
+      "target": 0.82,
+      "how": "Share of units whose result is IN SPEC (9 in 11 serials)."
+    }
+  ],
+  "acceptance": [
+    {
+      "id": "AC-work-time",
+      "text": "Test time per printer is 22.5 s ±10%.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "stateTime",
+        "states": [
+          "TESTING",
+          "CALIBRATING",
+          "TEST_PRINT"
+        ],
+        "counter": "completed",
+        "target": 22.5,
+        "tolerance": 0.1
+      }
+    },
+    {
+      "id": "AC-unit-interval",
+      "text": "Alone, a tested printer leaves every 35.2 s ±10%.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "unitInterval",
+        "counter": "completed",
+        "target": 35.2,
+        "tolerance": 0.1
+      }
+    },
+    {
+      "id": "AC-order",
+      "text": "The test runs in the printer's bring-up order: dock, self test, home X, Y, Z, belts, resonance, bed probing, heat, purge, cube, results, undock.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "stepOrder",
+        "contains": [
+          "Opening entry shutter",
+          "Closing entry shutter",
+          "Docking power & data connector",
+          "Power-on self test · firmware, thermistors, endstops",
+          "Fan test · hotend fan spin-up",
+          "Homing X axis",
+          "Homing Y axis",
+          "Homing Z axis",
+          "Belt tension check · X / Y",
+          "Resonance test · input shaper X / Y",
+          "Probing bed point 1/9",
+          "Probing bed point 9/9",
+          "Heating hotend 215 °C · bed 60 °C",
+          "First layer · purge line",
+          "Printing 40 mm calibration cube",
+          "Recording test results to unit record",
+          "Undocking connector",
+          "Opening exit shutter",
+          "Closing exit shutter"
+        ]
+      }
+    },
+    {
+      "id": "AC-docked",
+      "text": "The connector docks on every printer.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statusReaches",
+        "field": "dock",
+        "value": "DOCKED"
+      }
+    },
+    {
+      "id": "AC-mesh",
+      "text": "All 9 bed points are probed on every printer.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statusReaches",
+        "field": "probed",
+        "value": 9
+      }
+    },
+    {
+      "id": "AC-print",
+      "text": "The test cube is printed to the end on every printer.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statusReaches",
+        "field": "print",
+        "value": 1
+      }
+    },
+    {
+      "id": "AC-result",
+      "text": "A result is recorded (the first printer is IN SPEC).",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statusReaches",
+        "field": "result",
+        "value": "IN SPEC"
+      }
+    },
+    {
+      "id": "AC-states",
+      "text": "The station shows each of its working states.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statesSeen",
+        "states": [
+          "INFEED",
+          "TESTING",
+          "CALIBRATING",
+          "TEST_PRINT",
+          "OUTPUT"
+        ]
+      }
+    },
+    {
+      "id": "AC-automatic",
+      "text": "The automatic checks pass: every object named, nothing below the floor or outside the footprint, no invalid positions.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "automaticChecks"
+      }
+    },
+    {
+      "id": "AC-names",
+      "text": "Every machine, product, carrier, tray and part in this spec is an object of the same name in the scene.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "objectNames"
+      }
+    },
+    {
+      "id": "AC-budget",
+      "text": "At most 150,000 triangles and 1,200 meshes at the busiest moment (the hand-written ST4 peaks at about 56,000 and 399).",
+      "checkedBy": "code",
+      "check": {
+        "kind": "budget",
+        "triangles": 150000,
+        "meshes": 1200
+      }
+    },
+    {
+      "id": "AC-parked",
+      "text": "After the test the moving parts (bed, X axis, print head) are back within 1 mm of their assembled positions.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "partPlacement",
+        "parts": [
+          "Bed",
+          "XGantry",
+          "PrintHead"
+        ],
+        "tolerance": 0.001
+      }
+    },
+    {
+      "id": "AC-look",
+      "text": "A glass test enclosure with an extraction hood and duct on its roof stands over the conveyor; behind it the docking unit and the dark test rack, at the front right the test monitor.",
+      "checkedBy": "reviewer",
+      "views": [
+        "iso",
+        "focus:TestEnclosure"
+      ],
+      "times": [
+        9
+      ]
+    },
+    {
+      "id": "AC-shutters",
+      "text": "The carrier passes under a raised shutter on the way in and out; the shutters are closed while testing and the carrier never passes through glass.",
+      "checkedBy": "reviewer",
+      "views": [
+        "front",
+        "iso"
+      ],
+      "times": [
+        3.5,
+        12,
+        31
+      ]
+    },
+    {
+      "id": "AC-dock",
+      "text": "While docked, the plug reaches the mainboard enclosure's rear face; when retracted it is clear of the carrier.",
+      "checkedBy": "reviewer",
+      "views": [
+        "top",
+        "focus:DockingUnit"
+      ],
+      "times": [
+        8,
+        29.5
+      ]
+    },
+    {
+      "id": "AC-probe",
+      "text": "The probe pin is down while probing and the nozzle stays above the bed; the monitor fills its 3 × 3 mesh point by point.",
+      "checkedBy": "reviewer",
+      "views": [
+        "front",
+        "focus:TestMonitor"
+      ],
+      "times": [
+        13.6,
+        15.8
+      ]
+    },
+    {
+      "id": "AC-print-look",
+      "text": "A thin purge line along the bed's front and a cube that grows layer by layer under the nozzle; the heater glows while hot.",
+      "checkedBy": "reviewer",
+      "views": [
+        "front",
+        "iso"
+      ],
+      "times": [
+        19.2,
+        23.0,
+        26.2
+      ]
+    }
+  ],
+  "simulation": {
+    "resources": [
+      {
+        "id": "cell",
+        "equipment": [
+          "MainConveyor",
+          "TestEnclosure",
+          "DockingUnit"
+        ],
+        "capacity": 1
+      }
+    ],
+    "phases": [
+      {
+        "phase": "intake",
+        "resource": "cell",
+        "distribution": "fixed",
+        "min": 5.6,
+        "typical": 5.6,
+        "max": 5.6
+      },
+      {
+        "phase": "work",
+        "resource": "cell",
+        "distribution": "triangular",
+        "min": 22.49,
+        "typical": 22.49,
+        "max": 27.0
+      },
+      {
+        "phase": "output",
+        "resource": "cell",
+        "distribution": "fixed",
+        "min": 5.25,
+        "typical": 5.25,
+        "max": 5.25
+      }
+    ],
+    "breakdowns": [
+      {
+        "resource": "cell",
+        "name": "Test print failed (nozzle clog, cleared and re-run)",
+        "mtbf": 3600,
+        "mttr": 120
+      }
+    ],
+    "scrapRate": 0,
+    "details": [
+      "Times are for the station in a line (no return-line lifts).",
+      "The station holds one carrier at a time, from intake to output, so all three phases use the same resource.",
+      "No scrap here: printers out of spec are passed on with their result, and ST5 rejects them."
+    ]
+  },
+  "assumptions": [
+    {
+      "id": "A-variation",
+      "text": "Test time varies between 22.5 s and 27 s (a slower heat-up, a re-probed point). The 3D cycle always shows 22.5 s.",
+      "refs": [
+        "/simulation/phases/1"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-breakdown",
+      "text": "About once an hour of running, a test print fails (clogged nozzle) and is cleared and re-run, taking about 2 minutes.",
+      "refs": [
+        "/simulation/breakdowns/0"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-no-scrap",
+      "text": "ST4 scraps nothing: out-of-spec printers go on to ST5 with their results, where they are rejected.",
+      "refs": [
+        "/simulation/scrapRate"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-never-starved",
+      "text": "Alone, a new wired printer is always ready at the input lift.",
+      "refs": [
+        "/connections/standAlone"
+      ],
+      "confirmed": true
+    }
+  ]
+}

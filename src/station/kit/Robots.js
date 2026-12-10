@@ -3,6 +3,7 @@ import { Rig } from '../../motion/Rig.js';
 import { resolveTool, solveReach } from '../../motion/InverseKinematics.js';
 import { box, cylinder, group, roundedBox } from './Geometry.js';
 import { createLampMaterial, setLamp } from './Materials.js';
+import { lerpTool } from './Motion.js';
 
 /*
  * Procedural robots: a SCARA arm, a Cartesian gantry and a six-axis arm, built from the Geometry
@@ -145,6 +146,21 @@ export function createScaraRobot({ materials, position, links = [0.55, 0.5], arm
     /** Where the tool point is now, in the parent space. */
     toolPoint() {
       return new THREE.Vector3(state.x, state.y, state.z);
+    },
+    /**
+     * How queueToolMove blends two tool poses: around the column, the way a SCARA's joints turn,
+     * not in a straight line. Distance from the column and turn angle change evenly, so a move
+     * between two reachable points never passes over the robot's own axis (inside its minimum
+     * reach).
+     */
+    blend(from, to, t) {
+      const polar = ({ x, z }) => ({ radius: Math.hypot(x - position[0], z - position[2]), angle: Math.atan2(z - position[2], x - position[0]) });
+      const start = polar(from);
+      const end = polar(to);
+      const turn = Math.atan2(Math.sin(end.angle - start.angle), Math.cos(end.angle - start.angle));
+      const radius = THREE.MathUtils.lerp(start.radius, end.radius, t);
+      const angle = start.angle + turn * t;
+      return { ...lerpTool(from, to, t), x: position[0] + radius * Math.cos(angle), z: position[2] + radius * Math.sin(angle) };
     },
   };
   robot.setTool(state);

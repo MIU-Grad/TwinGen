@@ -23,7 +23,7 @@ function describe(status) {
  * ├── station shell (base, sign, conveyor, lifts, HMI, stack light)
  * ├── VisionScanner (rails, ScanArch: cameras, light bars, laser sheet)
  * ├── Labeller (TampRam)
- * ├── RejectLane (CrossTransfer, RejectConveyor, bay marking) + REJECT sign
+ * ├── RejectLane (CrossTransfer, RejectConveyor, bay marking) + RejectSign
  * └── VisionMonitor
  */
 export function buildInspectionStation(definition = INSPECTION_DEFINITION) {

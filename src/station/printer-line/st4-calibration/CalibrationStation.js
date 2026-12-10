@@ -24,7 +24,7 @@ function describe(status) {
  * ├── TestEnclosure (posts, acrylic panels, Shutter ×2, extraction hood)
  * ├── DockingUnit (Plug)
  * ├── TestMonitor (temperatures, live bed-mesh heat map)
- * └── Test rack
+ * └── TestRack
  */
 export function buildCalibrationStation(definition = CALIBRATION_DEFINITION) {
   const parts = createStationShell({ code: definition.code, title: definition.title, color: definition.color, minZ: definition.minZ, describe, stateColors: STATE_COLORS });

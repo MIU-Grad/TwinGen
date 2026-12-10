@@ -1,0 +1,1909 @@
+{
+  "$schema": "../../../spec/station-spec.schema.json",
+  "format": "twingen-station-spec",
+  "formatVersion": 1,
+  "meta": {
+    "id": "printer-st6",
+    "code": "ST6",
+    "name": "Packaging & Dispatch",
+    "summary": "One long-stroke gantry lifts each finished printer off its carrier into a carton on bottom foam; the dust bag and the top foam with the accessory box go in, the flaps are folded, taped and labelled, and the carton is stacked 2 × 2 × 2 on the dispatch pallet. The empty carrier returns to the return line.",
+    "status": "approved",
+    "revision": 1,
+    "line": {
+      "id": "printer",
+      "name": "3D printer assembly line",
+      "order": 6
+    },
+    "color": "#8a6a2c",
+    "units": {
+      "length": "m",
+      "time": "s",
+      "angle": "deg"
+    },
+    "notes": [
+      "Describes the existing hand-written ST6, as a benchmark the agent rebuilds from this spec and the kit handbook alone.",
+      "Timings, sizes and positions were measured from the running station on 2026-12-10. While writing it, the top foam was found to stick 3–6 cm out of the closed carton; the station was fixed to match this spec.",
+      "Written and reviewed by Claude; approved 2026-12-10 under the user's delegation (as for ST2), assumptions included."
+    ]
+  },
+  "layout": {
+    "footprint": {
+      "shape": "rectangle",
+      "center": [
+        0,
+        -0.7
+      ],
+      "size": [
+        4.7,
+        4.6
+      ]
+    },
+    "maxHeight": 4.6,
+    "flowDirection": "+X",
+    "operatorSide": "+Z",
+    "workPosition": [
+      0,
+      0.888,
+      0
+    ],
+    "ports": {
+      "input": {
+        "at": [
+          -1.6,
+          0.85,
+          0
+        ],
+        "edge": [
+          -2.2,
+          0.85,
+          0
+        ],
+        "details": [
+          "Carrier centre where a carrier arrives (alone: where it rises from the return line)."
+        ]
+      },
+      "output": {
+        "at": [
+          1.6,
+          0.85,
+          0
+        ],
+        "edge": [
+          2.2,
+          0.85,
+          0
+        ],
+        "details": [
+          "Carrier centre where a carrier leaves (alone: where it is lowered to the return line)."
+        ]
+      }
+    },
+    "zones": [
+      {
+        "id": "Walkway",
+        "name": "Operator walkway",
+        "x": [
+          -2.35,
+          2.35
+        ],
+        "z": [
+          1.05,
+          1.6
+        ]
+      },
+      {
+        "id": "CartonLine",
+        "name": "Carton line",
+        "x": [
+          -2.35,
+          0.5
+        ],
+        "z": [
+          -1.55,
+          -0.75
+        ]
+      },
+      {
+        "id": "DispatchBay",
+        "name": "Dispatch pallet",
+        "x": [
+          -0.78,
+          0.78
+        ],
+        "z": [
+          -2.88,
+          -1.42
+        ]
+      }
+    ],
+    "details": [
+      "The main conveyor runs along z = 0 at 0.85 m. Behind it, in order: the foam magazine and labeller (z ≈ −0.6), the carton line with the erector and taper (z = −1.15), the dispatch pallet (z = −2.15), the station sign (z = −2.55).",
+      "One gantry spans all of it along Z."
+    ]
+  },
+  "products": [
+    {
+      "id": "Printer",
+      "name": "Desktop FDM 3D printer (open-frame, i3 style)",
+      "description": "The finished, inspected printer. At this station the gantry lifts it whole, by its top bar, off its carrier into a carton; the empty carrier (with the kit tray and the empty harness bag) leaves for the return line.",
+      "size": [
+        0.55,
+        0.48,
+        0.44
+      ],
+      "arrives": {
+        "stage": "inspected",
+        "description": "Passed inspection: green QC PASS sticker on the right upright, test cube on the bed."
+      },
+      "leaves": {
+        "stage": "packed",
+        "description": "Inside a closed, taped and labelled carton on the dispatch pallet. Its parts keep their places relative to each other; the printer is hidden once the major flaps close."
+      },
+      "carrier": {
+        "id": "WorkCarrier",
+        "name": "Work carrier (pallet)",
+        "size": [
+          1.2,
+          0.03,
+          0.62
+        ],
+        "details": [
+          "Grey plate with rounded edges; wear strips underneath over the two conveyor strands (z = ±0.24).",
+          "Build zone centred at carrier x = −0.31, kit tray centred at x = +0.29.",
+          "Four chrome locating bushings near the corners; four black frame locators the base frame's feet sit in.",
+          "RFID tag and a serial plate (P1-0001, P1-0002, …) on the front edge.",
+          "Leaves empty: the kit tray stays on it."
+        ]
+      },
+      "frame": {
+        "description": "Printer space: origin at the bottom centre of the printer on the carrier's top, at the build zone. Axes as the station's; the product never rotates.",
+        "originAtWork": [
+          -0.31,
+          0.888,
+          0
+        ]
+      },
+      "containers": [
+        {
+          "id": "KitTray",
+          "name": "Kit tray",
+          "size": [
+            0.6,
+            0.045,
+            0.6
+          ],
+          "pose": {
+            "at": [
+              0.6,
+              0,
+              0
+            ]
+          },
+          "details": [
+            "Blue tray: 12 mm floor, 6 mm walls, 45 mm high. Its origin is the centre of its underside.",
+            "A foam insert covers the floor, printed with a darker cut-out and the part number under each part."
+          ]
+        }
+      ],
+      "parts": [
+        {
+          "id": "BaseFrame",
+          "name": "Base frame (Y-axis sub-assembly)",
+          "partNumber": "P1-100",
+          "size": [
+            0.455,
+            0.088,
+            0.433
+          ],
+          "looks": "Two 4040 aluminium side rails and two 2040 cross members on rubber feet, a 4040 centre rail, front Y idler, Y belt, LCD bracket and black cable clips along the rails.",
+          "handledHere": false,
+          "start": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.032,
+              0
+            ]
+          }
+        },
+        {
+          "id": "Motor_Z",
+          "name": "Z motor assy",
+          "partNumber": "P1-210",
+          "size": [
+            0.066,
+            0.068,
+            0.05
+          ],
+          "looks": "NEMA 17 stepper on a bent bracket plate, shaft coupler on top, motor socket facing the front.",
+          "handledHere": false,
+          "start": {
+            "place": "assembled",
+            "at": [
+              -0.135,
+              0.077,
+              0.03
+            ]
+          }
+        },
+        {
+          "id": "Motor_Y",
+          "name": "Y motor assy",
+          "partNumber": "P1-220",
+          "size": [
+            0.087,
+            0.05,
+            0.042
+          ],
+          "looks": "NEMA 17 stepper on its bracket plate with a GT2 pulley, motor socket on top.",
+          "handledHere": false,
+          "start": {
+            "place": "assembled",
+            "at": [
+              -0.045,
+              0.077,
+              -0.19
+            ]
+          }
+        },
+        {
+          "id": "Bed",
+          "name": "Bed assy",
+          "partNumber": "P1-400",
+          "size": [
+            0.235,
+            0.083,
+            0.247
+          ],
+          "looks": "Y carriage on V-wheels, levelling springs and knobs, heated bed and build sheet; its heater cable is attached.",
+          "handledHere": false,
+          "start": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.09,
+              0
+            ]
+          }
+        },
+        {
+          "id": "Upright_L",
+          "name": "Left upright",
+          "partNumber": "P1-110",
+          "size": [
+            0.04,
+            0.404,
+            0.08
+          ],
+          "looks": "2040 aluminium extrusion on a foot plate, two cable clips on its rear face.",
+          "handledHere": false,
+          "start": {
+            "place": "assembled",
+            "at": [
+              -0.16,
+              0.256,
+              -0.035
+            ]
+          }
+        },
+        {
+          "id": "Upright_R",
+          "name": "Right upright",
+          "partNumber": "P1-111",
+          "size": [
+            0.04,
+            0.404,
+            0.08
+          ],
+          "looks": "2040 aluminium extrusion on a foot plate, QC label.",
+          "handledHere": false,
+          "start": {
+            "place": "assembled",
+            "at": [
+              0.16,
+              0.256,
+              -0.035
+            ]
+          }
+        },
+        {
+          "id": "XGantry",
+          "name": "X-axis assy",
+          "partNumber": "P1-300",
+          "size": [
+            0.423,
+            0.08,
+            0.12
+          ],
+          "looks": "2020 X rail with end plates and V-wheels, a carriage with the hotend shelf, X motor (socket on top) and X belt.",
+          "handledHere": false,
+          "start": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.245,
+              0.001
+            ]
+          }
+        },
+        {
+          "id": "LeadScrew",
+          "name": "Z lead screw",
+          "partNumber": "P1-230",
+          "size": [
+            0.008,
+            0.33,
+            0.008
+          ],
+          "looks": "Stainless T8 lead screw.",
+          "handledHere": false,
+          "start": {
+            "place": "assembled",
+            "at": [
+              -0.135,
+              0.275,
+              0.03
+            ]
+          }
+        },
+        {
+          "id": "TopBar",
+          "name": "Top bar",
+          "partNumber": "P1-120",
+          "size": [
+            0.36,
+            0.092,
+            0.1
+          ],
+          "looks": "2020 extrusion with a spool holder.",
+          "handledHere": false,
+          "start": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.466,
+              -0.035
+            ]
+          }
+        },
+        {
+          "id": "ElectronicsBox",
+          "name": "Mainboard enclosure",
+          "partNumber": "P1-500",
+          "size": [
+            0.118,
+            0.047,
+            0.162
+          ],
+          "looks": "Black enclosure with mounting tabs, fan grille, vent slots and a row of seven board sockets (J1–J7) on top; a dock port on its rear face.",
+          "handledHere": false,
+          "start": {
+            "place": "assembled",
+            "at": [
+              0.224,
+              0.032,
+              -0.03
+            ]
+          }
+        },
+        {
+          "id": "PSU",
+          "name": "Power supply",
+          "partNumber": "P1-510",
+          "size": [
+            0.136,
+            0.047,
+            0.206
+          ],
+          "looks": "Metal housing with mounting tabs, terminal block cover, mains inlet and DC output; its power cable is attached.",
+          "handledHere": false,
+          "start": {
+            "place": "assembled",
+            "at": [
+              -0.234,
+              0.032,
+              -0.01
+            ]
+          }
+        },
+        {
+          "id": "PrintHead",
+          "name": "Hotend assy",
+          "partNumber": "P1-600",
+          "size": [
+            0.059,
+            0.081,
+            0.038
+          ],
+          "looks": "Mount block, finned heatsink, heat break, fan shroud and fan, heater block, nozzle and bed probe; its cable is attached.",
+          "handledHere": false,
+          "start": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.2475,
+              0.0355
+            ]
+          }
+        },
+        {
+          "id": "Display",
+          "name": "LCD module",
+          "partNumber": "P1-520",
+          "size": [
+            0.122,
+            0.058,
+            0.03
+          ],
+          "looks": "LCD housing with screen, encoder knob and mounting tabs, its socket on top.",
+          "handledHere": false,
+          "start": {
+            "place": "assembled",
+            "at": [
+              0.215,
+              0.047,
+              0.215
+            ]
+          }
+        },
+        {
+          "id": "Harness",
+          "name": "Cable harness",
+          "partNumber": "P1-530",
+          "size": [
+            0.06,
+            0.03,
+            0.055
+          ],
+          "looks": "The empty clear harness bag (its four cables were routed at ST3).",
+          "handledHere": false,
+          "start": {
+            "place": "KitTray",
+            "at": [
+              0.84,
+              0.015,
+              0.255
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "CardboardCase",
+      "name": "Shipping carton",
+      "description": "A brown corrugated regular slotted carton made at this station, 0.6 × 0.62 × 0.54 m (X × Y × Z), 6 mm walls, 5 mm flaps: two minor flaps hinged on the end walls, two major flaps on the side walls. One per printer; it ends on the dispatch pallet.",
+      "size": [
+        0.6,
+        0.62,
+        0.54
+      ],
+      "madeHere": true,
+      "arrives": {
+        "stage": "erected",
+        "description": "Comes out of the case erector already erected, open, with its bottom foam inside, and rolls to the pack position."
+      },
+      "leaves": {
+        "stage": "palletised",
+        "description": "Closed, taped and labelled, stacked on the dispatch pallet (2 × 2 × 2). A full pallet is shipped and the cartons disappear."
+      },
+      "frame": {
+        "description": "Carton space: origin at the centre of the carton's base, axes as the station's. At the pack position on the carton line.",
+        "originAtWork": [
+          0,
+          0.55,
+          -1.15
+        ]
+      },
+      "parts": [
+        {
+          "id": "BottomFoam",
+          "name": "Bottom foam",
+          "size": [
+            0.58,
+            0.035,
+            0.52
+          ],
+          "looks": "Light grey foam slab covering the carton floor.",
+          "handledHere": false,
+          "start": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.0235,
+              0
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.0235,
+              0
+            ]
+          }
+        },
+        {
+          "id": "DustBag",
+          "name": "Dust-cover bag",
+          "size": [
+            0.57,
+            0.556,
+            0.47
+          ],
+          "looks": "Translucent plastic bag over the whole printer.",
+          "handledHere": true,
+          "start": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.319,
+              0
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.319,
+              0
+            ]
+          },
+          "details": [
+            "Appears at the end of its step (no robot motion). Its top reaches into the top foam, around the spool holder."
+          ]
+        },
+        {
+          "id": "TopFoam",
+          "name": "Top foam with accessory box",
+          "size": [
+            0.57,
+            0.05,
+            0.51
+          ],
+          "looks": "Light grey foam slab; a small cardboard accessory box set into a cut-out at (0.12, 0.1), 1 mm proud.",
+          "handledHere": true,
+          "start": {
+            "place": "FoamMagazine",
+            "at": [
+              0.52,
+              0.91,
+              -0.62
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.557,
+              0
+            ]
+          },
+          "grasp": [
+            0,
+            0.03,
+            0
+          ],
+          "gripWidth": 0.5,
+          "details": [
+            "Origin at the slab's underside. A new one waits 0.16 m above the magazine's spare stack for each carton.",
+            "In the carton it lies 0.557–0.607 m above the floor: on the dust bag, under the closed flaps (0.61 m). The printer's spool holder (top at 0.589 m) ends in a die-cut pocket in it."
+          ]
+        },
+        {
+          "id": "ShippingLabel",
+          "name": "Shipping label",
+          "size": [
+            0.2,
+            0.125,
+            0.001
+          ],
+          "looks": "White label: 'TWINGEN P1 3D PRINTER', the serial in large type, a barcode and 'THIS SIDE UP ↑↑'.",
+          "handledHere": true,
+          "start": {
+            "place": "assembled",
+            "at": [
+              -0.12,
+              0.341,
+              0.272
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              -0.12,
+              0.341,
+              0.272
+            ]
+          },
+          "details": [
+            "On the carton's front face (+Z); appears when the labeller's pad touches it."
+          ]
+        }
+      ]
+    }
+  ],
+  "equipment": [
+    {
+      "id": "StationBase",
+      "name": "Floor slab",
+      "kind": "floor",
+      "kit": "createStationBase",
+      "position": [
+        0,
+        0,
+        -0.7
+      ],
+      "size": [
+        4.7,
+        0.02,
+        4.6
+      ],
+      "options": {
+        "bounds": {
+          "minX": -2.35,
+          "maxX": 2.35,
+          "minZ": -3.0,
+          "maxZ": 1.6
+        },
+        "walkwayZ": 1.05
+      },
+      "details": [
+        "Epoxy slab with a safety-yellow walkway line and a 2 m wire-mesh guard fence along the rear (the kit draws both)."
+      ]
+    },
+    {
+      "id": "MainConveyor",
+      "name": "Pallet conveyor",
+      "kind": "palletConveyor",
+      "kit": "createPalletConveyor",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        4.4,
+        0.9,
+        0.7
+      ],
+      "options": {
+        "start": -2.2,
+        "end": 2.2,
+        "beltHeight": 0.85,
+        "strandZ": 0.24,
+        "strandWidth": 0.06,
+        "carrierLength": 1.2,
+        "stopX": 0
+      },
+      "details": [
+        "Twin-strand belt conveyor. At the work position: a pneumatic stop and a lift-and-locate plate that raises the carrier 8 mm onto two index pins."
+      ]
+    },
+    {
+      "id": "InputLift",
+      "name": "Input lift",
+      "kind": "lift",
+      "kit": "createLiftUnit",
+      "position": [
+        -1.6,
+        0,
+        0
+      ],
+      "size": [
+        1.32,
+        1.03,
+        0.76
+      ],
+      "details": [
+        "Alone, it raises each inspected printer 0.5 m from the return line to the belt in 0.9 s."
+      ]
+    },
+    {
+      "id": "OutputLift",
+      "name": "Output lift",
+      "kind": "lift",
+      "kit": "createLiftUnit",
+      "position": [
+        1.6,
+        0,
+        0
+      ],
+      "size": [
+        1.32,
+        1.03,
+        0.76
+      ],
+      "details": [
+        "It lowers each empty carrier 0.5 m to the return line in 0.9 s, alone and in a line."
+      ]
+    },
+    {
+      "id": "StationSign",
+      "name": "Station sign",
+      "kind": "sign",
+      "kit": "createStationSign",
+      "position": [
+        0,
+        0,
+        -2.55
+      ],
+      "size": [
+        2.0,
+        3.33,
+        0.08
+      ],
+      "options": {
+        "code": "ST6",
+        "title": "Packaging & Dispatch",
+        "color": "#8a6a2c"
+      }
+    },
+    {
+      "id": "ControlPanel",
+      "name": "Operator panel (HMI)",
+      "kind": "controlPanel",
+      "kit": "createControlPanel",
+      "position": [
+        -1.55,
+        0,
+        0.95
+      ],
+      "yaw": 17.2,
+      "size": [
+        0.68,
+        1.44,
+        0.46
+      ],
+      "details": [
+        "Pedestal with a live screen; see states.panel for what it shows."
+      ]
+    },
+    {
+      "id": "StackLight",
+      "name": "Stack light",
+      "kind": "stackLight",
+      "kit": "createStackLight",
+      "position": [
+        1.95,
+        0,
+        -0.55
+      ],
+      "size": [
+        0.12,
+        2.11,
+        0.12
+      ]
+    },
+    {
+      "id": "PackagingGantry",
+      "name": "Packaging gantry",
+      "kind": "cartesianGantry",
+      "kit": "createCartesianGantry",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "envelopeCenter": [
+        0,
+        -1.135
+      ],
+      "size": [
+        2.24,
+        4.58,
+        3.51
+      ],
+      "options": {
+        "x": [
+          -0.7,
+          0.7
+        ],
+        "z": [
+          -2.45,
+          0.1
+        ],
+        "beamY": 2.7,
+        "maxGap": 0.64,
+        "fingerLength": 0.2,
+        "minToolY": 0.62
+      },
+      "workspace": {
+        "x": [
+          -0.7,
+          0.7
+        ],
+        "y": [
+          0.62,
+          2.6
+        ],
+        "z": [
+          -2.45,
+          0.1
+        ]
+      },
+      "home": {
+        "x": 0,
+        "y": 2.05,
+        "z": -0.6,
+        "yaw": 0
+      },
+      "tools": [
+        {
+          "id": "Gripper",
+          "name": "Wide parallel gripper",
+          "kind": "parallelGripper",
+          "openGap": 0.62,
+          "details": [
+            "Fingers 0.2 m long; closes to 25 mm on the printer's top bar, 0.5 m on the foam, 0.54 m on a carton."
+          ]
+        }
+      ],
+      "details": [
+        "The kit gantry with a long Z stroke, from over the main conveyor (z = 0.1) back over the carton line to the pallet (z = −2.45). Its origin is the station origin; its envelope reaches from z = −2.89 to 0.62."
+      ]
+    },
+    {
+      "id": "CartonConveyor",
+      "name": "Carton roller conveyor",
+      "kind": "custom",
+      "position": [
+        -0.9,
+        0,
+        -1.15
+      ],
+      "size": [
+        2.8,
+        0.55,
+        0.73
+      ],
+      "details": [
+        "Rollers (r 24 mm, 0.66 m long, 0.11 m apart) between two machine-blue side frames at z = ±0.34; top at 0.55 m; from x = −2.3 to 0.5 along the line, behind the main conveyor."
+      ]
+    },
+    {
+      "id": "CaseErector",
+      "name": "Case erector",
+      "kind": "custom",
+      "position": [
+        -1.85,
+        0,
+        -1.15
+      ],
+      "size": [
+        0.875,
+        1.69,
+        1.73
+      ],
+      "details": [
+        "White housing 0.8 × 1.5 × 0.9 m, raised 0.25 m, with a window on its front; a stack of eight flat carton blanks on the floor behind it."
+      ]
+    },
+    {
+      "id": "FoamMagazine",
+      "name": "Top-foam magazine",
+      "kind": "table",
+      "kit": "createTable",
+      "position": [
+        0.52,
+        0,
+        -0.62
+      ],
+      "size": [
+        0.62,
+        0.75,
+        0.34
+      ],
+      "options": {
+        "length": 0.62,
+        "width": 0.34,
+        "height": 0.75
+      },
+      "details": [
+        "A stack of three spare top foams (shown at reduced size) lies on it."
+      ]
+    },
+    {
+      "id": "CaseTaper",
+      "name": "Flap folder and case taper",
+      "kind": "custom",
+      "position": [
+        0,
+        0,
+        -1.15
+      ],
+      "size": [
+        1.42,
+        1.51,
+        0.47
+      ],
+      "details": [
+        "Two posts at x = ±0.62, 0.38 m behind the carton, and a beam at 1.47 m. A tape head (white, with a tape roll and a rubber wipe roller) hangs on an arm from the beam and travels along X.",
+        "The flaps fold by themselves (no folding arms are shown)."
+      ]
+    },
+    {
+      "id": "CartonLabeller",
+      "name": "Carton labeller",
+      "kind": "custom",
+      "position": [
+        -0.12,
+        0,
+        -0.6
+      ],
+      "size": [
+        0.18,
+        1.1,
+        0.31
+      ],
+      "details": [
+        "Column with a white label printer; a tamp ram (rod and a 0.16 × 0.1 m pad) at 0.891 m pushes along −Z onto the carton front."
+      ]
+    },
+    {
+      "id": "DispatchPallet",
+      "name": "Dispatch pallet",
+      "kind": "custom",
+      "position": [
+        0,
+        0,
+        -2.15
+      ],
+      "size": [
+        1.25,
+        0.144,
+        1.15
+      ],
+      "details": [
+        "A wooden pallet 1.25 × 1.15 × 0.144 m on a translucent green floor marking 0.3 m larger."
+      ]
+    }
+  ],
+  "process": {
+    "summary": "A carrier with an inspected printer comes in and is located; a new carton rolls to the pack position. The gantry lifts the printer by its top bar into the carton; the dust bag goes on and the gantry adds the top foam. The flaps fold, the taper tapes the seam and the labeller presses on the shipping label. The gantry stacks the carton on the pallet and returns home; every eighth carton completes the pallet, which is shipped. The empty carrier leaves and is lowered to the return line.",
+    "recipes": {
+      "pickPlace": {
+        "kit": "queuePickPlace",
+        "timing": {
+          "clear": 0.2,
+          "approach": 0.7,
+          "descend": 0.55,
+          "grip": 0.25,
+          "lift": 0.6,
+          "transfer": 1.1,
+          "place": 0.6,
+          "release": 0.25
+        },
+        "labels": [
+          "'Gripper clearing up', 'Moving to <load>', 'Descending to <load>', 'Gripping <load>', 'Lifting <load>', 'Transferring <load>', 'Placing <load>', 'Releasing <load>' (4.25 s in all). Travel at tool height 2.1 m."
+        ]
+      },
+      "conveyorTravel": {
+        "kit": "trapezoidTravel",
+        "speed": 0.45,
+        "ramp": 0.35
+      }
+    },
+    "outcomes": [
+      {
+        "id": "onPallet",
+        "name": "Carton stacked",
+        "when": "Cartons 1–7 of a pallet.",
+        "share": 0.875
+      },
+      {
+        "id": "palletFull",
+        "name": "Pallet complete",
+        "when": "Every eighth carton fills the pallet, which is then shipped.",
+        "share": 0.125
+      }
+    ],
+    "steps": [
+      {
+        "id": "carrier-rise",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Carrier rising from return line",
+        "action": "lift",
+        "duration": 0.9,
+        "standAloneOnly": true,
+        "equipment": [
+          "InputLift"
+        ],
+        "status": {
+          "conveyor": "LIFT"
+        }
+      },
+      {
+        "id": "stop-raise",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Stop raised · carrier indexing",
+        "action": "stop",
+        "duration": 0.3,
+        "equipment": [
+          "MainConveyor"
+        ],
+        "status": {
+          "conveyor": "STARTING"
+        }
+      },
+      {
+        "id": "carrier-in",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Carrier transport to work position",
+        "action": "conveyorTravel",
+        "duration": 3.9,
+        "distance": 1.6,
+        "equipment": [
+          "MainConveyor"
+        ],
+        "status": {
+          "conveyor": "RUNNING"
+        }
+      },
+      {
+        "id": "locate",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Lift & locate carrier",
+        "action": "locate",
+        "duration": 0.4,
+        "equipment": [
+          "MainConveyor"
+        ],
+        "status": {
+          "conveyor": "STOPPED"
+        }
+      },
+      {
+        "id": "carton-infeed",
+        "phase": "work",
+        "state": "PACKING",
+        "name": "Carton infeed · bottom foam inserted",
+        "action": "custom",
+        "duration": 1.5,
+        "equipment": [
+          "CaseErector",
+          "CartonConveyor"
+        ],
+        "status": {
+          "carton": "INFEED"
+        },
+        "details": [
+          "A new carton appears at the erector's exit (x = −1.75) and rolls (eased) to the pack position x = 0; the rollers turn. At the end carton = OPEN."
+        ]
+      },
+      {
+        "id": "pack-printer",
+        "phase": "work",
+        "state": "PACKING",
+        "name": "Pack printer into carton",
+        "action": "custom",
+        "duration": 4.25,
+        "equipment": [
+          "PackagingGantry"
+        ],
+        "robot": "PackagingGantry",
+        "tool": "Gripper",
+        "details": [
+          "The pickPlace recipe with the printer as the load: labels 'Gripper clearing up' … 'Releasing printer'.",
+          "The fingers close to 25 mm on the top bar beside the spool holder, at printer (0.09, 0.466, −0.035). Travel at tool height 2.1 m.",
+          "The printer is set on the bottom foam with its depth centre (printer z = 0.017) over the carton centre: its origin at carton (0, 0.041, −0.017). At the release carton = PRINTER IN."
+        ]
+      },
+      {
+        "id": "bag",
+        "phase": "work",
+        "state": "PACKING",
+        "name": "Dust-cover bag applied",
+        "action": "custom",
+        "duration": 0.5,
+        "status": {
+          "carton": "BAGGED"
+        },
+        "details": [
+          "At the end the dust bag appears over the printer."
+        ]
+      },
+      {
+        "id": "top-foam",
+        "phase": "work",
+        "state": "PACKING",
+        "name": "Insert top foam",
+        "action": "pickPlace",
+        "duration": 4.25,
+        "part": "TopFoam",
+        "robot": "PackagingGantry",
+        "tool": "Gripper",
+        "details": [
+          "Labels 'Moving to top foam' … 'Releasing top foam'. At the release carton = FOAM IN."
+        ]
+      },
+      {
+        "id": "gantry-clear",
+        "phase": "work",
+        "state": "PACKING",
+        "name": "Gantry clear of case closer",
+        "action": "toolMove",
+        "duration": 0.56,
+        "robot": "PackagingGantry",
+        "status": {
+          "robot": "CLEAR",
+          "gripper": "OPEN"
+        },
+        "details": [
+          "To (0, 2.1, −0.45)."
+        ]
+      },
+      {
+        "id": "minor-flaps",
+        "phase": "work",
+        "state": "CASE_CLOSING",
+        "name": "Folding minor flaps",
+        "action": "custom",
+        "duration": 0.6,
+        "equipment": [
+          "CaseTaper"
+        ],
+        "status": {
+          "carton": "CLOSING"
+        },
+        "details": [
+          "Both end flaps fold down from 110° open to flat (eased)."
+        ]
+      },
+      {
+        "id": "major-flaps",
+        "phase": "work",
+        "state": "CASE_CLOSING",
+        "name": "Folding major flaps",
+        "action": "custom",
+        "duration": 0.6,
+        "equipment": [
+          "CaseTaper"
+        ],
+        "details": [
+          "Both side flaps fold down over them. At the end the printer is hidden."
+        ]
+      },
+      {
+        "id": "tape-lower",
+        "phase": "work",
+        "state": "CASE_CLOSING",
+        "name": "Tape head lowering",
+        "action": "custom",
+        "duration": 0.35,
+        "equipment": [
+          "CaseTaper"
+        ],
+        "details": [
+          "The tape head moves from its park x = 0.68 to x = 0.3 and lowers 0.13 m onto the carton top."
+        ]
+      },
+      {
+        "id": "tape",
+        "phase": "work",
+        "state": "CASE_CLOSING",
+        "name": "Taping case",
+        "action": "custom",
+        "duration": 1.2,
+        "equipment": [
+          "CaseTaper"
+        ],
+        "status": {
+          "carton": "TAPING"
+        },
+        "details": [
+          "The head runs from x = 0.3 to −0.32 at constant speed; the tape seam grows behind it along the flap seam, with clips down both end walls. At the end the tape is complete."
+        ]
+      },
+      {
+        "id": "tape-return",
+        "phase": "work",
+        "state": "CASE_CLOSING",
+        "name": "Tape head returning",
+        "action": "custom",
+        "duration": 0.45,
+        "equipment": [
+          "CaseTaper"
+        ],
+        "status": {
+          "carton": "TAPED"
+        }
+      },
+      {
+        "id": "label-print",
+        "phase": "work",
+        "state": "CASE_CLOSING",
+        "name": "Printing shipping label",
+        "action": "wait",
+        "duration": 0.4,
+        "equipment": [
+          "CartonLabeller"
+        ]
+      },
+      {
+        "id": "label",
+        "phase": "work",
+        "state": "CASE_CLOSING",
+        "name": "Applying shipping label",
+        "action": "custom",
+        "duration": 0.5,
+        "equipment": [
+          "CartonLabeller"
+        ],
+        "details": [
+          "The tamp pad moves along +Z from z = −0.62 to the carton's front face. At the end the label is on and carton = LABELLED."
+        ]
+      },
+      {
+        "id": "label-back",
+        "phase": "work",
+        "state": "CASE_CLOSING",
+        "name": "Labeller retracting",
+        "action": "custom",
+        "duration": 0.35,
+        "equipment": [
+          "CartonLabeller"
+        ]
+      },
+      {
+        "id": "palletise",
+        "phase": "work",
+        "state": "PALLETIZING",
+        "name": "Stack carton on pallet",
+        "action": "custom",
+        "duration": 4.25,
+        "equipment": [
+          "PackagingGantry",
+          "DispatchPallet"
+        ],
+        "robot": "PackagingGantry",
+        "tool": "Gripper",
+        "status": {
+          "carton": "TO PALLET"
+        },
+        "details": [
+          "The pickPlace recipe with the carton as the load: labels 'Gripper clearing up', 'Moving to carton' … 'Releasing carton'. The fingers close to 0.54 m around the carton 0.06 m below its top.",
+          "Slots in order: columns x = −0.31, +0.31, then rows z = −0.28, +0.28 (pallet frame), then the second layer 0.62 m higher. Carton base at pallet height 0.144 m + 2 mm (+ 0.62 per layer).",
+          "At the release: pallet and dispatched go up by one, carton = NONE."
+        ]
+      },
+      {
+        "id": "home",
+        "phase": "work",
+        "state": "PALLETIZING",
+        "name": "Gantry returning home",
+        "action": "toolMove",
+        "duration": 0.8,
+        "robot": "PackagingGantry",
+        "status": {
+          "robot": "HOME",
+          "gripper": "OPEN"
+        }
+      },
+      {
+        "id": "dispatch",
+        "phase": "work",
+        "state": "DISPATCH",
+        "name": "Pallet complete · wrapped & loaded for dispatch",
+        "action": "wait",
+        "duration": 1.6,
+        "onlyFor": "palletFull",
+        "equipment": [
+          "DispatchPallet"
+        ],
+        "details": [
+          "At the end the eight cartons disappear (shipped), pallet = 0 and pallets goes up by one."
+        ]
+      },
+      {
+        "id": "release",
+        "phase": "output",
+        "state": "OUTPUT",
+        "name": "Releasing carrier",
+        "action": "release",
+        "duration": 0.35,
+        "equipment": [
+          "MainConveyor"
+        ],
+        "status": {
+          "conveyor": "STOPPED"
+        }
+      },
+      {
+        "id": "carrier-out",
+        "phase": "output",
+        "state": "OUTPUT",
+        "name": "Transport to output port",
+        "action": "conveyorTravel",
+        "duration": 3.9,
+        "distance": 1.6,
+        "equipment": [
+          "MainConveyor"
+        ],
+        "status": {
+          "conveyor": "RUNNING"
+        }
+      },
+      {
+        "id": "carrier-lower",
+        "phase": "output",
+        "state": "OUTPUT",
+        "name": "Carrier lowering to return line",
+        "action": "lift",
+        "duration": 0.9,
+        "equipment": [
+          "OutputLift"
+        ],
+        "status": {
+          "conveyor": "LIFT"
+        },
+        "details": [
+          "Also in a line: ST6 is the line's end, so the empty carrier always goes down to the return line."
+        ]
+      }
+    ],
+    "details": [
+      "Every gantry, carton, flap and pad move is eased in and out, except the taping run.",
+      "The printer and the carton are carried by their grasp points, without turning."
+    ]
+  },
+  "states": {
+    "list": [
+      {
+        "id": "IDLE",
+        "meaning": "Stopped, waiting for Start.",
+        "color": "#f2a516"
+      },
+      {
+        "id": "INFEED",
+        "meaning": "A carrier is coming in and being located.",
+        "color": "#4fb3e8"
+      },
+      {
+        "id": "PACKING",
+        "meaning": "Carton infeed, printer, dust bag and top foam into the carton.",
+        "color": "#e3a52b"
+      },
+      {
+        "id": "CASE_CLOSING",
+        "meaning": "Flaps, tape and shipping label.",
+        "color": "#c98d16"
+      },
+      {
+        "id": "PALLETIZING",
+        "meaning": "The carton is stacked on the pallet and the gantry returns home.",
+        "color": "#5d8de0"
+      },
+      {
+        "id": "DISPATCH",
+        "meaning": "A full pallet is wrapped and shipped.",
+        "color": "#39c46a"
+      },
+      {
+        "id": "OUTPUT",
+        "meaning": "The empty carrier is leaving for the return line.",
+        "color": "#39c46a"
+      },
+      {
+        "id": "WAITING",
+        "meaning": "No carrier offered by ST5.",
+        "color": "#f2a516",
+        "lineOnly": true
+      }
+    ],
+    "status": [
+      {
+        "key": "state",
+        "name": "Process State",
+        "type": "state"
+      },
+      {
+        "key": "step",
+        "name": "Current Step",
+        "type": "text"
+      },
+      {
+        "key": "unit",
+        "name": "Unit",
+        "type": "text",
+        "meaning": "Serial of the printer at the station (P1-0001…), or — when empty."
+      },
+      {
+        "key": "conveyor",
+        "name": "Conveyor",
+        "type": "text",
+        "values": [
+          "STOPPED",
+          "STARTING",
+          "RUNNING",
+          "LIFT"
+        ]
+      },
+      {
+        "key": "robot",
+        "name": "Gantry",
+        "type": "text",
+        "values": [
+          "HOME",
+          "CLEAR",
+          "APPROACH",
+          "DESCEND",
+          "GRIP",
+          "LIFT",
+          "TRANSFER",
+          "PLACE",
+          "RELEASE"
+        ]
+      },
+      {
+        "key": "gripper",
+        "name": "Gripper",
+        "type": "text",
+        "values": [
+          "OPEN",
+          "CLOSING",
+          "HOLDING",
+          "OPENING"
+        ]
+      },
+      {
+        "key": "carton",
+        "name": "Carton",
+        "type": "text",
+        "values": [
+          "NONE",
+          "INFEED",
+          "OPEN",
+          "PRINTER IN",
+          "BAGGED",
+          "FOAM IN",
+          "CLOSING",
+          "TAPING",
+          "TAPED",
+          "LABELLED",
+          "TO PALLET"
+        ]
+      },
+      {
+        "key": "pallet",
+        "name": "Cartons on the pallet",
+        "type": "count",
+        "meaning": "0–8."
+      },
+      {
+        "key": "capacity",
+        "name": "Pallet capacity",
+        "type": "count",
+        "meaning": "Always 8."
+      },
+      {
+        "key": "dispatched",
+        "name": "Dispatched",
+        "type": "count",
+        "meaning": "Cartons stacked in all."
+      },
+      {
+        "key": "pallets",
+        "name": "Pallets shipped",
+        "type": "count"
+      },
+      {
+        "key": "completed",
+        "name": "Units completed",
+        "type": "count",
+        "meaning": "Empty carriers sent to the return line."
+      },
+      {
+        "key": "cycles",
+        "name": "Machine cycles",
+        "type": "count"
+      },
+      {
+        "key": "speed",
+        "name": "Speed",
+        "type": "number",
+        "meaning": "Playback speed: 1, 2 or 10."
+      }
+    ],
+    "panel": {
+      "title": "ST6 · PACKAGING & DISPATCH",
+      "rows": [
+        {
+          "label": "Unit",
+          "show": "{unit}"
+        },
+        {
+          "label": "Gantry",
+          "show": "{robot}"
+        },
+        {
+          "label": "Carton",
+          "show": "{carton}"
+        },
+        {
+          "label": "Dispatched",
+          "show": "{dispatched}"
+        },
+        {
+          "label": "Pallets shipped",
+          "show": "{pallets}"
+        }
+      ],
+      "bar": {
+        "value": "pallet",
+        "total": "capacity",
+        "label": "Pallet {pallet}/{capacity} cartons   ·   Speed {speed}×"
+      }
+    },
+    "sidebar": [
+      {
+        "label": "Process State",
+        "show": "{state}"
+      },
+      {
+        "label": "Current Step",
+        "show": "{step}"
+      },
+      {
+        "label": "Unit",
+        "show": "{unit}"
+      },
+      {
+        "label": "Conveyor",
+        "show": "{conveyor}"
+      },
+      {
+        "label": "Gantry",
+        "show": "{robot}"
+      },
+      {
+        "label": "Carton",
+        "show": "{carton}"
+      },
+      {
+        "label": "Pallet",
+        "show": "{pallet} / {capacity}"
+      },
+      {
+        "label": "Dispatched",
+        "show": "{dispatched}"
+      },
+      {
+        "label": "Pallets Shipped",
+        "show": "{pallets}"
+      },
+      {
+        "label": "Units Completed",
+        "show": "{completed}"
+      },
+      {
+        "label": "Machine Cycles",
+        "show": "{cycles}"
+      }
+    ],
+    "stackLight": {
+      "off": "Stopped",
+      "run": "Running",
+      "wait": "WAITING",
+      "alarm": "Not used by this station"
+    }
+  },
+  "connections": {
+    "upstream": {
+      "station": "printer-st5",
+      "name": "ST5 · Quality Inspection",
+      "stage": "inspected"
+    },
+    "downstream": null,
+    "interface": {
+      "kind": "palletConveyor",
+      "height": 0.85,
+      "options": {
+        "strandZ": 0.24,
+        "strandWidth": 0.06,
+        "carrierLength": 1.2,
+        "carrierWidth": 0.62,
+        "transferLength": 1.2
+      },
+      "details": [
+        "In a line, neighbouring stations' conveyors are joined by a 1.2 m transfer conveyor at the same height."
+      ]
+    },
+    "handshake": "One carrier at a time. The station takes a carrier only when ST5 offers one (otherwise WAITING). It is the line's last station: the empty carrier always goes down its output lift to the return line, so it never holds.",
+    "standAlone": "Without neighbours, each cycle a new inspected printer rises from the return line at the input lift. Units are numbered P1-0001, P1-0002, …"
+  },
+  "kpis": [
+    {
+      "id": "throughput",
+      "name": "Printers packed per hour (alone)",
+      "unit": "1/h",
+      "target": 114.6,
+      "headline": true,
+      "how": "3600 ÷ the average unit-to-unit time over a pallet (7 × 31.2 s + 32.8 s) ÷ 8. In a line, without the input lift, about 117 per hour if never starved."
+    },
+    {
+      "id": "unitInterval",
+      "name": "Unit-to-unit time (alone)",
+      "unit": "s",
+      "target": 31.2,
+      "headline": true,
+      "how": "Time between two empty carriers leaving, 1.6 s more when a pallet ships."
+    },
+    {
+      "id": "workTime",
+      "name": "Packing time per printer",
+      "unit": "s",
+      "target": 20.6,
+      "headline": true,
+      "how": "Time per unit in PACKING, CASE_CLOSING and PALLETIZING."
+    },
+    {
+      "id": "palletTime",
+      "name": "Time per full pallet",
+      "unit": "s",
+      "target": 251.2,
+      "how": "8 × 31.2 s + 1.6 s."
+    },
+    {
+      "id": "gantryUtilisation",
+      "name": "Gantry busy",
+      "unit": "fraction",
+      "target": 0.44,
+      "how": "(3 × 4.25 s + 0.56 s + 0.8 s) ÷ unit-to-unit time."
+    }
+  ],
+  "acceptance": [
+    {
+      "id": "AC-work-time",
+      "text": "Packing time per printer is 20.6 s ±10%.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "stateTime",
+        "states": [
+          "PACKING",
+          "CASE_CLOSING",
+          "PALLETIZING"
+        ],
+        "counter": "completed",
+        "target": 20.6,
+        "tolerance": 0.1
+      }
+    },
+    {
+      "id": "AC-unit-interval",
+      "text": "Alone, an empty carrier leaves every 31.2 s ±10%.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "unitInterval",
+        "counter": "completed",
+        "target": 31.2,
+        "tolerance": 0.1
+      }
+    },
+    {
+      "id": "AC-order",
+      "text": "Carton, printer, bag, top foam, flaps, tape, label, pallet.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "stepOrder",
+        "contains": [
+          "Carton infeed · bottom foam inserted",
+          "Placing printer",
+          "Dust-cover bag applied",
+          "Placing top foam",
+          "Folding minor flaps",
+          "Folding major flaps",
+          "Taping case",
+          "Applying shipping label",
+          "Placing carton",
+          "Gantry returning home"
+        ]
+      }
+    },
+    {
+      "id": "AC-labelled",
+      "text": "Every carton is closed, taped and labelled before it goes to the pallet.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statusReaches",
+        "field": "carton",
+        "value": "LABELLED"
+      }
+    },
+    {
+      "id": "AC-states",
+      "text": "The station shows each of its working states.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statesSeen",
+        "states": [
+          "INFEED",
+          "PACKING",
+          "CASE_CLOSING",
+          "PALLETIZING",
+          "OUTPUT"
+        ]
+      }
+    },
+    {
+      "id": "AC-automatic",
+      "text": "The automatic checks pass: every object named, nothing below the floor or outside the footprint, no invalid positions, the gantry within reach.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "automaticChecks"
+      }
+    },
+    {
+      "id": "AC-names",
+      "text": "Every machine, tool, product, carrier, tray and part in this spec is an object of the same name in the scene.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "objectNames"
+      }
+    },
+    {
+      "id": "AC-budget",
+      "text": "At most 150,000 triangles and 1,200 meshes at the busiest moment (the hand-written ST6 peaks at about 70,000 and 621).",
+      "checkedBy": "code",
+      "check": {
+        "kind": "budget",
+        "triangles": 150000,
+        "meshes": 1200
+      }
+    },
+    {
+      "id": "AC-placement",
+      "text": "The top foam ends within 5 mm of its place in the carton.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "partPlacement",
+        "parts": [
+          "TopFoam"
+        ],
+        "tolerance": 0.005
+      }
+    },
+    {
+      "id": "AC-look",
+      "text": "Behind the main conveyor: the foam magazine and labeller, the carton line with the white case erector and the taper bridge, the pallet on its green marking; the gantry spans them all.",
+      "checkedBy": "reviewer",
+      "views": [
+        "iso",
+        "right"
+      ],
+      "times": [
+        3
+      ]
+    },
+    {
+      "id": "AC-printer-lift",
+      "text": "The printer is held by its top bar, rises clear of the conveyor and the carton walls, and is set down on the bottom foam, upright and centred.",
+      "checkedBy": "reviewer",
+      "views": [
+        "right",
+        "iso"
+      ],
+      "times": [
+        9.6,
+        10.8
+      ]
+    },
+    {
+      "id": "AC-closed",
+      "text": "Before the flaps close, the bag and the top foam are inside the carton; once closed nothing pokes through the flaps, the tape runs along the seam and the label sits on the front face.",
+      "checkedBy": "reviewer",
+      "views": [
+        "right",
+        "front"
+      ],
+      "times": [
+        16.4,
+        21.0
+      ]
+    },
+    {
+      "id": "AC-stack",
+      "text": "The eighth carton completes a neat 2 × 2 × 2 stack: cartons touch neither each other nor the gantry; then the pallet ships.",
+      "checkedBy": "reviewer",
+      "views": [
+        "iso",
+        "focus:DispatchPallet"
+      ],
+      "times": [
+        243.5,
+        245.5
+      ]
+    }
+  ],
+  "simulation": {
+    "resources": [
+      {
+        "id": "cell",
+        "equipment": [
+          "MainConveyor",
+          "PackagingGantry",
+          "CartonConveyor",
+          "CaseTaper",
+          "CartonLabeller"
+        ],
+        "capacity": 1
+      }
+    ],
+    "phases": [
+      {
+        "phase": "intake",
+        "resource": "cell",
+        "distribution": "fixed",
+        "min": 4.6,
+        "typical": 4.6,
+        "max": 4.6
+      },
+      {
+        "phase": "work",
+        "resource": "cell",
+        "distribution": "triangular",
+        "min": 20.56,
+        "typical": 20.56,
+        "max": 23.0
+      },
+      {
+        "phase": "output",
+        "resource": "cell",
+        "distribution": "fixed",
+        "min": 5.15,
+        "typical": 5.15,
+        "max": 5.15
+      }
+    ],
+    "breakdowns": [
+      {
+        "resource": "cell",
+        "name": "Tape roll change",
+        "mtbf": 3600,
+        "mttr": 90
+      }
+    ],
+    "scrapRate": 0,
+    "details": [
+      "Times are for the station in a line (no input lift; the output lift is used in a line too).",
+      "Every eighth unit adds 1.6 s of dispatch to its work time."
+    ]
+  },
+  "assumptions": [
+    {
+      "id": "A-variation",
+      "text": "Packing time varies between 20.6 s and 23 s (a carton that needs re-squaring, a slower label). The 3D cycle always shows 20.6 s.",
+      "refs": [
+        "/simulation/phases/1"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-breakdown",
+      "text": "About once an hour the tape roll runs out and is changed, taking about 90 s.",
+      "refs": [
+        "/simulation/breakdowns/0"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-ship",
+      "text": "Wrapping and loading a full pallet takes 1.6 s of station time (the 3D shortens it; a real forklift would take minutes, outside the station).",
+      "refs": [
+        "/process/steps/20"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-never-starved",
+      "text": "Alone, a new inspected printer is always ready at the input lift.",
+      "refs": [
+        "/connections/standAlone"
+      ],
+      "confirmed": true
+    }
+  ]
+}

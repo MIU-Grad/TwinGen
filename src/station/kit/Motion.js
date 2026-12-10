@@ -49,13 +49,17 @@ export function trapezoidTravel(t, distance, speed, ramp) {
  * cycle (anything with `queue(state, label, duration, status, callbacks)`), with the quintic
  * ease. The move starts from wherever the tool is when the step begins; `to` may give only some
  * of x / y / z / yaw. `onUpdate(progress, pose)` runs every frame after the tool has moved.
+ * The tool goes in a straight line, unless the robot has its own `blend(from, to, t)` (the SCARA
+ * swings round its column).
  */
 export function queueToolMove(cycle, robot, to, state, label, duration, status = {}, onUpdate = null) {
   let from = null;
   cycle.queue(state, label, duration, status, {
     onStart: () => { from = { ...robot.state }; },
     onUpdate: (progress) => {
-      const pose = lerpTool(from, { ...from, ...to }, smoother(progress));
+      const target = { ...from, ...to };
+      const t = smoother(progress);
+      const pose = robot.blend ? robot.blend(from, target, t) : lerpTool(from, target, t);
       robot.setTool(pose);
       onUpdate?.(progress, pose);
     },

@@ -1,0 +1,1169 @@
+{
+  "$schema": "../../spec/station-spec.schema.json",
+  "format": "twingen-station-spec",
+  "formatVersion": 1,
+  "meta": {
+    "id": "oil-station",
+    "code": "S1",
+    "name": "Oil Filling & Capping",
+    "summary": "A pipelined lubricant line: batches of four jerry cans index along a conveyor through a 4-head filler fed from an oil tank, then a 4-head servo capper, then out on an outfeed conveyor.",
+    "status": "draft",
+    "revision": 1,
+    "line": {
+      "id": "lubricant",
+      "name": "Lubricant line",
+      "order": 1
+    },
+    "color": "#e3a52b",
+    "units": {
+      "length": "m",
+      "time": "s",
+      "angle": "deg"
+    },
+    "notes": [
+      "Describes the prototype's hand-written Station 1, as a benchmark the agent rebuilds from this spec and the kit handbook alone.",
+      "Timings, sizes and positions were measured from the running station on 2026-12-10, in the station's own frame (the scene shifts the whole station by (−2.2, 0, 0.2) to centre it).",
+      "The budget criterion is the rebuild's target. The prototype itself peaks at about 242,000 triangles and 912 meshes, over the budget of generated stations; its own checks use a fixed allowance (D20).",
+      "Written by Claude; reviewed by Claude at the user's request (2026-12-10)."
+    ]
+  },
+  "layout": {
+    "footprint": {
+      "shape": "rectangle",
+      "center": [
+        2.2,
+        -0.2
+      ],
+      "size": [
+        14.2,
+        4.4
+      ]
+    },
+    "maxHeight": 2.8,
+    "flowDirection": "+X",
+    "operatorSide": "+Z",
+    "workPosition": [
+      0,
+      0.86,
+      0
+    ],
+    "ports": {
+      "input": {
+        "at": [
+          -3.2,
+          0.86,
+          0
+        ],
+        "edge": [
+          -4.3,
+          0.86,
+          0
+        ],
+        "details": [
+          "Batch centre where new cans appear, inside the infeed tunnel."
+        ]
+      },
+      "output": {
+        "at": [
+          8.0,
+          0.86,
+          0
+        ],
+        "edge": [
+          8.9,
+          0.86,
+          0
+        ],
+        "details": [
+          "Where finished cans leave, inside the outfeed tunnel."
+        ]
+      }
+    },
+    "zones": [
+      {
+        "id": "Walkway",
+        "name": "Operator walkway",
+        "x": [
+          -4.9,
+          9.3
+        ],
+        "z": [
+          1.0,
+          2.0
+        ]
+      },
+      {
+        "id": "TankArea",
+        "name": "Oil tank and pump",
+        "x": [
+          -2.0,
+          0.3
+        ],
+        "z": [
+          -2.0,
+          -0.95
+        ]
+      }
+    ],
+    "details": [
+      "Positions along the conveyor: spawn −3.2, staging −1.6, filler 0, buffer 1.6, capper 3.2, outfeed 4.8, exit 8.0 (batch centres).",
+      "The tank stands behind the line beside the filler; the control panel at the front left."
+    ]
+  },
+  "products": [
+    {
+      "id": "JerryCan",
+      "name": "5 l lubricant jerry can",
+      "description": "A translucent natural HDPE jerry can, 0.28 × 0.36 × 0.19 m (X × Y × Z) with 30 mm rounded corners, a handle towards −X and a neck towards +X (offset 0.075 m). Front and back labels. The oil inside is visible through the body. Each batch is 4 cans, 0.4 m apart.",
+      "size": [
+        0.28,
+        0.43,
+        0.19
+      ],
+      "arrives": {
+        "stage": "empty",
+        "description": "Empty, without a cap, in the infeed tunnel."
+      },
+      "leaves": {
+        "stage": "capped",
+        "description": "Filled to 90% with amber oil and capped (red cap with tamper ring)."
+      },
+      "frame": {
+        "description": "Can space: origin at the centre of the can's base on the belt. At the filler the batch's second can stands at x = −0.2.",
+        "originAtWork": [
+          -0.2,
+          0.86,
+          0
+        ]
+      },
+      "parts": [
+        {
+          "id": "Cap",
+          "name": "Screw cap",
+          "size": [
+            0.054,
+            0.032,
+            0.054
+          ],
+          "looks": "Red cap with ribbed sides and a tamper ring.",
+          "handledHere": true,
+          "start": {
+            "place": "CappingMachine",
+            "at": [
+              3.275,
+              1.6,
+              0
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              0.075,
+              0.388,
+              0
+            ]
+          },
+          "details": [
+            "Held in a capper chuck until torque is reached, then on the can's neck: its centre 0.388 m above the can's base."
+          ]
+        }
+      ]
+    }
+  ],
+  "equipment": [
+    {
+      "id": "StationBase",
+      "name": "Floor slab",
+      "kind": "floor",
+      "kit": "createStationBase",
+      "position": [
+        2.2,
+        0,
+        -0.2
+      ],
+      "size": [
+        14.2,
+        0.02,
+        4.4
+      ],
+      "options": {
+        "bounds": {
+          "minX": -4.9,
+          "maxX": 9.3,
+          "minZ": -2.4,
+          "maxZ": 2.0
+        }
+      },
+      "details": [
+        "Epoxy slab with a walkway line and the rear guard fence (the kit draws both)."
+      ]
+    },
+    {
+      "id": "Conveyor",
+      "name": "Main and outfeed conveyors",
+      "kind": "custom",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "envelopeCenter": [
+        2.3,
+        0.053
+      ],
+      "size": [
+        13.325,
+        1.453,
+        0.647
+      ],
+      "details": [
+        "Belt top at 0.86 m, belt 0.34 m wide, along z = 0. Main conveyor x = −4.3 to 4.1; outfeed conveyor x = 4.16 to 8.9.",
+        "Hooded tunnels over both ends: infeed x = −4.35 to −2.4, outfeed x = 7.15 to 8.95; cans appear and disappear inside them."
+      ]
+    },
+    {
+      "id": "FillingMachine",
+      "name": "4-head filler",
+      "kind": "custom",
+      "position": [
+        0.075,
+        0,
+        0
+      ],
+      "size": [
+        2.08,
+        2.78,
+        1.18
+      ],
+      "details": [
+        "A frame over the conveyor with a head carrying 4 nozzles 0.4 m apart, over the can necks (can x + 0.075). The head strokes 0.25 m. A rear inlet takes the hose from the tank's pump."
+      ]
+    },
+    {
+      "id": "CappingMachine",
+      "name": "Servo capper",
+      "kind": "custom",
+      "position": [
+        3.275,
+        0,
+        0
+      ],
+      "envelopeCenter": [
+        3.275,
+        -0.47
+      ],
+      "size": [
+        1.88,
+        2.5,
+        2.12
+      ],
+      "details": [
+        "A frame over the conveyor with a head of 4 servo chucks over the can necks; stroke 0.26 m; a cap feed behind it."
+      ]
+    },
+    {
+      "id": "OilTank",
+      "name": "Oil tank and transfer pump",
+      "kind": "custom",
+      "position": [
+        -1.3,
+        0,
+        -1.5
+      ],
+      "envelopeCenter": [
+        -0.779,
+        -1.47
+      ],
+      "size": [
+        1.967,
+        2.21,
+        0.984
+      ],
+      "details": [
+        "A vertical tank (radius 0.45 m, 1.3 m tall) on 0.55 m legs, with a level gauge that shows its oil level; a transfer pump (named TransferPump) beside it, under the filler's inlet."
+      ]
+    },
+    {
+      "id": "Hoses",
+      "name": "Oil hoses",
+      "kind": "custom",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "envelopeCenter": [
+        -0.183,
+        -0.759
+      ],
+      "size": [
+        2.3,
+        2.076,
+        1.596
+      ],
+      "details": [
+        "From the tank outlet to the pump and up to the filler's rear inlet."
+      ]
+    },
+    {
+      "id": "Sensors",
+      "name": "Sensors",
+      "kind": "custom",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "envelopeCenter": [
+        2.147,
+        -0.708
+      ],
+      "size": [
+        6.545,
+        1.278,
+        1.915
+      ],
+      "details": [
+        "Photo-eyes at the filler and capper positions and a level sensor on the tank."
+      ]
+    },
+    {
+      "id": "ControlPanel",
+      "name": "Operator panel (HMI)",
+      "kind": "controlPanel",
+      "kit": "createControlPanel",
+      "position": [
+        -2.1,
+        0,
+        1.35
+      ],
+      "yaw": 20.1,
+      "size": [
+        0.684,
+        1.443,
+        0.491
+      ]
+    }
+  ],
+  "process": {
+    "summary": "Every cycle the conveyor indexes all cans one batch (1.6 m) along; a new empty batch appears in the infeed tunnel and, once the line is full, a capped batch leaves through the outfeed. The filler fills the batch under it, then the capper caps the batch under it. The line is full after the fourth cycle; from then on a batch of 4 capped cans leaves every 21.35 s.",
+    "recipes": {},
+    "steps": [
+      {
+        "id": "conveyor-start",
+        "phase": "intake",
+        "state": "TRANSPORTING",
+        "name": "Conveyor starting",
+        "action": "custom",
+        "duration": 0.35,
+        "equipment": [
+          "Conveyor"
+        ],
+        "status": {
+          "mainConveyor": "STARTING",
+          "outfeedConveyor": "STARTING"
+        },
+        "details": [
+          "Each cycle a new batch of 4 empty cans appears in the infeed tunnel (x = −3.2)."
+        ]
+      },
+      {
+        "id": "index",
+        "phase": "intake",
+        "state": "TRANSPORTING",
+        "name": "Indexing conveyor",
+        "action": "custom",
+        "duration": 2.4,
+        "equipment": [
+          "Conveyor"
+        ],
+        "distance": 1.6,
+        "status": {
+          "mainConveyor": "RUNNING",
+          "outfeedConveyor": "RUNNING"
+        },
+        "details": [
+          "Every can on the main conveyor moves one batch pitch (4 × 0.4 m = 1.6 m) along +X, eased in and out: tunnel → staging (x = −1.6) → filler (0) → buffer (1.6) → capper (3.2) → outfeed (4.8)."
+        ]
+      },
+      {
+        "id": "conveyor-stop",
+        "phase": "intake",
+        "state": "TRANSPORTING",
+        "name": "Conveyor stopped",
+        "action": "custom",
+        "duration": 0.3,
+        "equipment": [
+          "Conveyor"
+        ],
+        "status": {
+          "mainConveyor": "STOPPED",
+          "outfeedConveyor": "STOPPED"
+        }
+      },
+      {
+        "id": "outfeed-start",
+        "phase": "intake",
+        "state": "OUTPUT",
+        "name": "Outfeed starting",
+        "action": "custom",
+        "duration": 0.3,
+        "equipment": [
+          "Conveyor"
+        ],
+        "status": {
+          "outfeedConveyor": "STARTING"
+        },
+        "details": [
+          "Only once a capped batch has reached the outfeed. Kept in the transport phase: in this pipelined line it runs between the index and the next fill."
+        ]
+      },
+      {
+        "id": "discharge",
+        "phase": "intake",
+        "state": "OUTPUT",
+        "name": "Discharging finished cans",
+        "action": "custom",
+        "duration": 2.8,
+        "equipment": [
+          "Conveyor"
+        ],
+        "status": {
+          "outfeedConveyor": "RUNNING"
+        },
+        "details": [
+          "The outfeed belt carries the capped batch into the outfeed tunnel (to x = 8.0), where the cans disappear; at the end outputCount goes up by 4."
+        ]
+      },
+      {
+        "id": "fill-in-position",
+        "phase": "work",
+        "state": "FILLING",
+        "name": "Cans in position",
+        "action": "inspect",
+        "duration": 0.4,
+        "equipment": [
+          "Sensors"
+        ],
+        "details": [
+          "Sensors confirm the 4 cans under the filler. The fill level resets to 0."
+        ]
+      },
+      {
+        "id": "fill-descend",
+        "phase": "work",
+        "state": "FILLING",
+        "name": "Filling head descending",
+        "action": "custom",
+        "duration": 1.5,
+        "equipment": [
+          "FillingMachine"
+        ],
+        "status": {
+          "fillingHead": "DESCENDING"
+        },
+        "details": [
+          "The head lowers its 4 nozzles 0.25 m."
+        ]
+      },
+      {
+        "id": "nozzles",
+        "phase": "work",
+        "state": "FILLING",
+        "name": "Nozzles engaged",
+        "action": "custom",
+        "duration": 0.3,
+        "equipment": [
+          "FillingMachine"
+        ],
+        "status": {
+          "fillingHead": "LOWERED"
+        },
+        "details": [
+          "Each nozzle tip 45 mm into its can's neck."
+        ]
+      },
+      {
+        "id": "valves-open",
+        "phase": "work",
+        "state": "FILLING",
+        "name": "Valves opening",
+        "action": "custom",
+        "duration": 0.35,
+        "equipment": [
+          "FillingMachine"
+        ],
+        "status": {
+          "valves": "OPEN"
+        }
+      },
+      {
+        "id": "dispense",
+        "phase": "work",
+        "state": "FILLING",
+        "name": "Dispensing oil",
+        "action": "custom",
+        "duration": 5.0,
+        "equipment": [
+          "FillingMachine",
+          "OilTank"
+        ],
+        "details": [
+          "Amber oil jets fall from each nozzle to the rising oil surface; each can fills to 90% of its height (fillLevel 0 → 1). The tank level drops by 4% per batch; below 35% it refills to 88%."
+        ]
+      },
+      {
+        "id": "valves-close",
+        "phase": "work",
+        "state": "FILLING",
+        "name": "Valves closing",
+        "action": "custom",
+        "duration": 0.35,
+        "equipment": [
+          "FillingMachine"
+        ],
+        "status": {
+          "valves": "CLOSED"
+        },
+        "details": [
+          "The jets' tops fall away into the cans."
+        ]
+      },
+      {
+        "id": "drip",
+        "phase": "work",
+        "state": "FILLING",
+        "name": "Drip settle",
+        "action": "wait",
+        "duration": 0.3,
+        "equipment": [
+          "FillingMachine"
+        ]
+      },
+      {
+        "id": "fill-retract",
+        "phase": "work",
+        "state": "FILLING",
+        "name": "Filling head retracting",
+        "action": "custom",
+        "duration": 1.4,
+        "equipment": [
+          "FillingMachine"
+        ],
+        "status": {
+          "fillingHead": "RETRACTING"
+        }
+      },
+      {
+        "id": "fill-done",
+        "phase": "work",
+        "state": "FILLING",
+        "name": "Fill complete",
+        "action": "wait",
+        "duration": 0.3,
+        "status": {
+          "fillingHead": "RAISED"
+        },
+        "details": [
+          "filledCount goes up by 4 (shown once the next transport starts)."
+        ]
+      },
+      {
+        "id": "cap-in-position",
+        "phase": "work",
+        "state": "CAPPING",
+        "name": "Cans in position",
+        "action": "inspect",
+        "duration": 0.4,
+        "equipment": [
+          "Sensors"
+        ],
+        "details": [
+          "Only once a filled batch has reached the capper."
+        ]
+      },
+      {
+        "id": "cap-descend",
+        "phase": "work",
+        "state": "CAPPING",
+        "name": "Capping head descending",
+        "action": "custom",
+        "duration": 1.3,
+        "equipment": [
+          "CappingMachine"
+        ],
+        "status": {
+          "cappingHead": "DESCENDING"
+        },
+        "details": [
+          "The head lowers 0.26 m with 4 caps held in its chucks."
+        ]
+      },
+      {
+        "id": "cap-engage",
+        "phase": "work",
+        "state": "CAPPING",
+        "name": "Caps engaging threads",
+        "action": "custom",
+        "duration": 0.15,
+        "equipment": [
+          "CappingMachine"
+        ],
+        "status": {
+          "cappingHead": "ENGAGED"
+        }
+      },
+      {
+        "id": "tighten",
+        "phase": "work",
+        "state": "CAPPING",
+        "name": "Tightening caps",
+        "action": "custom",
+        "duration": 1.2,
+        "equipment": [
+          "CappingMachine"
+        ],
+        "status": {
+          "cappingHead": "TIGHTENING"
+        },
+        "details": [
+          "The chucks turn 3 times, moving down by the 12 mm thread lead per turn."
+        ]
+      },
+      {
+        "id": "torque",
+        "phase": "work",
+        "state": "CAPPING",
+        "name": "Torque reached",
+        "action": "custom",
+        "duration": 0.25,
+        "equipment": [
+          "CappingMachine"
+        ],
+        "status": {
+          "cappingHead": "TORQUE OK"
+        },
+        "details": [
+          "The caps pass to the cans: each cap sits on its can's neck."
+        ]
+      },
+      {
+        "id": "cap-retract",
+        "phase": "work",
+        "state": "CAPPING",
+        "name": "Capping head retracting",
+        "action": "custom",
+        "duration": 1.3,
+        "equipment": [
+          "CappingMachine"
+        ],
+        "status": {
+          "cappingHead": "RETRACTING"
+        }
+      },
+      {
+        "id": "cap-feed",
+        "phase": "work",
+        "state": "CAPPING",
+        "name": "Feeding new caps",
+        "action": "custom",
+        "duration": 0.7,
+        "equipment": [
+          "CappingMachine"
+        ],
+        "status": {
+          "cappingHead": "RAISED"
+        },
+        "details": [
+          "4 new caps drop into the chucks. cappedCount goes up by 4."
+        ]
+      }
+    ],
+    "details": [
+      "Pipelined: up to five batches are on the line at once (staging, filler, buffer, capper, outfeed). In one cycle the filler and the capper work on different batches, one after the other.",
+      "The cycle shown above starts at the index. Before the line is full, cycles skip the steps that have no batch to work on (capping until a filled batch reaches the capper, the outfeed until a capped one reaches it).",
+      "All head and conveyor moves are eased in and out."
+    ]
+  },
+  "states": {
+    "list": [
+      {
+        "id": "IDLE",
+        "meaning": "Stopped, waiting for Start.",
+        "color": "#f2a516"
+      },
+      {
+        "id": "TRANSPORTING",
+        "meaning": "The conveyor indexes every batch one position.",
+        "color": "#4fb3e8"
+      },
+      {
+        "id": "FILLING",
+        "meaning": "The filler fills the batch under it.",
+        "color": "#e3a52b"
+      },
+      {
+        "id": "CAPPING",
+        "meaning": "The capper caps the batch under it.",
+        "color": "#5d8de0"
+      },
+      {
+        "id": "OUTPUT",
+        "meaning": "The outfeed discharges a capped batch.",
+        "color": "#39c46a"
+      }
+    ],
+    "status": [
+      {
+        "key": "state",
+        "name": "Process State",
+        "type": "state"
+      },
+      {
+        "key": "step",
+        "name": "Current Step",
+        "type": "text"
+      },
+      {
+        "key": "mainConveyor",
+        "name": "Conveyor",
+        "type": "text",
+        "values": [
+          "STARTING",
+          "RUNNING",
+          "STOPPED"
+        ]
+      },
+      {
+        "key": "outfeedConveyor",
+        "name": "Outfeed",
+        "type": "text",
+        "values": [
+          "STARTING",
+          "RUNNING",
+          "STOPPED"
+        ]
+      },
+      {
+        "key": "fillingHead",
+        "name": "Filling head",
+        "type": "text",
+        "values": [
+          "RAISED",
+          "DESCENDING",
+          "LOWERED",
+          "RETRACTING"
+        ]
+      },
+      {
+        "key": "valves",
+        "name": "Valves",
+        "type": "text",
+        "values": [
+          "CLOSED",
+          "OPEN"
+        ]
+      },
+      {
+        "key": "cappingHead",
+        "name": "Capping head",
+        "type": "text",
+        "values": [
+          "RAISED",
+          "DESCENDING",
+          "ENGAGED",
+          "TIGHTENING",
+          "TORQUE OK",
+          "RETRACTING"
+        ]
+      },
+      {
+        "key": "fillLevel",
+        "name": "Fill level",
+        "type": "number",
+        "meaning": "Fraction of the target fill in the batch being filled, 0–1; shown as a percentage."
+      },
+      {
+        "key": "filledCount",
+        "name": "Filled",
+        "type": "count"
+      },
+      {
+        "key": "cappedCount",
+        "name": "Capped",
+        "type": "count"
+      },
+      {
+        "key": "outputCount",
+        "name": "Output",
+        "type": "count",
+        "meaning": "Cans that have left."
+      },
+      {
+        "key": "cansOnLine",
+        "name": "Cans on the line",
+        "type": "count"
+      },
+      {
+        "key": "cycles",
+        "name": "Machine cycles",
+        "type": "count"
+      },
+      {
+        "key": "speed",
+        "name": "Speed",
+        "type": "number",
+        "meaning": "Playback speed: 1, 2 or 10."
+      }
+    ],
+    "panel": {
+      "title": "STATION 1 · OIL FILLING & CAPPING",
+      "rows": [
+        {
+          "label": "Conveyor",
+          "show": "{mainConveyor}"
+        },
+        {
+          "label": "Outfeed",
+          "show": "{outfeedConveyor}"
+        },
+        {
+          "label": "Filling head",
+          "show": "{fillingHead}"
+        },
+        {
+          "label": "Capping head",
+          "show": "{cappingHead}"
+        },
+        {
+          "label": "Filled / capped",
+          "show": "{filledCount} / {cappedCount}"
+        }
+      ],
+      "bar": {
+        "value": "fillLevel",
+        "total": 1,
+        "label": "Fill {fillLevel} %   ·   Speed {speed}×"
+      }
+    },
+    "sidebar": [
+      {
+        "label": "Process State",
+        "show": "{state}"
+      },
+      {
+        "label": "Current Step",
+        "show": "{step}"
+      },
+      {
+        "label": "Conveyor",
+        "show": "{mainConveyor}"
+      },
+      {
+        "label": "Outfeed",
+        "show": "{outfeedConveyor}"
+      },
+      {
+        "label": "Filling Head",
+        "show": "{fillingHead}"
+      },
+      {
+        "label": "Valves",
+        "show": "{valves}"
+      },
+      {
+        "label": "Capping Head",
+        "show": "{cappingHead}"
+      },
+      {
+        "label": "Fill Level",
+        "show": "{fillLevel} %"
+      },
+      {
+        "label": "Filled / Capped",
+        "show": "{filledCount} / {cappedCount}"
+      },
+      {
+        "label": "Output",
+        "show": "{outputCount}"
+      },
+      {
+        "label": "Machine Cycles",
+        "show": "{cycles}"
+      }
+    ],
+    "stackLight": {
+      "off": "No stack light at this station",
+      "run": "No stack light at this station",
+      "wait": "No stack light at this station",
+      "alarm": "No stack light at this station"
+    }
+  },
+  "connections": {
+    "upstream": null,
+    "downstream": {
+      "station": "packing-station",
+      "name": "S2 · Jerry Can Case Packing",
+      "stage": "capped"
+    },
+    "interface": {
+      "kind": "beltConveyor",
+      "height": 0.86,
+      "details": [
+        "In the full lubricant line (the factory scene), a transfer line carries the capped cans from the outfeed to S2's two-lane infeed."
+      ]
+    },
+    "handshake": "Alone, the line never waits: new cans always appear and finished cans always leave. In the factory scene the same timings run, joined to S2 by a transfer line.",
+    "standAlone": "Without neighbours, each cycle a new batch of 4 empty cans appears in the infeed tunnel, and each capped batch disappears in the outfeed tunnel."
+  },
+  "kpis": [
+    {
+      "id": "throughput",
+      "name": "Cans per hour (once the line is full)",
+      "unit": "1/h",
+      "target": 674.5,
+      "headline": true,
+      "how": "4 × 3600 ÷ the batch-to-batch time."
+    },
+    {
+      "id": "unitInterval",
+      "name": "Batch-to-batch time",
+      "unit": "s",
+      "target": 21.35,
+      "headline": true,
+      "how": "Time between two batches of 4 leaving (outputCount going up by 4)."
+    },
+    {
+      "id": "workTime",
+      "name": "Filling and capping time per cycle",
+      "unit": "s",
+      "target": 15.2,
+      "headline": true,
+      "how": "Time per batch in FILLING and CAPPING."
+    },
+    {
+      "id": "dispenseTime",
+      "name": "Dispense time",
+      "unit": "s",
+      "target": 5.0,
+      "how": "Valves open to valves closing."
+    },
+    {
+      "id": "warmUp",
+      "name": "Time to the first batch out",
+      "unit": "s",
+      "target": 50.3,
+      "how": "From Start until the first capped batch has left."
+    }
+  ],
+  "acceptance": [
+    {
+      "id": "AC-work-time",
+      "text": "Filling and capping take 15.2 s ±10% per batch.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "stateTime",
+        "states": [
+          "FILLING",
+          "CAPPING"
+        ],
+        "counter": "outputCount",
+        "target": 15.2,
+        "tolerance": 0.1
+      }
+    },
+    {
+      "id": "AC-unit-interval",
+      "text": "Once the line is full, a batch of 4 capped cans leaves every 21.35 s ±10%.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "unitInterval",
+        "counter": "outputCount",
+        "target": 21.35,
+        "tolerance": 0.1
+      }
+    },
+    {
+      "id": "AC-order",
+      "text": "Per batch out: fill, cap, index, discharge.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "stepOrder",
+        "contains": [
+          "Dispensing oil",
+          "Tightening caps",
+          "Indexing conveyor",
+          "Discharging finished cans"
+        ]
+      }
+    },
+    {
+      "id": "AC-valves",
+      "text": "The valves open every cycle.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statusReaches",
+        "field": "valves",
+        "value": "OPEN"
+      }
+    },
+    {
+      "id": "AC-torque",
+      "text": "The capper reaches torque every cycle.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statusReaches",
+        "field": "cappingHead",
+        "value": "TORQUE OK"
+      }
+    },
+    {
+      "id": "AC-states",
+      "text": "The station shows each of its working states.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statesSeen",
+        "states": [
+          "TRANSPORTING",
+          "FILLING",
+          "CAPPING",
+          "OUTPUT"
+        ]
+      }
+    },
+    {
+      "id": "AC-automatic",
+      "text": "The automatic checks pass: every object named, nothing below the floor or outside the footprint, no invalid positions, within this spec's budget.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "automaticChecks"
+      }
+    },
+    {
+      "id": "AC-names",
+      "text": "Every machine, product and part in this spec is an object of the same name in the scene.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "objectNames"
+      }
+    },
+    {
+      "id": "AC-budget",
+      "text": "At most 150,000 triangles and 1,200 meshes at the busiest moment (the prototype peaks at about 242,000 and 912).",
+      "checkedBy": "code",
+      "check": {
+        "kind": "budget",
+        "triangles": 150000,
+        "meshes": 1200
+      }
+    },
+    {
+      "id": "AC-look",
+      "text": "A long conveyor with hooded tunnels at both ends; the filler and the capper bridge it; the tank with its pump and hoses stands behind the filler; translucent cans show their oil level.",
+      "checkedBy": "reviewer",
+      "views": [
+        "iso",
+        "front"
+      ],
+      "times": [
+        8
+      ]
+    },
+    {
+      "id": "AC-fill",
+      "text": "While dispensing, four oil jets fall from the nozzles into the cans and the oil level rises in each can; nothing passes through the can walls.",
+      "checkedBy": "reviewer",
+      "views": [
+        "front",
+        "focus:FillingMachine"
+      ],
+      "times": [
+        55.0,
+        57.5
+      ]
+    },
+    {
+      "id": "AC-caps",
+      "text": "After torque each cap sits square on its can's neck and stays there through the outfeed.",
+      "checkedBy": "reviewer",
+      "views": [
+        "front",
+        "focus:CappingMachine"
+      ],
+      "times": [
+        63.4,
+        69.5
+      ]
+    }
+  ],
+  "simulation": {
+    "resources": [
+      {
+        "id": "line",
+        "equipment": [
+          "Conveyor",
+          "FillingMachine",
+          "CappingMachine"
+        ],
+        "capacity": 1
+      }
+    ],
+    "phases": [
+      {
+        "phase": "intake",
+        "resource": "line",
+        "distribution": "fixed",
+        "min": 6.15,
+        "typical": 6.15,
+        "max": 6.15
+      },
+      {
+        "phase": "work",
+        "resource": "line",
+        "distribution": "triangular",
+        "min": 15.2,
+        "typical": 15.2,
+        "max": 16.5
+      }
+    ],
+    "breakdowns": [
+      {
+        "resource": "line",
+        "name": "Cap feed jam",
+        "mtbf": 3600,
+        "mttr": 60
+      }
+    ],
+    "scrapRate": 0,
+    "details": [
+      "One resource: the whole line indexes together, so one machine cycle (transport, fill, cap) is the unit of time; each cycle moves one batch of 4 cans out.",
+      "The transport phase includes the index and the outfeed discharge."
+    ]
+  },
+  "assumptions": [
+    {
+      "id": "A-variation",
+      "text": "Filling and capping vary between 15.2 s and 16.5 s (foam settling, a cap re-seated). The 3D cycle always shows 15.2 s.",
+      "refs": [
+        "/simulation/phases/1"
+      ],
+      "confirmed": false
+    },
+    {
+      "id": "A-breakdown",
+      "text": "About once an hour the cap feed jams and is cleared in about a minute.",
+      "refs": [
+        "/simulation/breakdowns/0"
+      ],
+      "confirmed": false
+    },
+    {
+      "id": "A-supply",
+      "text": "Empty cans and oil never run out (the tank refills itself below 35%).",
+      "refs": [
+        "/connections/standAlone"
+      ],
+      "confirmed": false
+    }
+  ]
+}

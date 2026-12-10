@@ -73,9 +73,10 @@ export function addPackagingEquipment(parts, definition = PACKAGING_DEFINITION) 
   foamTable.root.position.set(foamMagazine.x, 0, foamMagazine.z);
   root.add(foamTable.root);
   const createFoam = () => {
-    const foam = group(null, 'Top foam');
+    const foam = group(null, 'TopFoam');
     box(foam, [0.57, 0.05, 0.51], [0, 0.025, 0], materials.foam, 'Foam slab');
-    box(foam, [0.2, 0.03, 0.14], [0.12, 0.065, 0.1], cardboard.cardboard, 'Accessory box');
+    // The accessory box sits in a cut-out, 1 mm proud of the foam, so the closed flaps clear it.
+    box(foam, [0.2, 0.03, 0.14], [0.12, 0.036, 0.1], cardboard.cardboard, 'Accessory box');
     foam.userData.grasp = new THREE.Vector3(0, 0.03, 0);
     return foam;
   };
@@ -90,8 +91,10 @@ export function addPackagingEquipment(parts, definition = PACKAGING_DEFINITION) 
   const createCase = createCardboardCaseFactory(C, cardboard);
   const createCarton = (serial) => {
     const kase = createCase();
-    box(kase.contents, [C.length - 0.02, C.foam, C.width - 0.02], [0, C.wall + C.foam / 2, 0], materials.foam, 'Bottom foam');
-    const bag = box(kase.contents, [0.57, 0.53, 0.47], [0, C.wall + C.foam + 0.265, 0], materials.bag, 'Dust-cover bag');
+    box(kase.contents, [C.length - 0.02, C.foam, C.width - 0.02], [0, C.wall + C.foam / 2, 0], materials.foam, 'BottomFoam');
+    // The bag covers the whole printer up to its spool holder (0.589 m above the carton floor),
+    // whose top ends in a die-cut pocket of the top foam (foam from 0.557 m).
+    const bag = box(kase.contents, [0.57, 0.556, 0.47], [0, C.wall + C.foam + 0.278, 0], materials.bag, 'DustBag');
     bag.castShadow = false;
     bag.visible = false;
     kase.bag = bag;
@@ -108,7 +111,7 @@ export function addPackagingEquipment(parts, definition = PACKAGING_DEFINITION) 
         { text: 'THIS SIDE UP  ↑↑', size: 30, y: 0.9 },
       ],
     });
-    const label = addMesh(kase.root, new THREE.PlaneGeometry(0.2, 0.125), new THREE.MeshStandardMaterial({ map: texture, roughness: 0.6 }), 'Shipping label', [-0.12, C.height * 0.55, C.width / 2 + 0.002], { castShadow: false });
+    const label = addMesh(kase.root, new THREE.PlaneGeometry(0.2, 0.125), new THREE.MeshStandardMaterial({ map: texture, roughness: 0.6 }), 'ShippingLabel', [-0.12, C.height * 0.55, C.width / 2 + 0.002], { castShadow: false });
     label.visible = false;
     kase.label = label;
     kase.dispose = () => {
@@ -125,6 +128,7 @@ export function addPackagingEquipment(parts, definition = PACKAGING_DEFINITION) 
   root.add(labeller.root);
 
   const pallet = createProceduralPallet({ length: P.length, width: P.width, height: P.height });
+  pallet.root.name = 'DispatchPallet';
   pallet.root.position.set(P.x, 0, P.z);
   root.add(pallet.root);
   // Floor marking of the dispatch bay.

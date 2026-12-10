@@ -1021,8 +1021,9 @@ export function createKitTray(materials) {
  */
 export function createProductFactory(materials) {
   return ({ serial, stage = 'empty' }) => {
+    // The carrier is the product's root: it keeps the spec's name (WorkCarrier) and the serial.
     const root = createCarrier(materials, serial);
-    root.name = `Product ${serialLabel(serial)}`;
+    root.userData.serial = serialLabel(serial);
     const kitTray = createKitTray(materials);
     kitTray.position.set(CARRIER.trayX, CARRIER.thickness, 0);
     root.add(kitTray);

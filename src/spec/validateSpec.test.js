@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { insideFootprint, resolvePointer, validateSpec } from './validateSpec.js';
+import { VIEWS } from '../verify/TestAddress.js';
 import st2 from '../station/printer-line/st2-frame/spec.json';
 
 const STATIONS = fileURLToPath(new URL('../station/', import.meta.url));
@@ -27,6 +28,13 @@ describe('station specs in the repository', () => {
       const result = validateSpec(JSON.parse(readFileSync(path.join(STATIONS, file), 'utf8')));
       expect(result.errors).toEqual([]);
       expect(result.warnings).toEqual([]);
+    });
+
+    // npm run verify finds a station's spec by its meta.id.
+    it(`${file} has the id of the station in its folder`, async () => {
+      const spec = JSON.parse(readFileSync(path.join(STATIONS, file), 'utf8'));
+      const manifest = await import(/* @vite-ignore */ path.join(STATIONS, path.dirname(file), 'manifest.js'));
+      expect(spec.meta.id).toBe(manifest.default.id);
     });
   });
 });
@@ -146,9 +154,80 @@ describe('cross-checks', () => {
     ]));
   });
 
+  it('refuse a placement check on a part without an end pose', () => {
+    const criterion = st2.acceptance.findIndex((entry) => entry.check?.kind === 'partPlacement');
+    const result = changed((spec) => {
+      delete spec.products[0].parts.find((part) => part.id === 'Bed').end;
+    });
+    const at = st2.acceptance[criterion].check.parts.indexOf('Bed');
+    expect(errorAt(result, `/acceptance/${criterion}/check/parts/${at}`).message).toBe('Bed has no end pose to check against');
+  });
+
+  it('read a pose on equipment in the station frame', () => {
+    const motor = st2.products[0].parts.findIndex((part) => part.id === 'Motor_Z');
+    const onPresenter = changed((spec) => { spec.products[0].parts[motor].start = { place: 'ScrewPresenter', at: [0.6, 0.9, -0.4] }; });
+    expect(onPresenter.errors).toEqual([]);
+    const outOfReach = changed((spec) => { spec.products[0].parts[motor].start = { place: 'ScrewPresenter', at: [1.15, 0.9, -1.05] }; });
+    expect(errorAt(outOfReach, `/products/0/parts/${motor}/start/at`).message).toBe("Motor_Z's start pose is out of reach: x = 1.150 is outside AssemblyGantry's x range [-0.75, 0.75]");
+    const nowhere = changed((spec) => { spec.products[0].parts[motor].start.place = 'Nowhere'; });
+    expect(errorAt(nowhere, `/products/0/parts/${motor}/start/place`).message).toBe("'Nowhere' is not 'assembled', a container of Printer or a piece of equipment");
+  });
+
+  it('accept exactly the camera views the test address knows', () => {
+    const at = st2.acceptance.findIndex((entry) => entry.checkedBy === 'reviewer');
+    const withView = (view) => changed((spec) => { spec.acceptance[at].views = [view]; });
+    Object.keys(VIEWS).forEach((view) => expect(withView(view).valid).toBe(true));
+    expect(withView('focus:AssemblyGantry').valid).toBe(true);
+    expect(withView('side').valid).toBe(false);
+  });
+
   it('keep the phases in order', () => {
     const result = changed((spec) => { spec.process.steps[0].phase = 'output'; });
     expect(errorAt(result, '/process/steps/1/phase').message).toContain("after a later phase");
+  });
+
+  it('time the usual outcome only, and find steps for an outcome that does not exist', () => {
+    const workTime = (spec) => spec.acceptance.find((criterion) => criterion.id === 'AC-work-time');
+    const withDetour = (edit) => changed((spec) => {
+      spec.process.outcomes = [{ id: 'pass', name: 'Passed', when: 'Usually.' }, { id: 'rework', name: 'Reworked', when: 'Rarely.' }];
+      const at = spec.process.steps.findIndex((step) => step.phase === 'output');
+      const detour = { id: 'rework', phase: 'work', state: workTime(spec).check.states[0], name: 'Reworking', action: 'custom', duration: 30, onlyFor: 'rework' };
+      spec.process.steps.splice(at, 0, detour);
+      edit?.(spec, at);
+    });
+    const ok = withDetour();
+    expect(ok.errors).toEqual([]);
+    expect(ok.warnings).toEqual([]);
+    const counted = withDetour((spec) => { spec.process.outcomes.reverse(); });
+    expect(counted.warnings.some((warning) => warning.message.includes('add up to'))).toBe(true);
+    const unknown = withDetour((spec, at) => { spec.process.steps[at].onlyFor = 'scrap'; });
+    expect(unknown.errors.some((error) => error.message === "no outcome 'scrap' in process.outcomes")).toBe(true);
+  });
+
+  it('let a product made at the station skip the upstream stage', () => {
+    const extra = (madeHere) => changed((spec) => {
+      const box = structuredClone(spec.products[0]);
+      Object.assign(box, { id: 'Box', madeHere, arrives: { stage: 'flat', description: 'Folded flat.' } });
+      box.parts = [{ id: 'Lid', name: 'Lid', size: [0.1, 0.01, 0.1], looks: 'Grey.', handledHere: false }];
+      delete box.carrier;
+      delete box.containers;
+      spec.products.push(box);
+    });
+    expect(extra(false).errors.some((error) => error.message.includes('Box arrives'))).toBe(true);
+    expect(extra(true).errors.some((error) => error.message.includes('Box arrives'))).toBe(false);
+  });
+
+  it('check an envelope around its own centre when it is not the position', () => {
+    const gantry = (spec) => spec.equipment.findIndex((item) => item.kind === 'cartesianGantry');
+    const moved = (center) => changed((spec) => { spec.equipment[gantry(spec)].envelopeCenter = center; });
+    const at = `/equipment/${gantry(st2)}/size`;
+    expect(moved([0, 0]).warnings.some((warning) => warning.path === at)).toBe(false);
+    expect(moved([0, -1.5]).warnings.some((warning) => warning.path === at)).toBe(true);
+  });
+
+  it('accept a fixed number as the panel bar total', () => {
+    expect(changed((spec) => { spec.states.panel.bar.total = 1; }).errors).toEqual([]);
+    expect(errorAt(changed((spec) => { spec.states.panel.bar.total = 'nothing'; }), '/states/panel/bar/total')).toBeTruthy();
   });
 });
 

@@ -7,14 +7,16 @@
     "code": "ST2",
     "name": "Frame Assembly",
     "summary": "An overhead gantry builds a desktop 3D printer's frame from its kit tray in the real build order, and its automatic screwdriver drives every screw.",
-    "status": "draft",
-    "revision": 1,
+    "status": "approved",
+    "revision": 2,
     "line": { "id": "printer", "name": "3D printer assembly line", "order": 2 },
     "color": "#e0782a",
     "units": { "length": "m", "time": "s", "angle": "deg" },
     "notes": [
       "Describes the existing hand-written ST2, so the pilot (step 9) can rebuild it from this spec and the kit handbook alone.",
-      "Timings and sizes were measured from the running station on 2026-12-08."
+      "Timings and sizes were measured from the running station on 2026-12-08.",
+      "Approved 2026-12-10, assumptions included (reviewed by Claude at the user's request; see docs/STATION_BUILDER_AGENT.md section 20).",
+      "Revision 2 (2026-12-10): AC-no-clipping's 'side' view (which the test address doesn't have) became 'right'; AC-names added."
     ]
   },
 
@@ -525,12 +527,13 @@
     { "id": "AC-parts", "text": "All 8 parts are installed on every frame.", "checkedBy": "code", "check": { "kind": "statusReaches", "field": "installed", "value": 8 } },
     { "id": "AC-states", "text": "The station shows each of its working states.", "checkedBy": "code", "check": { "kind": "statesSeen", "states": ["INFEED", "FRAME_ASSEMBLY", "FASTENING", "ADJUSTING", "OUTPUT"] } },
     { "id": "AC-automatic", "text": "The automatic checks pass: every object named, nothing below the floor or outside the footprint, no invalid positions, robots within reach, no arm flips.", "checkedBy": "code", "check": { "kind": "automaticChecks" } },
-    { "id": "AC-budget", "text": "At most 90,000 triangles and 800 meshes (the hand-written ST2 has about 41,000 and 165).", "checkedBy": "code", "check": { "kind": "budget", "triangles": 90000, "meshes": 800 } },
+    { "id": "AC-names", "text": "Every machine, tool, product, carrier, tray and part in this spec is an object of the same name in the scene.", "checkedBy": "code", "check": { "kind": "objectNames" } },
+    { "id": "AC-budget", "text": "At most 90,000 triangles and 800 meshes at the busiest moment (the hand-written ST2 peaks at about 59,000 and 420).", "checkedBy": "code", "check": { "kind": "budget", "triangles": 90000, "meshes": 800 } },
     { "id": "AC-placement", "text": "Every installed part ends within 5 mm of its assembled position.", "checkedBy": "code", "check": { "kind": "partPlacement", "parts": ["Motor_Z", "Motor_Y", "Bed", "Upright_L", "Upright_R", "XGantry", "LeadScrew", "TopBar"], "tolerance": 0.005 } },
     { "id": "AC-look-gantry", "text": "The gantry's tool carries a parallel gripper with an automatic screwdriver beside it, fed by a tube.", "checkedBy": "reviewer", "views": ["focus:AssemblyGantry", "iso"], "times": [9.7] },
     { "id": "AC-look-presenter", "text": "Three feeder bowls (M3, M4, M5) stand on a bench behind the conveyor, each with a hose rising towards the gantry.", "checkedBy": "reviewer", "views": ["iso", "focus:ScrewPresenter"], "times": [5] },
     { "id": "AC-uprights", "text": "Each upright is picked lying in the tray and carried hanging vertically, and stands on its foot when placed.", "checkedBy": "reviewer", "views": ["front", "focus:AssemblyGantry"], "times": [24.6, 25.6, 26.4] },
-    { "id": "AC-no-clipping", "text": "No part, finger or screwdriver passes through the frame, the tray or another part at any moment.", "checkedBy": "reviewer", "views": ["front", "side"], "times": [9.0, 20.0, 37.0, 41.0, 44.5] },
+    { "id": "AC-no-clipping", "text": "No part, finger or screwdriver passes through the frame, the tray or another part at any moment.", "checkedBy": "reviewer", "views": ["front", "right"], "times": [9.0, 20.0, 37.0, 41.0, 44.5] },
     { "id": "AC-finished", "text": "At the end of the work the frame is complete and square: uprights vertical, X axis level across both uprights, top bar across their tops, lead screw in the coupler, every screw head visible.", "checkedBy": "reviewer", "views": ["front", "iso"], "times": [48.6] }
   ],
 
@@ -554,9 +557,9 @@
   },
 
   "assumptions": [
-    { "id": "A-variation", "text": "Assembly time varies between 43.0 s and 47.3 s (a screw re-driven or a part re-seated now and then). The 3D cycle always shows 43.0 s.", "refs": ["/simulation/phases/1"], "confirmed": false },
-    { "id": "A-breakdown", "text": "The screw feed jams about once an hour of running and takes about 90 s to clear.", "refs": ["/simulation/breakdowns/0"], "confirmed": false },
-    { "id": "A-scrap", "text": "No frames are rejected at this station.", "refs": ["/simulation/scrapRate"], "confirmed": false },
-    { "id": "A-never-starved", "text": "Alone, a new kitted printer is always ready at the input lift.", "refs": ["/connections/standAlone"], "confirmed": false }
+    { "id": "A-variation", "text": "Assembly time varies between 43.0 s and 47.3 s (a screw re-driven or a part re-seated now and then). The 3D cycle always shows 43.0 s.", "refs": ["/simulation/phases/1"], "confirmed": true },
+    { "id": "A-breakdown", "text": "The screw feed jams about once an hour of running and takes about 90 s to clear.", "refs": ["/simulation/breakdowns/0"], "confirmed": true },
+    { "id": "A-scrap", "text": "No frames are rejected at this station.", "refs": ["/simulation/scrapRate"], "confirmed": true },
+    { "id": "A-never-starved", "text": "Alone, a new kitted printer is always ready at the input lift.", "refs": ["/connections/standAlone"], "confirmed": true }
   ]
 }

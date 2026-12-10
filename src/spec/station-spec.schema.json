@@ -222,10 +222,11 @@
       "additionalProperties": false,
       "required": ["id", "name", "description", "arrives", "leaves", "frame", "parts"],
       "properties": {
-        "id": { "$ref": "#/$defs/id" },
+        "id": { "description": "Also the name of the scene object whose origin is the product frame's origin (each unit is one such object).", "$ref": "#/$defs/id" },
         "name": { "$ref": "#/$defs/shortText" },
         "description": { "$ref": "#/$defs/text" },
         "size": { "description": "Overall size when finished.", "$ref": "#/$defs/size3" },
+        "madeHere": { "description": "true: made at this station (e.g. a shipping carton), not passed in from upstream; 'arrives' is how it first appears.", "type": "boolean" },
         "arrives": { "$ref": "#/$defs/productStage" },
         "leaves": { "$ref": "#/$defs/productStage" },
         "carrier": {
@@ -289,8 +290,8 @@
         "size": { "$ref": "#/$defs/size3" },
         "looks": { "description": "What it is made of and looks like, in plain words.", "$ref": "#/$defs/text" },
         "handledHere": { "description": "false: it only rides along (already fitted, or fitted by another station).", "type": "boolean" },
-        "start": { "description": "Pose on arrival, in the product frame.", "$ref": "#/$defs/partPose" },
-        "end": { "description": "Pose on leaving, in the product frame.", "$ref": "#/$defs/partPose" },
+        "start": { "description": "Pose on arrival (in the product frame), or where the station holds it ready (on equipment, in the station frame).", "$ref": "#/$defs/partPose" },
+        "end": { "description": "Pose on leaving, in the product frame (or on equipment, in the station frame).", "$ref": "#/$defs/partPose" },
         "grasp": { "description": "Part-local point the gripper holds.", "$ref": "#/$defs/vec3" },
         "gripWidth": { "description": "Finger gap when closed on the part.", "$ref": "#/$defs/length" },
         "travelHeight": { "description": "Height (product frame) the grasp point travels at while carried, to clear what is already built.", "$ref": "#/$defs/length" },
@@ -314,7 +315,7 @@
       "additionalProperties": false,
       "required": ["place", "at"],
       "properties": {
-        "place": { "description": "'assembled', or the id of a container (e.g. the kit tray).", "type": "string", "maxLength": 64 },
+        "place": { "description": "'assembled' or the id of a container (e.g. the kit tray): 'at' is in the product frame. Or the id of a piece of equipment the part lies on (a tote table, a nest): 'at' is in the station frame.", "type": "string", "maxLength": 64 },
         "at": { "$ref": "#/$defs/vec3" },
         "yaw": { "$ref": "#/$defs/angle" },
         "swing": { "$ref": "#/$defs/angle" }
@@ -330,12 +331,13 @@
         "name": { "$ref": "#/$defs/shortText" },
         "kind": {
           "description": "Robot kinds use the kit's robot builders. 'custom' is written fresh in the station's own folder.",
-          "enum": ["floor", "palletConveyor", "beltConveyor", "lift", "sign", "controlPanel", "stackLight", "table", "cartesianGantry", "scara", "sixAxisArm", "custom"]
+          "enum": ["floor", "palletConveyor", "beltConveyor", "lift", "sign", "controlPanel", "stackLight", "monitor", "table", "cartesianGantry", "scara", "sixAxisArm", "custom"]
         },
         "kit": { "description": "Kit builder to use, if any (a name the handbook lists).", "type": "string", "pattern": "^create[A-Za-z]+$" },
         "position": { "description": "Origin of the equipment in the station frame (on the floor unless stated).", "$ref": "#/$defs/vec3" },
         "yaw": { "$ref": "#/$defs/angle" },
-        "size": { "description": "Envelope, centred on the position in x and z, for layout checks.", "$ref": "#/$defs/size3" },
+        "size": { "description": "Envelope, centred on the position in x and z (or on envelopeCenter), for layout checks.", "$ref": "#/$defs/size3" },
+        "envelopeCenter": { "description": "Floor point [x, z] the envelope is centred on, when that is not the position (e.g. a kit gantry built from absolute ranges, its origin at the station origin).", "$ref": "#/$defs/vec2" },
         "options": { "description": "Numbers passed to the kit builder, by its option names.", "type": "object" },
         "workspace": {
           "description": "Robots: where the tool can go, station frame.",
@@ -443,6 +445,22 @@
             }
           }
         },
+        "outcomes": {
+          "description": "When units take different paths (e.g. pass / reject), the possible outcomes. The first is the usual one: timings and the code checks follow it.",
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "name", "when"],
+            "properties": {
+              "id": { "$ref": "#/$defs/id" },
+              "name": { "$ref": "#/$defs/shortText" },
+              "when": { "description": "What decides it.", "$ref": "#/$defs/text" },
+              "share": { "description": "Expected fraction of units.", "type": "number", "minimum": 0, "maximum": 1 }
+            }
+          }
+        },
         "steps": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/step" } },
         "details": { "$ref": "#/$defs/details" }
       }
@@ -465,6 +483,8 @@
         "part": { "$ref": "#/$defs/id" },
         "distance": { "$ref": "#/$defs/length" },
         "count": { "type": "integer", "minimum": 1 },
+        "insert": { "description": "pickPlace only, the kit recipe's 'insert': the part is lowered to its end pose plus this station-frame offset, then slides into place (adds one more 'place' time).", "$ref": "#/$defs/vec3" },
+        "onlyFor": { "description": "Only units with this outcome (process.outcomes) go through this step.", "$ref": "#/$defs/id" },
         "status": { "description": "Status fields this step sets when it starts.", "type": "object" },
         "details": { "$ref": "#/$defs/details" }
       }
@@ -532,7 +552,7 @@
               "required": ["value", "total", "label"],
               "properties": {
                 "value": { "description": "Status key.", "type": "string" },
-                "total": { "description": "Status key.", "type": "string" },
+                "total": { "description": "Status key, or a fixed number (1 when the value is already a fraction).", "type": ["string", "number"] },
                 "label": { "$ref": "#/$defs/shortText" }
               }
             }
@@ -624,9 +644,9 @@
         "checkedBy": { "enum": ["code", "reviewer"] },
         "check": { "$ref": "#/$defs/check" },
         "views": {
-          "description": "Reviewer rules: camera views to screenshot (iso, front, side, top, focus:<object>).",
+          "description": "Reviewer rules: camera views to screenshot, as the test address names them (src/verify/TestAddress.js): iso, front, back, left, right, top, focus:<object>.",
           "type": "array",
-          "items": { "type": "string", "pattern": "^(iso|front|side|top|focus:[A-Za-z][A-Za-z0-9_ -]{0,63})$" }
+          "items": { "type": "string", "pattern": "^(iso|front|back|left|right|top|focus:[A-Za-z][A-Za-z0-9_ -]{0,63})$" }
         },
         "times": { "description": "Reviewer rules: moments (s since start) to screenshot.", "type": "array", "items": { "$ref": "#/$defs/duration" } }
       },
@@ -711,11 +731,18 @@
           "properties": {
             "kind": { "const": "budget" },
             "triangles": { "type": "integer", "minimum": 1, "maximum": 150000 },
-            "meshes": { "type": "integer", "minimum": 1, "maximum": 800 }
+            "meshes": { "type": "integer", "minimum": 1, "maximum": 1200 }
           }
         },
         {
-          "description": "Each named part ends within 'tolerance' metres of its end pose. Not checked by code yet.",
+          "description": "Every id the spec gives equipment, tools, products, carriers, containers and parts names an object in the scene, looked up when the first unit's work is done.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind"],
+          "properties": { "kind": { "const": "objectNames" } }
+        },
+        {
+          "description": "Each named part ends within 'tolerance' metres of its end pose, measured in its product's frame when the work on a unit is done (the station leaves the states only work steps use; if none, when the unit's counter goes up). The product is found by its id, so the object named by the product's id must have its origin at the product frame's origin.",
           "type": "object",
           "additionalProperties": false,
           "required": ["kind", "parts", "tolerance"],

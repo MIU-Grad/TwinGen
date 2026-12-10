@@ -100,6 +100,7 @@ function indexSpec(spec, { error }) {
     return seen;
   };
   const steps = unique(spec.process.steps, '/process/steps', 'step');
+  const outcomes = unique(spec.process.outcomes ?? [], '/process/outcomes', 'outcome');
   const states = unique(spec.states.list, '/states/list', 'state');
   unique(spec.kpis, '/kpis', 'KPI');
   unique(spec.acceptance, '/acceptance', 'criterion');
@@ -110,7 +111,7 @@ function indexSpec(spec, { error }) {
     if (statusKeys.has(field.key)) error(`/states/status/${i}/key`, `status field '${field.key}' appears twice`);
     statusKeys.add(field.key);
   });
-  return { sceneNames, equipment, tools, parts, containers, steps, states, statusKeys };
+  return { sceneNames, equipment, tools, parts, containers, steps, outcomes, states, statusKeys };
 }
 
 // ---- Layout -------------------------------------------------------------------------------------
@@ -152,14 +153,15 @@ function distanceToPolygon(points, x, z) {
   return best;
 }
 
-/** Floor corners [x, z] of an equipment envelope, turned by its yaw. */
-function envelopeCorners({ position, size, yaw = 0 }) {
+/** Floor corners [x, z] of an equipment envelope, turned by its yaw (about its own centre). */
+function envelopeCorners({ position, size, yaw = 0, envelopeCenter = null }) {
+  const center = envelopeCenter ? [envelopeCenter[0], 0, envelopeCenter[1]] : position;
   const angle = (yaw * Math.PI) / 180;
   const cos = Math.cos(angle);
   const sin = Math.sin(angle);
   const hx = size[0] / 2;
   const hz = size[2] / 2;
-  return [[-hx, -hz], [hx, -hz], [hx, hz], [-hx, hz]].map(([dx, dz]) => [position[0] + dx * cos + dz * sin, position[2] - dx * sin + dz * cos]);
+  return [[-hx, -hz], [hx, -hz], [hx, hz], [-hx, hz]].map(([dx, dz]) => [center[0] + dx * cos + dz * sin, center[2] - dx * sin + dz * cos]);
 }
 
 function checkLayout(spec, { error, warn }) {
@@ -189,7 +191,7 @@ function checkProducts(spec, index, { error }) {
   const { connections } = spec;
   spec.products.forEach((product, p) => {
     const path = `/products/${p}`;
-    if (connections.upstream && connections.upstream.stage !== product.arrives.stage) {
+    if (connections.upstream && !product.madeHere && connections.upstream.stage !== product.arrives.stage) {
       error(`/connections/upstream/stage`, `upstream passes '${connections.upstream.stage}' but ${product.id} arrives as '${product.arrives.stage}'`);
     }
     if (connections.downstream && connections.downstream.stage !== product.leaves.stage) {
@@ -198,7 +200,9 @@ function checkProducts(spec, index, { error }) {
     product.parts.forEach((part, i) => {
       ['start', 'end'].forEach((key) => {
         const place = part[key]?.place;
-        if (place && place !== 'assembled' && !index.containers.has(place)) error(`${path}/parts/${i}/${key}/place`, `'${place}' is neither 'assembled' nor a container of ${product.id}`);
+        if (place && place !== 'assembled' && !index.containers.has(place) && !index.equipment.has(place)) {
+          error(`${path}/parts/${i}/${key}/place`, `'${place}' is not 'assembled', a container of ${product.id} or a piece of equipment`);
+        }
       });
       if (part.handledHere && (!part.start || !part.end)) error(`${path}/parts/${i}`, `${part.id} is handled here, so it needs a start and an end pose`);
     });
@@ -211,6 +215,11 @@ function checkProducts(spec, index, { error }) {
 function atWork(product, point) {
   const origin = product.frame.originAtWork;
   return [origin[0] + point[0], origin[1] + point[1], origin[2] + point[2]];
+}
+
+/** Station-frame position of a part pose: poses on equipment are already in the station frame. */
+function poseInStation(product, pose, index) {
+  return index.equipment.has(pose.place) ? pose.at : atWork(product, pose.at);
 }
 
 function reachProblem(robot, point) {
@@ -231,7 +240,8 @@ function reachProblem(robot, point) {
 /** Expected seconds of a recipe step from its recipe's timing (null when it can't be worked out). */
 function recipeDuration(step, recipes) {
   if (step.action === 'pickPlace' && recipes.pickPlace) {
-    return Object.values(recipes.pickPlace.timing).reduce((sum, value) => sum + value, 0);
+    const { timing } = recipes.pickPlace;
+    return Object.values(timing).reduce((sum, value) => sum + value, 0) + (step.insert ? timing.place : 0);
   }
   if (step.action === 'conveyorTravel' && recipes.conveyorTravel && step.distance != null) {
     const { speed, ramp } = recipes.conveyorTravel;
@@ -249,6 +259,7 @@ function checkSteps(spec, index, { error, warn }) {
     if (stepPhase < phase) error(`${path}/phase`, `'${step.id}' is in phase '${step.phase}' after a later phase (order: intake, work, output)`);
     phase = Math.max(phase, stepPhase);
     if (!index.states.has(step.state)) error(`${path}/state`, `state '${step.state}' is not in states.list`);
+    if (step.onlyFor && !index.outcomes.has(step.onlyFor)) error(`${path}/onlyFor`, `no outcome '${step.onlyFor}' in process.outcomes`);
     (step.equipment ?? []).forEach((id, e) => {
       if (!index.equipment.has(id)) error(`${path}/equipment/${e}`, `no equipment '${id}'`);
     });
@@ -283,7 +294,7 @@ function checkSteps(spec, index, { error, warn }) {
       if (!part.handledHere) error(`${path}/part`, `${part.id} is marked as not handled here`);
       ['start', 'end'].forEach((key) => {
         if (!part[key]) return;
-        const problem = reachProblem(robot, atWork(product, part[key].at));
+        const problem = reachProblem(robot, poseInStation(product, part[key], index));
         if (problem) error(`${entry.path}/${key}/at`, `${part.id}'s ${key} pose is out of reach: ${problem}`);
       });
     }
@@ -314,6 +325,7 @@ function checkStates(spec, index, { error }) {
   panel.rows.forEach((row, i) => checkText(row.show, `/states/panel/rows/${i}/show`));
   if (panel.bar) {
     ['value', 'total'].forEach((key) => {
+      if (typeof panel.bar[key] === 'number') return;
       if (!index.statusKeys.has(panel.bar[key])) error(`/states/panel/bar/${key}`, `'${panel.bar[key]}' is not a status field`);
     });
     checkText(panel.bar.label, '/states/panel/bar/label');
@@ -326,9 +338,14 @@ function checkStates(spec, index, { error }) {
 
 // ---- Acceptance ---------------------------------------------------------------------------------
 
-/** Seconds the steps in `states` take per unit (all steps, alone; standAloneOnly ones dropped when `inLine`). */
+/**
+ * Seconds the steps in `states` take per unit with the usual outcome (all such steps, alone;
+ * standAloneOnly ones dropped when `inLine`).
+ */
 function stepSeconds(spec, { states = null, phase = null, inLine = false } = {}) {
+  const usual = spec.process.outcomes?.[0]?.id;
   return spec.process.steps
+    .filter((step) => !step.onlyFor || step.onlyFor === usual)
     .filter((step) => (!states || states.includes(step.state)) && (!phase || step.phase === phase) && !(inLine && step.standAloneOnly))
     .reduce((sum, step) => sum + step.duration, 0);
 }
@@ -362,6 +379,7 @@ function checkAcceptance(spec, index, { error, warn }) {
       check.parts.forEach((id, p) => {
         const entry = index.parts.get(id);
         if (!entry) error(`${path}/parts/${p}`, `no part '${id}'`);
+        else if (!entry.part.end) error(`${path}/parts/${p}`, `${id} has no end pose to check against`);
         else if (!entry.part.handledHere) warn(`${path}/parts/${p}`, `${id} is not handled here`);
       });
     }

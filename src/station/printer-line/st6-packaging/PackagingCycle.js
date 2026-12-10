@@ -114,7 +114,8 @@ export class PackagingCycle extends AssemblyCycle {
     root.add(foam);
     this.loose.push(foam);
     const foamFrom = { point: foam.position.clone().add(foam.userData.grasp), yaw: 0, swing: 0 };
-    const foamTo = { point: cartonBase.clone().add(new THREE.Vector3(0, C.wall + C.foam + 0.555, 0)).add(foam.userData.grasp), yaw: 0, swing: 0 };
+    // Top foam 0.557–0.607 m above the carton floor: under the closed flaps (0.61 m).
+    const foamTo = { point: cartonBase.clone().add(new THREE.Vector3(0, C.wall + C.foam + 0.516, 0)).add(foam.userData.grasp), yaw: 0, swing: 0 };
     queuePickPlace(this, {
       robot: gantry,
       state: PACKING,
@@ -140,7 +141,13 @@ export class PackagingCycle extends AssemblyCycle {
     });
     this.queue(CLOSING, 'Folding major flaps', timing.flaps, {}, {
       onUpdate: (progress) => kase.setMajorFlaps(smoother(progress)),
-      onEnd: () => { printer.root.visible = false; },
+      // The printer is never seen again once the carton is closed: remove it rather than hide it,
+      // so eight cartons on the pallet don't carry eight hidden printers (budget, D20).
+      onEnd: () => {
+        printer.dispose();
+        printer.root.removeFromParent();
+        kase.printer = null;
+      },
     });
     const { park, start, end } = def.taper;
     this.queue(CLOSING, 'Tape head lowering', 0.35, {}, {
