@@ -71,6 +71,15 @@ export function pipeRun(parent, points, radius, material, name) {
   return run;
 }
 
+/**
+ * Flexible hose, tube or cable: one smooth, open-ended tube through a list of points (arrays),
+ * curving through each. Costs 2 × segments × radialSegments triangles (288 by default).
+ */
+export function hose(parent, points, radius, material, name, { segments = 24, radialSegments = 6 } = {}) {
+  const curve = new THREE.CatmullRomCurve3(points.map((point) => new THREE.Vector3(...point)));
+  return addMesh(parent, new THREE.TubeGeometry(curve, segments, radius, radialSegments, false), material, name);
+}
+
 /** Pipe flange: a short wide disc oriented along `axis`. */
 export function flange(parent, radius, position, material, name, axis = 'y') {
   return cylinder(parent, radius, 0.018, position, material, name, { axis, segments: 20 });

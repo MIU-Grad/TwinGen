@@ -8,7 +8,7 @@
     "name": "Frame Assembly",
     "summary": "An overhead gantry builds a desktop 3D printer's frame from its kit tray in the real build order, and its automatic screwdriver drives every screw.",
     "status": "approved",
-    "revision": 3,
+    "revision": 4,
     "line": { "id": "printer", "name": "3D printer assembly line", "order": 2 },
     "color": "#e0782a",
     "units": { "length": "m", "time": "s", "angle": "deg" },
@@ -17,7 +17,8 @@
       "Timings and sizes were measured from the running station on 2026-12-08.",
       "Approved 2026-12-10, assumptions included (reviewed by Claude at the user's request; see docs/STATION_BUILDER_AGENT.md section 20).",
       "Revision 2 (2026-12-10): AC-no-clipping's 'side' view (which the test address doesn't have) became 'right'; AC-names added.",
-      "Revision 3 (2026-12-10, from the pilot, step 9): every part's origin and bounding box stated (positions are origins, not box centres); colours in the looks; the screw presenter moved to x 1.72 on a 1.1 × 0.36 m table (it stood in a gantry post, a sign post and the fence); the uprights' foot screws at z ±0.034 (the screwdriver's spindle passed through the extrusion); close views (focus:Printer, focus:Gripper) for the reviewer criteria; the feeder drives under the bowls on a 0.75 m table (they were inside the bowls). The hand-written station and the kit changed with it."
+      "Revision 3 (2026-12-10, from the pilot, step 9): every part's origin and bounding box stated (positions are origins, not box centres); colours in the looks; the screw presenter moved to x 1.72 on a 1.1 × 0.36 m table (it stood in a gantry post, a sign post and the fence); the uprights' foot screws at z ±0.034 (the screwdriver's spindle passed through the extrusion); close views (focus:Printer, focus:Gripper) for the reviewer criteria; the feeder drives under the bowls on a 0.75 m table (they were inside the bowls). The hand-written station and the kit changed with it.",
+      "Revision 4 (2026-12-10, from the visual reviewer, step 10): the feed hoses run to a junction on the gantry's right rear post and on into the rail beam (they ended in mid-air); the kit's screwdriver now draws its feed tube from the nose up the ram. The hand-written station and the kit changed with it."
     ]
   },
 
@@ -387,7 +388,7 @@
         "Beside the gantry's right rear post, behind the output end: clear of the gantry's post (x ≤ 1.10), the sign's right post (x = 0.9) and the rear fence (z = −1.25).",
         "A kit table 1.1 × 0.36 × 0.75 m (createTable) carrying three vibratory feeder bowls, one per screw size: M3, M4, M5, left to right, 0.38 m apart.",
         "Each bowl: stainless, 0.13 m radius at the top and 0.09 m at the bottom, 0.1 m high, centred 0.85 m above the floor, on a grey feeder drive 0.16 × 0.05 × 0.14 m between the table top (0.75) and the bowl (0.80).",
-        "Each bowl has a small stainless escapement chute, and a thin feed hose (1.2 m) rises from it towards the gantry."
+        "Each bowl has a small stainless escapement chute. A thin feed hose (1.1–1.5 m) rises from it and curves to a hose junction on the +X face of the gantry's right rear post (at [1.135, 1.9, −0.77]); one thicker bundle runs on up the post into the end of the rear rail beam, where the gantry's own feed route takes over. No hose ends in mid-air."
       ]
     }
   ],

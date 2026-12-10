@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Rig } from '../../motion/Rig.js';
 import { resolveTool, solveReach } from '../../motion/InverseKinematics.js';
-import { box, cylinder, group, roundedBox } from './Geometry.js';
+import { box, cylinder, cylinderBetween, group, hose, roundedBox } from './Geometry.js';
 import { createLampMaterial, setLamp } from './Materials.js';
 import { lerpTool } from './Motion.js';
 
@@ -63,7 +63,16 @@ function addToolScrewdriver(tool, materials, { fingerLength, offsetX = 0.13 }) {
   // Slim (24 mm) so it can drive a screw 34 mm from a tall part's centre without touching it.
   cylinder(root, 0.012, 0.12, [0, bodyY + 0.06, 0], materials.machineBlue, 'Spindle motor', { segments: 18 });
   cylinder(root, 0.012, 0.05, [0, bodyY - 0.025, 0], materials.machineGrey, 'Slide cylinder', { segments: 16 });
-  cylinder(root, 0.004, 0.22, [0.03, bodyY + 0.09, 0], materials.guide, 'Screw feed tube', { segments: 8 });
+  // Screw feed: screws are blown through a tube into an angled inlet on the nose. The tube rises
+  // beside the spindle, over its top, and into the wrist's rotary union, 0.062 m from the wrist
+  // axis and 0.07 m above the wrist (tool space), clear of the ram at every wrist angle; the
+  // gantry carries it on up the ram (`createCartesianGantry`).
+  const f = fingerLength;
+  cylinderBetween(root, [0.008, f - 0.012, 0], [0.022, f + 0.002, 0], 0.006, materials.machineGrey, 'Feed inlet', 12);
+  hose(root, [
+    [0.02, f, 0], [0.032, f + 0.03, 0], [0.034, f + 0.1, 0], [0.026, f + 0.19, 0],
+    [-0.02, f + 0.2, 0], [-0.045, f + 0.13, 0], [-0.05, f + 0.08, 0], [0.062 - offsetX, f + 0.07, 0],
+  ], 0.004, materials.guide, 'Screw feed tube');
   const bit = group(root, 'Bit');
   cylinder(bit, 0.009, 0.03, [0, 0.055, 0], materials.chrome, 'Bit holder', { segments: 14 });
   cylinder(bit, 0.0025, 0.04, [0, 0.02, 0], materials.stainless, 'Hex bit', { segments: 6 });
@@ -212,6 +221,14 @@ export function createCartesianGantry({ materials, x: [x0, x1], z: [z0, z1], bea
   extras?.(tool);
   const driver = screwdriver ? addToolScrewdriver(tool, materials, { fingerLength }) : null;
   driver?.set(0);
+  if (driver) {
+    // The screw feed's run up the ram: from the rotary union on the wrist motor (where the tool's
+    // feed tube enters) up the ram's +X face, clipped, into the carriage. The energy chain on the
+    // bridge stands for the rest of the route, as it does for the cables.
+    cylinder(ram, 0.064, 0.012, [0, -0.02, 0], materials.machineGrey, 'Rotary feed union', { segments: 20 });
+    cylinderBetween(ram, [0.058, -0.014, 0], [0.058, ramLength - 0.02, 0], 0.004, materials.guide, 'Ram feed tube', 8);
+    for (let y = 0.15; y < ramLength - 0.05; y += 0.35) box(ram, [0.012, 0.012, 0.02], [0.054, y, 0], materials.frameDark, 'Feed tube clip');
+  }
 
   // Energy chain along the bridge.
   box(bridge, [0.08, 0.04, bridgeLength * 0.8], [0.11, beamY + 0.36, (railZ[0] + railZ[1]) / 2], materials.plasticBlack, 'Energy chain');
