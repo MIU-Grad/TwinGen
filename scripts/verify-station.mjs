@@ -268,9 +268,12 @@ async function verifyStation(chromium, baseUrl, id) {
 async function reviewShots(page, folder, spec) {
   const shots = [];
   for (const criterion of spec.acceptance.filter((entry) => entry.checkedBy === 'reviewer')) {
-    const entry = { id: criterion.id, text: criterion.text, screenshots: [] };
+    const entry = { id: criterion.id, text: criterion.text, screenshots: [], panel: [] };
     for (const t of [...criterion.times].sort((a, b) => a - b)) {
       await page.evaluate((time) => window.__station.seek(time), t);
+      // What the station's own side panel shows at that moment (state, step, counters), for the
+      // visual reviewer (agent/review/), which sees only pictures and the spec.
+      entry.panel.push({ time: t, fields: await page.evaluate(() => window.__station.fields()) });
       for (const cam of criterion.views) {
         const shown = await page.evaluate((view) => window.__station.setView(view), cam);
         if (!shown) {
