@@ -42,3 +42,4 @@ sim/out/
 # Pilot run records (step 9; transcripts, screenshots)
 agent/pilot/runs/
 agent/review/runs/
+agent/clarifier/runs/
