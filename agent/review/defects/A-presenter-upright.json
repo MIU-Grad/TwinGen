@@ -1,0 +1,41 @@
+{
+  "id": "A-presenter-upright",
+  "station": "printer-st2",
+  "about": "Two faults: a feeder bowl missing, and the left upright tilted once placed.",
+  "edits": [
+    {
+      "file": "src/station/printer-line/st2-frame/FrameAssemblyEquipment.js",
+      "find": "['M3', 'M4', 'M5'].forEach((size, index) => {",
+      "replace": "['M3', 'M4'].forEach((size, index) => {"
+    },
+    {
+      "file": "src/station/printer-line/st2-frame/FrameAssemblyCycle.js",
+      "find": "          this.status.installed = index + 1;",
+      "replace": "          this.status.installed = index + 1;\n          if (name === 'Upright_L') printer.parts.Upright_L.object.rotateZ(0.16);"
+    }
+  ],
+  "defects": [
+    {
+      "id": "two-bowls",
+      "what": "The screw presenter has two feeder bowls (M3, M4); the M5 bowl, its drive, escapement and hose are missing.",
+      "criteria": [
+        "AC-look-presenter"
+      ],
+      "about": "bowl|presenter|feeder",
+      "match": "only two|two (feeder )?bowls|2 (feeder )?bowls|M5|third|missing|absent"
+    },
+    {
+      "id": "tilted-upright",
+      "what": "The left upright leans about 9° sideways once placed, so the frame isn't square.",
+      "criteria": [
+        "AC-finished",
+        "AC-uprights"
+      ],
+      "about": "upright|Upright_L",
+      "match": "tilt|lean|not vertical|out of vertical|out of plumb|not plumb|not square|slant|skew|angled|inclin"
+    }
+  ],
+  "mayFail": [
+    "AC-no-clipping"
+  ]
+}

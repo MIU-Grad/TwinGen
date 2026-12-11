@@ -20,7 +20,7 @@ export function addMesh(parent, geometry, material, name, position, { castShadow
   object.castShadow = castShadow;
   object.receiveShadow = receiveShadow;
   if (position) object.position.set(...position);
-  parent.add(object);
+  parent?.add(object);
   return object;
 }
 
@@ -30,8 +30,8 @@ export function roundedBoxGeometry([width, height, depth], radius = 0.01, segmen
   return new RoundedBoxGeometry(width, height, depth, segments, safeRadius);
 }
 
-export function roundedBox(parent, size, position, material, name, radius = 0.01) {
-  return addMesh(parent, roundedBoxGeometry(size, radius), material, name, position);
+export function roundedBox(parent, size, position, material, name, radius = 0.01, segments = 3) {
+  return addMesh(parent, roundedBoxGeometry(size, radius, segments), material, name, position);
 }
 
 export function box(parent, size, position, material, name) {
@@ -69,6 +69,15 @@ export function pipeRun(parent, points, radius, material, name) {
     addMesh(run, new THREE.SphereGeometry(radius * 1.12, 16, 12), material, `${name} elbow ${index}`, points[index]);
   }
   return run;
+}
+
+/**
+ * Flexible hose, tube or cable: one smooth, open-ended tube through a list of points (arrays),
+ * curving through each. Costs 2 × segments × radialSegments triangles (288 by default).
+ */
+export function hose(parent, points, radius, material, name, { segments = 24, radialSegments = 6 } = {}) {
+  const curve = new THREE.CatmullRomCurve3(points.map((point) => new THREE.Vector3(...point)));
+  return addMesh(parent, new THREE.TubeGeometry(curve, segments, radius, radialSegments, false), material, name);
 }
 
 /** Pipe flange: a short wide disc oriented along `axis`. */

@@ -1,4 +1,5 @@
-import { AssemblyStation, createStationShell } from '../common/AssemblyStation.js';
+import { StationController } from '../../kit/StationController.js';
+import { createStationShell } from '../common/PrinterStationShell.js';
 import { WIRING_DEFINITION } from './WiringDefinition.js';
 import { addWiringEquipment } from './WiringEquipment.js';
 import { WiringCycle } from './WiringCycle.js';
@@ -31,7 +32,7 @@ export function buildWiringStation(definition = WIRING_DEFINITION) {
   return parts;
 }
 
-export class WiringStation extends AssemblyStation {
+export class WiringStation extends StationController {
   constructor(options) {
     super({
       ...options,

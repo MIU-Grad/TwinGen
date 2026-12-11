@@ -99,8 +99,9 @@ const PART_POSES = {
 /** Vertical cap screws per part (part-local position of the screw head's seat). */
 const PART_SCREWS = {
   Motor_Z: [[-0.035, -0.021, -0.018], [-0.035, -0.021, 0.018]],
-  Upright_L: [[0, -0.2, -0.03], [0, -0.2, 0.03]],
-  Upright_R: [[0, -0.2, -0.03], [0, -0.2, 0.03]],
+  // ±34 mm: far enough from the 2040 extrusion (±20 mm) for the screwdriver's 12 mm spindle.
+  Upright_L: [[0, -0.2, -0.034], [0, -0.2, 0.034]],
+  Upright_R: [[0, -0.2, -0.034], [0, -0.2, 0.034]],
   Motor_Y: [[-0.03, -0.021, 0], [0.033, -0.021, 0]],
   Bed: [[-0.018, 0.002, 0.12], [0.018, 0.002, 0.12]],
   TopBar: [[-0.16, 0.01, 0], [0.16, 0.01, 0]],
@@ -1021,8 +1022,9 @@ export function createKitTray(materials) {
  */
 export function createProductFactory(materials) {
   return ({ serial, stage = 'empty' }) => {
+    // The carrier is the product's root: it keeps the spec's name (WorkCarrier) and the serial.
     const root = createCarrier(materials, serial);
-    root.name = `Product ${serialLabel(serial)}`;
+    root.userData.serial = serialLabel(serial);
     const kitTray = createKitTray(materials);
     kitTray.position.set(CARRIER.trayX, CARRIER.thickness, 0);
     root.add(kitTray);

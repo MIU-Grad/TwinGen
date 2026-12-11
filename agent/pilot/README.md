@@ -1,0 +1,35 @@
+# The pilot (step 9)
+
+Claude Code rebuilds ST2 from its spec (`src/station/printer-line/st2-frame/spec.json`) and the
+kit handbook, inside a capped, offline Docker container. See `docs/STATION_BUILDER_AGENT.md`,
+step 9 and D28.
+
+## One-time: the sign-in token
+
+The pilot uses your Claude Code subscription through a long-lived token, never your login files.
+In your own terminal:
+
+```bash
+claude setup-token          # opens the browser, then prints a token starting with sk-ant-oat
+mkdir -p ~/.config/twingen-pilot
+read -rsp 'Paste the token: ' T && printf 'CLAUDE_CODE_OAUTH_TOKEN=%s\n' "$T" > ~/.config/twingen-pilot/token.env && unset T && echo
+chmod 600 ~/.config/twingen-pilot/token.env
+```
+
+The token stays outside the repo. Revoke it from your Claude account settings when the pilot is over.
+
+## A run
+
+```bash
+agent/pilot/run-pilot.sh sonnet     # then, when it has finished:
+agent/pilot/run-pilot.sh opus
+```
+
+- One run at a time. It refuses to start with less than 7 GB of free memory.
+- Caps: 4 cores, 6 GB (no swap), 512 processes, 45 minutes (D28).
+- Network: only `api.anthropic.com`. Files: a snapshot of the repo without `.git`, `.env`,
+  `docs/`, `agent/`, `sim/`, the original ST2 and earlier pilot output (`snapshot-exclude.txt`);
+  the agent can write only its own folder and `verify-out/`.
+- Output: the station in `src/station/generated/st2-pilot-<model>/` (with the agent's
+  `NOTES.md`), and the run's record in `agent/pilot/runs/` (git-ignored): `transcript.jsonl`,
+  `stderr.log`, `verify-out/`, `summary.txt` (minutes, turns, tokens, cost at API prices).

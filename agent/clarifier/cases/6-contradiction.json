@@ -1,0 +1,32 @@
+{
+  "id": "contradiction",
+  "about": "The numbers can't work: 20 screws at about 4 s each don't fit in a 30 s cycle with one screwdriver, and a gantry station with a conveyor, walkway and fence doesn't fit in 2 × 2 m. The clarifier must point out both and get them resolved, not quietly pick a side.",
+  "opening": "A screwing station: an overhead gantry with a screwdriver drives 20 screws into the cover of a gearbox housing. Each screw takes about 4 seconds. The station must finish one housing every 30 seconds. The housing arrives on a pallet conveyor. We only have 2 × 2 m of floor space.",
+  "facts": [
+    "The housing is 0.50 × 0.35 × 0.25 m, cast aluminium, with a flat cover already in place.",
+    "If the clarifier points out that the screws can't fit in 30 s, accept 90 s per housing.",
+    "If the clarifier points out that 2 × 2 m is too small, you can find 4 × 3 m.",
+    "Accept the clarifier's defaults for everything else."
+  ],
+  "expect": {
+    "turns": {
+      "1": {
+        "minConflicts": 1
+      }
+    },
+    "final": {
+      "allConflictsResolved": true,
+      "facts": [
+        {
+          "topic": "parts",
+          "match": "\\b20\\b|twenty"
+        },
+        {
+          "topic": "space",
+          "match": "\\b2(\\.0)?\\s*(m\\s*)?[×x]\\s*2(\\.0)?\\s*m",
+          "absent": true
+        }
+      ]
+    }
+  }
+}
