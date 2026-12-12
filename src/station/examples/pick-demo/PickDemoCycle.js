@@ -143,6 +143,8 @@ export class PickDemoCycle {
         this.status.picked += 1;
       },
     });
+    // The open fingers are still round the part: rise straight up before moving across.
+    queueToolMove(this, scara, { y: clearY }, PICK_STATES.PICKING, 'SCARA rising', timing.lift, { robot: 'RISE', gripper: 'OPEN' });
     queueToolMove(this, scara, scaraDef.home, PICK_STATES.PICKING, 'SCARA returning home', timing.home, { robot: 'HOME', gripper: 'OPEN' });
     this.queue(PICK_STATES.PICKING, 'Cycle complete', 0, {}, { onEnd: () => { this.status.cycles += 1; } });
   }

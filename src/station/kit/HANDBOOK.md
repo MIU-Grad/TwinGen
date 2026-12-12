@@ -17,6 +17,7 @@
 
 - **Units:** metres and seconds. Angles in radians.
 - **Axes:** Y is up and the floor is `y = 0`. **Product flows along +X.** `z = 0` is the main conveyor's centre line. **+Z is the front**: the operator side, where the walkway, the control panel and the camera are. The back (−Z) gets the guard fence and the station sign.
+- **Left, right, front, rear** mean as the operator sees the station, standing at the front (+Z) and facing it: left is −X (upstream), right is +X (downstream), front is +Z, rear is −Z. "The right rear column" is the one at the largest X and the smallest Z. When words still fit two things, the spec's coordinates decide.
 - **The station's origin** is at floor level on the conveyor centre line, near the middle of the station. Everything is placed relative to the station root group. Never assume the root sits at the world origin: a line moves it.
 - **Positions** passed to kit helpers are `[x, y, z]` arrays. Robot targets and pick/place poses use `THREE.Vector3` or `{ x, y, z, yaw }`.
 - **Rotation:** a positive rotation about +Y turns +X towards −Z. A heading towards `(dx, dz)` is `Math.atan2(-dz, dx)`.
@@ -113,17 +114,19 @@ The report also lists every step with the time it started (`transitions`): use i
 
 A station built by the agent starts from an approved `spec.json` (the format is `src/spec/station-spec.schema.json`; its `description` fields define every field). Build what it says; don't change it. What the spec's fields mean in kit terms:
 
-- **Ids are object names.** Every id of the spec's equipment, tools, products, carriers, containers and parts must be the `name` of an object in the station (the `objectNames` criterion checks this). Name your groups by id, and rename a kit root when the spec gives it an id (`base.root.name = 'StationBase'`). The kit already names the gantry's tools `'Gripper'` and `'Screwdriver'`.
-- **Two frames.** A pose whose `place` is `'assembled'` or a container (the kit tray) is in the **product frame**: the frame of the object named by the product id, with its origin where the spec's product section says. A pose on a piece of equipment is in the **station frame**. Build the product as a group named by the product id and add its parts to it, so the product frame is that group's frame. A container the spec places in the product frame (the kit tray) is a child of that group too.
+- **Ids are object names.** Every id of the spec's equipment, tools, products, carriers, containers and parts must be the `name` of an object in the station (the `objectNames` criterion checks this). Name your groups by id, and rename a kit root when the spec gives it an id (`base.root.name = 'StationBase'`). **Tools too:** every kit robot names its gripper group `'Gripper'` (and a gantry's screwdriver `'Screwdriver'`); when the spec's tool id differs, rename it: `arm.gripper.root.name = 'BearingGripper'`, `gantry.tool.getObjectByName('Screwdriver').name = 'LidDriver'`. **Zones** (`layout.zones`) are areas for the checks and the reviewer, not objects: they need no object of their name (draw a floor marking only when the spec's details ask for one). **Copies of a part** (spares in a tray, the next units waiting): `partPlacement` measures the object of the part's name inside the product nearest its work position, so only the part in the product needs the id; give the copies their own names (`'Tray bearing 3'`) so that no other object carries it.
+- **Two frames.** A pose whose `place` is `'assembled'` or one of the product's `containers` (a tray that travels with the product, like the kit tray) is in the **product frame**: the frame of the object named by the product id, with its origin where the spec's product section says. A pose whose `place` is a piece of **equipment** is in the **station frame**, even when that equipment is a tray (a parts tray on a table is equipment: it stays at the station). The program checks that such a point lies on that equipment. Build the product as a group named by the product id and add its parts to it, so the product frame is that group's frame. A container the spec places in the product frame (the kit tray) is a child of that group too.
 - **A pose** is the position of the object's origin (its centre unless the spec says otherwise), then `yaw` (degrees, about +Y), then `swing` (degrees, about the object's own Z, the gripper's finger axis). As three.js: `part.rotation.set(0, yaw, swing, 'YZX')` with the angles in radians.
 - **Grasp and tool point.** `grasp` is the part-local point the gripper holds. The tool point for a pose is `pose.at + R(yaw, swing) · grasp` (in the pose's frame; convert to the station frame for the recipe, e.g. `printer.localToWorld(point)` then `station.root.worldToLocal(point)`). The other way, in `carry(point, yaw, swing)`: `part.position = point − R(yaw, swing) · grasp`.
 - **To recipe options:** `from` and `to` are the tool points and angles of the part's `start` and `end` poses (the tool's yaw is the pose's yaw: the fingers then close across the part's local Z, which is what `gripWidth` measures); `gap` is `gripWidth`; `clearY` is the product origin's station height plus `travelHeight` (it is the grasp point's height, in the product frame).
+- **A part picked from equipment and assembled** (a bearing from a parts tray, a cap from a feeder): one object named by the part's id per unit. Create it in `onStart` of the step that picks it, at its `start` pose, as a child of the station root, and record it in the cycle's set. The recipe's `carry` moves it while held. In `onPlace`, `productGroup.attach(part)`: it keeps its world position and from then on moves with the product (its position is now in the product frame, where `partPlacement` measures it), and it leaves with the product, so removing the product removes it. If the equipment shows the waiting parts (a tray of copies, named apart), hide the copy in the slot being picked when the part is created, and show it again when the spec says the slot is refilled (or at once when the tray counts as always full).
 - **Screws:** `at` is the part-local seat of the screw head (vertical, driven from above). Give `queueDriveScrew` that point in the station frame. Screw meshes that appear when driven start hidden.
 - **`looks`** says what a part is made of and looks like. Where it names no colour, pick the usual one for that real part and say so in your notes.
 - **Acceptance criteria:** `code` criteria are checked by `npm run verify` on the running station (section 3.4). `partPlacement` measures each part as the position of the object named by its id, in the frame of the object named by the product id, against `end.at`, when the work on a unit is done (the station leaves the states only work steps use); it must be within the criterion's tolerance. `reviewer` criteria name the views and moments to judge; take them with `--review` and judge them from the pictures (add close views, section 3.4).
 - **The product is yours.** A station may import only the kit, its own folder and `three`, so it builds its product, carrier and tray itself, in its own folder, from the spec's sizes and `looks`.
 - **Counters and the idle station:** count a unit (`completed`) when it has left the station, at the end of its output step: the time between two counts is the unit interval the spec checks. Before Start the station is empty and `Ready`; the first unit arrives after Start.
-- **Objects the station makes and removes** (products, carriers, labels with a unit's serial): free their geometry when removed, and their own materials and textures too (a texture drawn for one unit). Never dispose a shared material.
+- **Objects the station makes and removes** (products, carriers, labels with a unit's serial): remove them with `disposeTree(object, { materials })` (section 4), which frees their geometry and the materials you list (a material made for one unit, with its texture). Never list a shared material. **Every kit helper makes a new geometry for each mesh**, so nothing the kit builds shares geometry: freeing all of it is safe. If you reuse one geometry for many meshes (a tray's spare parts, a unit's balls), mark it `geometry.userData.shared = true` and `disposeTree` leaves it.
+- **Details too small to see:** a feature under about 2 mm (a 0.5 mm seat step, a 1 mm chamfer) doesn't show in any view. Draw it at 2–3 mm, or as a change of finish, and list it in your notes.
 - **When the spec is wrong** (two things overlap, a size clashes with a screw), keep the spec's intent, make the smallest change that works, and list it in your notes.
 
 ## 4. Kit reference
@@ -141,11 +144,16 @@ Every export, by file. "`parent`" is the group the new object is added to; posit
 | `box(parent, [w, h, d], position, material, name)` | Sharp box, for small or hidden parts (rails, ties, strips). |
 | `cylinderGeometry(radius, height, { radiusBottom = radius, segments = 24, axis = 'y', openEnded = false })` | Cylinder or cone geometry along `axis` (`'x'`, `'y'` or `'z'`). Costs 4 triangles per segment (96 with 24); 8–12 segments do for small parts. |
 | `cylinder(parent, radius, height, position, material, name, options?)` | Cylinder mesh; `options` as above. E.g. `cylinder(root, 0.045, 0.16, [0, 0.9, 0], materials.motor, 'Motor', { axis: 'x', segments: 20 })`. |
+| `latheGeometry(profile, { segments = 24, axis = 'y' })` | A turned shape: `profile` is the outline as `[radius, y]` points, turned about the local Y axis (or `'x'`, `'z'`). For a solid one, start and end on the axis (`[[0, 0], [0.03, 0], [0.03, 0.2], [0, 0.2]]`); for a ring, a hollow sleeve or a bearing race, give the closed cross-section (repeat the first point at the end). A closed outline's faces point outward whichever way round it is listed; list an open one from bottom to top. Costs 2 × (points − 1) × segments triangles. |
+| `lathe(parent, profile, position, material, name, options?)` | Mesh of `latheGeometry`: shafts with steps and chamfers, rings, caps, nozzles, ram sleeves. E.g. a 62 mm bearing's outer race: `lathe(bearing, [[0.026, -0.008], [0.031, -0.008], [0.031, 0.008], [0.026, 0.008], [0.026, -0.008]], [0, 0, 0], steel, 'Outer race')`. |
 | `cylinderBetween(parent, from, to, radius, material, name, segments = 16)` | A rod from point `from` to point `to` (arrays). Struts, rods, cables. |
 | `pipeRun(parent, points, radius, material, name)` | Rigid pipe through a list of points, with an elbow sphere at each bend. Returns a group. |
 | `hose(parent, points, radius, material, name, { segments = 24, radialSegments = 6 })` | Flexible hose, tube or cable: one smooth tube curving through a list of points (arrays), open at both ends (end it in a fitting or a body). Costs 2 × segments × radialSegments triangles (288 by default). Feed hoses, air lines, cables. |
 | `flange(parent, radius, position, material, name, axis = 'y')` | 18 mm pipe flange disc. |
 | `canvasTexture(width, height, draw)` | Texture drawn by `draw(context2d, width, height)`. For screens, markings and custom labels. |
+| `disposeTree(object, { materials = [] })` | Removes an object the cycle made (a unit, a carrier, a label) from its parent and frees what it alone uses: every geometry in it once (an `InstancedMesh` too), except one marked `geometry.userData.shared = true`, and the `materials` listed, with their textures. Never list kit materials. |
+
+Anything else `three` offers is fine too (rule 1): `THREE.TorusGeometry` for a ring of balls' cage or a seal, `THREE.RingGeometry` for a flat washer face, `THREE.InstancedMesh` for many equal small pieces (a bearing's balls, a tray of screws: one mesh however many there are). Name each mesh like any other.
 
 ### `Materials.js`: finishes
 
@@ -211,7 +219,7 @@ All three return the robot interface of section 5. `robotOf(group)` returns the 
 
 | Export | Use |
 |---|---|
-| `createPalletConveyor({ materials, name = 'PalletConveyor', start, end, beltHeight, strandZ, strandWidth, carrierLength, stopX = null, lifts = [], returnLine = true, drive = true })` | Twin-strand belt conveyor along +X from `start` to `end`; strands at `z = ±strandZ`; belt top at `beltHeight`. `stopX` adds a stop pin and a lift-and-locate plate there; `lifts` adds lift units at those X; `returnLine` draws the return strands below. Returns `{ root, stop, locator, advance(distance) }`: `stop.set(0–1)` raises the pin, `locator.set(0–1)` raises the locate plate, and `advance(metres)` scrolls the belts and turns the pulleys. Feed `advance` the distance moved **this frame**. **The conveyor draws no carrier:** the station builds its carriers, moves them along the belt and, when located, lifts its carrier by `locator.lift` (8 mm) together with `locator.set`. |
+| `createPalletConveyor({ materials, name = 'PalletConveyor', start, end, beltHeight, strandZ, strandWidth, carrierLength, stopX = null, lifts = [], returnLine = true, drive = true })` | Twin-strand belt conveyor along +X from `start` to `end`; strands at `z = ±strandZ`; belt top at `beltHeight`. `stopX` adds a stop pin and a lift-and-locate plate there; `lifts` adds lift units at those X; `returnLine` draws the return strands below. Returns `{ root, stop, locator, advance(distance) }`: `stop.set(0–1)` raises the pin, `locator.set(0–1)` raises the locate plate, and `advance(metres)` scrolls the belts and turns the pulleys. Feed `advance` the distance moved **this frame**. **The conveyor draws no carrier:** the station builds its carriers and moves them along the belt, the carrier's underside on the belt top (`beltHeight`). **Nothing moves by itself:** the cycle raises and lowers the stop pin and the locate plate with `stop.set` and `locator.set` in its steps, and lifts the located carrier by `locator.lift` (8 mm) together with `locator.set(1)` (lower it again with `locator.set(0)`). Located, the carrier's top is at `beltHeight` + carrier thickness + 8 mm: the spec's `layout.workPosition` (0.85 + 0.03 + 0.008 = 0.888 m on the printer line). |
 | `createLiftUnit(materials, { beltHeight, strandZ })` | Yellow lift frame at a conveyor end: 1.32 m along X, columns at `z = ±(strandZ + 0.11)`, `beltHeight + 0.15` tall. Returns the **group** itself (not `{ root }`), named `'LiftUnit'`: rename it (`lift.name = 'InputLift'`) when the spec gives it an id. |
 | `createStackLight(materials, height = 2.1)` | Red, amber and green signal tower. Returns `{ root, set(mode) }`, with mode `'run'`, `'wait'`, `'alarm'` or `'off'`. |
 | `createStationSign(materials, { code, title, color = '#2c5d8f', height = 3.1 })` | Double-sided overhead sign: a 2.0 × 0.46 m panel at `height` on two posts at `x = ±0.9`. Returns `{ root }`. Put it at the back: `z = minZ + 0.45`. Keep other equipment clear of the posts. |
@@ -255,9 +263,22 @@ All three return the robot interface of section 5. `robotOf(group)` returns the 
 
 - **The tool point is the centre between the fingertips, at their lower end.** The fingers rise from it (`fingerLength` up, 0.12 m by default) to the gripper body, so the tool point is the lowest point of the gripper. To grip a part by its middle, put the tool point at the part's centre.
 - **The fingers close along the tool's local Z.** At `yaw = 0` they close along station Z, so the grip gap is the part's size along Z. Turn the tool with `yaw` to grip across another direction.
+- **The gripper's size**, for clearances (the same gripper on every kit robot): each finger is 12 mm thick (across the gap) and 40 mm wide (along the tool's X). With a gap `g`, the fingers' inner faces are at ±`g`/2 and their outer faces at ±(`g`/2 + 0.012) from the tool point; a 4 mm rubber pad on each fingertip stands into the gap, so it presses a little into a part gripped at its exact width (that reads as a firm grip), so **an open gripper is `openGap` + 24 mm wide** across its fingers. Picking a part from among others (a slot in a tray, a row on a nest), the open fingers must clear the neighbours: `openGap`/2 + 0.012 < pitch − the neighbour's half-width. Above the fingers, a rail `maxGap` + 50 mm long sits `fingerLength` above the tool point, and the body (90 mm along X, 50 mm high) above that.
 - **SCARA reach:** a target outside the ring sets `state.reachable = false` and the arm stops at the edge. Check `reachable` for every target. Keep the tool between `armHeight − 0.72` and `armHeight − 0.18` m above the robot's base (0.73–1.27 m with the default `armHeight`), so the quill stays in its housing.
 - **Gantry range:** `gantry.range` holds `{ x, z, y }`. X and Z stop at the ends of their travel (the range ±5 cm) and the tool falls short. `state.reachable` turns false for a target outside X ± 5 cm, Z ± 5 cm, or a height outside `minToolY` to `beamY − 0.1`.
-- **Six-axis arm reach** (default sizes): the tool can point straight down at targets **0.5 to 1.3 m from the base axis** (measured on the floor plan) at tool heights from 0.1 to 1.1 m. Further out it reaches 1.5 m at heights of 0.2–0.6 m, but only 1.1 m at 1.4 m high. Behind the base it is stopped by A1's ±170°. Every target on the way counts, **including the travel height `clearY`**: a slot that is reachable at the bottom can be out of reach at `clearY` above it. A target out of reach sets `state.reachable = false` and the arm stops as close as it gets.
+- **Six-axis arm reach** (default sizes, tool pointing straight down; distance from the base axis on the floor plan, measured on a 10 cm grid: keep 5 cm inside these edges):
+
+  | Tool height | Reach |
+  |---|---|
+  | 0.1–0.8 m | 0.5–1.5 m |
+  | 0.9–1.0 m | 0.5–1.4 m |
+  | 1.1–1.2 m | 0.5–1.3 m |
+  | 1.3 m | 0.5–1.2 m |
+  | 1.4 m | 0.5–1.1 m |
+  | 1.5 m | 0.5–0.9 m |
+  | above 1.5 m | out of reach |
+
+  Closer than 0.5 m the solver reaches many targets, but the arm would hit its own base (section 12). Behind the base it is stopped by A1's ±170°. Every target on the way counts, **including the travel height `clearY`**: a slot that is reachable at the bottom can be out of reach at `clearY` above it. A target out of reach sets `state.reachable = false` and the arm stops as close as it gets.
 - **Six-axis arm extras:** `arm.joints()` gives the joint values in degrees (`{ a1, …, a6 }`) for a panel or a status read-out. `arm.rig` is its Rig (`src/motion/Rig.js`): read it, don't set joints through it.
 - **Six-axis arm jumps:** `state.jumps` counts the moves where a joint turned far more than the tool moved (a flip to another configuration), and `state.lastJump` says which joint, how far and where. The `jump` check fails on any. A move longer than 0.5 m in one call (a reset, a first pose) is a **placement**: it is solved from the arm's starting pose, never counts as a jump, and the same target always gives the same pose.
 - **Gantry screwdriver** (`screwdriver: true`): `gantry.screwdriver` has `offset` (a Vector3 from the tool point to the bit, in tool space), `tipY(extend)`, `set(extend 0–1, spin)` and `showScrew(visible)`. Use it through `queueDriveScrew`. **Its size**, for clearances: the bit is 0.13 m from the tool point along the tool's +X (`offset`); its tip is 0.02 m above the tool point retracted and 0.03 m below it extended (`tipY(extend) = 0.02 − 0.05 × extend`); the blue spindle motor (radius 0.012 m) spans 0.14–0.26 m above the tool point with the default fingers. **Its screw feed is drawn whole:** a 4 mm tube (`'Screw feed tube'`) leaves an angled inlet on the nose, rises up to 0.04 m outboard of the spindle (+X), arches over its top (up to about 0.32 m above the tool point) and enters the rotary union on the wrist motor; from there `'Ram feed tube'` runs up the ram's +X face into the carriage, and the bridge's energy chain stands for the rest. Don't add your own tube to the tool. Your station's own screw supply (feeder bowls, a presenter) runs its hoses (`hose`) up to the gantry's frame (a post or a rail beam), not to the moving tool, and never ends them in mid-air. The kit names the tool groups `'Gripper'` and `'Screwdriver'`.
@@ -284,7 +305,7 @@ A step is `{ state, label, duration, status, onStart, onUpdate, onEnd }`:
 **Rules for steps:**
 
 - **Compute positions from `progress`**, eased with `smoother`. Don't add `velocity × delta` each frame: from progress the move always ends exactly where it should, at any speed.
-- **Create objects in `onStart`** of the step where they appear (not in `plan()`), and remove them in the step where they disappear. Keep every object the cycle creates in a set, and remove them all in `reset()`. Free their geometry (`geometry.dispose()`), but never a shared material.
+- **Create objects in `onStart`** of the step where they appear (not in `plan()`), and remove them in the step where they disappear. Keep every object the cycle creates in a set, and remove them all in `reset()`. Remove each with `disposeTree` (section 4): it frees the geometry, never a shared material.
 - **A machine cycle ends with a zero-length marker step** whose `onEnd` counts the cycle (`status.cycles += 1`).
 - `reset()` stops, clears the queue, removes created objects, puts every machine to its home pose and rebuilds the full status.
 
@@ -292,7 +313,7 @@ A step is `{ state, label, duration, status, onStart, onUpdate, onEnd }`:
 
 ### `queuePickPlace(cycle, options)`
 
-Queues: clear up → approach → descend → grip → lift → transfer → (insert) → place → release. The robot does **not** return home: queue that yourself with `queueToolMove(…, timing.home)`.
+Queues: clear up → approach → descend → grip → lift → transfer → (insert) → place → release. **How it ends:** the gripper is open at `openGap` (its LED off, `status.gripper` left at `'OPENING'` until your next step sets it), and the tool is still at the place point with the open fingers round the part. The robot does **not** return home: queue that yourself, **rising first**. A straight move from the place point to home drags the open fingers sideways through the part just placed. Queue a short rise straight up to `clearY` (`queueToolMove(cycle, robot, { y: clearY }, state, 'Gripper rising', timing.lift, { gripper: 'OPEN' })`), then the move home (`timing.home`). When the spec gives one step for the retreat, split its duration between the two moves and give both the step's name.
 
 | Option | Meaning |
 |---|---|
@@ -368,6 +389,7 @@ For every other move: home, park, wait positions, carrying something with `onUpd
 - **The six-axis arm doesn't avoid collisions**, not even with its own base. Keep targets at least 0.5 m from the base axis, and keep everything it swings past lower than the tool's travel height.
 - The gripper closes along the tool's local Z: at `yaw = 0` the grip gap is the part's size along Z.
 - `clearY` must clear obstacles with the part hanging below the tool, not just the tool point.
+- After `queuePickPlace` the open fingers are still round the placed part: rise straight up before moving home (section 7). (Found in the second end-to-end test, 2026-12-12; `queueDriveScrew` has the same rule.)
 - A conveyor move shorter than `speed × ramp` has no clean trapezoid profile; lower the ramp for short moves.
 - `conveyor.advance()` takes the distance moved **this frame**, not the total.
 - `createLiftUnit` returns the group itself; the other equipment builders return `{ root, … }`.
@@ -378,6 +400,9 @@ For every other move: home, park, wait positions, carrying something with `onUpd
   - `queueDriveScrew` rises only to 6 cm above the seat: after a place, the open gripper slides along the part just placed unless you move up first (section 7).
   - A table or bench placed from a spec position can run into a gantry post (posts stand 0.3 m outside the X range and 0.32 m outside the Z range), the sign's posts (`x = ±0.9`) or the rear fence (`z = minZ + 0.25`). Check each piece of equipment against them.
   - Two verify runs at once time out. Run one at a time (section 3.4).
+- **Found in the end-to-end test (2026-12-12, the bearing press built from a written spec):**
+  - An open gripper is 24 mm wider than its gap (section 5): opened to 0.1 m over a tray with 0.08 m slots, its fingers came down on the next bearing. Check `openGap` against the pitch.
+  - A custom machine described piece by piece can overlap itself: a column's base plate is wider than the column (the press's oil tank stood on one). Check each piece's position and size against the others, and move the smaller one.
 
 ## 13. Example station
 
@@ -660,6 +685,8 @@ export class PickDemoCycle {
         this.status.picked += 1;
       },
     });
+    // The open fingers are still round the part: rise straight up before moving across.
+    queueToolMove(this, scara, { y: clearY }, PICK_STATES.PICKING, 'SCARA rising', timing.lift, { robot: 'RISE', gripper: 'OPEN' });
     queueToolMove(this, scara, scaraDef.home, PICK_STATES.PICKING, 'SCARA returning home', timing.home, { robot: 'HOME', gripper: 'OPEN' });
     this.queue(PICK_STATES.PICKING, 'Cycle complete', 0, {}, { onEnd: () => { this.status.cycles += 1; } });
   }

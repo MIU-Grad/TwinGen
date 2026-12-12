@@ -49,6 +49,50 @@ export function cylinder(parent, radius, height, position, material, name, optio
   return addMesh(parent, cylinderGeometry(radius, height, options), material, name, position);
 }
 
+/**
+ * A turned part (a shaft with steps, a ring, a bearing race, a cap, a hollow sleeve): `profile` is
+ * its outline as [radius, y] points, turned about the local Y axis (or `axis`). The faces point
+ * outward whichever way round a closed outline is listed; list an open one from bottom to top.
+ * Costs 2 × (points − 1) × segments triangles.
+ */
+export function latheGeometry(profile, { segments = 24, axis = 'y' } = {}) {
+  // Anticlockwise in (radius, y) turns into outward faces: reverse a clockwise outline.
+  let area = 0;
+  profile.forEach(([radius, y], index) => {
+    const [nextRadius, nextY] = profile[(index + 1) % profile.length];
+    area += radius * nextY - nextRadius * y;
+  });
+  const points = (area < 0 ? [...profile].reverse() : profile).map(([radius, y]) => new THREE.Vector2(radius, y));
+  const geometry = new THREE.LatheGeometry(points, segments);
+  if (axis === 'x') geometry.rotateZ(Math.PI / 2);
+  if (axis === 'z') geometry.rotateX(Math.PI / 2);
+  return geometry;
+}
+
+export function lathe(parent, profile, position, material, name, options) {
+  return addMesh(parent, latheGeometry(profile, options), material, name, position);
+}
+
+/**
+ * Removes an object the cycle made (a unit, a carrier, a label) and frees what it alone uses: the
+ * geometry of every mesh in it, each once, except geometry marked `geometry.userData.shared = true`
+ * (one geometry you reuse for many meshes), and the `materials` you list, with their textures.
+ * Kit materials are shared by the whole station: never list them.
+ */
+export function disposeTree(object, { materials = [] } = {}) {
+  object.removeFromParent();
+  const geometries = new Set();
+  object.traverse((child) => {
+    if (child.geometry && !child.geometry.userData?.shared) geometries.add(child.geometry);
+    if (child.isInstancedMesh) child.dispose();
+  });
+  geometries.forEach((geometry) => geometry.dispose());
+  new Set(materials).forEach((material) => {
+    Object.values(material).forEach((value) => { if (value?.isTexture) value.dispose(); });
+    material.dispose();
+  });
+}
+
 export function cylinderBetween(parent, from, to, radius, material, name, segments = 16) {
   const start = new THREE.Vector3(...from);
   const end = new THREE.Vector3(...to);

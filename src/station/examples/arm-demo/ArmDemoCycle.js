@@ -144,6 +144,8 @@ export class ArmDemoCycle {
         this.status.placed += 1;
       },
     });
+    // The open fingers are still round the part: rise straight up before moving across.
+    queueToolMove(this, arm, { y: clearY }, ARM_STATES.PICKING, 'Arm rising', timing.lift, { robot: 'RISE', gripper: 'OPEN' });
     queueToolMove(this, arm, armDef.home, ARM_STATES.PICKING, 'Arm returning home', timing.home, { robot: 'HOME', gripper: 'OPEN' });
     this.queue(ARM_STATES.PICKING, 'Cycle complete', 0, {}, { onEnd: () => { this.status.cycles += 1; } });
   }
