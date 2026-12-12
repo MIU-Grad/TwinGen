@@ -1,0 +1,1317 @@
+{
+  "format": "twingen-station-spec",
+  "formatVersion": 1,
+  "meta": {
+    "id": "bearing-press-sonnet",
+    "code": "BP",
+    "name": "Bearing press station",
+    "summary": "A six-axis arm places a ball bearing on an upright steel shaft and a hydraulic press pushes it 40 mm down, 20 s per shaft.",
+    "status": "approved",
+    "revision": 1,
+    "color": "#4a7a9a",
+    "units": {
+      "length": "m",
+      "time": "s",
+      "angle": "deg"
+    },
+    "notes": [
+      "Written from the clarifier's brief; every sizing not in the brief is listed in the assumptions.",
+      "Written by the spec writer (Sonnet 5.5, 2026-12-12) from the clarifier test brief \"injection\" (agent/spec-writer/cases/7-bearing-press.json), with no repairs needed.",
+      "Approved for the end-to-end build test on 2026-12-12 by Claude at the user's request, assumptions included; not reviewed by the user.",
+      "Pilot copy: meta.id set to bearing-press-sonnet, meta.line removed."
+    ]
+  },
+  "layout": {
+    "footprint": {
+      "shape": "rectangle",
+      "center": [
+        0,
+        0.05
+      ],
+      "size": [
+        4.7,
+        3.6
+      ]
+    },
+    "maxHeight": 3.4,
+    "flowDirection": "+X",
+    "operatorSide": "+Z",
+    "workPosition": [
+      0,
+      0.888,
+      0
+    ],
+    "ports": {
+      "input": {
+        "at": [
+          -1.2,
+          0.85,
+          0
+        ],
+        "edge": [
+          -2.35,
+          0.85,
+          0
+        ],
+        "details": [
+          "Pallet centre where a pallet arrives from the left (alone: where a new pallet appears)."
+        ]
+      },
+      "output": {
+        "at": [
+          1.2,
+          0.85,
+          0
+        ],
+        "edge": [
+          2.35,
+          0.85,
+          0
+        ],
+        "details": [
+          "Pallet centre where a pallet leaves to the right (alone: where it is taken off)."
+        ]
+      }
+    },
+    "zones": [
+      {
+        "id": "Walkway",
+        "name": "Operator walkway",
+        "x": [
+          -2.35,
+          2.35
+        ],
+        "z": [
+          1.05,
+          1.7
+        ]
+      },
+      {
+        "id": "PressZone",
+        "name": "Press zone",
+        "x": [
+          -0.2,
+          0.5
+        ],
+        "z": [
+          -0.6,
+          0.6
+        ]
+      }
+    ],
+    "details": [
+      "The conveyor runs along the centre line (z = 0) at belt height 0.85 m; the work position is at x = 0.",
+      "The arm stands behind the conveyor on the input side; the press columns stand either side of the conveyor on the output side of the work position.",
+      "The bearing tray stands behind the conveyor, in front of the rear fence, clear of the sign.",
+      "The control panel is at the front left, the stack light at the rear right."
+    ]
+  },
+  "products": [
+    {
+      "id": "ShaftAssy",
+      "name": "Bearing-on-shaft assembly",
+      "description": "A steel shaft 35 mm across and 300 mm long, standing upright in a fixture on a pallet. At this station one ball bearing is placed on its top end and pressed 40 mm down onto its seat.",
+      "size": [
+        0.062,
+        0.3,
+        0.062
+      ],
+      "madeHere": false,
+      "arrives": {
+        "stage": "shaft",
+        "description": "A bare steel shaft stands upright in its fixture on the pallet; no bearing yet."
+      },
+      "leaves": {
+        "stage": "pressed",
+        "description": "The bearing is pressed 40 mm down the shaft and sits on its seat."
+      },
+      "carrier": {
+        "id": "ShaftPallet",
+        "name": "Shaft pallet",
+        "size": [
+          0.5,
+          0.03,
+          0.6
+        ],
+        "details": [
+          "Grey plate with rounded edges and wear strips underneath over the two conveyor strands (z = ±0.24).",
+          "A grey fixture stands on its centre: a round block 0.09 m across and 0.05 m high with a clamp collar. The shaft stands on its top face.",
+          "A serial plate on the front edge."
+        ]
+      },
+      "frame": {
+        "description": "Origin at the bottom centre of the shaft, on top of the fixture, at the work position. Axes as the station's; the product never rotates.",
+        "originAtWork": [
+          0,
+          0.938,
+          0
+        ]
+      },
+      "parts": [
+        {
+          "id": "ShaftBody",
+          "name": "Steel shaft",
+          "partNumber": "SH-035",
+          "size": [
+            0.035,
+            0.3,
+            0.035
+          ],
+          "looks": "Darker machined steel, a round 35 mm bar with a chamfered top end and a slight step (seat) 0.5 mm high at 0.244 m up.",
+          "handledHere": false,
+          "start": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.15,
+              0
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.15,
+              0
+            ]
+          },
+          "details": [
+            "Origin: the centre of the shaft; its bounding box runs from [-0.0175, -0.15, -0.0175] to [0.0175, 0.15, 0.0175].",
+            "Stands in the fixture; top end 0.3 m above the product origin. Already in place on arrival."
+          ]
+        },
+        {
+          "id": "Bearing",
+          "name": "Ball bearing",
+          "partNumber": "BR-062",
+          "size": [
+            0.062,
+            0.016,
+            0.062
+          ],
+          "looks": "Bright polished steel: outer ring 62 mm across, inner ring with a 35 mm bore, a ring of visible balls between.",
+          "handledHere": true,
+          "start": {
+            "place": "BearingTray",
+            "at": [
+              0.02,
+              0.82,
+              -1.11
+            ],
+            "yaw": 90
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.252,
+              0
+            ],
+            "yaw": 90
+          },
+          "grasp": [
+            0,
+            0,
+            0
+          ],
+          "gripWidth": 0.062,
+          "travelHeight": 0.36,
+          "details": [
+            "Origin: the centre of the bearing; the bearing lies flat, its axis vertical. Its bounding box runs from [-0.031, -0.008, -0.031] to [0.031, 0.008, 0.031].",
+            "The arm grips it by the outer ring and sets it down with its top flush with the shaft's top end (centre 0.292 up the shaft); the press then pushes it 40 mm down to its seated position (centre 0.252)."
+          ]
+        }
+      ]
+    }
+  ],
+  "equipment": [
+    {
+      "id": "StationBase",
+      "name": "Floor slab",
+      "kind": "floor",
+      "kit": "createStationBase",
+      "position": [
+        0,
+        0,
+        0.05
+      ],
+      "size": [
+        4.7,
+        0.02,
+        3.6
+      ],
+      "options": {
+        "bounds": {
+          "minX": -2.35,
+          "maxX": 2.35,
+          "minZ": -1.75,
+          "maxZ": 1.85
+        },
+        "walkwayZ": 1.05
+      },
+      "details": [
+        "Epoxy slab with a safety-yellow walkway line and a 2 m wire-mesh guard fence along the rear (the kit draws both)."
+      ]
+    },
+    {
+      "id": "MainConveyor",
+      "name": "Pallet conveyor",
+      "kind": "palletConveyor",
+      "kit": "createPalletConveyor",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        4.4,
+        0.9,
+        0.7
+      ],
+      "options": {
+        "start": -2.2,
+        "end": 2.2,
+        "beltHeight": 0.85,
+        "strandZ": 0.24,
+        "strandWidth": 0.06,
+        "carrierLength": 0.5,
+        "stopX": 0,
+        "returnLine": false
+      },
+      "details": [
+        "Twin-strand belt conveyor. At the work position: a stop pin and a lift-and-locate plate that raises the pallet 8 mm."
+      ]
+    },
+    {
+      "id": "StationSign",
+      "name": "Station sign",
+      "kind": "sign",
+      "kit": "createStationSign",
+      "position": [
+        0,
+        0,
+        -1.3
+      ],
+      "size": [
+        2,
+        3.33,
+        0.08
+      ],
+      "options": {
+        "code": "BP",
+        "title": "Bearing Press",
+        "color": "#4a7a9a"
+      }
+    },
+    {
+      "id": "ControlPanel",
+      "name": "Operator panel (HMI)",
+      "kind": "controlPanel",
+      "kit": "createControlPanel",
+      "position": [
+        -1.6,
+        0,
+        0.95
+      ],
+      "yaw": 17.2,
+      "size": [
+        0.68,
+        1.44,
+        0.46
+      ],
+      "details": [
+        "Pedestal with a live screen about 1.4 m high; see states.panel for what it shows."
+      ]
+    },
+    {
+      "id": "StackLight",
+      "name": "Stack light",
+      "kind": "stackLight",
+      "kit": "createStackLight",
+      "position": [
+        1.95,
+        0,
+        -0.55
+      ],
+      "size": [
+        0.12,
+        2.11,
+        0.12
+      ]
+    },
+    {
+      "id": "PickArm",
+      "name": "Bearing pick-and-place arm",
+      "kind": "sixAxisArm",
+      "kit": "createSixAxisArm",
+      "position": [
+        -0.65,
+        0,
+        -0.65
+      ],
+      "size": [
+        0.5,
+        1.6,
+        0.5
+      ],
+      "options": {
+        "heading": -0.785,
+        "maxGap": 0.12,
+        "fingerLength": 0.12
+      },
+      "workspace": {
+        "x": [
+          -1.75,
+          0.45
+        ],
+        "y": [
+          0.1,
+          1.4
+        ],
+        "z": [
+          -1.75,
+          0.45
+        ],
+        "reach": 1.1
+      },
+      "home": {
+        "x": -0.2,
+        "y": 1.3,
+        "z": -1,
+        "yaw": 90
+      },
+      "tools": [
+        {
+          "id": "BearingGripper",
+          "name": "Parallel gripper",
+          "kind": "parallelGripper",
+          "openGap": 0.1,
+          "details": [
+            "Fingers close across the bearing's outer ring (62 mm); open gap 0.1 m."
+          ]
+        }
+      ],
+      "details": [
+        "Floor-mounted six-axis arm behind the conveyor, facing the work position. The tool always points straight down."
+      ]
+    },
+    {
+      "id": "TrayTable",
+      "name": "Tray table",
+      "kind": "table",
+      "kit": "createTable",
+      "position": [
+        0.1,
+        0,
+        -1.07
+      ],
+      "size": [
+        0.4,
+        0.8,
+        0.3
+      ],
+      "options": {
+        "length": 0.4,
+        "width": 0.3,
+        "height": 0.8
+      },
+      "details": [
+        "Stainless-top table, 0.8 m high, carrying the bearing tray."
+      ]
+    },
+    {
+      "id": "BearingTray",
+      "name": "Bearing tray",
+      "kind": "custom",
+      "position": [
+        0.1,
+        0.8,
+        -1.07
+      ],
+      "size": [
+        0.3,
+        0.03,
+        0.2
+      ],
+      "details": [
+        "Origin: the centre of the tray's underside, on the table top (0.8 m up).",
+        "Open grey plastic tray 0.30 × 0.20 m, 0.03 m high, 12 mm floor, 6 mm walls.",
+        "Six bearing slots in a grid of 3 (along x) × 2 (along z), pitch 0.08 m, centred in the tray; slot centres at x = 0.1 + {-0.08, 0, 0.08}, z = -1.07 ± 0.04.",
+        "Each slot holds one bearing lying flat; the arm takes the next free slot each cycle, the tray is refilled when empty.",
+        "Slots are marked by shallow round recesses."
+      ]
+    },
+    {
+      "id": "HydraulicPress",
+      "name": "Hydraulic press",
+      "kind": "custom",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "envelopeCenter": [
+        0.375,
+        -0.17
+      ],
+      "size": [
+        1.05,
+        2.5,
+        1.46
+      ],
+      "details": [
+        "Origin: on the floor under the ram axis, at the work position (x = 0, z = 0). Built in industrial blue-grey paint.",
+        "Two columns 0.12 × 2.05 × 0.12 m at x = 0.4, z = ±0.5, each on a 0.3 × 0.02 × 0.3 m base plate.",
+        "A crossbeam 0.12 × 0.15 m along z at x = 0.4, y 2.0–2.15, joining the column tops (z -0.56 to 0.56).",
+        "A head arm 0.14 m wide, y 2.0–2.15, runs from the crossbeam along -x to a square head block 0.24 × 0.3 × 0.24 m centred on the ram axis (y 1.85–2.15).",
+        "A vertical hydraulic cylinder, radius 0.06 m, stands on the head block from y 2.15 to 2.45, with a domed cap and two side port fittings on the +x side at y 2.2 and 2.38.",
+        "The ram (group 'PressRam') is a chrome rod of radius 0.03 m through the head block, ending in a hollow pressing sleeve: outer radius 0.026 m, inner radius 0.019 m, 0.12 m long, so the shaft end can enter it and the sleeve rests on the bearing's inner ring.",
+        "The ram moves only vertically. The sleeve's lower edge is at 1.70 m when retracted, touches the bearing's top at 1.238 m, and ends 40 mm lower at 1.198 m.",
+        "A hydraulic power unit stands on the floor at x = 0.7, z = -0.7: a tank 0.4 × 0.6 × 0.4 m with an electric motor cylinder (radius 0.08 m, 0.2 m long) on top and a small pressure gauge on its front.",
+        "Two black hoses run from fittings on the tank's top, along the back of the right rear column, to the two cylinder port fittings; each hose ends in a fitting at both ends.",
+        "Yellow-and-black hazard stripes mark the floor around the ram axis (the press zone, radius 0.3 m)."
+      ]
+    }
+  ],
+  "process": {
+    "summary": "A pallet with an upright shaft comes in, is stopped and located. The arm picks a bearing from the tray, sets it on the shaft's end and goes home. The press ram lowers, pushes the bearing 40 mm down, holds, retracts, and the seating is checked. The pallet is released and leaves.",
+    "recipes": {
+      "pickPlace": {
+        "kit": "queuePickPlace",
+        "timing": {
+          "clear": 0.2,
+          "approach": 0.6,
+          "descend": 0.35,
+          "grip": 0.2,
+          "lift": 0.35,
+          "transfer": 0.8,
+          "place": 0.5,
+          "release": 0.2
+        },
+        "clearance": 0.06,
+        "labels": [
+          "Shows 'Gripper clearing up', 'Moving to Ball bearing', 'Descending to Ball bearing', 'Gripping Ball bearing', 'Lifting Ball bearing', 'Transferring Ball bearing', 'Placing Ball bearing', 'Releasing Ball bearing' (3.2 s in all)."
+        ]
+      },
+      "conveyorTravel": {
+        "kit": "trapezoidTravel",
+        "speed": 0.5,
+        "ramp": 0.4
+      }
+    },
+    "steps": [
+      {
+        "id": "stop-raise",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Stop raised · pallet indexing",
+        "action": "stop",
+        "duration": 0.3,
+        "equipment": [
+          "MainConveyor"
+        ],
+        "status": {
+          "conveyor": "STARTING",
+          "placed": 0,
+          "depth": 0,
+          "press": "UP"
+        }
+      },
+      {
+        "id": "pallet-in",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Pallet transport to work position",
+        "action": "conveyorTravel",
+        "distance": 1.2,
+        "duration": 2.8,
+        "equipment": [
+          "MainConveyor"
+        ],
+        "status": {
+          "conveyor": "RUNNING"
+        }
+      },
+      {
+        "id": "locate",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Lift & locate pallet",
+        "action": "locate",
+        "duration": 0.3,
+        "equipment": [
+          "MainConveyor"
+        ],
+        "status": {
+          "conveyor": "STOPPED"
+        }
+      },
+      {
+        "id": "place-bearing",
+        "phase": "work",
+        "state": "BEARING_LOAD",
+        "name": "Place bearing on shaft",
+        "action": "pickPlace",
+        "duration": 3.2,
+        "robot": "PickArm",
+        "tool": "BearingGripper",
+        "part": "Bearing",
+        "details": [
+          "Picks the next bearing from the tray and sets it on the shaft's top end, 0.04 m above its seated height (top flush with the shaft end)."
+        ]
+      },
+      {
+        "id": "arm-retreat",
+        "phase": "work",
+        "state": "BEARING_LOAD",
+        "name": "Arm returning home, clear of press",
+        "action": "toolMove",
+        "duration": 0.8,
+        "robot": "PickArm",
+        "status": {
+          "robot": "HOME",
+          "gripper": "OPEN",
+          "placed": 1
+        },
+        "details": [
+          "Rises first, then moves away; the arm is outside the press zone before the ram moves."
+        ]
+      },
+      {
+        "id": "ram-down",
+        "phase": "work",
+        "state": "PRESSING",
+        "name": "Press ram descending to bearing",
+        "action": "custom",
+        "duration": 2,
+        "equipment": [
+          "HydraulicPress"
+        ],
+        "status": {
+          "press": "DESCENDING"
+        },
+        "details": [
+          "The ram's sleeve goes from 1.70 m to touching the bearing's top at 1.238 m."
+        ]
+      },
+      {
+        "id": "press-bearing",
+        "phase": "work",
+        "state": "PRESSING",
+        "name": "Pressing bearing 40 mm down",
+        "action": "custom",
+        "duration": 3,
+        "equipment": [
+          "HydraulicPress"
+        ],
+        "status": {
+          "press": "PRESSING"
+        },
+        "details": [
+          "The ram pushes the bearing down 40 mm onto the shaft seat; the depth counter runs from 0 to 40 mm."
+        ]
+      },
+      {
+        "id": "press-hold",
+        "phase": "work",
+        "state": "PRESSING",
+        "name": "Holding press force",
+        "action": "wait",
+        "duration": 1,
+        "equipment": [
+          "HydraulicPress"
+        ],
+        "status": {
+          "press": "HOLDING",
+          "depth": 40
+        }
+      },
+      {
+        "id": "ram-up",
+        "phase": "work",
+        "state": "PRESSING",
+        "name": "Press ram retracting",
+        "action": "custom",
+        "duration": 2.5,
+        "equipment": [
+          "HydraulicPress"
+        ],
+        "status": {
+          "press": "RETRACTING"
+        }
+      },
+      {
+        "id": "seat-check",
+        "phase": "work",
+        "state": "PRESSING",
+        "name": "Seating check · bearing 40 mm down",
+        "action": "inspect",
+        "duration": 1,
+        "part": "Bearing",
+        "status": {
+          "press": "UP"
+        }
+      },
+      {
+        "id": "release",
+        "phase": "output",
+        "state": "OUTPUT",
+        "name": "Releasing pallet",
+        "action": "release",
+        "duration": 0.3,
+        "equipment": [
+          "MainConveyor"
+        ],
+        "status": {
+          "conveyor": "STOPPED"
+        }
+      },
+      {
+        "id": "pallet-out",
+        "phase": "output",
+        "state": "OUTPUT",
+        "name": "Transport to output port",
+        "action": "conveyorTravel",
+        "distance": 1.2,
+        "duration": 2.8,
+        "equipment": [
+          "MainConveyor"
+        ],
+        "status": {
+          "conveyor": "RUNNING"
+        }
+      }
+    ],
+    "details": [
+      "Steps of one unit: 3.4 s intake, 13.5 s work, 3.1 s output = 20.0 s.",
+      "The arm is home before the ram moves, and the ram is back up before the pallet is released."
+    ]
+  },
+  "states": {
+    "list": [
+      {
+        "id": "IDLE",
+        "meaning": "Stopped, waiting for Start.",
+        "color": "#f2a516"
+      },
+      {
+        "id": "INFEED",
+        "meaning": "A pallet is coming in and being located.",
+        "color": "#4fb3e8"
+      },
+      {
+        "id": "BEARING_LOAD",
+        "meaning": "The arm picks a bearing and places it on the shaft, then goes home.",
+        "color": "#e3a52b"
+      },
+      {
+        "id": "PRESSING",
+        "meaning": "The press pushes the bearing down 40 mm, holds, retracts, and the seating is checked.",
+        "color": "#5d8de0"
+      },
+      {
+        "id": "OUTPUT",
+        "meaning": "The pressed shaft is leaving on its pallet.",
+        "color": "#39c46a"
+      },
+      {
+        "id": "WAITING",
+        "meaning": "No pallet offered by the station upstream.",
+        "color": "#f2a516",
+        "lineOnly": true
+      },
+      {
+        "id": "HOLDING",
+        "meaning": "Finished, but the station downstream is not ready.",
+        "color": "#f2a516",
+        "lineOnly": true
+      }
+    ],
+    "status": [
+      {
+        "key": "state",
+        "name": "Process State",
+        "type": "state"
+      },
+      {
+        "key": "step",
+        "name": "Current Step",
+        "type": "text"
+      },
+      {
+        "key": "unit",
+        "name": "Unit",
+        "type": "text",
+        "meaning": "Serial of the pallet at the station, or — when empty."
+      },
+      {
+        "key": "conveyor",
+        "name": "Conveyor",
+        "type": "text",
+        "values": [
+          "STOPPED",
+          "STARTING",
+          "RUNNING"
+        ]
+      },
+      {
+        "key": "robot",
+        "name": "Arm",
+        "type": "text",
+        "values": [
+          "HOME",
+          "CLEAR",
+          "APPROACH",
+          "DESCEND",
+          "GRIP",
+          "LIFT",
+          "TRANSFER",
+          "PLACE",
+          "RELEASE"
+        ]
+      },
+      {
+        "key": "gripper",
+        "name": "Gripper",
+        "type": "text",
+        "values": [
+          "OPEN",
+          "CLOSING",
+          "HOLDING",
+          "OPENING"
+        ]
+      },
+      {
+        "key": "press",
+        "name": "Press",
+        "type": "text",
+        "values": [
+          "UP",
+          "DESCENDING",
+          "PRESSING",
+          "HOLDING",
+          "RETRACTING"
+        ]
+      },
+      {
+        "key": "placed",
+        "name": "Bearing placed",
+        "type": "count",
+        "meaning": "1 once the bearing is on the shaft."
+      },
+      {
+        "key": "depth",
+        "name": "Pressed depth (mm)",
+        "type": "number",
+        "meaning": "How far the bearing has been pushed down, 0 to 40 mm."
+      },
+      {
+        "key": "completed",
+        "name": "Units completed",
+        "type": "count"
+      },
+      {
+        "key": "cycles",
+        "name": "Machine cycles",
+        "type": "count"
+      },
+      {
+        "key": "speed",
+        "name": "Speed",
+        "type": "number",
+        "meaning": "Playback speed: 1, 2 or 10."
+      }
+    ],
+    "panel": {
+      "title": "BP · BEARING PRESS",
+      "rows": [
+        {
+          "label": "Unit",
+          "show": "{unit}"
+        },
+        {
+          "label": "Arm",
+          "show": "{robot}"
+        },
+        {
+          "label": "Press",
+          "show": "{press}"
+        },
+        {
+          "label": "Pressed depth",
+          "show": "{depth} / 40 mm"
+        },
+        {
+          "label": "Units pressed",
+          "show": "{completed}"
+        }
+      ],
+      "bar": {
+        "value": "depth",
+        "total": 40,
+        "label": "Pressed {depth}/40 mm   ·   Speed {speed}×"
+      }
+    },
+    "sidebar": [
+      {
+        "label": "Process State",
+        "show": "{state}"
+      },
+      {
+        "label": "Current Step",
+        "show": "{step}"
+      },
+      {
+        "label": "Unit",
+        "show": "{unit}"
+      },
+      {
+        "label": "Conveyor",
+        "show": "{conveyor}"
+      },
+      {
+        "label": "Arm",
+        "show": "{robot}"
+      },
+      {
+        "label": "Gripper",
+        "show": "{gripper}"
+      },
+      {
+        "label": "Press",
+        "show": "{press}"
+      },
+      {
+        "label": "Pressed Depth",
+        "show": "{depth} / 40 mm"
+      },
+      {
+        "label": "Units Completed",
+        "show": "{completed}"
+      },
+      {
+        "label": "Machine Cycles",
+        "show": "{cycles}"
+      }
+    ],
+    "stackLight": {
+      "off": "Stopped",
+      "run": "Running",
+      "wait": "WAITING or HOLDING",
+      "alarm": "Short stop"
+    }
+  },
+  "connections": {
+    "upstream": null,
+    "downstream": null,
+    "interface": {
+      "kind": "palletConveyor",
+      "height": 0.85,
+      "options": {
+        "strandZ": 0.24,
+        "strandWidth": 0.06,
+        "carrierLength": 0.5,
+        "carrierWidth": 0.6
+      },
+      "details": [
+        "In a line, neighbouring stations' conveyors join at the same height."
+      ]
+    },
+    "handshake": "One pallet at a time. In a line the station takes a pallet only when upstream offers one (otherwise WAITING) and sends it on only when downstream is ready (otherwise HOLDING).",
+    "standAlone": "Without neighbours, a new pallet with a bare shaft appears at the input port each cycle and the pressed one is taken off at the output port. No lifts are used."
+  },
+  "kpis": [
+    {
+      "id": "throughput",
+      "name": "Units per hour",
+      "unit": "1/h",
+      "target": 180,
+      "headline": true,
+      "how": "3600 ÷ the unit-to-unit time."
+    },
+    {
+      "id": "unitInterval",
+      "name": "Unit-to-unit time",
+      "unit": "s",
+      "target": 20,
+      "headline": true,
+      "how": "Time between two pressed shafts leaving the station."
+    },
+    {
+      "id": "armBusy",
+      "name": "Arm busy",
+      "unit": "fraction",
+      "target": 0.2,
+      "how": "Arm pick, place and return time (4.0 s) ÷ unit-to-unit time."
+    },
+    {
+      "id": "pressBusy",
+      "name": "Press busy",
+      "unit": "fraction",
+      "target": 0.425,
+      "how": "Ram descending, pressing, holding and retracting (8.5 s) ÷ unit-to-unit time."
+    },
+    {
+      "id": "unitsPressed",
+      "name": "Units pressed per cycle",
+      "unit": "count",
+      "target": 1,
+      "how": "The 'units completed' counter goes up by one for each shaft that leaves with its bearing seated."
+    }
+  ],
+  "acceptance": [
+    {
+      "id": "AC-unit-interval",
+      "text": "A pressed shaft leaves every 20 s ±10%.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "unitInterval",
+        "counter": "completed",
+        "target": 20,
+        "tolerance": 0.1
+      }
+    },
+    {
+      "id": "AC-work-time",
+      "text": "Arm and press work takes 13.5 s per shaft ±10%.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "stateTime",
+        "states": [
+          "BEARING_LOAD",
+          "PRESSING"
+        ],
+        "counter": "completed",
+        "target": 13.5,
+        "tolerance": 0.1
+      }
+    },
+    {
+      "id": "AC-order",
+      "text": "The bearing is placed first, then the ram descends, presses and retracts.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "stepOrder",
+        "contains": [
+          "Placing Ball bearing",
+          "Press ram descending",
+          "Pressing bearing",
+          "Press ram retracting"
+        ]
+      }
+    },
+    {
+      "id": "AC-depth",
+      "text": "The bearing is pressed the full 40 mm on every shaft.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statusReaches",
+        "field": "depth",
+        "value": 40
+      }
+    },
+    {
+      "id": "AC-placed",
+      "text": "A bearing is placed on every shaft.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statusReaches",
+        "field": "placed",
+        "value": 1
+      }
+    },
+    {
+      "id": "AC-states",
+      "text": "The station shows each of its working states.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statesSeen",
+        "states": [
+          "INFEED",
+          "BEARING_LOAD",
+          "PRESSING",
+          "OUTPUT"
+        ]
+      }
+    },
+    {
+      "id": "AC-automatic",
+      "text": "The automatic checks pass: every object named, nothing below the floor or outside the footprint, robot within reach.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "automaticChecks"
+      }
+    },
+    {
+      "id": "AC-names",
+      "text": "Every machine, tool, product, pallet and part in this spec is an object of the same name in the scene.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "objectNames"
+      }
+    },
+    {
+      "id": "AC-budget",
+      "text": "At most 60,000 triangles and 600 meshes at the busiest moment.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "budget",
+        "triangles": 60000,
+        "meshes": 600
+      }
+    },
+    {
+      "id": "AC-placement",
+      "text": "The bearing ends within 5 mm of its seated position, 40 mm down the shaft.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "partPlacement",
+        "parts": [
+          "Bearing"
+        ],
+        "tolerance": 0.005
+      }
+    },
+    {
+      "id": "AC-look-press",
+      "text": "The press is a blue-grey frame with two columns, an overhead head with a vertical hydraulic cylinder, a ram with a hollow pressing sleeve, and a power unit with hoses that end in fittings.",
+      "checkedBy": "reviewer",
+      "views": [
+        "iso",
+        "focus:HydraulicPress"
+      ],
+      "times": [
+        5,
+        11
+      ]
+    },
+    {
+      "id": "AC-look-gripper",
+      "text": "The arm's parallel gripper is sized for the 62 mm bearing and holds it by its outer ring.",
+      "checkedBy": "reviewer",
+      "views": [
+        "focus:BearingGripper",
+        "iso"
+      ],
+      "times": [
+        5.2
+      ]
+    },
+    {
+      "id": "AC-look-tray",
+      "text": "Bearings lie in a 3 × 2 grid in a tray beside the arm; one slot is empty after each pick.",
+      "checkedBy": "reviewer",
+      "views": [
+        "focus:BearingTray",
+        "iso"
+      ],
+      "times": [
+        2,
+        18
+      ]
+    },
+    {
+      "id": "AC-seated",
+      "text": "Before pressing, the bearing sits on the shaft's top end; afterwards it is fully seated 40 mm lower, resting on the shaft seat, not floating or crooked.",
+      "checkedBy": "reviewer",
+      "views": [
+        "focus:ShaftAssy",
+        "front"
+      ],
+      "times": [
+        7,
+        17.5
+      ]
+    },
+    {
+      "id": "AC-clear-zone",
+      "text": "The arm is back at home and outside the press zone while the ram moves; nothing passes through the ram, the bearing or the shaft.",
+      "checkedBy": "reviewer",
+      "views": [
+        "iso",
+        "front",
+        "focus:ShaftAssy"
+      ],
+      "times": [
+        6,
+        8.5,
+        11,
+        14.5
+      ]
+    }
+  ],
+  "simulation": {
+    "resources": [
+      {
+        "id": "cell",
+        "equipment": [
+          "MainConveyor",
+          "PickArm",
+          "HydraulicPress"
+        ],
+        "capacity": 1
+      }
+    ],
+    "phases": [
+      {
+        "phase": "intake",
+        "resource": "cell",
+        "distribution": "fixed",
+        "min": 3.4,
+        "typical": 3.4,
+        "max": 3.4
+      },
+      {
+        "phase": "work",
+        "resource": "cell",
+        "distribution": "triangular",
+        "min": 13.5,
+        "typical": 13.5,
+        "max": 14.2
+      },
+      {
+        "phase": "output",
+        "resource": "cell",
+        "distribution": "fixed",
+        "min": 3.1,
+        "typical": 3.1,
+        "max": 3.1
+      }
+    ],
+    "breakdowns": [
+      {
+        "resource": "cell",
+        "name": "Short stop",
+        "mtbf": 4000,
+        "mttr": 30
+      }
+    ],
+    "scrapRate": 0.005,
+    "details": [
+      "The station holds one pallet at a time, so all three phases use the same resource.",
+      "Work time varies up to +5% (13.5 s to 14.2 s); the 3D cycle always shows 13.5 s."
+    ]
+  },
+  "assumptions": [
+    {
+      "id": "A-looks",
+      "text": "Colours I chose: bearing bright polished steel, shaft darker machined steel, pallet and fixture grey, press industrial blue-grey.",
+      "refs": [
+        "/products/0/parts/0/looks",
+        "/products/0/parts/1/looks",
+        "/equipment/8/details"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-tooling",
+      "text": "The gripper is a parallel gripper opening 0.1 m for the 62 mm bearing. The press has one vertical hydraulic ram with a hollow pressing sleeve that rests on the bearing's inner ring.",
+      "refs": [
+        "/equipment/5/tools/0",
+        "/equipment/8/details"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-controls",
+      "text": "Control panel at the front left (about 1.4 m high), stack light at the rear right, overhead sign. The side card shows state, step, press depth and the units counter.",
+      "refs": [
+        "/states/panel",
+        "/states/sidebar",
+        "/states/stackLight"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-ports",
+      "text": "Pallets enter on the left and leave on the right, 1.2 m from the work position, with no lifts: alone, a new pallet simply appears at the input and is taken off at the output.",
+      "refs": [
+        "/layout/ports",
+        "/connections/standAlone"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-outcomes",
+      "text": "Every shaft takes the same path; there is no reject branch.",
+      "refs": [
+        "/process/steps"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-neighbours",
+      "text": "The station sits in a line, but no existing station is named as its neighbour, so none is linked.",
+      "refs": [
+        "/connections/upstream",
+        "/connections/downstream"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-kpis",
+      "text": "Judged by units per hour (180), the unit-to-unit time (20 s), how busy the arm (20%) and press (42.5%) are, and the units-pressed count.",
+      "refs": [
+        "/kpis"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-timings",
+      "text": "I chose the step times so the cycle adds up to 20 s: conveyor 1.2 m at 0.5 m/s, arm 4.0 s, press ram down 2.0 s, press 3.0 s, hold 1.0 s, ram up 2.5 s, seating check 1.0 s.",
+      "refs": [
+        "/process/steps",
+        "/process/recipes"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-place",
+      "text": "The arm sets the bearing down on the shaft's end, 40 mm above its final height (the shaft end just inside the bore). The press does the last 40 mm, so the arm's place point differs from the seated end pose by 0.04 m.",
+      "refs": [
+        "/products/0/parts/1/end",
+        "/process/steps/3"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-sizes",
+      "text": "Sizes I chose: pallet 0.5 × 0.6 m, fixture 0.05 m high, shaft seat at 0.244 m up, tray of 6 bearings (3 × 2), table 0.4 × 0.3 m, press travel 1.70 m down to 1.198 m.",
+      "refs": [
+        "/products/0/carrier/size",
+        "/products/0/parts/0/details",
+        "/equipment/7/details",
+        "/equipment/8/details"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-reach",
+      "text": "The arm stands at (-0.65, -0.65) m behind the conveyor; the shaft is 0.92 m away from it, near the limit of its reach at that height (about 1.1 m).",
+      "refs": [
+        "/equipment/5/position",
+        "/equipment/5/workspace"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-mustshow",
+      "text": "The reviewer checks that the bearing is fully seated 40 mm down the shaft and that the arm is at home, outside the press zone, whenever the ram moves.",
+      "refs": [
+        "/acceptance/13",
+        "/acceptance/14"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-variation",
+      "text": "Work time varies between 13.5 s and 14.2 s (about +5%). A short stop about every 200 cycles (4000 s) lasts about 30 s. 0.5% of units are scrapped.",
+      "refs": [
+        "/simulation/phases/1",
+        "/simulation/breakdowns/0",
+        "/simulation/scrapRate"
+      ],
+      "confirmed": true
+    }
+  ]
+}
