@@ -1,0 +1,100 @@
+{
+  "id": "springs",
+  "about": "Gearbox spring insertion: a SCARA places 6 small springs; close to the example.",
+  "from": "agent/clarifier test \"offTopic\", Sonnet 5.5, 2026-12-11 (the final brief)",
+  "brief": {
+    "station": "Gearbox spring insertion station",
+    "topics": [
+      {
+        "id": "purpose",
+        "source": "user",
+        "value": "A SCARA robot inserts 6 springs into a gearbox housing at a station fed by pallet conveyor."
+      },
+      {
+        "id": "product",
+        "source": "accepted",
+        "value": "Gearbox housing 0.30 × 0.20 × 0.15 m, aluminium grey, arrives and leaves on a standard pallet."
+      },
+      {
+        "id": "parts",
+        "source": "user",
+        "value": "6 coil springs per housing, each 0.012 m across × 0.04 m long."
+      },
+      {
+        "id": "supply",
+        "source": "accepted",
+        "value": "Spring tray with 6 slots on a table beside the robot, refilled by the operator."
+      },
+      {
+        "id": "looks",
+        "source": "accepted",
+        "value": "Housing aluminium grey, springs bright steel, standard station colours."
+      },
+      {
+        "id": "operations",
+        "source": "accepted",
+        "value": "Pallet arrives and stops at the pin; locate plate clamps it; SCARA picks and places the 6 springs one by one; check that all 6 are in; release the pallet."
+      },
+      {
+        "id": "handling",
+        "source": "user",
+        "value": "One SCARA robot."
+      },
+      {
+        "id": "tooling",
+        "source": "accepted",
+        "value": "Parallel gripper (kit standard) sized for the 0.012 m springs."
+      },
+      {
+        "id": "transport",
+        "source": "user",
+        "value": "Pallet conveyor with stop pin and locate plate, flowing left to right (+X)."
+      },
+      {
+        "id": "controls",
+        "source": "accepted",
+        "value": "Control panel at the front (about 1.4 m), stack light, overhead station sign; side card shows state, current step, springs placed and units done."
+      },
+      {
+        "id": "space",
+        "source": "accepted",
+        "value": "About 4.7 m wide × 3.5 m deep, operator works from the front."
+      },
+      {
+        "id": "cycleTime",
+        "source": "user",
+        "value": "25 s per housing."
+      },
+      {
+        "id": "outcomes",
+        "source": "accepted",
+        "value": "Every unit takes the same path."
+      },
+      {
+        "id": "neighbours",
+        "source": "accepted",
+        "value": "Stands alone; pallets are fed in at the left and leave at the right."
+      },
+      {
+        "id": "kpis",
+        "source": "accepted",
+        "value": "Units per hour, SCARA utilisation, springs placed count."
+      },
+      {
+        "id": "mustShow",
+        "source": "accepted",
+        "value": "All 6 springs visibly seated in the housing before the pallet is released."
+      },
+      {
+        "id": "variation",
+        "source": "accepted",
+        "value": "Step times vary about ±10%, a short stop (about 30 s) roughly once per 100 units, no scrap, one operator for refills."
+      }
+    ],
+    "conflicts": [],
+    "notes": [
+      "Time budget at 25 s: about 18 s of spring placing (about 3 s each) plus about 7 s for clamp, check and release."
+    ]
+  },
+  "changes": []
+}

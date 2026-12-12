@@ -43,3 +43,4 @@ sim/out/
 agent/pilot/runs/
 agent/review/runs/
 agent/clarifier/runs/
+agent/spec-writer/runs/

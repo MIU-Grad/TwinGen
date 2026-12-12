@@ -1,0 +1,108 @@
+{
+  "id": "oil-filling",
+  "about": "Motor oil filling and capping: loose bottles on a belt, a custom filler, a SCARA capping; liquid shown as a level.",
+  "from": "agent/clarifier test \"tangent\", Sonnet 5.5, 2026-12-11 (the final brief)",
+  "brief": {
+    "station": "Motor oil bottle filling and capping station",
+    "topics": [
+      {
+        "id": "purpose",
+        "source": "user",
+        "value": "Fills 1 litre bottles with motor oil and puts a cap on them."
+      },
+      {
+        "id": "product",
+        "source": "user",
+        "value": "1 litre black HDPE bottles, about 0.09 m wide and 0.26 m tall, loose and upright on a belt conveyor; enter on the left, leave on the right."
+      },
+      {
+        "id": "parts",
+        "source": "assumed",
+        "value": "One screw cap per bottle, about 0.04 m across, plus 1 litre of motor oil per bottle."
+      },
+      {
+        "id": "supply",
+        "source": "assumed",
+        "value": "Caps wait in a tray or small bowl next to the capping robot. Oil comes from a tank above or beside the filler through a hose."
+      },
+      {
+        "id": "looks",
+        "source": "user",
+        "value": "Black HDPE bottles (opaque), amber oil, dark red caps, grey machine frame."
+      },
+      {
+        "id": "operations",
+        "source": "accepted",
+        "value": "Bottle arrives, stops and is located, filled to 1 litre, cap picked and placed, cap tightened, bottle released. No inspection."
+      },
+      {
+        "id": "handling",
+        "source": "accepted",
+        "value": "A dedicated one-nozzle filler plus one SCARA robot with a gripper that places and tightens the caps."
+      },
+      {
+        "id": "tooling",
+        "source": "assumed",
+        "value": "Filling nozzle on the filler, parallel gripper on the SCARA to pick caps and twist them on."
+      },
+      {
+        "id": "transport",
+        "source": "assumed",
+        "value": "Belt conveyor at about 0.9 m height, bottles enter on the left and leave on the right, with a stop at the filling position."
+      },
+      {
+        "id": "controls",
+        "source": "assumed",
+        "value": "Control panel at the front at about 1.4 m, stack light, overhead station sign. The side card shows state, current step, fill progress and finished-bottle counter."
+      },
+      {
+        "id": "space",
+        "source": "accepted",
+        "value": "4.7 m wide by 3.5 m deep, operator works from the front."
+      },
+      {
+        "id": "cycleTime",
+        "source": "user",
+        "value": "8 s per bottle (450 bottles per hour)."
+      },
+      {
+        "id": "outcomes",
+        "source": "assumed",
+        "value": "Every bottle takes the same path; no reject path."
+      },
+      {
+        "id": "neighbours",
+        "source": "assumed",
+        "value": "Stands alone. Bottles are supplied at the entry on the left and taken away on the right."
+      },
+      {
+        "id": "kpis",
+        "source": "assumed",
+        "value": "Output per hour, utilisation of the filler and robot, and count of finished bottles."
+      },
+      {
+        "id": "mustShow",
+        "source": "accepted",
+        "value": "Bottle stays opaque black. The oil stream at the nozzle and a fill-level bar on the filler show the filling, and the side card shows fill progress. Every bottle has a cap before it leaves."
+      },
+      {
+        "id": "variation",
+        "source": "assumed",
+        "value": "Step times vary by about 5%. The station has a short stop about once per 200 bottles, lasting about 30 s. Scrap is 0.5%. There is no shared operator."
+      }
+    ],
+    "conflicts": [
+      {
+        "text": "The earlier 'must show' was that the oil level visibly rises inside each bottle, but the bottles are black opaque HDPE, so the level can't be seen.",
+        "topics": [
+          "looks",
+          "mustShow"
+        ],
+        "resolved": true,
+        "resolution": "Bottle stays opaque; filling is shown by the oil stream at the nozzle and a fill-level bar on the filler."
+      }
+    ],
+    "notes": []
+  },
+  "changes": []
+}
