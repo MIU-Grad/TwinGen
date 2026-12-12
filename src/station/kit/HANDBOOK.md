@@ -106,8 +106,8 @@ The report also lists every step with the time it started (`transitions`): use i
 
 **Running verify:**
 
-- **One run at a time.** Rendering is software-only and uses every core: a second run in parallel slows both until screenshots time out (30 s each). Wait for one to finish before starting the next.
-- A plain run takes 1–3 minutes; `--review` takes about 5–10 (ST2 asks for 27 screenshots). On a busy or slower machine (the agent's sandbox) one screenshot can take 25–60 s; each may take up to 2 minutes before it fails.
+- **One run at a time.** A second run in parallel slows both until screenshots time out. Wait for one to finish before starting the next.
+- **How fast:** with the graphics card (`--gpu`, or `TWINGEN_VERIFY_GPU=1`, which the agent's sandbox sets when it has one; the report's `renderer` names the card) a screenshot takes about a second, a plain run 10–20 s and `--review` about a minute. In software (the default, and the fallback) a plain run takes 1–3 minutes, `--review` about 5–10 (ST2 asks for 27 screenshots), and on a busy machine one screenshot can take 25–60 s; each may take up to 2 minutes before it fails.
 - The views of the review frame the whole station, where a product is a few dozen pixels wide. To judge a product or a part, add your own close views: `--cam focus:<product id>` or `focus:<part id>` at the moments that matter.
 
 ### 3.5 Building from a spec

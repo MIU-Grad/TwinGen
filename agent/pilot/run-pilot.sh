@@ -16,6 +16,8 @@ set -euo pipefail
 
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 PILOT="$REPO/agent/pilot"
+# shellcheck source=gpu.sh
+source "$PILOT/gpu.sh"
 TOKEN_FILE="${TWINGEN_PILOT_TOKEN:-$HOME/.config/twingen-pilot/token.env}"
 NAME=twingen-pilot
 LIMIT_SECONDS=$((47 * 60))   # the container stops itself at 45 min; this is the backstop
@@ -81,7 +83,7 @@ STATION_NAME=$(node -e '
   console.log(`${spec.meta.code} · ${spec.meta.name} (${slug})`);
 ' "$SPEC" "$OUT/spec.json" "$SLUG")
 
-echo "run-pilot: $SLUG on $MODEL, started $(date +%H:%M). Record: $RUN"
+echo "run-pilot: $SLUG on $MODEL, started $(date +%H:%M), $GPU_NOTE. Record: $RUN"
 START=$(date +%s)
 ( sleep "$LIMIT_SECONDS"; docker stop -t 20 "$NAME" >/dev/null 2>&1 ) &
 WATCHDOG=$!
@@ -90,6 +92,7 @@ docker run --rm --name "$NAME" \
   --cpus 4 --memory 6g --memory-swap 6g --pids-limit 512 \
   --cap-add NET_ADMIN --cap-add NET_RAW --sysctl net.ipv6.conf.all.disable_ipv6=1 \
   --env-file "$TOKEN_FILE" -e PILOT_MODEL="$MODEL" -e PILOT_SLUG="$SLUG" -e PILOT_NAME="$STATION_NAME" \
+  "${GPU_ARGS[@]}" \
   -v "$RUN/snapshot:/snapshot:ro" \
   -v "$PILOT/PROMPT.md:/pilot/PROMPT.md:ro" \
   -v "$OUT:/work/src/station/generated/$SLUG" \

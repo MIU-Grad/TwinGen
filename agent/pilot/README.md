@@ -28,6 +28,9 @@ agent/pilot/run-pilot.sh sonnet --spec path/to/spec.json   # any approved spec (
 
 - One run at a time. It refuses to start with less than 7 GB of free memory.
 - Caps: 4 cores, 6 GB (no swap), 512 processes, 45 minutes (D28).
+- Graphics card (D37): when the computer has an Intel or AMD GPU, `gpu.sh` lends the container its
+  render node only (drawing, no display), and verify draws on it through Mesa's Vulkan driver:
+  the review screenshots of a station took 1 min instead of 9. `TWINGEN_GPU=0` turns it off.
 - Network: only `api.anthropic.com`. Files: a snapshot of the repo without `.git`, `.env`,
   `docs/`, `agent/`, `sim/`, the original ST2 and earlier pilot output (`snapshot-exclude.txt`);
   the agent can write only its own folder and `verify-out/`.

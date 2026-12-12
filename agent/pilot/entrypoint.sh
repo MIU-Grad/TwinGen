@@ -7,6 +7,7 @@ set -euo pipefail
 : "${PILOT_SLUG:?}" "${PILOT_MODEL:?}"
 
 /usr/local/bin/init-firewall.sh
+/usr/local/bin/grant-gpu.sh
 
 rsync -a --delete --chown=root:root --chmod=Dgo-w,Fgo-w \
   --exclude /node_modules --exclude /verify-out --exclude /src/station/generated \
