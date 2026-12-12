@@ -15,6 +15,7 @@ chown root:root /work /work/src/station/generated
 chmod 755 /work /work/src/station/generated
 
 prompt="$(sed "s/{{SLUG}}/${PILOT_SLUG}/g" /pilot/PROMPT.md)"
+prompt="${prompt//\{\{NAME\}\}/${PILOT_NAME:-ST2 · Frame Assembly (${PILOT_SLUG})}}"
 
 cd /work
 exec setpriv --reuid=node --regid=node --init-groups --inh-caps=-all --bounding-set=-all \
