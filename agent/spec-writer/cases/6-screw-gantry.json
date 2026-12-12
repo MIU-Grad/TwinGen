@@ -1,0 +1,111 @@
+{
+  "id": "screw-gantry",
+  "about": "Gearbox cover screwing: 20 screws by one gantry, after the clarifier resolved two conflicts (time and floor space).",
+  "from": "agent/clarifier test \"contradiction\", Sonnet 5.5, 2026-12-11 (the final brief)",
+  "brief": {
+    "station": "Gearbox housing cover screwing station",
+    "topics": [
+      {
+        "id": "purpose",
+        "source": "user",
+        "value": "Drive 20 screws into the cover of a gearbox housing using an overhead gantry with a screwdriver."
+      },
+      {
+        "id": "product",
+        "source": "user",
+        "value": "Cast aluminium gearbox housing 0.50 x 0.35 x 0.25 m with a flat cover already on; arrives and leaves on a pallet of about 0.60 x 0.45 m (enlarged from the 0.40 x 0.40 m default because the housing is 0.50 m long)."
+      },
+      {
+        "id": "parts",
+        "source": "user",
+        "value": "20 screws per housing, each driven into the flat cover. Screw size not given (assume M6)."
+      },
+      {
+        "id": "supply",
+        "source": "accepted",
+        "value": "Screws are fed from a small screw feeder or presenter beside the gantry; the housing arrives with its cover in place."
+      },
+      {
+        "id": "looks",
+        "source": "accepted",
+        "value": "Silver-grey cast aluminium housing and cover, silver zinc screws, blue pallet, standard kit colours for the gantry and frame."
+      },
+      {
+        "id": "operations",
+        "source": "user",
+        "value": "Housing arrives on pallet conveyor, is stopped and located, gantry drives 20 screws into the cover (about 4 s each), housing is released and leaves."
+      },
+      {
+        "id": "handling",
+        "source": "user",
+        "value": "One overhead Cartesian gantry with an automatic screwdriver."
+      },
+      {
+        "id": "tooling",
+        "source": "accepted",
+        "value": "Automatic screwdriver on the gantry."
+      },
+      {
+        "id": "transport",
+        "source": "accepted",
+        "value": "Twin-strand pallet conveyor with stop pin and locate plate, entering on the left and leaving on the right."
+      },
+      {
+        "id": "controls",
+        "source": "accepted",
+        "value": "Control panel at the front, stack light, overhead station sign; side card shows state, current screw number (of 20) and housing count."
+      },
+      {
+        "id": "space",
+        "source": "user",
+        "value": "4 x 3 m floor space including walkway at the front and guard fence at the back; operator works from the front."
+      },
+      {
+        "id": "cycleTime",
+        "source": "accepted",
+        "value": "90 s per housing (80 s screwing plus about 10 s for moves, locating and release)."
+      },
+      {
+        "id": "outcomes",
+        "source": "accepted",
+        "value": "Every housing takes the same path; all 20 screws driven, no rejects."
+      },
+      {
+        "id": "neighbours",
+        "source": "accepted",
+        "value": "Pallet conveyor upstream and downstream; when run alone, pallets are fed in and taken away at the ends."
+      },
+      {
+        "id": "kpis",
+        "source": "accepted",
+        "value": "Housings per hour, gantry utilisation, screws driven, housing count."
+      },
+      {
+        "id": "mustShow",
+        "source": "accepted",
+        "value": "All 20 screws visibly driven in sequence on every housing; gantry stays inside the frame."
+      },
+      {
+        "id": "variation",
+        "source": "accepted",
+        "value": "Screw time varies about +-10%; 60 s stop about once per 200 housings; no scrap."
+      }
+    ],
+    "conflicts": [
+      {
+        "text": "20 screws x 4 s = 80 s of screwing with one gantry screwdriver, but the target was 30 s per housing.",
+        "topics": [
+          "cycleTime",
+          "operations",
+          "handling"
+        ],
+        "resolved": true,
+        "resolution": "User accepted 90 s per housing with one gantry and one screwdriver."
+      }
+    ],
+    "notes": [
+      "The 2 x 2 m floor was too tight; the user can provide 4 x 3 m instead."
+    ]
+  },
+  "changes": []
+}

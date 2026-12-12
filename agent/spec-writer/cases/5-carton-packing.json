@@ -1,0 +1,101 @@
+{
+  "id": "carton-packing",
+  "about": "Printer carton packing: every decision delegated (\"you decide\"); a six-axis arm and a custom taping unit.",
+  "from": "agent/clarifier test \"youDecide\", Sonnet 5.5, 2026-12-11 (the final brief)",
+  "brief": {
+    "station": "Printer carton packing station",
+    "topics": [
+      {
+        "id": "purpose",
+        "source": "user",
+        "value": "Packs finished 3D printers into shipping cartons."
+      },
+      {
+        "id": "product",
+        "source": "accepted",
+        "value": "Finished 3D printer about 0.45 x 0.45 x 0.55 m, arrives on a pallet on a pallet conveyor from the left, leaves in its closed carton to the right."
+      },
+      {
+        "id": "parts",
+        "source": "assumed",
+        "value": "Per unit: 1 flat carton blank (about 0.6 x 0.6 x 0.75 m erected), 2 foam end-caps, 1 accessory box (about 0.3 x 0.2 x 0.1 m), 1 shipping label, tape."
+      },
+      {
+        "id": "supply",
+        "source": "assumed",
+        "value": "Flat cartons in a magazine rack, foam caps and accessory boxes on a kit tray or rack beside the arm."
+      },
+      {
+        "id": "looks",
+        "source": "assumed",
+        "value": "Brown corrugated carton, white foam, light grey printer with orange accents, white label."
+      },
+      {
+        "id": "operations",
+        "source": "accepted",
+        "value": "Printer arrives and is located; carton is erected and placed; bottom foam cap placed; printer lifted into carton; accessory box and top foam added; carton closed and taped; label applied; carton released to the right."
+      },
+      {
+        "id": "handling",
+        "source": "accepted",
+        "value": "One six-axis arm for carton, foam and printer handling, plus a dedicated taping and labelling unit written for the station."
+      },
+      {
+        "id": "tooling",
+        "source": "assumed",
+        "value": "Vacuum cup tool for cartons and foam, parallel gripper for the printer, tape head and label applicator in the taping unit."
+      },
+      {
+        "id": "transport",
+        "source": "assumed",
+        "value": "Pallet conveyor, entering on the left and leaving on the right."
+      },
+      {
+        "id": "controls",
+        "source": "assumed",
+        "value": "Control panel at the front at 1.4 m, stack light, overhead station sign, and a side card showing state, current step and carton count."
+      },
+      {
+        "id": "space",
+        "source": "accepted",
+        "value": "4.7 m wide x 4.0 m deep, operator at the front, standard 2 m fence at the back."
+      },
+      {
+        "id": "cycleTime",
+        "source": "accepted",
+        "value": "45 s per carton (about 80 per hour)."
+      },
+      {
+        "id": "outcomes",
+        "source": "assumed",
+        "value": "Every unit takes the same path. A unit with a failed label scan is held for rework."
+      },
+      {
+        "id": "neighbours",
+        "source": "assumed",
+        "value": "Sits at the end of a line, after test. When run alone it is fed from a source and its output goes to a sink."
+      },
+      {
+        "id": "kpis",
+        "source": "assumed",
+        "value": "Cartons per hour, arm utilisation, count of cartons packed, count of rejects."
+      },
+      {
+        "id": "mustShow",
+        "source": "assumed",
+        "value": "The printer is visibly inside the closed carton, the label is readable on the carton, and the arm never crosses the operator side."
+      },
+      {
+        "id": "variation",
+        "source": "assumed",
+        "value": "Step times vary by about 5 to 10 percent. A short stop of about 30 s happens about every 2 hours. Scrap is under 1 percent. One operator handles refills."
+      }
+    ],
+    "conflicts": [],
+    "notes": [
+      "User delegated all remaining decisions: use normal values.",
+      "User confirmed the summary."
+    ]
+  },
+  "changes": []
+}
