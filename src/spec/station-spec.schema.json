@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://twingen.local/schemas/station-spec/v1",
   "title": "TwinGen station spec",
-  "description": "The approved description of one station: the single source of truth the station's code is built from (D2, D12). Units are fixed: metres, seconds, degrees. Positions are [x, y, z]; sizes are [x, y, z] in the object's own frame (x = width across, y = height, z = depth). The station frame: origin on the floor under the work position, +X the direction the product flows, +Y up, +Z towards the operator side.",
+  "description": "The approved description of one station: the single source of truth the station's code is built from (D2, D12). Units are fixed: metres, seconds, degrees. Positions are [x, y, z]; sizes are [x, y, z] in the object's own frame (x = width across, y = height, z = depth). The station frame: origin on the floor under the work position, +X the direction the product flows, +Y up, +Z towards the operator side. Left, right, front and rear are as the operator sees the station from the front: left = -X (upstream), right = +X, front = +Z, rear = -Z.",
   "type": "object",
   "additionalProperties": false,
   "required": ["format", "formatVersion", "meta", "layout", "products", "equipment", "process", "states", "connections", "kpis", "acceptance", "simulation", "assumptions"],
