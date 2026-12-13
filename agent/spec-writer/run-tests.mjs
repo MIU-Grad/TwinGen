@@ -36,6 +36,11 @@ const wanted = values.cases?.split(',');
 const cases = readdirSync(`${HERE}cases`).filter((file) => file.endsWith('.json')).sort()
   .map((file) => JSON.parse(readFileSync(`${HERE}cases/${file}`, 'utf8')))
   .filter((testCase) => !wanted || wanted.includes(testCase.id));
+const unknown = (wanted ?? []).filter((id) => !cases.some((testCase) => testCase.id === id));
+if (unknown.length) {
+  console.error(`run-tests: no case named ${unknown.join(', ')} (the ids inside cases/*.json, e.g. bearing-press)`);
+  process.exit(1);
+}
 const system = specWriterPrompt();
 const stations = existingStations();
 const round = (value) => Math.round(value * 10000) / 10000;

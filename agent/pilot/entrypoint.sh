@@ -7,6 +7,7 @@ set -euo pipefail
 : "${PILOT_SLUG:?}" "${PILOT_MODEL:?}"
 
 /usr/local/bin/init-firewall.sh
+/usr/local/bin/grant-gpu.sh
 
 rsync -a --delete --chown=root:root --chmod=Dgo-w,Fgo-w \
   --exclude /node_modules --exclude /verify-out --exclude /src/station/generated \
@@ -15,6 +16,7 @@ chown root:root /work /work/src/station/generated
 chmod 755 /work /work/src/station/generated
 
 prompt="$(sed "s/{{SLUG}}/${PILOT_SLUG}/g" /pilot/PROMPT.md)"
+prompt="${prompt//\{\{NAME\}\}/${PILOT_NAME:-ST2 · Frame Assembly (${PILOT_SLUG})}}"
 
 cd /work
 exec setpriv --reuid=node --regid=node --init-groups --inh-caps=-all --bounding-set=-all \

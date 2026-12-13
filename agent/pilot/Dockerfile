@@ -16,11 +16,16 @@ COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 ENV PLAYWRIGHT_BROWSERS_PATH=/opt/ms-playwright
 RUN npx playwright install --with-deps chromium
+# Mesa's Vulkan driver: lets verify draw on a lent graphics card (agent/pilot/gpu.sh). Headless
+# Chromium without a display reaches the GPU only through ANGLE's native Vulkan back end.
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends mesa-vulkan-drivers libvulkan1 \
+  && rm -rf /var/lib/apt/lists/*
 # Vite's caches are the only writable places under node_modules.
 RUN mkdir -p node_modules/.vite node_modules/.vite-temp && chown node:node node_modules/.vite node_modules/.vite-temp
 
-COPY agent/pilot/init-firewall.sh agent/pilot/entrypoint.sh /usr/local/bin/
-RUN chmod 755 /usr/local/bin/init-firewall.sh /usr/local/bin/entrypoint.sh
+COPY agent/pilot/init-firewall.sh agent/pilot/entrypoint.sh agent/pilot/grant-gpu.sh /usr/local/bin/
+RUN chmod 755 /usr/local/bin/init-firewall.sh /usr/local/bin/entrypoint.sh /usr/local/bin/grant-gpu.sh
 
 # The container is already capped (4 cores, 6 GB), so verify doesn't need systemd-run.
 ENV TWINGEN_VERIFY_CAPPED=1 \

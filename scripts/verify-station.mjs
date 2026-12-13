@@ -18,11 +18,15 @@
 //   --no-spec          skip the spec checks
 //   --review           also take the screenshots the spec's reviewer criteria ask for (views ×
 //                      moments; ST2 asks for 22, several minutes in software rendering)
+//   --gpu              draw with the graphics card (OpenGL through ANGLE) instead of in software;
+//                      falls back to software when there is none. The report's `renderer` says
+//                      which one drew. Off by default (software gives the same pictures anywhere);
+//                      TWINGEN_VERIFY_GPU=1 turns it on (the sandbox sets it when it has a GPU).
 //
 // Each station gets its own fresh browser, one after another: opening many scenes in one browser
 // has crashed the laptop. On Linux the whole run is limited to 4 GB of memory and 4 cores at low
 // priority (systemd-run), so a runaway scene is stopped instead of the machine. Drawing is done
-// in software (no GPU): expect several seconds per screenshot, and much longer for the factory.
+// in software unless --gpu: expect several seconds per screenshot, and much longer for the factory.
 //
 // Exit code 0 when every station passed its checks, 1 when one didn't, 2 on a usage error.
 // Needs Playwright's Chromium: npx playwright install chromium (or CHROMIUM_PATH=…).
@@ -44,7 +48,7 @@ const SCREENSHOT_TIMEOUT = 120_000;
 // ---- Options -----------------------------------------------------------------------------------
 
 function parseOptions(argv) {
-  const options = { ids: [], t: [5, 20], cam: ['iso', 'front'], run: 60, env: 'studio', size: [1280, 720], ui: false, url: null, out: 'verify-out', cap: true, spec: true, review: false };
+  const options = { ids: [], t: [5, 20], cam: ['iso', 'front'], run: 60, env: 'studio', size: [1280, 720], ui: false, url: null, out: 'verify-out', cap: true, spec: true, review: false, gpu: process.env.TWINGEN_VERIFY_GPU === '1' };
   const list = (value) => value.split(',').map((item) => item.trim()).filter(Boolean);
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
@@ -65,6 +69,7 @@ function parseOptions(argv) {
     else if (arg === '--no-cap') options.cap = false;
     else if (arg === '--no-spec') options.spec = false;
     else if (arg === '--review') options.review = true;
+    else if (arg === '--gpu') options.gpu = true;
     else if (arg.startsWith('--')) throw new Error(`unknown option ${arg}`);
     else options.ids.push(arg);
   }
@@ -151,7 +156,18 @@ async function startDevServer() {
 // ---- Browser -----------------------------------------------------------------------------------
 
 // Software WebGL (SwiftShader): works without a GPU and gives the same pictures on any machine.
-const BROWSER_ARGS = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--renderer-process-limit=1', '--disable-extensions'];
+// With --gpu, the graphics card through ANGLE, in the full Chromium (Playwright's headless shell
+// can't use a GPU): OpenGL where there is a display (a desktop; ANGLE's OpenGL back end needs X),
+// native Vulkan where there isn't (the sandbox, with Mesa's Vulkan driver). Measured 2026-12-12 on
+// Intel Iris Plus: each works only in its own place. SwiftShader stays allowed as the fallback.
+const COMMON_ARGS = ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--renderer-process-limit=1', '--disable-extensions'];
+const GPU_ARGS = process.env.DISPLAY
+  ? ['--use-gl=angle', '--use-angle=gl', '--enable-gpu']
+  : ['--use-gl=angle', '--use-angle=vulkan', '--use-vulkan=native', '--enable-features=Vulkan', '--disable-vulkan-surface', '--ozone-platform=headless', '--enable-gpu'];
+const BROWSER_ARGS = options.gpu
+  ? [...GPU_ARGS, ...COMMON_ARGS]
+  : ['--use-gl=angle', '--use-angle=swiftshader', ...COMMON_ARGS];
+const CHANNEL = options.gpu ? 'chromium' : undefined;
 
 // Another Chromium already downloaded by some Playwright version, for when this one's is missing.
 function cachedChromium() {
@@ -170,7 +186,7 @@ function cachedChromium() {
 async function launchBrowser(chromium) {
   if (process.env.CHROMIUM_PATH) return chromium.launch({ executablePath: process.env.CHROMIUM_PATH, args: BROWSER_ARGS });
   try {
-    return await chromium.launch({ args: BROWSER_ARGS });
+    return await chromium.launch({ channel: CHANNEL, args: BROWSER_ARGS });
   } catch (error) {
     const fallback = /executable doesn't exist|install/i.test(error.message) ? cachedChromium() : null;
     if (!fallback) throw new Error(`no Chromium for Playwright. Run: npx playwright install chromium\n${error.message}`, { cause: error });
@@ -215,6 +231,13 @@ async function verifyStation(chromium, baseUrl, id) {
     const page = await browser.newPage({ viewport: { width, height } });
     page.on('pageerror', (error) => result.consoleErrors.push(error.message));
     page.on('console', (message) => { if (message.type() === 'error') result.consoleErrors.push(message.text()); });
+    result.renderer = await page.evaluate(() => {
+      const gl = document.createElement('canvas').getContext('webgl2');
+      const info = gl?.getExtension('WEBGL_debug_renderer_info');
+      return gl ? gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER) : 'no WebGL2';
+    });
+    console.log(`  drawing with ${result.renderer}`);
+    if (options.gpu && /swiftshader/i.test(result.renderer)) console.warn('  verify: no graphics card available; drawing in software.');
     await page.goto(address);
     await page.waitForFunction(() => window.__station && (window.__station.ready || window.__station.error), null, { timeout: 300_000, polling: 250 });
     const opened = await page.evaluate(() => ({ error: window.__station.error }));

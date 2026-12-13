@@ -23,13 +23,17 @@ The token stays outside the repo. Revoke it from your Claude account settings wh
 ```bash
 agent/pilot/run-pilot.sh sonnet     # then, when it has finished:
 agent/pilot/run-pilot.sh opus
+agent/pilot/run-pilot.sh sonnet --spec path/to/spec.json   # any approved spec (end-to-end test)
 ```
 
 - One run at a time. It refuses to start with less than 7 GB of free memory.
 - Caps: 4 cores, 6 GB (no swap), 512 processes, 45 minutes (D28).
+- Graphics card (D37): when the computer has an Intel or AMD GPU, `gpu.sh` lends the container its
+  render node only (drawing, no display), and verify draws on it through Mesa's Vulkan driver:
+  the review screenshots of a station took 1 min instead of 9. `TWINGEN_GPU=0` turns it off.
 - Network: only `api.anthropic.com`. Files: a snapshot of the repo without `.git`, `.env`,
   `docs/`, `agent/`, `sim/`, the original ST2 and earlier pilot output (`snapshot-exclude.txt`);
   the agent can write only its own folder and `verify-out/`.
-- Output: the station in `src/station/generated/st2-pilot-<model>/` (with the agent's
-  `NOTES.md`), and the run's record in `agent/pilot/runs/` (git-ignored): `transcript.jsonl`,
+- Output: the station in `src/station/generated/st2-pilot-<model>/`, or with `--spec`
+  `<spec id>-<model>/` (the spec must be `approved`), with the agent's `NOTES.md`, and the run's record in `agent/pilot/runs/` (git-ignored): `transcript.jsonl`,
   `stderr.log`, `verify-out/`, `summary.txt` (minutes, turns, tokens, cost at API prices).

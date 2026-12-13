@@ -13,6 +13,8 @@ set -euo pipefail
 
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 HERE="$REPO/agent/review"
+# shellcheck source=../pilot/gpu.sh
+source "$REPO/agent/pilot/gpu.sh"
 IMAGE=twingen-pilot
 
 die() { echo "take-shots: $*" >&2; exit 1; }
@@ -35,15 +37,17 @@ sed -i '/fonts\.googleapis\.com\|fonts\.gstatic\.com/d' "$SNAP/index.html"
 [ -z "$DEFECT" ] || node "$HERE/apply-defect.mjs" "$SNAP" "$DEFECT"
 
 mkdir -p "$OUT/$ID"
-echo "take-shots: $ID${DEFECT:+ with $(basename "$DEFECT")}, started $(date +%H:%M)…"
+echo "take-shots: $ID${DEFECT:+ with $(basename "$DEFECT")}, started $(date +%H:%M), $GPU_NOTE…"
 STATUS=0
 docker run --rm --network none \
   --cpus 4 --memory 4g --memory-swap 4g --pids-limit 512 \
+  "${GPU_ARGS[@]}" \
   -v "$SNAP:/snapshot:ro" -v "$OUT:/work/verify-out" \
   --entrypoint /bin/bash "$IMAGE" -c '
     set -euo pipefail
     rsync -a --delete --chown=root:root --chmod=Dgo-w,Fgo-w \
       --exclude /node_modules --exclude /verify-out /snapshot/ /work/
+    /usr/local/bin/grant-gpu.sh
     cd /work
     exec setpriv --reuid=node --regid=node --init-groups --inh-caps=-all --bounding-set=-all \
       env HOME=/home/node timeout --signal=TERM --kill-after=30s 30m \

@@ -16,15 +16,16 @@ Build one station, from its approved spec, as a hand-written-quality station.
 - Import only from `../../kit/*.js`, your own folder (`./*.js`) and `three`. Nothing else, so
   everything the station needs that isn't in the kit (the product too) is written in your folder.
 - No imported models (GLB, STEP, images).
-- `manifest.js`: id `{{SLUG}}`, name `ST2 · Frame Assembly ({{SLUG}})`, and **no `line` field**.
+- `manifest.js`: id `{{SLUG}}`, name `{{NAME}}`, and **no `line` field**.
 - Stay within the budget of handbook section 10.
 
 ## Checking your work
 
 - `npm run verify -- {{SLUG}}` opens your station in a headless browser, runs the automatic
   checks and the spec's `code` acceptance criteria, and writes screenshots and `report.json` to
-  `verify-out/{{SLUG}}/`. Look at the screenshots (read the PNG files). Rendering is
-  software-only: a run takes a few minutes. Add `--cam focus:<object name>` or `--t <seconds>`
+  `verify-out/{{SLUG}}/`. Look at the screenshots (read the PNG files). It draws on the
+  graphics card when the sandbox has one (the report's `renderer` says which; about a minute
+  with `--review`), otherwise in software (several minutes). Add `--cam focus:<object name>` or `--t <seconds>`
   to look closer at a part or a moment.
 - `npm run verify -- {{SLUG}} --review` also takes the screenshots the spec's `reviewer` criteria
   ask for (many; several minutes). Use it once you pass the code criteria, and judge those

@@ -5,7 +5,8 @@ import schema from './station-spec.schema.json';
  * Checks a station spec in two layers:
  *   1. its shape, against station-spec.schema.json (types, ranges, required fields);
  *   2. the cross-checks a schema can't express: every reference points at something that exists,
- *      parts lie within the robot's reach, equipment stands inside the footprint, the simulation
+ *      parts lie within the robot's reach and on the equipment they are placed on, grippers open
+ *      wide enough for their parts, equipment stands inside the footprint, the simulation
  *      never asks for faster motion than the 3D cycle shows, and the stated totals add up.
  *
  *   validateSpec(spec) → { valid, errors: [{ path, message }], warnings: [{ path, message }] }
@@ -24,6 +25,12 @@ const PHASES = ['intake', 'work', 'output'];
 const TIME_SLACK = 0.05;
 /** Metres a tool may be outside its stated workspace (the kit robots allow the same). */
 const REACH_SLACK = 0.05;
+/** Metres a part's origin may stand outside the envelope of the equipment it lies on. */
+const ON_SLACK = 0.01;
+/** The kit's default finger opening per robot kind (`maxGap`), when the spec gives none. */
+const KIT_MAX_GAP = { scara: 0.26, cartesianGantry: 0.2, sixAxisArm: 0.2 };
+/** Metres an open gripper needs beyond the part's width (5 mm a side), so the fingers clear it. */
+const OPEN_CLEARANCE = 0.01;
 
 export const SPEC_SCHEMA = schema;
 
@@ -187,6 +194,30 @@ function checkLayout(spec, { error, warn }) {
 
 // ---- Products -----------------------------------------------------------------------------------
 
+const round3 = (value) => Math.round(value * 1000) / 1000;
+
+/**
+ * Why a station-frame point is not on a piece of equipment (null when it is): inside its envelope
+ * on the floor plan, turned by its yaw, and from its base (`position`'s height) up to its top plus
+ * the part's own size (the part's origin may sit above the surface it lies on).
+ */
+function notOn(item, at, partSize) {
+  const center = item.envelopeCenter ? [item.envelopeCenter[0], 0, item.envelopeCenter[1]] : item.position;
+  const angle = ((item.yaw ?? 0) * Math.PI) / 180;
+  const ux = at[0] - center[0];
+  const uz = at[2] - center[2];
+  const dx = ux * Math.cos(angle) - uz * Math.sin(angle);
+  const dz = ux * Math.sin(angle) + uz * Math.cos(angle);
+  const [sx, sy, sz] = item.size;
+  const low = item.position[1] - ON_SLACK;
+  const high = item.position[1] + sy + Math.max(...partSize) + ON_SLACK;
+  if (Math.abs(dx) > sx / 2 + ON_SLACK || Math.abs(dz) > sz / 2 + ON_SLACK) {
+    return `[${at.map(round3).join(', ')}] is outside its envelope on the floor (${sx} × ${sz} m around [${round3(center[0])}, ${round3(center[2])}])`;
+  }
+  if (at[1] < low || at[1] > high) return `its height ${round3(at[1])} m is not between ${round3(low)} and ${round3(high)} m`;
+  return null;
+}
+
 function checkProducts(spec, index, { error }) {
   const { connections } = spec;
   spec.products.forEach((product, p) => {
@@ -205,6 +236,11 @@ function checkProducts(spec, index, { error }) {
         }
       });
       if (part.handledHere && (!part.start || !part.end)) error(`${path}/parts/${i}`, `${part.id} is handled here, so it needs a start and an end pose`);
+      ['start', 'end'].forEach((key) => {
+        const item = index.equipment.get(part[key]?.place);
+        const problem = item && notOn(item, part[key].at, part.size);
+        if (problem) error(`${path}/parts/${i}/${key}/at`, `${part.id}'s ${key} pose lies on ${item.id}, so 'at' is in the station frame, but ${problem}. A point in the product frame belongs to a pose whose place is 'assembled' or a container of the product`);
+      });
     });
   });
 }
@@ -235,6 +271,25 @@ function reachProblem(robot, point) {
     if (distance > workspace.reach + REACH_SLACK) return `${distance.toFixed(3)} m from ${robot.id}'s base, beyond its reach of ${workspace.reach} m`;
   }
   return null;
+}
+
+/**
+ * A parallel gripper opens wider than the part it closes on (5 mm a side) and no wider than the
+ * robot's fingers go (its `maxGap` option, or the kit's default for its kind).
+ */
+function checkGripperGap(robot, tool, part, path, error) {
+  const maxGap = robot.options?.maxGap ?? KIT_MAX_GAP[robot.kind];
+  const toolPath = `the tool ${tool.id}`;
+  if (part.gripWidth != null && maxGap != null && part.gripWidth > maxGap + 1e-9) {
+    error(`${path}/part`, `${part.id}'s grip width ${part.gripWidth} m is wider than ${robot.id}'s fingers open (maxGap ${maxGap} m)`);
+  }
+  if (tool.openGap == null) return;
+  if (part.gripWidth != null && tool.openGap < part.gripWidth + OPEN_CLEARANCE - 1e-9) {
+    error(`${path}/tool`, `${toolPath} opens to ${tool.openGap} m, too little for ${part.id} (grip width ${part.gripWidth} m): open at least ${round3(part.gripWidth + OPEN_CLEARANCE)} m so the fingers clear it`);
+  }
+  if (maxGap != null && tool.openGap > maxGap + 1e-9) {
+    error(`${path}/tool`, `${toolPath} opens to ${tool.openGap} m, wider than ${robot.id}'s fingers go (maxGap ${maxGap} m): lower openGap or raise the robot's maxGap option`);
+  }
 }
 
 /** Expected seconds of a recipe step from its recipe's timing (null when it can't be worked out). */
@@ -292,6 +347,8 @@ function checkSteps(spec, index, { error, warn }) {
     const { part, product } = entry;
     if (step.action === 'pickPlace') {
       if (!part.handledHere) error(`${path}/part`, `${part.id} is marked as not handled here`);
+      const tool = index.tools.get(step.tool)?.tool;
+      if (tool?.kind === 'parallelGripper') checkGripperGap(robot, tool, part, path, error);
       ['start', 'end'].forEach((key) => {
         if (!part[key]) return;
         const problem = reachProblem(robot, poseInStation(product, part[key], index));

@@ -71,6 +71,23 @@ Only `add`, `remove` and `replace`.
    `gripWidth` that fits the gripper's opening, and a `travelHeight` that clears what is already
    built. Screws are a part's `screws` list (vertical, driven from above), never separate parts.
    Say where each part's origin is in its `details`, as the example does.
+   - **Frames of part poses:** a pose on a piece of equipment (a parts tray on a table, a nest, a
+     belt) is in the station frame and must lie on that equipment (the program checks); a pose
+     `assembled` or in one of the product's `containers` is in the product frame.
+   - **Grippers:** a parallel gripper's `openGap` is at least 10 mm more than every `gripWidth` it
+     closes on and no more than its robot's `maxGap` (the program checks). Its fingers are 12 mm
+     thick, so open it is `openGap` + 24 mm wide: where a part is picked from among others (tray
+     slots, a row), state the pitch in the equipment's `details` and keep
+     `openGap`/2 + 0.012 below the pitch minus the neighbour's half-width.
+   - **Custom machines piece by piece:** give each piece its position and size, and check the
+     pieces against each other as well as against other equipment: base plates are wider than
+     the columns on them, a tank beside a column can stand on its plate.
+   - **Only what shows:** every feature you describe gets drawn, and under about 2 mm nothing
+     shows. Give small features a visible size (a seat step of 2 mm, not 0.5 mm) and say in an
+     assumption when that is larger than the real part.
+   - **Directions:** left, right, front and rear are as the operator sees the station from the
+     front (left = -X, rear = -Z). Where words could fit two things ("the right rear column"),
+     give the coordinates.
 6. **The process adds up.** Steps in order, phases `intake` → `work` → `output`, each with its
    state, action and duration. Recipe steps use the kit recipes' timings (the example's
    `process.recipes` are the kit defaults): a pick-and-place is 3.2 s with them, a screw 1.2 s.
@@ -149,7 +166,9 @@ for: sizes, reach, timings, and how the builder reads each field of a spec.
 
 Every field's `description` says what it means. The program checks the spec against it and runs
 cross-checks the schema can't express: references to ids that don't exist, an id used twice,
-parts and screws out of the robot's reach, equipment outside the footprint, product stages that
+parts and screws out of the robot's reach, parts that should lie on a piece of equipment and
+don't, grippers that open too little for their part or wider than their fingers go, equipment
+outside the footprint, product stages that
 don't match the neighbours, steps out of phase order, recipe steps whose durations don't match the
 recipe, totals that don't add up, simulated times faster than the 3D steps, assumptions that
 point at nothing.

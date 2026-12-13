@@ -17,6 +17,8 @@ set -euo pipefail
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 HERE="$REPO/agent/review"
 PILOT="$REPO/agent/pilot"
+# shellcheck source=../pilot/gpu.sh
+source "$PILOT/gpu.sh"
 TOKEN_FILE="${TWINGEN_PILOT_TOKEN:-$HOME/.config/twingen-pilot/token.env}"
 IMAGE=twingen-pilot
 NAME=twingen-fix
@@ -59,6 +61,7 @@ docker run --rm --name "$NAME" \
   --cpus 4 --memory 6g --memory-swap 6g --pids-limit 512 \
   --cap-add NET_ADMIN --cap-add NET_RAW --sysctl net.ipv6.conf.all.disable_ipv6=1 \
   --env-file "$TOKEN_FILE" -e PILOT_MODEL="$MODEL" -e PILOT_SLUG="$SLUG" \
+  "${GPU_ARGS[@]}" \
   -v "$RUN/snapshot:/snapshot:ro" \
   -v "$RUN/PROMPT.md:/pilot/PROMPT.md:ro" \
   -v "$REVIEW:/review/review.json:ro" \
@@ -68,7 +71,8 @@ docker run --rm --name "$NAME" \
   -v "$STATION:/work/src/station/generated/$SLUG" \
   -v "$RUN/verify-out:/work/verify-out" \
   "$IMAGE" >"$RUN/transcript.jsonl" 2>"$RUN/stderr.log" || STATUS=$?
-kill "$WATCHDOG" 2>/dev/null || true
+# Stop the watchdog and its sleep: a leftover sleep keeps the output pipe open for the full limit.
+kill $(pgrep -P "$WATCHDOG") "$WATCHDOG" 2>/dev/null || true
 MINUTES=$(( ($(date +%s) - START + 30) / 60 ))
 rm -rf "$RUN/snapshot"
 node "$PILOT/summarize.cjs" "$RUN/transcript.jsonl" "$MODEL" "$MINUTES" "$STATUS" | grep -E '^(exit|minutes|cost)' | sed 's/^/run-fix: /'
