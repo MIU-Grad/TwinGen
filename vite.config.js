@@ -49,6 +49,23 @@ function saveScenesToProject() {
   };
 }
 
+// The Station Builder page (agent.html) talks to the agent server (npm run agent, agent/server/).
+// Inside docker compose the server runs on the host: see agent/server/README.md.
+const AGENT_URL = process.env.TWINGEN_AGENT_URL ?? 'http://127.0.0.1:5175';
+
 export default defineConfig({
+  build: {
+    rollupOptions: {
+      input: {
+        main: fileURLToPath(new URL('./index.html', import.meta.url)),
+        agent: fileURLToPath(new URL('./agent.html', import.meta.url)),
+      },
+    },
+  },
+  server: {
+    proxy: {
+      '/agent-api': { target: AGENT_URL, changeOrigin: false },
+    },
+  },
   plugins: [saveScenesToProject()],
 });

@@ -39,7 +39,7 @@ STATUS=0
 docker run --rm \
   --cpus 1 --memory 1g --memory-swap 1g --pids-limit 256 \
   --cap-add NET_ADMIN --cap-add NET_RAW --sysctl net.ipv6.conf.all.disable_ipv6=1 \
-  --env-file "$TOKEN_FILE" -e REVIEW_MODEL="$MODEL" \
+  --env-file "$TOKEN_FILE" -e REVIEW_MODEL="$MODEL" -e REVIEW_EFFORT="${REVIEW_EFFORT:-}" \
   -v "$PACKET/REVIEW.md:/review/REVIEW.md:ro" \
   -v "$PACKET/spec.json:/review/spec.json:ro" \
   -v "$PACKET/shots:/review/shots:ro" \

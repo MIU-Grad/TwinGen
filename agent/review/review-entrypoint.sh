@@ -11,7 +11,7 @@ cd /review
 exec setpriv --reuid=node --regid=node --init-groups --inh-caps=-all --bounding-set=-all \
   env HOME=/home/node \
   timeout --signal=TERM --kill-after=30s 20m \
-  claude -p "$(cat /agent/REVIEWER.md)" --model "$REVIEW_MODEL" \
+  claude -p "$(cat /agent/REVIEWER.md)" --model "$REVIEW_MODEL" ${REVIEW_EFFORT:+--effort "$REVIEW_EFFORT"} \
     --tools Read,Glob --permission-mode dontAsk \
     --json-schema "$(cat /agent/review.schema.json)" \
     --max-budget-usd 3 --no-session-persistence \

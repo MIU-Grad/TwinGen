@@ -1,0 +1,10 @@
+{
+  "$comment": "Token prices per million tokens, as the providers list them. Used for the settings page's cost hints (D17). Check the date before trusting them.",
+  "checked": "2026-12",
+  "currency": "USD",
+  "models": {
+    "opus": { "id": "claude-opus-5-5", "name": "Opus 5.5", "input": 4, "output": 20, "cacheRead": 0.2 },
+    "sonnet": { "id": "claude-sonnet-5-5", "name": "Sonnet 5.5", "input": 2, "output": 10, "cacheRead": 0.1 },
+    "haiku": { "id": "claude-haiku-5-5", "name": "Haiku 5.5", "input": 0.1, "output": 0.5, "cacheRead": null }
+  }
+}

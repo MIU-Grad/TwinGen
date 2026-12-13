@@ -1,0 +1,132 @@
+// The Station Builder page: a four-step wizard. 1 Crew (meet the crew, choose what they run on),
+// 2 Brief (describe the station, answer the Clarifier), 3 Documents (the spec, approved there) and
+// 4 Build (the Builder in its sandbox, the automatic checks, the visual review). Hash routes
+// #/crew, #/brief, #/documents, #/build; a step opens once the one before it is done. Everything
+// the page knows comes from the agent server (npm run agent) under /agent-api.
+import './agent.css';
+import { api, money } from './api.js';
+import { h, icon, hydrateIcons } from './dom.js';
+import { renderCrew } from './crew-view.js';
+import { leaveNew, renderNew } from './new-view.js';
+
+export const STEPS = [
+  { id: 'crew', short: 'Crew', title: 'Meet the crew' },
+  { id: 'brief', short: 'Brief', title: 'Brief' },
+  { id: 'documents', short: 'Documents', title: 'Documents' },
+  { id: 'build', short: 'Build', title: 'Build' },
+];
+/** Why a step is still closed, shown on its Next button. */
+const LOCKED = { documents: 'Finish the brief first', build: 'Approve the documents first' };
+const REACH_KEY = 'twingen.agent.reach';
+const BUILT_KEY = 'twingen.agent.builtStation';
+
+const main = document.getElementById('agent');
+const stepper = document.querySelector('[data-stepper]');
+const footer = document.querySelector('[data-stepfoot]');
+let current = 0;
+/** A step's own Back / Next, for a walkthrough inside it: { prev, next, pips }. Reset on every route. */
+let nav = null;
+export function setNav(n) {
+  nav = n;
+  paintChrome();
+}
+
+/** How far the work has got, as a step number (2 to 4): the Brief is always open. */
+const reach = () => Math.min(4, Math.max(2, Number(localStorage.getItem(REACH_KEY)) || 2));
+
+/** The twin's address for the station just built, or the plain twin. */
+export const twinHref = () => {
+  const line = localStorage.getItem(BUILT_KEY);
+  return line ? `/?scene=${encodeURIComponent(line)}` : '/';
+};
+
+/** The station the last build wrote (its folder name is its scene id), or null. */
+export function setBuiltLine(id) {
+  if ((localStorage.getItem(BUILT_KEY) || null) === (id || null)) return;
+  if (id) localStorage.setItem(BUILT_KEY, id);
+  else localStorage.removeItem(BUILT_KEY);
+  paintChrome();
+}
+
+export function setReach(n) {
+  if (n === reach() && localStorage.getItem(REACH_KEY)) return;
+  localStorage.setItem(REACH_KEY, String(Math.min(4, Math.max(2, n))));
+  paintChrome();
+}
+
+export const goTo = (id) => { location.hash = `#/${id}`; };
+
+export async function refreshSpend() {
+  const el = document.querySelector('[data-spend]');
+  try {
+    const { spent } = await api('/crew');
+    // Every run on this machine, at API prices (D17). On the subscription nothing is billed per token.
+    el.replaceChildren(h('span', { class: 'ag-spend-label' }, 'Spent'), h('strong', {}, money(spent.totalUsd)), h('span', { class: 'ag-spend-cap' }, 'at API prices'));
+    el.title = 'Every agent run on this machine, its tokens priced at the API rates. On the subscription nothing is billed per token.';
+    el.hidden = false;
+  } catch {
+    el.hidden = true;
+  }
+}
+
+function paintChrome() {
+  const open = reach();
+  stepper.replaceChildren(...STEPS.flatMap((s, i) => {
+    const state = i < current ? 'done' : i === current ? 'current' : 'todo';
+    const reachable = i + 1 <= open;
+    const inner = [h('span', { class: 'ag-stepper-dot' }, state === 'done' ? icon('check', 12) : String(i + 1)), h('span', { class: 'ag-stepper-label' }, s.short)];
+    const item = reachable
+      ? h('a', { class: `ag-stepper-item is-${state}`, href: `#/${s.id}`, 'aria-current': state === 'current' ? 'step' : null }, inner)
+      : h('span', { class: `ag-stepper-item is-${state} is-locked`, 'aria-disabled': 'true', title: LOCKED[s.id] }, inner);
+    return i < STEPS.length - 1 ? [item, h('span', { class: `ag-stepper-bar${i < current ? ' is-done' : ''}`, 'aria-hidden': 'true' })] : [item];
+  }));
+
+  const prev = STEPS[current - 1];
+  const next = STEPS[current + 1];
+  const nextOpen = next && current + 2 <= open;
+  const own = (b, kind) => h('button', { type: 'button', class: `ag-btn ${kind}`, onclick: b.onClick },
+    kind === 'is-ghost' && icon('arrow-left', 16), b.label, kind === 'is-primary' && icon('arrow-right', 16));
+  const pips = nav?.pips && h('div', { class: 'ag-pips', role: 'tablist', 'aria-label': 'Walkthrough' },
+    nav.pips.labels.map((label, i) => h('button', { type: 'button', role: 'tab', class: `ag-pip${i === nav.pips.at ? ' is-current' : i < nav.pips.at ? ' is-done' : ''}`,
+      'aria-selected': String(i === nav.pips.at), 'aria-label': label, title: label, onclick: () => nav.pips.onPick(i) })));
+  footer.replaceChildren(h('div', { class: 'ag-stepfoot-inner' },
+    nav?.prev ? own(nav.prev, 'is-ghost') : prev ? h('a', { class: 'ag-btn is-ghost', href: `#/${prev.id}` }, icon('arrow-left', 16), prev.short) : h('span'),
+    pips || h('span', { class: 'ag-stepfoot-count' }, `Step ${current + 1} of ${STEPS.length}`),
+    nav?.next
+      ? own(nav.next, 'is-primary')
+      : next
+      ? nextOpen
+        ? h('a', { class: 'ag-btn is-primary', href: `#/${next.id}` }, `Next: ${next.short}`, icon('arrow-right', 16))
+        : h('span', { class: 'ag-stepfoot-locked' }, h('small', {}, LOCKED[next.id]), h('button', { type: 'button', class: 'ag-btn is-primary', disabled: true }, `Next: ${next.short}`, icon('arrow-right', 16)))
+      : localStorage.getItem(BUILT_KEY)
+      ? h('a', { class: 'ag-btn is-primary', href: twinHref() }, icon('play', 16), 'Open the station in the twin')
+      : h('span', { class: 'ag-stepfoot-locked' }, h('small', {}, 'Build the station first'), h('button', { type: 'button', class: 'ag-btn is-primary', disabled: true }, icon('play', 16), 'Open the station in the twin'))));
+}
+
+async function route() {
+  let id = location.hash.match(/^#\/(\w+)/)?.[1] ?? 'crew';
+  if (id === 'new') id = 'brief'; // the old New station link
+  let index = STEPS.findIndex((s) => s.id === id);
+  if (index < 0) index = 0;
+  if (index + 1 > reach()) index = reach() - 1; // a closed step opens the furthest open one
+  if (`#/${STEPS[index].id}` !== location.hash) history.replaceState(null, '', `#/${STEPS[index].id}`);
+  current = index;
+  leaveNew(); // the last step stops following its build
+  const step = STEPS[index];
+  document.title = `${step.title} · TwinGen Station Builder`;
+  main.dataset.view = step.id;
+  nav = null;
+  paintChrome();
+  main.replaceChildren();
+  main.classList.remove('is-entering');
+  void main.offsetWidth; // restart the enter animation
+  main.classList.add('is-entering');
+  window.scrollTo({ top: 0 });
+  if (step.id === 'crew') await renderCrew(main, { refreshSpend, setNav });
+  else await renderNew(main, { refreshSpend, step: step.id, setReach, goTo, setBuiltLine });
+}
+
+hydrateIcons();
+window.addEventListener('hashchange', route);
+route();
+refreshSpend();
