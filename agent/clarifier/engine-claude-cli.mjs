@@ -8,6 +8,9 @@
  *   const { output, costUsd, ms } = await engine.send('text');
  *
  * `schema: null` gives plain text replies (`output` is the text).
+ *
+ * `resume` (from an earlier engine's snapshot()) continues that session, e.g. after the agent
+ * server restarted: the same session id, and the running totals it had reached.
  */
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -17,17 +20,17 @@ import path from 'node:path';
 
 export const MODELS = { sonnet: 'claude-sonnet-5-5', opus: 'claude-opus-5-5', haiku: 'claude-haiku-5-5' };
 
-export function createClaudeCliEngine({ model, system, schema = null, effort = null, budgetUsd = 2, timeoutMs = 180_000, cwd = null }) {
-  const sessionId = randomUUID();
+export function createClaudeCliEngine({ model, system, schema = null, effort = null, budgetUsd = 2, timeoutMs = 180_000, cwd = null, resume = null }) {
+  const sessionId = resume?.sessionId ?? randomUUID();
   // An empty working folder: no CLAUDE.md or project settings to pick up.
   const folder = cwd ?? mkdtempSync(path.join(tmpdir(), 'clarifier-'));
   const systemFile = path.join(folder, `system-${sessionId}.md`);
   writeFileSync(systemFile, system);
-  let started = false;
+  let started = resume?.started ?? false;
   // A resumed session reports its running totals (cost and tokens since the session began), so
   // each call returns the difference from the previous one.
-  let totalCost = 0;
-  let totalUsage = {};
+  let totalCost = resume?.totalCost ?? 0;
+  let totalUsage = resume?.totalUsage ?? {};
 
   async function send(text) {
     const args = [
@@ -60,7 +63,8 @@ export function createClaudeCliEngine({ model, system, schema = null, effort = n
     return { output, costUsd, ms: result.duration_ms ?? 0, usage };
   }
 
-  return { send, sessionId, model: MODELS[model] ?? model };
+  const snapshot = () => ({ sessionId, started, totalCost, totalUsage });
+  return { send, sessionId, snapshot, model: MODELS[model] ?? model };
 }
 
 /** Per model, the numeric fields of `now` minus those of `before` (token counts, cost). */

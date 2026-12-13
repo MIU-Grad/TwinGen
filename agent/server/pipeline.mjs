@@ -1,0 +1,643 @@
+/*
+ * The pipeline behind the Station Builder page (agent.html): clarify → spec → approve → build → review, one station build
+ * at a time per build record, each step on the model and "runs on" the crew settings give it
+ * when the step starts (D17, D18). Until step 12 this is plain code around the existing pieces;
+ * the LangGraph graph of D22 replaces this file, and the HTTP API in server.mjs stays.
+ *
+ *   clarifier: agent/clarifier (Conversation + the checklist rules) on the chat sandbox or a mock
+ *   spec:      agent/spec-writer (SpecWriter + the five check layers) on the sandbox or a mock
+ *   build:     agent/pilot/run-pilot.sh --spec (the builder in its sandbox, D28) or a replay
+ *   review:    agent/review/run-loop.sh (screens, visual review, fixes; D32) or a replay
+ *
+ * Every agent call goes into the build's ledger (who, which model and effort, runs on, cost).
+ */
+import { spawn, spawnSync } from 'node:child_process';
+import { closeSync, existsSync, openSync, readdirSync, readFileSync, readSync, statSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { Conversation, clarifierPrompt, turnSchema } from '../clarifier/conversation.mjs';
+import { CHECKLIST } from '../clarifier/checklist.mjs';
+import { checkSpec } from '../spec-writer/checks.mjs';
+import { describeChanges, diffSpecs, labelFor, parsePointer } from '../spec-writer/patch.mjs';
+import { existingStations, specWriterPrompt } from '../spec-writer/prompt.mjs';
+import { SpecWriter, ownFields } from '../spec-writer/writer.mjs';
+import { MODEL_IDS } from './crew.mjs';
+import { MockSpecWriter, mockClarifierEngine, mockClarifierSuggestion, mockSet, mockSpecSuggestion, wait } from './mock.mjs';
+import { readLoopLine, readSummary } from './records.mjs';
+import { REPO, sandboxCall, sandboxChatEngine } from './sandbox.mjs';
+import { readLine } from './transcript.mjs';
+
+const rel = (file) => path.relative(REPO, file);
+const readJson = (file) => {
+  try { return JSON.parse(readFileSync(file, 'utf8')); } catch { return null; }
+};
+const readText = (file) => {
+  try { return readFileSync(file, 'utf8'); } catch { return null; }
+};
+const MAX_EVENTS = 240;
+
+export class BusyError extends Error {}
+
+export class Pipeline {
+  constructor({ store, hub, pool, crew }) {
+    this.store = store;
+    this.hub = hub;
+    this.pool = pool;
+    this.crew = crew;
+    this.children = new Map();
+  }
+
+  // ---- Shared ------------------------------------------------------------------------------
+
+  publish(build) {
+    this.store.save(build);
+    this.hub.emit({ type: 'build', id: build.id, build: view(build) });
+  }
+
+  progress(build, text) {
+    this.hub.emit({ type: 'progress', id: build.id, text, at: new Date().toISOString() });
+  }
+
+  config(role) {
+    const choice = this.crew().roles[role];
+    return { runsOn: choice.runsOn, model: choice.model, effort: choice.effort, mock: choice.mock };
+  }
+
+  ledger(build, entry) {
+    build.ledger.push({ at: new Date().toISOString(), ...entry, costUsd: Math.round((entry.costUsd ?? 0) * 1e6) / 1e6 });
+  }
+
+  /** Runs one step of a build in the background; the page follows it through the events. */
+  job(build, role, label, task) {
+    if (build.busy) throw new BusyError(`${build.busy.label}: wait for it to finish.`);
+    build.busy = { role, label, startedAt: new Date().toISOString() };
+    build.error = null;
+    this.publish(build);
+    const run = (async () => {
+      try {
+        await task();
+      } catch (error) {
+        build.error = String(error?.message ?? error);
+        for (const stage of ['build', 'review']) {
+          if (build[stage]?.status === 'running') {
+            build[stage].status = 'failed';
+            build[stage].finishedAt = new Date().toISOString();
+          }
+        }
+      } finally {
+        build.busy = null;
+        this.publish(build);
+      }
+    })();
+    return run;
+  }
+
+  // ---- Clarifier (D33) ---------------------------------------------------------------------
+
+  conversation(build) {
+    const record = build.clarifier;
+    if (!record.runsOn) Object.assign(record, this.config('clarifier'), { generation: 1 });
+    const onSnapshot = (snapshot) => { record.engine = snapshot; };
+    const engine = record.runsOn === 'mock'
+      ? mockClarifierEngine({ setId: record.mock, cursor: record.engine?.cursor ?? 0, onSnapshot })
+      : sandboxChatEngine({ pool: this.pool, buildId: build.id, key: `clarifier-${record.generation}`, model: record.model, system: clarifierPrompt(), schema: turnSchema(), effort: record.effort, resume: record.engine, onSnapshot });
+    if (record.runsOn === 'mock') record.mock = engine.setId;
+    const conversation = new Conversation({
+      engine,
+      onEvent: (event) => {
+        if (event.type === 'repair') this.progress(build, `The checker sent the reply back (${event.problems.length} problem${event.problems.length === 1 ? '' : 's'}); asking again.`);
+      },
+    });
+    if (record.state) conversation.state = record.state;
+    return conversation;
+  }
+
+  clarifierSend(build, text) {
+    const message = String(text ?? '').trim();
+    if (!message) throw new Error('Write a message first.');
+    if (message.length > 8000) throw new Error('That message is too long (8,000 characters at most).');
+    if (build.clarifier.done) throw new Error('The brief is confirmed. Change the spec instead.');
+    return this.job(build, 'clarifier', 'The clarifier is replying', async () => {
+      const conversation = this.conversation(build);
+      const entry = await conversation.send(message);
+      const record = build.clarifier;
+      record.log.push({ at: new Date().toISOString(), user: entry.user, turn: entry.turn, problems: entry.problems, repairs: entry.repairs.length, costUsd: entry.costUsd, ms: entry.ms });
+      record.state = conversation.state;
+      record.done = conversation.done;
+      record.costUsd += entry.costUsd;
+      this.ledger(build, { role: 'clarifier', what: `turn ${record.log.length} (${entry.turn.kind})`, model: record.runsOn === 'mock' ? `mock:${record.mock}` : record.model, effort: record.effort, runsOn: record.runsOn, costUsd: entry.costUsd, ms: entry.ms });
+      const station = conversation.brief?.station;
+      if (station && (build.title === 'New station' || build.titleFromBrief)) {
+        build.title = station.charAt(0).toUpperCase() + station.slice(1);
+        build.titleFromBrief = true;
+      }
+    });
+  }
+
+  clarifierRestart(build) {
+    if (build.spec) throw new Error('A spec is already written from this brief.');
+    if (build.busy) throw new BusyError(`${build.busy.label}: wait for it to finish.`);
+    const generation = (build.clarifier.generation ?? 1) + 1;
+    build.clarifier = { runsOn: null, model: null, effort: null, mock: null, log: [], state: null, done: false, engine: null, costUsd: 0 };
+    // A new session key, so the sandbox starts a fresh conversation.
+    Object.assign(build.clarifier, this.config('clarifier'), { generation });
+    this.publish(build);
+  }
+
+  // ---- Spec writer (D35) -------------------------------------------------------------------
+
+  writer(build) {
+    const record = build.spec;
+    const brief = build.clarifier.state?.brief;
+    const options = { brief, stations: existingStations(), onEvent: (event) => {
+      if (event.type === 'repair') this.progress(build, `The checks found ${event.problems.length} problem${event.problems.length === 1 ? '' : 's'}; the spec writer is fixing ${event.problems.length === 1 ? 'it' : 'them'}.`);
+    } };
+    const writer = record.runsOn === 'mock'
+      ? new MockSpecWriter({ ...options, setId: record.mock, cursor: record.mockCursor ?? 0 })
+      : new SpecWriter({ ...options, call: sandboxCall({ pool: this.pool, buildId: build.id, model: record.model, system: specWriterPrompt(), effort: record.effort }) });
+    if (record.runsOn === 'mock') record.mock = writer.setId;
+    if (record.current) {
+      writer.spec = record.current;
+      writer.problems = record.problems ?? [];
+      writer.warnings = record.warnings ?? [];
+      writer.history = record.history ?? [];
+      writer.proposal = record.proposal ?? null;
+    }
+    return writer;
+  }
+
+  /** The calls a writer made since `from`, into the ledger. */
+  ledgerCalls(build, writer, from) {
+    const record = build.spec;
+    writer.log.slice(from).forEach((call) => {
+      record.costUsd += call.costUsd ?? 0;
+      this.ledger(build, { role: 'specWriter', what: call.purpose, model: record.runsOn === 'mock' ? `mock:${record.mock}` : record.model, effort: record.effort, runsOn: record.runsOn, costUsd: call.costUsd ?? 0, ms: call.ms ?? 0 });
+    });
+  }
+
+  saveWriter(build, writer) {
+    const record = build.spec;
+    record.current = writer.spec;
+    record.problems = writer.problems;
+    record.warnings = writer.warnings;
+    record.history = writer.history.map((entry) => ({ at: entry.at ?? new Date().toISOString(), ...entry }));
+    record.proposal = writer.proposal;
+    if (writer.cursor != null) record.mockCursor = writer.cursor;
+  }
+
+  assertIdle(build) {
+    if (build.busy) throw new BusyError(`${build.busy.label}: wait for it to finish.`);
+  }
+
+  specWrite(build) {
+    this.assertIdle(build);
+    if (!build.clarifier.done) throw new Error('Confirm the brief with the clarifier first.');
+    if (build.spec?.current) throw new Error('The spec is already written.');
+    build.spec = { ...this.config('specWriter'), current: null, problems: [], warnings: [], history: [], proposal: null, thread: [], message: null, costUsd: 0, approvedAt: null };
+    return this.job(build, 'specWriter', 'The spec writer is writing the spec', async () => {
+      const writer = this.writer(build);
+      const written = await writer.write();
+      this.saveWriter(build, writer);
+      build.spec.message = written.message;
+      build.spec.repairs = written.repairs.length;
+      this.ledgerCalls(build, writer, 0);
+    });
+  }
+
+  specChange(build, request) {
+    const text = String(request ?? '').trim();
+    if (!text) throw new Error('Say what to change.');
+    if (text.length > 4000) throw new Error('That request is too long (4,000 characters at most).');
+    const record = build.spec;
+    if (!record?.current) throw new Error('There is no spec yet.');
+    if (record.current.meta.status === 'approved') throw new Error('The spec is approved; it can no longer change here.');
+    if (record.proposal) throw new Error('Accept or reject the change shown first.');
+    return this.job(build, 'specWriter', 'The spec writer is working on your change', async () => {
+      const writer = this.writer(build);
+      const from = writer.log.length;
+      const result = await writer.propose(text);
+      this.saveWriter(build, writer);
+      record.thread.push({ at: new Date().toISOString(), request: text, kind: result.kind, message: result.message, lines: result.lines, problems: result.problems, warnings: result.warnings ?? [], ignoredOwned: result.ignoredOwned ?? [], outcome: result.kind === 'changes' ? 'pending' : 'none', mockRequest: result.mockRequest ?? null });
+      this.ledgerCalls(build, writer, from);
+    });
+  }
+
+  specDecide(build, accept) {
+    const record = build.spec;
+    if (!record?.proposal) throw new Error('There is no change waiting.');
+    if (build.busy) throw new BusyError(`${build.busy.label}: wait for it to finish.`);
+    const writer = this.writer(build);
+    if (accept) writer.accept();
+    else writer.reject();
+    this.saveWriter(build, writer);
+    const last = record.thread.findLast((entry) => entry.outcome === 'pending');
+    if (last) {
+      last.outcome = accept ? 'accepted' : 'rejected';
+      if (accept) last.revision = record.current.meta.revision;
+    }
+    this.publish(build);
+  }
+
+  /** Back to an earlier revision, as a new revision (version history with undo, D12). */
+  specRevert(build, revision) {
+    const record = build.spec;
+    if (!record?.current) throw new Error('There is no spec yet.');
+    if (record.current.meta.status === 'approved') throw new Error('The spec is approved.');
+    if (record.proposal) throw new Error('Accept or reject the change shown first.');
+    if (build.busy) throw new BusyError(`${build.busy.label}: wait for it to finish.`);
+    const target = record.history.find((entry) => entry.revision === Number(revision));
+    if (!target || target.revision === record.current.meta.revision) throw new Error('No such earlier revision.');
+    const before = record.current;
+    const next = ownFields(structuredClone(target.spec), { revision: before.meta.revision + 1, status: 'draft', before });
+    next.meta.id = before.meta.id;
+    const checked = checkSpec(next, { brief: build.clarifier.state?.brief, mode: 'change', before, stations: existingStations() });
+    const lines = describeChanges(diffSpecs(before, next), before, next);
+    record.current = next;
+    record.problems = checked.problems;
+    record.warnings = checked.warnings;
+    record.history.push({ at: new Date().toISOString(), revision: next.meta.revision, spec: structuredClone(next), request: `Back to revision ${target.revision}`, lines });
+    this.publish(build);
+  }
+
+  specApprove(build) {
+    const record = build.spec;
+    if (build.busy) throw new BusyError(`${build.busy.label}: wait for it to finish.`);
+    if (record?.proposal) throw new Error('Accept or reject the change shown first.');
+    const writer = this.writer(build);
+    writer.approve(); // refuses while the checks still list problems
+    this.saveWriter(build, writer);
+    record.approvedAt = new Date().toISOString();
+    writeFileSync(path.join(this.store.folder(build.id), 'spec.approved.json'), `${JSON.stringify(record.current, null, 2)}\n`);
+    this.ledger(build, { role: 'you', what: `approved revision ${record.current.meta.revision}`, runsOn: 'local', costUsd: 0 });
+    this.publish(build);
+  }
+
+  // ---- Builder (the pilot, D28) ------------------------------------------------------------
+
+  liveSandboxBusy() {
+    const running = this.store.list().find((other) => (other.build?.status === 'running' && other.build.runsOn !== 'mock') || (other.review?.status === 'running' && other.review.runsOn !== 'mock'));
+    if (running) return `“${running.title}” is using the build sandbox. One build or review runs at a time.`;
+    return null;
+  }
+
+  buildStart(build) {
+    this.assertIdle(build);
+    const spec = build.spec?.current;
+    if (spec?.meta?.status !== 'approved') throw new Error('Approve the spec first.');
+    if (build.build?.status === 'running') throw new Error('The build is already running.');
+    const config = this.config('builder');
+    if (config.runsOn !== 'mock') {
+      const busy = this.liveSandboxBusy();
+      if (busy) throw new BusyError(busy);
+    }
+    build.build = { ...config, status: 'running', startedAt: new Date().toISOString(), finishedAt: null, events: [], lines: [], station: null, run: null, costUsd: 0, result: null };
+    build.review = null;
+    return this.job(build, 'builder', 'The builder is writing the station', () => (config.runsOn === 'mock' ? this.buildReplay(build) : this.buildLive(build)));
+  }
+
+  pushEvent(build, record, event) {
+    record.events.push(event);
+    if (record.events.length > MAX_EVENTS) record.events.splice(0, record.events.length - MAX_EVENTS);
+    this.hub.emit({ type: 'event', id: build.id, stage: record === build.build ? 'build' : 'review', event });
+  }
+
+  async buildReplay(build) {
+    const record = build.build;
+    const { entry, data } = mockSet('builder', record.mock);
+    record.mock = entry.id;
+    record.station = data.station;
+    record.model = data.model;
+    const last = Math.max(1, ...data.events.map((event) => event.t ?? 0));
+    const span = 40_000;
+    let clock = 0;
+    for (const event of data.events) {
+      const due = ((event.t ?? 0) / last) * span;
+      await wait(Math.max(0, due - clock));
+      clock = Math.max(clock, due);
+      if (record.status !== 'running') return;
+      this.pushEvent(build, record, { ...event, replayAt: new Date().toISOString() });
+    }
+    record.result = { summary: data.summary, report: data.report, notes: data.notes, shots: data.shots, recordedCostUsd: data.summary.costUsd };
+    record.status = data.report.passed ? 'passed' : 'failed';
+    record.finishedAt = new Date().toISOString();
+    this.ledger(build, { role: 'builder', what: 'build (replay)', model: `mock:${entry.id}`, runsOn: 'mock', costUsd: 0 });
+  }
+
+  buildSlug(spec, model) {
+    const base = `${spec.meta.id}-${model}`;
+    if (!existsSync(path.join(REPO, 'src/station/generated', base))) return { slug: base, tag: '' };
+    for (let tag = 2; tag < 100; tag += 1) {
+      if (!existsSync(path.join(REPO, 'src/station/generated', `${base}-${tag}`))) return { slug: `${base}-${tag}`, tag: String(tag) };
+    }
+    throw new Error('Too many builds of this station already exist in src/station/generated/.');
+  }
+
+  async buildLive(build) {
+    const record = build.build;
+    const spec = build.spec.current;
+    const specFile = path.join(this.store.folder(build.id), 'spec.approved.json');
+    const { slug, tag } = this.buildSlug(spec, record.model);
+    record.station = slug;
+    const args = ['agent/pilot/run-pilot.sh', record.model, ...(tag ? [tag] : []), '--spec', specFile];
+    const env = { ...process.env, PILOT_EFFORT: record.effort ?? '' };
+    let tail = null;
+    const code = await this.spawnScript(build, 'build', args, env, (line) => {
+      const match = line.match(/Record: (\S+)$/);
+      if (match && !record.run) {
+        record.run = rel(match[1]);
+        tail = this.tailTranscript(build, record, path.join(match[1], 'transcript.jsonl'));
+      }
+    });
+    tail?.stop();
+    record.finishedAt = new Date().toISOString();
+    const runDir = record.run ? path.join(REPO, record.run) : null;
+    const summary = runDir ? readSummary(readText(path.join(runDir, 'summary.txt'))) : null;
+    const report = runDir ? readJson(path.join(runDir, 'verify-out', slug, 'report.json')) : null;
+    if (record.status === 'stopped') return;
+    if (!summary?.model) {
+      record.status = 'failed';
+      throw new Error(`The builder didn't start: ${record.lines.at(-1) ?? `run-pilot.sh exited ${code}`}`);
+    }
+    record.costUsd = summary.costUsd ?? 0;
+    record.result = { summary, report: report ? compactReport(report) : null, notes: readText(path.join(REPO, 'src/station/generated', slug, 'NOTES.md')), shots: report ? reportShots(report, runDir, slug) : [] };
+    const criteria = record.result.report?.criteria ?? [];
+    record.status = summary.exitStatus === 0 && report?.passed && criteria.every((criterion) => criterion.result !== 'fail') ? 'passed' : 'failed';
+    this.ledger(build, { role: 'builder', what: `build ${slug}`, model: record.model, effort: record.effort, runsOn: record.runsOn, costUsd: record.costUsd, ms: (summary.minutes ?? 0) * 60_000 });
+  }
+
+  /** Follows a stream-json transcript while the sandbox writes it. */
+  tailTranscript(build, record, file) {
+    let offset = 0;
+    let rest = '';
+    const read = () => {
+      if (!existsSync(file)) return;
+      const size = statSync(file).size;
+      if (size <= offset) return;
+      const handle = openSync(file, 'r');
+      const buffer = Buffer.alloc(size - offset);
+      readSync(handle, buffer, 0, buffer.length, offset);
+      closeSync(handle);
+      offset = size;
+      const lines = `${rest}${buffer.toString('utf8')}`.split('\n');
+      rest = lines.pop();
+      const started = Date.parse(record.startedAt);
+      for (const line of lines) {
+        const event = readLine(line);
+        if (!event) continue;
+        if (event.kind === 'result' && event.costUsd != null) record.costUsd = event.costUsd;
+        this.pushEvent(build, record, { ...event, t: event.at ? Math.round((Date.parse(event.at) - started) / 1000) : null });
+      }
+    };
+    const timer = setInterval(() => {
+      read();
+      this.store.save(build);
+    }, 2000);
+    return { stop: () => { clearInterval(timer); read(); } };
+  }
+
+  /** Runs a sandbox script from the repo root, its output lines into the record. */
+  spawnScript(build, stage, args, env, onLine) {
+    const record = build[stage];
+    return new Promise((resolve) => {
+      const child = spawn('bash', args, { cwd: REPO, env, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
+      this.children.set(`${build.id}:${stage}`, child);
+      const take = (chunk) => String(chunk).split('\n').map((line) => line.trim()).filter(Boolean).forEach((line) => {
+        record.lines.push(line);
+        if (record.lines.length > 80) record.lines.splice(0, record.lines.length - 80);
+        this.hub.emit({ type: 'line', id: build.id, stage, line });
+        onLine(line);
+      });
+      child.stdout.on('data', take);
+      child.stderr.on('data', take);
+      child.on('close', (code) => {
+        this.children.delete(`${build.id}:${stage}`);
+        resolve(code);
+      });
+    });
+  }
+
+  stop(build, stage) {
+    const record = build[stage];
+    if (record?.status !== 'running') throw new Error('Nothing is running.');
+    record.status = 'stopped';
+    record.finishedAt = new Date().toISOString();
+    const child = this.children.get(`${build.id}:${stage}`);
+    if (child) {
+      try { process.kill(-child.pid, 'SIGTERM'); } catch { /* already gone */ }
+      for (const name of stage === 'build' ? ['twingen-pilot'] : ['twingen-fix']) spawnSync('docker', ['stop', '-t', '20', name], { stdio: 'ignore' });
+    }
+    this.publish(build);
+  }
+
+  // ---- Review loop (D32) -------------------------------------------------------------------
+
+  reviewStart(build) {
+    this.assertIdle(build);
+    if (!['passed', 'failed'].includes(build.build?.status)) throw new Error('Build the station first.');
+    if (build.review?.status === 'running') throw new Error('The review is already running.');
+    const reviewer = this.config('reviewer');
+    const fixer = this.config('fixer');
+    const mock = reviewer.runsOn === 'mock' || fixer.runsOn === 'mock';
+    if (!mock && build.build.runsOn === 'mock') throw new Error('The build was a replay, so there is no station of this build to review. Put the reviewer on Mock, or build it for real.');
+    if (!mock) {
+      const busy = this.liveSandboxBusy();
+      if (busy) throw new BusyError(busy);
+    }
+    build.review = { runsOn: mock ? 'mock' : reviewer.runsOn, reviewer: reviewer.model, reviewerEffort: reviewer.effort, fixer: fixer.model, fixerEffort: fixer.effort, mock: reviewer.mock ?? fixer.mock, status: 'running', startedAt: new Date().toISOString(), finishedAt: null, station: mock ? null : build.build.station, loop: null, lines: [], events: [], rounds: [], end: null, costUsd: 0 };
+    return this.job(build, 'reviewer', 'The visual review loop is running', () => (mock ? this.reviewReplay(build) : this.reviewLive(build)));
+  }
+
+  async reviewReplay(build) {
+    const record = build.review;
+    const { entry, data } = mockSet('reviewer', record.mock);
+    record.mock = entry.id;
+    record.station = data.station;
+    record.reviewer = data.reviewer;
+    record.fixer = data.builder;
+    for (const line of data.lines) {
+      await wait(2200);
+      if (record.status !== 'running') return;
+      record.lines.push(line);
+      this.hub.emit({ type: 'line', id: build.id, stage: 'review', line });
+      const event = readLoopLine(line);
+      if (event?.kind === 'review') {
+        const round = data.rounds.find((item) => item.round === event.round);
+        record.rounds.push({ ...event, costUsd: 0, recordedCostUsd: event.costUsd, review: round.review, shots: round.shots, fix: null });
+      }
+      if (event?.kind === 'fix') {
+        const round = record.rounds.find((item) => item.round === event.round - 1);
+        if (round) round.fix = { ...event, costUsd: 0, recordedCostUsd: event.costUsd };
+      }
+      if (event?.kind === 'end') record.end = event;
+      this.publish(build);
+    }
+    record.status = record.end?.accepted ? 'accepted' : 'handedOver';
+    record.finishedAt = new Date().toISOString();
+    this.ledger(build, { role: 'reviewer', what: 'review loop (replay)', model: `mock:${entry.id}`, runsOn: 'mock', costUsd: 0 });
+  }
+
+  async reviewLive(build) {
+    const record = build.review;
+    const slug = record.station;
+    const startedMs = Date.now();
+    const loopsDir = path.join(REPO, 'agent/review/runs/loop');
+    const findLoop = () => {
+      if (record.loop || !existsSync(loopsDir)) return;
+      const found = readdirSync(loopsDir).filter((name) => name.startsWith(`${slug}-`) && statSync(path.join(loopsDir, name)).mtimeMs >= startedMs - 60_000).sort().at(-1);
+      if (found) record.loop = rel(path.join(loopsDir, found));
+    };
+    const env = { ...process.env, REVIEW_EFFORT: record.reviewerEffort ?? '', PILOT_EFFORT: record.fixerEffort ?? '' };
+    const code = await this.spawnScript(build, 'review', ['agent/review/run-loop.sh', slug, record.fixer, record.reviewer], env, (line) => {
+      findLoop();
+      const event = readLoopLine(line);
+      if (!event) return;
+      if (event.kind === 'review') {
+        const dir = path.join(REPO, record.loop ?? '', `round${event.round}`);
+        const review = readJson(path.join(dir, 'packet/reviews', record.reviewer, 'review.json'));
+        record.rounds.push({ ...event, review, shots: review ? roundShots(review, dir) : {}, fix: null });
+        record.costUsd += event.costUsd ?? 0;
+        this.ledger(build, { role: 'reviewer', what: `review ${event.round}`, model: record.reviewer, effort: record.reviewerEffort, runsOn: record.runsOn, costUsd: event.costUsd ?? 0 });
+      }
+      if (event.kind === 'fix') {
+        const round = record.rounds.find((item) => item.round === event.round - 1);
+        if (round) round.fix = event;
+        record.costUsd += event.costUsd ?? 0;
+        this.ledger(build, { role: 'fixer', what: `fix ${event.round}`, model: record.fixer, effort: record.fixerEffort, runsOn: record.runsOn, costUsd: event.costUsd ?? 0, ms: (event.minutes ?? 0) * 60_000 });
+      }
+      if (event.kind === 'end') record.end = event;
+      this.publish(build);
+    });
+    if (record.status === 'stopped') return;
+    record.finishedAt = new Date().toISOString();
+    if (!record.end) {
+      record.status = 'failed';
+      throw new Error(`The review loop stopped early: ${record.lines.at(-1) ?? `run-loop.sh exited ${code}`}`);
+    }
+    record.status = record.end.accepted ? 'accepted' : 'handedOver';
+  }
+}
+
+// ---- What the page gets ----------------------------------------------------------------------
+
+function compactReport(report) {
+  return {
+    passed: report.passed,
+    time: report.time,
+    triangles: report.triangles,
+    meshes: report.meshes,
+    problems: report.problems ?? [],
+    warnings: report.warnings ?? [],
+    consoleErrors: (report.consoleErrors ?? []).length,
+    criteria: (report.spec?.results ?? []).map(({ id, text, checkedBy, result, detail }) => ({ id, text, checkedBy, result, detail: detail ?? null })),
+  };
+}
+
+/** The report's screenshots (the files in the run's verify-out), the plain views first. */
+function reportShots(report, runDir, slug) {
+  const items = [...(report.screenshots ?? []), ...(report.review ?? []).flatMap((criterion) => criterion.screenshots.map((shot) => ({ ...shot, criterion: criterion.id })))];
+  const seen = new Set();
+  return items.map((item) => {
+    const file = path.join(runDir, 'verify-out', slug, path.basename(item.file));
+    if (seen.has(file) || !existsSync(file)) return null;
+    seen.add(file);
+    return { file: rel(file), time: item.time, cam: item.cam, criterion: item.criterion ?? null };
+  }).filter(Boolean);
+}
+
+/** Screenshot name in a review → its file in the round's packet. */
+function roundShots(review, dir) {
+  const names = [...review.criteria.flatMap((criterion) => criterion.problems), ...review.otherProblems].flatMap((problem) => problem.screenshots);
+  return Object.fromEntries([...new Set(names)].map((name) => [name, path.join(dir, 'packet', name)]).filter(([, file]) => existsSync(file)).map(([name, file]) => [name, rel(file)]));
+}
+
+const TOPIC_TITLES = Object.fromEntries(CHECKLIST.map((topic) => [topic.id, topic.title]));
+
+/** Which stage the build is at, for the list and the spine. */
+export function stageOf(build) {
+  if (!build.clarifier?.done) return 'describe';
+  if (build.spec?.current?.meta?.status !== 'approved') return 'spec';
+  if (!build.build || build.build.status === 'running' || build.build.status === 'stopped') return 'build';
+  if (!build.review || build.review.status === 'running' || build.review.status === 'stopped') return 'review';
+  return 'done';
+}
+
+export function view(build) {
+  const clarifier = build.clarifier;
+  const spec = build.spec;
+  const assumptions = spec?.current?.assumptions?.map((assumption) => ({
+    ...assumption,
+    refLabels: (assumption.refs ?? []).map((ref) => {
+      try { return labelFor(spec.current, parsePointer(ref)); } catch { return ref; }
+    }),
+  })) ?? null;
+  return {
+    id: build.id,
+    title: build.title,
+    createdAt: build.createdAt,
+    updatedAt: build.updatedAt,
+    stage: stageOf(build),
+    busy: build.busy,
+    error: build.error,
+    clarifier: {
+      runsOn: clarifier.runsOn,
+      model: clarifier.model,
+      modelId: MODEL_IDS[clarifier.model] ?? null,
+      effort: clarifier.effort,
+      mock: clarifier.mock,
+      log: clarifier.log,
+      brief: clarifier.state?.brief ?? null,
+      questionsAsked: clarifier.state?.questionsAsked ?? 0,
+      done: clarifier.done,
+      costUsd: clarifier.costUsd,
+      topicTitles: TOPIC_TITLES,
+      suggestion: clarifier.runsOn === 'mock' && !clarifier.done ? mockClarifierSuggestion(clarifier.mock, clarifier.engine?.cursor ?? 0) : null,
+    },
+    spec: spec && {
+      runsOn: spec.runsOn,
+      model: spec.model,
+      effort: spec.effort,
+      mock: spec.mock,
+      current: spec.current,
+      assumptions,
+      problems: spec.problems,
+      warnings: spec.warnings,
+      approvable: Boolean(spec.current) && spec.problems.length === 0 && !spec.proposal && spec.current.meta.status !== 'approved',
+      history: spec.history.map(({ revision, request, lines, at }) => ({ revision, request, lines, at })),
+      proposal: spec.proposal && { request: spec.proposal.request, message: spec.proposal.message, problems: spec.proposal.problems, warnings: spec.proposal.warnings, lines: describeChanges(spec.proposal.changes, spec.current, spec.proposal.spec) },
+      thread: spec.thread,
+      message: spec.message,
+      repairs: spec.repairs ?? 0,
+      costUsd: spec.costUsd,
+      approvedAt: spec.approvedAt,
+      suggestion: spec.runsOn === 'mock' && spec.current && spec.current.meta.status !== 'approved' ? mockSpecSuggestion(spec.mock, spec.mockCursor ?? 0) : null,
+    },
+    build: build.build,
+    review: build.review,
+    ledger: build.ledger,
+    costUsd: Math.round(build.ledger.reduce((sum, entry) => sum + (entry.costUsd ?? 0), 0) * 100) / 100,
+  };
+}
+
+/** A short line per build for the list. */
+export function summary(build) {
+  const full = view(build);
+  return {
+    id: full.id,
+    title: full.title,
+    stage: full.stage,
+    busy: full.busy,
+    error: full.error,
+    updatedAt: full.updatedAt,
+    createdAt: full.createdAt,
+    costUsd: full.costUsd,
+    station: build.build?.station ?? null,
+    buildStatus: build.build?.status ?? null,
+    reviewStatus: build.review?.status ?? null,
+    openTopics: full.clarifier.brief?.topics?.filter((topic) => topic.source === 'open').length ?? null,
+    turns: full.clarifier.log.length,
+    lastReply: full.clarifier.log.at(-1)?.turn?.kind ?? null,
+    guesses: full.spec?.assumptions?.length ?? null,
+    specStatus: full.spec?.current?.meta?.status ?? null,
+    revision: full.spec?.current?.meta?.revision ?? null,
+    runsOn: [full.clarifier.runsOn, full.spec?.runsOn, build.build?.runsOn, build.review?.runsOn].filter(Boolean),
+  };
+}

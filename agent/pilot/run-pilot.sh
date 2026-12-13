@@ -91,7 +91,7 @@ STATUS=0
 docker run --rm --name "$NAME" \
   --cpus 4 --memory 6g --memory-swap 6g --pids-limit 512 \
   --cap-add NET_ADMIN --cap-add NET_RAW --sysctl net.ipv6.conf.all.disable_ipv6=1 \
-  --env-file "$TOKEN_FILE" -e PILOT_MODEL="$MODEL" -e PILOT_SLUG="$SLUG" -e PILOT_NAME="$STATION_NAME" \
+  --env-file "$TOKEN_FILE" -e PILOT_MODEL="$MODEL" -e PILOT_EFFORT="${PILOT_EFFORT:-}" -e PILOT_SLUG="$SLUG" -e PILOT_NAME="$STATION_NAME" \
   "${GPU_ARGS[@]}" \
   -v "$RUN/snapshot:/snapshot:ro" \
   -v "$PILOT/PROMPT.md:/pilot/PROMPT.md:ro" \

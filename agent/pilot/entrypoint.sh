@@ -22,5 +22,5 @@ cd /work
 exec setpriv --reuid=node --regid=node --init-groups --inh-caps=-all --bounding-set=-all \
   env HOME=/home/node \
   timeout --signal=TERM --kill-after=30s 45m \
-  claude -p "$prompt" --model "$PILOT_MODEL" --output-format stream-json --verbose \
+  claude -p "$prompt" --model "$PILOT_MODEL" ${PILOT_EFFORT:+--effort "$PILOT_EFFORT"} --output-format stream-json --verbose \
     --dangerously-skip-permissions

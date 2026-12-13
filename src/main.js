@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {
   ArrowDownToDot,
+  Bot,
   Box,
   CircleHelp,
   Clapperboard,
@@ -54,6 +55,7 @@ import { ModelTemplates } from './studio/ModelTemplates.js';
 import { SceneMode } from './studio/SceneMode.js';
 import { SelectionHighlight } from './studio/SelectionHighlight.js';
 import { lastMode, rememberLastMode, rememberLastScene } from './studio/SceneStore.js';
+import { getBuiltInScene } from './station/registry.js';
 import { MachineTab } from './app/MachineTab.js';
 import { SceneTab } from './app/SceneTab.js';
 import { readTestAddress, seedRandom, StationProbe } from './verify/TestAddress.js';
@@ -65,7 +67,7 @@ import './style.css';
 // This file builds the shared view, switches tabs and runs the frame loop. Each tab's exit()
 // puts away everything it owns, so nothing of one tab shows or reacts in the other.
 
-createIcons({ icons: { ArrowDownToDot, Box, CircleHelp, Clapperboard, CopyPlus, Cpu, Crosshair, Download, Factory, Focus, Grid3x3, HardDriveDownload, LandPlot, LayoutGrid, ListTree, Maximize, MousePointer2, Move, Pause, Play, PlayCircle, Plus, RectangleHorizontal, Redo2, Rotate3d, RotateCw, SlidersHorizontal, Square, TerminalSquare, Trash2, Undo2, Upload, Wrench, X } });
+createIcons({ icons: { ArrowDownToDot, Bot, Box, CircleHelp, Clapperboard, CopyPlus, Cpu, Crosshair, Download, Factory, Focus, Grid3x3, HardDriveDownload, LandPlot, LayoutGrid, ListTree, Maximize, MousePointer2, Move, Pause, Play, PlayCircle, Plus, RectangleHorizontal, Redo2, Rotate3d, RotateCw, SlidersHorizontal, Square, TerminalSquare, Trash2, Undo2, Upload, Wrench, X } });
 
 // Test address (?station=…&t=…&cam=…, src/verify/TestAddress.js): one station at one moment,
 // for the verification harness. Seeded first, so every noise texture comes out the same.
@@ -386,6 +388,18 @@ async function startUp() {
       return setMode('scene');
     });
     return;
+  }
+  // ?scene=<id>: open that built-in scene (the Station Builder links a line it just built here).
+  // The address is then cleared; the scene stays the last one used, so a refresh keeps it.
+  const sceneId = new URLSearchParams(window.location.search).get('scene');
+  if (sceneId) {
+    window.history.replaceState(null, '', window.location.pathname + window.location.hash);
+    if (getBuiltInScene(sceneId)) {
+      rememberLastScene(`builtin:${sceneId}`);
+      await setMode('scene');
+      return;
+    }
+    status.error(`The scene "${sceneId}" is not in this twin. If it was just built, reload the page.`);
   }
   await setMode(lastMode() === 'scene' ? 'scene' : 'machine');
 }
