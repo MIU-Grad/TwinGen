@@ -6,19 +6,20 @@ import { robotOf } from '../station/kit/Robots.js';
  * app (the test address, src/verify/TestAddress.js), and catch most mistakes before anyone looks
  * at a screenshot.
  *
- *   structureProblems(root)   once: every object named, triangle and mesh budget
+ *   structureProblems(root)   once: every object named (the run counts triangles and meshes at every
+ *                             sample and judges the budget on the busiest moment, D20)
  *   sceneProblems(root)       at one moment: invalid positions, below the floor, outside the
  *                             station's footprint, robots asked for targets they can't reach,
  *                             six-axis arms that jumped between configurations
  *   StationRun                drives a station's runtime with fixed time steps, samples
  *                             sceneProblems along the way and records the steps it went through
  *
- * A problem is { check, message, object? }. The checks that need a spec (cycle time, every
- * planned step ran, each part within 5 mm of its target) come with the spec format.
+ * A problem is { check, message, object? }. The checks that need a spec (cycle time, step order,
+ * each part within 5 mm of its end pose) are in SpecChecks.js.
  */
 
 /** Station budget (handbook "Quality bar", plan D20). */
-export const STATION_BUDGET = Object.freeze({ triangles: 150_000, meshes: 800 });
+export const STATION_BUDGET = Object.freeze({ triangles: 150_000, meshes: 1_200 });
 
 /** How each check is described in reports. */
 export const CHECKS = Object.freeze({
@@ -184,8 +185,11 @@ export class StationRun {
     this.nextSample = 0;
     this.transitions = [];
     this.found = new Map();
+    this.budget = budget;
     this.structure = structureProblems(runtime.root, { budget });
-    this.structure.problems.forEach((problem) => this.note(problem));
+    // The budget is judged on the busiest moment (products are made during the cycle), in report().
+    this.structure.problems.filter((problem) => problem.check !== 'budget').forEach((problem) => this.note(problem));
+    this.peak = { triangles: this.structure.triangles, meshes: this.structure.meshes, time: 0 };
     runtime.setSpeed(1);
     runtime.start();
     this.record();
@@ -222,6 +226,10 @@ export class StationRun {
   sample() {
     this.nextSample = this.time + this.sampleEvery;
     sceneProblems(this.runtime.root, this.checks).forEach((problem) => this.note(problem));
+    const { triangles, meshes } = countGeometry(this.runtime.root);
+    if (triangles > this.peak.triangles || meshes > this.peak.meshes) {
+      this.peak = { triangles: Math.max(triangles, this.peak.triangles), meshes: Math.max(meshes, this.peak.meshes), time: Number(this.time.toFixed(2)) };
+    }
   }
 
   record() {
@@ -236,6 +244,9 @@ export class StationRun {
   /** Everything found so far, as plain data (safe to send out of the page or write to a file). */
   report() {
     const problems = [...this.found.values()];
+    const { peak, budget } = this;
+    if (peak.triangles > budget.triangles) problems.push({ check: 'budget', message: `${peak.triangles} triangles at the busiest moment (budget ${budget.triangles})`, time: peak.time, count: 1 });
+    if (peak.meshes > budget.meshes) problems.push({ check: 'budget', message: `${peak.meshes} meshes at the busiest moment (budget ${budget.meshes})`, time: peak.time, count: 1 });
     const warnings = [];
     if (this.time >= 10 && this.transitions.length < 3) {
       problems.push({ check: 'noProgress', message: `only ${this.transitions.length} step(s) in ${this.time.toFixed(1)} s: the cycle doesn't seem to run`, time: 0, count: 1 });
@@ -248,8 +259,8 @@ export class StationRun {
     });
     return {
       time: Number(this.time.toFixed(2)),
-      triangles: this.structure.triangles,
-      meshes: this.structure.meshes,
+      triangles: peak.triangles,
+      meshes: peak.meshes,
       problems,
       warnings,
       steps: [...new Set(this.transitions.map((entry) => entry.step))],

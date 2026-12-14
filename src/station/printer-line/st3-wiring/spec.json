@@ -1,0 +1,442 @@
+{
+  "$schema": "../../../spec/station-spec.schema.json",
+  "format": "twingen-station-spec",
+  "formatVersion": 1,
+  "meta": {
+    "id": "printer-st3",
+    "code": "ST3",
+    "name": "Electronics Wiring",
+    "summary": "An overhead gantry fastens the printer's four electronic modules with its screwdriver, then routes all seven cables through the frame's clips into the mainboard, and a tester checks every circuit.",
+    "status": "approved",
+    "revision": 1,
+    "line": { "id": "printer", "name": "3D printer assembly line", "order": 3 },
+    "color": "#2f9a4a",
+    "units": { "length": "m", "time": "s", "angle": "deg" },
+    "notes": [
+      "Describes the existing hand-written ST3, as a benchmark the agent rebuilds from this spec and the kit handbook alone.",
+      "Timings, sizes and positions were measured from the running station on 2026-12-10.",
+      "Written and reviewed by Claude; approved 2026-12-10 under the user's delegation (as for ST2), assumptions included."
+    ]
+  },
+
+  "layout": {
+    "footprint": { "shape": "rectangle", "center": [0, 0], "size": [4.7, 3.2] },
+    "maxHeight": 3.65,
+    "flowDirection": "+X",
+    "operatorSide": "+Z",
+    "workPosition": [0, 0.888, 0],
+    "ports": {
+      "input": { "at": [-1.6, 0.85, 0], "edge": [-2.2, 0.85, 0], "details": ["Carrier centre where a carrier arrives (alone: where it rises from the return line)."] },
+      "output": { "at": [1.6, 0.85, 0], "edge": [2.2, 0.85, 0], "details": ["Carrier centre where a carrier leaves (alone: where it is lowered to the return line)."] }
+    },
+    "zones": [
+      { "id": "Walkway", "name": "Operator walkway", "x": [-2.35, 2.35], "z": [1.05, 1.6] },
+      { "id": "BehindLine", "name": "Harness board and tester behind the conveyor", "x": [-2.35, 2.35], "z": [-1.6, -0.45] }
+    ],
+    "details": [
+      "The conveyor runs along the station's centre line (z = 0) at belt height 0.85 m; the work position is at x = 0.",
+      "The control panel stands at the front left, angled towards the operator; the stack light at the rear right.",
+      "The continuity tester stands at the rear left, the harness board at the rear right, both behind the gantry."
+    ]
+  },
+
+  "products": [
+    {
+      "id": "Printer",
+      "name": "Desktop FDM 3D printer (open-frame, i3 style)",
+      "description": "An open-frame desktop printer of the very common 'Ender-3 class' layout, modelled part by part with real mounting. Fasteners are vertical cap screws driven from above that appear once driven; cables are continuous tubes that follow their route.",
+      "size": [0.55, 0.48, 0.44],
+      "arrives": { "stage": "framed", "description": "Frame complete (motors, bed, uprights, X axis, lead screw, top bar). The mainboard enclosure, power supply, hotend, LCD and the harness bag still lie in the kit tray; the hotend's, bed's and power supply's own cables lie coiled beside them." },
+      "leaves": { "stage": "wired", "description": "All four modules fastened and all seven cables plugged at both ends and laid through their clips; continuity tested. The empty harness bag stays in the tray." },
+      "carrier": {
+        "id": "WorkCarrier",
+        "name": "Work carrier (pallet)",
+        "size": [1.2, 0.03, 0.62],
+        "details": [
+          "Grey plate with rounded edges; wear strips underneath over the two conveyor strands (z = ±0.24).",
+          "Build zone centred at carrier x = −0.31, kit tray centred at x = +0.29.",
+          "Four chrome locating bushings near the corners; four black frame locators the base frame's feet sit in.",
+          "RFID tag and a serial plate (P1-0001, P1-0002, …) on the front edge."
+        ]
+      },
+      "frame": {
+        "description": "Printer space: origin at the bottom centre of the printer on the carrier's top, at the build zone. Axes as the station's; the product never rotates.",
+        "originAtWork": [-0.31, 0.888, 0]
+      },
+      "containers": [
+        {
+          "id": "KitTray",
+          "name": "Kit tray",
+          "size": [0.6, 0.045, 0.6],
+          "pose": { "at": [0.6, 0, 0] },
+          "details": [
+            "Blue tray: 12 mm floor, 6 mm walls, 45 mm high. Its origin is the centre of its underside.",
+            "A foam insert covers the floor, printed with a darker cut-out and the part number under each part."
+          ]
+        }
+      ],
+      "parts": [
+        { "id": "BaseFrame", "name": "Base frame (Y-axis sub-assembly)", "partNumber": "P1-100", "size": [0.455, 0.088, 0.433], "looks": "Two 4040 aluminium side rails and two 2040 cross members on rubber feet, a 4040 centre rail, front Y idler, Y belt, LCD bracket and black cable clips along the rails.", "handledHere": false, "start": { "place": "assembled", "at": [0, 0.032, 0] }, "end": { "place": "assembled", "at": [0, 0.032, 0] }, "details": ["The tops of the base rails are 0.052 m above the carrier; the cable clips sit on them."] },
+        { "id": "Motor_Z", "name": "Z motor assy", "partNumber": "P1-210", "size": [0.066, 0.068, 0.05], "looks": "NEMA 17 stepper on a bent bracket plate, shaft coupler on top, motor socket facing the front.", "handledHere": false, "start": { "place": "assembled", "at": [-0.135, 0.077, 0.03] }, "end": { "place": "assembled", "at": [-0.135, 0.077, 0.03] } },
+        { "id": "Motor_Y", "name": "Y motor assy", "partNumber": "P1-220", "size": [0.087, 0.05, 0.042], "looks": "NEMA 17 stepper on its bracket plate with a GT2 pulley, motor socket on top.", "handledHere": false, "start": { "place": "assembled", "at": [-0.045, 0.077, -0.19] }, "end": { "place": "assembled", "at": [-0.045, 0.077, -0.19] } },
+        { "id": "Bed", "name": "Bed assy", "partNumber": "P1-400", "size": [0.235, 0.083, 0.247], "looks": "Y carriage on V-wheels, levelling springs and knobs, heated bed and build sheet; its heater cable is attached.", "handledHere": false, "start": { "place": "assembled", "at": [0, 0.09, 0] }, "end": { "place": "assembled", "at": [0, 0.09, 0] } },
+        { "id": "Upright_L", "name": "Left upright", "partNumber": "P1-110", "size": [0.04, 0.404, 0.08], "looks": "2040 aluminium extrusion on a foot plate, two cable clips on its rear face.", "handledHere": false, "start": { "place": "assembled", "at": [-0.16, 0.256, -0.035] }, "end": { "place": "assembled", "at": [-0.16, 0.256, -0.035] } },
+        { "id": "Upright_R", "name": "Right upright", "partNumber": "P1-111", "size": [0.04, 0.404, 0.08], "looks": "2040 aluminium extrusion on a foot plate, QC label.", "handledHere": false, "start": { "place": "assembled", "at": [0.16, 0.256, -0.035] }, "end": { "place": "assembled", "at": [0.16, 0.256, -0.035] } },
+        { "id": "XGantry", "name": "X-axis assy", "partNumber": "P1-300", "size": [0.423, 0.08, 0.12], "looks": "2020 X rail with end plates and V-wheels, a carriage with the hotend shelf, X motor (socket on top) and X belt.", "handledHere": false, "start": { "place": "assembled", "at": [0, 0.245, 0.001] }, "end": { "place": "assembled", "at": [0, 0.245, 0.001] } },
+        { "id": "LeadScrew", "name": "Z lead screw", "partNumber": "P1-230", "size": [0.008, 0.33, 0.008], "looks": "Stainless T8 lead screw.", "handledHere": false, "start": { "place": "assembled", "at": [-0.135, 0.275, 0.03] }, "end": { "place": "assembled", "at": [-0.135, 0.275, 0.03] } },
+        { "id": "TopBar", "name": "Top bar", "partNumber": "P1-120", "size": [0.36, 0.092, 0.1], "looks": "2020 extrusion with a spool holder.", "handledHere": false, "start": { "place": "assembled", "at": [0, 0.466, -0.035] }, "end": { "place": "assembled", "at": [0, 0.466, -0.035] } },
+        {
+          "id": "ElectronicsBox",
+          "name": "Mainboard enclosure",
+          "partNumber": "P1-500",
+          "size": [0.118, 0.047, 0.162],
+          "looks": "Black enclosure with mounting tabs, fan grille, vent slots and a row of seven board sockets (J1–J7) on top; a dock port on its rear face.",
+          "handledHere": true,
+          "start": { "place": "KitTray", "at": [0.775, 0.032, 0.05], "yaw": 90 },
+          "end": { "place": "assembled", "at": [0.224, 0.032, -0.03] },
+          "grasp": [0, 0, 0],
+          "gripWidth": 0.165,
+          "travelHeight": 0.2,
+          "screws": [
+            { "size": "M3", "at": [-0.058, 0.0235, -0.06] },
+            { "size": "M3", "at": [-0.058, 0.0235, 0.06] }
+          ],
+          "details": [
+            "Hangs by its tabs on the right base rail. Its sockets J1–J7 face up in a row at printer (0.236, 0.055, −0.1 + 0.02 per socket).",
+            "Dock port for ST3's and ST4's test leads at printer (0.224, 0.032, −0.11)."
+          ]
+        },
+        {
+          "id": "PSU",
+          "name": "Power supply",
+          "partNumber": "P1-510",
+          "size": [0.136, 0.047, 0.206],
+          "looks": "Metal housing with mounting tabs, terminal block cover, mains inlet and DC output; its power cable is attached.",
+          "handledHere": true,
+          "start": { "place": "KitTray", "at": [0.775, 0.032, 0.155], "yaw": 90 },
+          "end": { "place": "assembled", "at": [-0.234, 0.032, -0.01] },
+          "grasp": [0, 0, 0],
+          "gripWidth": 0.205,
+          "travelHeight": 0.2,
+          "screws": [
+            { "size": "M3", "at": [0.067, 0.0235, -0.085] },
+            { "size": "M3", "at": [0.067, 0.0235, 0.095] }
+          ],
+          "details": ["Hangs by its tabs on the left base rail. Once fastened, its power cable lies coiled in front of it."]
+        },
+        {
+          "id": "PrintHead",
+          "name": "Hotend assy",
+          "partNumber": "P1-600",
+          "size": [0.059, 0.081, 0.038],
+          "looks": "Mount block, finned heatsink, heat break, fan shroud and fan, heater block, nozzle and bed probe; its cable is attached.",
+          "handledHere": true,
+          "start": { "place": "KitTray", "at": [0.85, 0.058, -0.025] },
+          "end": { "place": "assembled", "at": [0, 0.2475, 0.0355] },
+          "grasp": [0, 0.02, 0],
+          "gripWidth": 0.04,
+          "travelHeight": 0.62,
+          "screws": [
+            { "size": "M3", "at": [-0.012, 0.0315, 0] },
+            { "size": "M3", "at": [0.012, 0.0315, 0] }
+          ],
+          "details": ["Carried above the top bar, lowered 6 cm in front of the X carriage, then slid in under the carriage's shelf. Once fastened, its cable lies coiled on the bed."]
+        },
+        {
+          "id": "Display",
+          "name": "LCD module",
+          "partNumber": "P1-520",
+          "size": [0.122, 0.058, 0.03],
+          "looks": "LCD housing with screen, encoder knob and mounting tabs, its socket on top.",
+          "handledHere": true,
+          "start": { "place": "KitTray", "at": [0.72, 0.0395, 0.255] },
+          "end": { "place": "assembled", "at": [0.215, 0.047, 0.215] },
+          "grasp": [-0.02, 0.02, 0],
+          "gripWidth": 0.025,
+          "travelHeight": 0.2,
+          "screws": [
+            { "size": "M3", "at": [-0.055, -0.0245, 0] },
+            { "size": "M3", "at": [0.055, -0.0245, 0] }
+          ],
+          "details": ["Sits on the LCD bracket at the front right of the base frame."]
+        },
+        {
+          "id": "Harness",
+          "name": "Cable harness",
+          "partNumber": "P1-530",
+          "size": [0.06, 0.03, 0.055],
+          "looks": "A clear bag holding four coiled cables (Z motor blue, Y motor yellow, X motor black, LCD white), stacked 6.5 mm apart, each with a connector on both ends.",
+          "handledHere": true,
+          "start": { "place": "KitTray", "at": [0.84, 0.015, 0.255] },
+          "end": { "place": "KitTray", "at": [0.84, 0.015, 0.255] },
+          "details": ["The bag stays in the tray; each loose cable is taken out of it in turn (see the wiring steps)."]
+        }
+      ]
+    }
+  ],
+
+  "equipment": [
+    {
+      "id": "StationBase",
+      "name": "Floor slab",
+      "kind": "floor",
+      "kit": "createStationBase",
+      "position": [0, 0, 0],
+      "size": [4.7, 0.02, 3.2],
+      "options": { "bounds": { "minX": -2.35, "maxX": 2.35, "minZ": -1.6, "maxZ": 1.6 }, "walkwayZ": 1.05 },
+      "details": ["Epoxy slab with a safety-yellow walkway line and a 2 m wire-mesh guard fence along the rear (the kit draws both)."]
+    },
+    {
+      "id": "MainConveyor",
+      "name": "Pallet conveyor",
+      "kind": "palletConveyor",
+      "kit": "createPalletConveyor",
+      "position": [0, 0, 0],
+      "size": [4.4, 0.9, 0.7],
+      "options": { "start": -2.2, "end": 2.2, "beltHeight": 0.85, "strandZ": 0.24, "strandWidth": 0.06, "carrierLength": 1.2, "stopX": 0 },
+      "details": ["Twin-strand belt conveyor. At the work position: a pneumatic stop and a lift-and-locate plate that raises the carrier 8 mm onto two index pins."]
+    },
+    { "id": "InputLift", "name": "Input lift", "kind": "lift", "kit": "createLiftUnit", "position": [-1.6, 0, 0], "size": [1.32, 1.03, 0.76], "details": ["Alone, it raises each framed printer 0.5 m from the return line to the belt in 0.9 s."] },
+    { "id": "OutputLift", "name": "Output lift", "kind": "lift", "kit": "createLiftUnit", "position": [1.6, 0, 0], "size": [1.32, 1.03, 0.76], "details": ["Alone, it lowers each wired printer 0.5 m to the return line in 0.9 s."] },
+    { "id": "StationSign", "name": "Station sign", "kind": "sign", "kit": "createStationSign", "position": [0, 0, -1.15], "size": [2.0, 3.33, 0.08], "options": { "code": "ST3", "title": "Electronics Wiring", "color": "#2f9a4a" } },
+    { "id": "ControlPanel", "name": "Operator panel (HMI)", "kind": "controlPanel", "kit": "createControlPanel", "position": [-1.55, 0, 0.95], "yaw": 17.2, "size": [0.68, 1.44, 0.46], "details": ["Pedestal with a live screen; see states.panel for what it shows."] },
+    { "id": "StackLight", "name": "Stack light", "kind": "stackLight", "kit": "createStackLight", "position": [1.95, 0, -0.55], "size": [0.12, 2.11, 0.12] },
+    {
+      "id": "WiringGantry",
+      "name": "Wiring gantry",
+      "kind": "cartesianGantry",
+      "kit": "createCartesianGantry",
+      "position": [0, 0, 0],
+      "size": [2.34, 3.65, 1.86],
+      "options": { "x": [-0.75, 0.75], "z": [-0.45, 0.45], "beamY": 2.3, "maxGap": 0.22, "screwdriver": true, "frame": "machine blue" },
+      "workspace": { "x": [-0.75, 0.75], "y": [0.85, 2.2], "z": [-0.45, 0.45] },
+      "home": { "x": 0, "y": 1.75, "z": 0, "yaw": 0 },
+      "tools": [
+        { "id": "Gripper", "name": "Parallel gripper", "kind": "parallelGripper", "openGap": 0.22, "details": ["Grips modules; closes to 8 mm on a cable connector (opens to 40 mm for it)."] },
+        { "id": "Screwdriver", "name": "Automatic screwdriver", "kind": "screwdriver", "details": ["Beside the gripper on the same wrist."] }
+      ],
+      "details": ["The kit gantry with machine-blue rail beams instead of orange. One gantry does every module, screw and cable."]
+    },
+    {
+      "id": "HarnessBoard",
+      "name": "Harness test board",
+      "kind": "custom",
+      "position": [0.9, 0, -1.1],
+      "size": [1.35, 1.5, 0.16],
+      "details": [
+        "Two posts (1.5 m) carrying a white 1.3 × 0.8 m board tilted back about 9°, its centre 1.1 m up.",
+        "Five harnesses (black, red, blue, yellow, white) lie across it, 0.11 m apart from 0.86 m up, each with a connector at both ends: where the pre-made harness kits are built and tested."
+      ]
+    },
+    {
+      "id": "ContinuityTester",
+      "name": "Continuity tester",
+      "kind": "custom",
+      "position": [-1.2, 0, -0.75],
+      "size": [0.5, 1.105, 0.415],
+      "details": [
+        "Grey cabinet 0.5 × 0.9 × 0.4 m with a dark display on top and two round lamps on its front: green PASS (left) and amber TEST (right).",
+        "While testing, a yellow test lead (5 mm) hangs in a curve from the cabinet (−1.2, 0.9, −0.55) to the mainboard's dock port, ending in a small blue plug."
+      ]
+    }
+  ],
+
+  "process": {
+    "summary": "A carrier with a framed printer comes in and is located. The gantry fastens the mainboard enclosure, the power supply, the hotend (slid in under its shelf) and the LCD, two screws each. Then it routes the seven cables one by one: out of the bag (or from the device they belong to), through the frame's clips, into the mainboard. It returns home, a tester checks the seven circuits through the dock port, and the carrier leaves.",
+    "recipes": {
+      "pickPlace": {
+        "kit": "queuePickPlace",
+        "timing": { "clear": 0.2, "approach": 0.55, "descend": 0.35, "grip": 0.18, "lift": 0.3, "transfer": 0.75, "place": 0.4, "release": 0.18 },
+        "clearance": 0.12,
+        "labels": ["Shows 'Gripper clearing up', 'Moving to <part>', 'Descending to <part>', 'Gripping <part>', 'Lifting <part>', 'Transferring <part>', 'Placing <part>', 'Releasing <part>' (2.91 s in all); with an insert, 'Lowering <part>' and 'Sliding <part> into place' instead of 'Placing'."]
+      },
+      "driveScrew": {
+        "kit": "queueDriveScrew",
+        "timing": { "travel": 0.35, "lower": 0.18, "drive": 0.4, "retract": 0.15 },
+        "labels": ["The kit's defaults; one screw takes 1.2 s. Labels like 'Driving screw · mainboard enclosure 1/2'."]
+      },
+      "conveyorTravel": { "kit": "trapezoidTravel", "speed": 0.45, "ramp": 0.35 }
+    },
+    "steps": [
+      { "id": "carrier-rise", "phase": "intake", "state": "INFEED", "name": "Carrier rising from return line", "action": "lift", "duration": 0.9, "standAloneOnly": true, "equipment": ["InputLift"], "status": { "conveyor": "LIFT" } },
+      { "id": "stop-raise", "phase": "intake", "state": "INFEED", "name": "Stop raised · carrier indexing", "action": "stop", "duration": 0.3, "equipment": ["MainConveyor"], "status": { "conveyor": "STARTING" } },
+      { "id": "carrier-in", "phase": "intake", "state": "INFEED", "name": "Carrier transport to work position", "action": "conveyorTravel", "distance": 1.6, "duration": 3.9, "equipment": ["MainConveyor"], "status": { "conveyor": "RUNNING" } },
+      { "id": "locate", "phase": "intake", "state": "INFEED", "name": "Lift & locate carrier", "action": "locate", "duration": 0.4, "equipment": ["MainConveyor"], "status": { "conveyor": "STOPPED" } },
+
+      { "id": "rfid", "phase": "work", "state": "INSTALL_ELECTRONICS", "name": "RFID read · wiring plan P1 (4 modules, 7 cables)", "action": "inspect", "duration": 0.3, "status": { "installed": 0, "cables": 0, "circuit": "—" } },
+      { "id": "install-electronics", "phase": "work", "state": "INSTALL_ELECTRONICS", "name": "Install mainboard enclosure", "action": "pickPlace", "duration": 2.91, "robot": "WiringGantry", "tool": "Gripper", "part": "ElectronicsBox" },
+      { "id": "screw-electronics", "phase": "work", "state": "INSTALL_ELECTRONICS", "name": "Screw mainboard enclosure", "action": "driveScrews", "duration": 2.4, "count": 2, "robot": "WiringGantry", "tool": "Screwdriver", "part": "ElectronicsBox" },
+      { "id": "install-psu", "phase": "work", "state": "INSTALL_ELECTRONICS", "name": "Install power supply", "action": "pickPlace", "duration": 2.91, "robot": "WiringGantry", "tool": "Gripper", "part": "PSU" },
+      { "id": "screw-psu", "phase": "work", "state": "INSTALL_ELECTRONICS", "name": "Screw power supply", "action": "driveScrews", "duration": 2.4, "count": 2, "robot": "WiringGantry", "tool": "Screwdriver", "part": "PSU" },
+      { "id": "install-print-head", "phase": "work", "state": "INSTALL_ELECTRONICS", "name": "Install hotend assy", "action": "pickPlace", "duration": 3.31, "robot": "WiringGantry", "tool": "Gripper", "part": "PrintHead", "insert": [0, 0, 0.06], "details": ["Lowered 6 cm in front of its place (+Z), then slid in along −Z under the carriage's shelf."] },
+      { "id": "screw-print-head", "phase": "work", "state": "INSTALL_ELECTRONICS", "name": "Screw hotend assy", "action": "driveScrews", "duration": 2.4, "count": 2, "robot": "WiringGantry", "tool": "Screwdriver", "part": "PrintHead" },
+      { "id": "install-display", "phase": "work", "state": "INSTALL_ELECTRONICS", "name": "Install LCD module", "action": "pickPlace", "duration": 2.91, "robot": "WiringGantry", "tool": "Gripper", "part": "Display" },
+      { "id": "screw-display", "phase": "work", "state": "INSTALL_ELECTRONICS", "name": "Screw LCD module", "action": "driveScrews", "duration": 2.4, "count": 2, "robot": "WiringGantry", "tool": "Screwdriver", "part": "Display" },
+      { "id": "wire-z-motor", "phase": "work", "state": "WIRING", "name": "Wire Z motor (blue) · J1", "action": "custom", "duration": 7.26, "robot": "WiringGantry", "tool": "Gripper", "part": "Motor_Z", "details": [
+        "A loose cable from the harness bag (bottom coil). End A plugs into the Z motor's socket horizontally from the front (along −Z).",
+        "Route: four clips on the base rails, at printer (−0.16, 0.056, 0.12), (−0.1, 0.056, 0.19), (0.1, 0.056, 0.19), (0.16, 0.056, 0.12); then mainboard socket J1."
+      ] },
+      { "id": "wire-y-motor", "phase": "work", "state": "WIRING", "name": "Wire Y motor (yellow) · J2", "action": "custom", "duration": 6.7, "robot": "WiringGantry", "tool": "Gripper", "part": "Motor_Y", "details": [
+        "A loose cable from the harness bag (second coil). End A plugs into the Y motor's socket from above.",
+        "Route: clips at printer (0, 0.056, −0.19), (0.1, 0.056, −0.19), (0.16, 0.056, −0.15); then J2."
+      ] },
+      { "id": "wire-x-motor", "phase": "work", "state": "WIRING", "name": "Wire X motor (black) · J3", "action": "custom", "duration": 7.8, "robot": "WiringGantry", "tool": "Gripper", "part": "XGantry", "details": [
+        "A loose cable from the harness bag (third coil). End A plugs into the X motor (left end of the X axis) from above.",
+        "Route: down the left upright's rear face through its two clips (0.1 m above and 0.05 m below its centre), then rail clips at printer (−0.16, 0.056, −0.15), (−0.1, 0.056, −0.19), (0.1, 0.056, −0.19); then J3."
+      ] },
+      { "id": "wire-lcd", "phase": "work", "state": "WIRING", "name": "Wire LCD (white) · J7", "action": "custom", "duration": 6.0, "robot": "WiringGantry", "tool": "Gripper", "part": "Display", "details": [
+        "A loose cable from the harness bag (top coil). End A plugs into the LCD's socket from above.",
+        "Route: one clip at printer (0.16, 0.056, 0.12); then J7."
+      ] },
+      { "id": "wire-hotend", "phase": "work", "state": "WIRING", "name": "Wire hotend (red) · J4", "action": "custom", "duration": 5.47, "robot": "WiringGantry", "tool": "Gripper", "part": "PrintHead", "details": [
+        "The hotend's own cable: only its free end, lying coiled on the bed, is taken.",
+        "Route: a clip on the X axis's left end, the left upright's two clips, then rail clips at printer (−0.16, 0.056, −0.15), (−0.1, 0.056, −0.19), (0.1, 0.056, −0.19); then J4."
+      ] },
+      { "id": "wire-bed", "phase": "work", "state": "WIRING", "name": "Wire heated bed (red) · J5", "action": "custom", "duration": 3.63, "robot": "WiringGantry", "tool": "Gripper", "part": "Bed", "details": [
+        "The bed's own cable: its free end lies behind the printer at printer (0.06, 0.006, −0.25).",
+        "Route: clips at printer (0.1, 0.056, −0.19), (0.16, 0.056, −0.15); then J5."
+      ] },
+      { "id": "wire-power", "phase": "work", "state": "WIRING", "name": "Wire power (black) · J6", "action": "custom", "duration": 4.54, "robot": "WiringGantry", "tool": "Gripper", "part": "PSU", "details": [
+        "The power supply's own cable: its free end lies in front of it at printer (−0.25, 0.006, 0.16).",
+        "Route: the four front rail clips (as the Z motor cable's); then J6."
+      ] },
+      { "id": "home", "phase": "work", "state": "WIRING", "name": "Gantry returning home", "action": "toolMove", "duration": 0.7, "robot": "WiringGantry", "status": { "robot": "HOME", "gripper": "OPEN" } },
+      { "id": "test-connect", "phase": "work", "state": "CONTINUITY_TEST", "name": "Test lead into dock port", "action": "custom", "duration": 0.4, "equipment": ["ContinuityTester"], "status": { "circuit": "CONNECTING" }, "details": ["At its end the yellow test lead appears, plugged into the dock port."] },
+      { "id": "test-run", "phase": "work", "state": "CONTINUITY_TEST", "name": "Continuity & insulation test · 7 circuits", "action": "inspect", "duration": 1.2, "equipment": ["ContinuityTester"], "status": { "circuit": "TESTING" }, "details": ["The amber TEST lamp is lit; at the end it goes out, the green PASS lamp lights and the circuit status becomes 'PASS 7/7'."] },
+      { "id": "test-disconnect", "phase": "work", "state": "CONTINUITY_TEST", "name": "Test lead removed", "action": "custom", "duration": 0.3, "equipment": ["ContinuityTester"], "details": ["At its end the test lead disappears."] },
+
+      { "id": "release", "phase": "output", "state": "OUTPUT", "name": "Releasing carrier", "action": "release", "duration": 0.35, "equipment": ["MainConveyor"], "status": { "conveyor": "STOPPED" } },
+      { "id": "carrier-out", "phase": "output", "state": "OUTPUT", "name": "Transport to output port", "action": "conveyorTravel", "distance": 1.6, "duration": 3.9, "equipment": ["MainConveyor"], "status": { "conveyor": "RUNNING" } },
+      { "id": "carrier-lower", "phase": "output", "state": "OUTPUT", "name": "Carrier lowering to return line", "action": "lift", "duration": 0.9, "standAloneOnly": true, "equipment": ["OutputLift"], "status": { "conveyor": "LIFT" } }
+    ],
+    "details": [
+      "Cable handling, for every cable: rise to the safe height (0.58 m above the printer's origin, clear of the top bar), go over the cable's coil or free end, descend, close the gripper to 8 mm on the connector (0.15 s), rise.",
+      "A loose cable's end A first: carry it over the device socket, align 4 cm out from the socket, push it in, 'end A seated · latch clicked' (0.1 s), release (0.15 s). Then take end B the same way.",
+      "Laying: from above the first clip, then clip to clip 2 cm above each and pressing down to 4 mm above it; each move takes 1.8 s per metre, at least 0.18 s. Then 4 cm above the mainboard socket, plug in from above, 'end B seated · J<n>' (0.1 s), release.",
+      "The cable is one continuous tube the whole time: plugged end, the clips already passed, the gripper, then the rest still coiled.",
+      "The modules counter goes up when a module is released; the cables counter when end B is seated."
+    ]
+  },
+
+  "states": {
+    "list": [
+      { "id": "IDLE", "meaning": "Stopped, waiting for Start.", "color": "#f2a516" },
+      { "id": "INFEED", "meaning": "A carrier is coming in and being located.", "color": "#4fb3e8" },
+      { "id": "INSTALL_ELECTRONICS", "meaning": "The gantry is placing and screwing the electronic modules.", "color": "#e3a52b" },
+      { "id": "WIRING", "meaning": "The gantry is routing and plugging cables, or returning home.", "color": "#c98d16" },
+      { "id": "CONTINUITY_TEST", "meaning": "The tester checks every circuit through the dock port.", "color": "#5d8de0" },
+      { "id": "OUTPUT", "meaning": "The wired printer is leaving.", "color": "#39c46a" },
+      { "id": "WAITING", "meaning": "No carrier offered by ST2.", "color": "#f2a516", "lineOnly": true },
+      { "id": "HOLDING", "meaning": "Finished, but ST4 is not ready.", "color": "#f2a516", "lineOnly": true }
+    ],
+    "status": [
+      { "key": "state", "name": "Process State", "type": "state" },
+      { "key": "step", "name": "Current Step", "type": "text" },
+      { "key": "unit", "name": "Unit", "type": "text", "meaning": "Serial of the printer at the station (P1-0001…), or — when empty." },
+      { "key": "conveyor", "name": "Conveyor", "type": "text", "values": ["STOPPED", "STARTING", "RUNNING", "LIFT"] },
+      { "key": "robot", "name": "Gantry", "type": "text", "values": ["HOME", "CLEAR", "APPROACH", "DESCEND", "GRIP", "LIFT", "TRANSFER", "PLACE", "INSERT", "RELEASE", "RISE", "PICK", "CARRY", "ALIGN", "LAYING"] },
+      { "key": "gripper", "name": "Gripper", "type": "text", "values": ["OPEN", "CLOSING", "HOLDING", "OPENING"] },
+      { "key": "screwdriver", "name": "Screwdriver", "type": "text", "values": ["—", "FEEDING", "POSITIONING", "RUNNING", "TORQUE OK"] },
+      { "key": "installed", "name": "Modules installed", "type": "count" },
+      { "key": "modules", "name": "Modules per printer", "type": "count", "meaning": "Always 4." },
+      { "key": "cables", "name": "Cables routed", "type": "count" },
+      { "key": "cableTotal", "name": "Cables per printer", "type": "count", "meaning": "Always 7." },
+      { "key": "circuit", "name": "Continuity", "type": "text", "values": ["—", "CONNECTING", "TESTING", "PASS 7/7"] },
+      { "key": "completed", "name": "Units completed", "type": "count" },
+      { "key": "cycles", "name": "Machine cycles", "type": "count" },
+      { "key": "speed", "name": "Speed", "type": "number", "meaning": "Playback speed: 1, 2 or 10." }
+    ],
+    "panel": {
+      "title": "ST3 · ELECTRONICS WIRING",
+      "rows": [
+        { "label": "Unit", "show": "{unit}" },
+        { "label": "Gantry", "show": "{robot}" },
+        { "label": "Modules", "show": "{installed} / {modules}" },
+        { "label": "Continuity", "show": "{circuit}" },
+        { "label": "Units wired", "show": "{completed}" }
+      ],
+      "bar": { "value": "cables", "total": "cableTotal", "label": "Harness {cables}/{cableTotal} cables   ·   Speed {speed}×" }
+    },
+    "sidebar": [
+      { "label": "Process State", "show": "{state}" },
+      { "label": "Current Step", "show": "{step}" },
+      { "label": "Unit", "show": "{unit}" },
+      { "label": "Conveyor", "show": "{conveyor}" },
+      { "label": "Gantry", "show": "{robot}" },
+      { "label": "Modules Installed", "show": "{installed} / {modules}" },
+      { "label": "Cables Routed", "show": "{cables} / {cableTotal}" },
+      { "label": "Continuity", "show": "{circuit}" },
+      { "label": "Units Completed", "show": "{completed}" },
+      { "label": "Machine Cycles", "show": "{cycles}" }
+    ],
+    "stackLight": { "off": "Stopped", "run": "Running", "wait": "WAITING or HOLDING", "alarm": "Not used by this station" }
+  },
+
+  "connections": {
+    "upstream": { "station": "printer-st2", "name": "ST2 · Frame Assembly", "stage": "framed" },
+    "downstream": { "station": "printer-st4", "name": "ST4 · Calibration", "stage": "wired" },
+    "interface": {
+      "kind": "palletConveyor",
+      "height": 0.85,
+      "options": { "strandZ": 0.24, "strandWidth": 0.06, "carrierLength": 1.2, "carrierWidth": 0.62, "transferLength": 1.2 },
+      "details": ["In a line, neighbouring stations' conveyors are joined by a 1.2 m transfer conveyor at the same height."]
+    },
+    "handshake": "One carrier at a time. The station takes a carrier only when ST2 offers one (otherwise WAITING) and sends it on only when ST4 is ready (otherwise HOLDING).",
+    "standAlone": "Without neighbours, each cycle a new framed printer rises from the return line at the input lift, and the wired one is lowered at the output lift and removed. Units are numbered P1-0001, P1-0002, …"
+  },
+
+  "kpis": [
+    { "id": "throughput", "name": "Printers wired per hour (alone)", "unit": "1/h", "target": 47.0, "headline": true, "how": "3600 ÷ the unit-to-unit time. In a line, without the two lift steps, it would be 48.1 per hour if never starved or blocked." },
+    { "id": "unitInterval", "name": "Unit-to-unit time (alone)", "unit": "s", "target": 76.6, "headline": true, "how": "Time between two printers leaving the output lift." },
+    { "id": "workTime", "name": "Wiring time per printer", "unit": "s", "target": 65.9, "headline": true, "how": "Time per unit in INSTALL_ELECTRONICS, WIRING and CONTINUITY_TEST." },
+    { "id": "cablingTime", "name": "Cable routing time", "unit": "s", "target": 41.4, "how": "Time per unit routing the seven cables (the slowest part of the station)." },
+    { "id": "gantryUtilisation", "name": "Gantry busy", "unit": "fraction", "target": 0.84, "how": "(Work time − RFID read − continuity test) ÷ unit-to-unit time." },
+    { "id": "cablesPerPrinter", "name": "Cables per printer", "unit": "count", "target": 7, "headline": true, "how": "Cables routed per unit." }
+  ],
+
+  "acceptance": [
+    { "id": "AC-work-time", "text": "Wiring time per printer is 65.9 s ±10%.", "checkedBy": "code", "check": { "kind": "stateTime", "states": ["INSTALL_ELECTRONICS", "WIRING", "CONTINUITY_TEST"], "counter": "completed", "target": 65.9, "tolerance": 0.1 } },
+    { "id": "AC-unit-interval", "text": "Alone, a wired printer leaves every 76.6 s ±10%.", "checkedBy": "code", "check": { "kind": "unitInterval", "counter": "completed", "target": 76.6, "tolerance": 0.1 } },
+    { "id": "AC-order", "text": "Modules go in first (enclosure, power supply, hotend, LCD), then the cables in order: Z motor, Y motor, X motor, LCD, hotend, heated bed, power.", "checkedBy": "code", "check": { "kind": "stepOrder", "contains": ["Placing mainboard enclosure", "Placing power supply", "Sliding hotend assy into place", "Placing LCD module", "Plugging Z motor · mainboard J1", "Plugging Y motor · mainboard J2", "Plugging X motor · mainboard J3", "Plugging LCD · mainboard J7", "Plugging Hotend · mainboard J4", "Plugging Heated bed · mainboard J5", "Plugging Power · mainboard J6"] } },
+    { "id": "AC-modules", "text": "All 4 modules are installed on every printer.", "checkedBy": "code", "check": { "kind": "statusReaches", "field": "installed", "value": 4 } },
+    { "id": "AC-cables", "text": "All 7 cables are routed on every printer.", "checkedBy": "code", "check": { "kind": "statusReaches", "field": "cables", "value": 7 } },
+    { "id": "AC-test-pass", "text": "The continuity test passes all 7 circuits.", "checkedBy": "code", "check": { "kind": "statusReaches", "field": "circuit", "value": "PASS 7/7" } },
+    { "id": "AC-states", "text": "The station shows each of its working states.", "checkedBy": "code", "check": { "kind": "statesSeen", "states": ["INFEED", "INSTALL_ELECTRONICS", "WIRING", "CONTINUITY_TEST", "OUTPUT"] } },
+    { "id": "AC-automatic", "text": "The automatic checks pass: every object named, nothing below the floor or outside the footprint, no invalid positions, robots within reach.", "checkedBy": "code", "check": { "kind": "automaticChecks" } },
+    { "id": "AC-names", "text": "Every machine, tool, product, carrier, tray and part in this spec is an object of the same name in the scene.", "checkedBy": "code", "check": { "kind": "objectNames" } },
+    { "id": "AC-budget", "text": "At most 150,000 triangles and 1,200 meshes at the busiest moment (the hand-written ST3 peaks at about 64,000 and 425).", "checkedBy": "code", "check": { "kind": "budget", "triangles": 150000, "meshes": 1200 } },
+    { "id": "AC-placement", "text": "Every module ends within 5 mm of its assembled position.", "checkedBy": "code", "check": { "kind": "partPlacement", "parts": ["ElectronicsBox", "PSU", "PrintHead", "Display"], "tolerance": 0.005 } },
+    { "id": "AC-look", "text": "Behind the gantry: the harness board with five coloured harnesses at the rear right, the grey continuity tester with its two lamps at the rear left.", "checkedBy": "reviewer", "views": ["iso", "focus:HarnessBoard"], "times": [5] },
+    { "id": "AC-hotend-slide", "text": "The hotend is lowered in front of the X carriage and slides in under its shelf, without passing through the carriage or the X rail.", "checkedBy": "reviewer", "views": ["right", "front"], "times": [19.0, 19.5] },
+    { "id": "AC-cable-continuous", "text": "While a cable is being laid it is one continuous line: from its plugged end, through each clip already passed, up to the gripper, with the rest still coiled; it never passes through a part.", "checkedBy": "reviewer", "views": ["top", "iso"], "times": [32.5, 46.5, 58.0] },
+    { "id": "AC-cables-done", "text": "At the end every cable runs through its clips into its mainboard socket (J1–J7) and its device; nothing floats or hangs loose.", "checkedBy": "reviewer", "views": ["top", "back"], "times": [69.2] },
+    { "id": "AC-test-lead", "text": "During the test a yellow test lead runs from the tester to the enclosure's rear dock port; the tester's amber lamp is lit while testing and the green one after.", "checkedBy": "reviewer", "views": ["iso", "focus:ContinuityTester"], "times": [70.5, 71.3] }
+  ],
+
+  "simulation": {
+    "resources": [
+      { "id": "cell", "equipment": ["MainConveyor", "WiringGantry", "ContinuityTester"], "capacity": 1 }
+    ],
+    "phases": [
+      { "phase": "intake", "resource": "cell", "distribution": "fixed", "min": 4.6, "typical": 4.6, "max": 4.6 },
+      { "phase": "work", "resource": "cell", "distribution": "triangular", "min": 65.94, "typical": 65.94, "max": 72.5 },
+      { "phase": "output", "resource": "cell", "distribution": "fixed", "min": 4.25, "typical": 4.25, "max": 4.25 }
+    ],
+    "breakdowns": [
+      { "resource": "cell", "name": "Connector not seated (re-plugged)", "mtbf": 2400, "mttr": 45 }
+    ],
+    "scrapRate": 0.005,
+    "details": [
+      "Times are for the station in a line (no return-line lifts).",
+      "The station holds one carrier at a time, from intake to output, so all three phases use the same resource.",
+      "Scrap: printers whose continuity test fails are taken off the line here."
+    ]
+  },
+
+  "assumptions": [
+    { "id": "A-variation", "text": "Wiring time varies between 65.9 s and 72.5 s (a cable that needs a second press into a clip, a connector re-seated). The 3D cycle always shows 65.9 s.", "refs": ["/simulation/phases/1"], "confirmed": true },
+    { "id": "A-breakdown", "text": "About every 40 minutes of running a connector is not seated and has to be re-plugged, taking about 45 s.", "refs": ["/simulation/breakdowns/0"], "confirmed": true },
+    { "id": "A-scrap", "text": "0.5% of printers fail the continuity test and leave the line here (in the 3D, every printer passes).", "refs": ["/simulation/scrapRate"], "confirmed": true },
+    { "id": "A-never-starved", "text": "Alone, a new framed printer is always ready at the input lift.", "refs": ["/connections/standAlone"], "confirmed": true }
+  ]
+}

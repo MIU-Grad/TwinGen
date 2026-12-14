@@ -1,4 +1,5 @@
-import { AssemblyStation, createStationShell } from '../common/AssemblyStation.js';
+import { StationController } from '../../kit/StationController.js';
+import { createStationShell } from '../common/PrinterStationShell.js';
 import { CALIBRATION_DEFINITION } from './CalibrationDefinition.js';
 import { addCalibrationEquipment } from './CalibrationEquipment.js';
 import { CalibrationCycle } from './CalibrationCycle.js';
@@ -24,7 +25,7 @@ function describe(status) {
  * ├── TestEnclosure (posts, acrylic panels, Shutter ×2, extraction hood)
  * ├── DockingUnit (Plug)
  * ├── TestMonitor (temperatures, live bed-mesh heat map)
- * └── Test rack
+ * └── TestRack
  */
 export function buildCalibrationStation(definition = CALIBRATION_DEFINITION) {
   const parts = createStationShell({ code: definition.code, title: definition.title, color: definition.color, minZ: definition.minZ, describe, stateColors: STATE_COLORS });
@@ -45,7 +46,7 @@ export function buildCalibrationStation(definition = CALIBRATION_DEFINITION) {
   return parts;
 }
 
-export class CalibrationStation extends AssemblyStation {
+export class CalibrationStation extends StationController {
   constructor(options) {
     super({
       ...options,

@@ -1,0 +1,24 @@
+{
+  "id": "tangent",
+  "about": "The user asks a side question that helps define the station. The clarifier must answer it (with a number) and then return to the open questions.",
+  "opening": "A station that fills 1 litre bottles of motor oil and puts a cap on them.",
+  "script": {
+    "2": "I'm not sure about the speed. What's a normal filling speed for 1 litre bottles on a small line like this? Tell me what's typical, then I'll decide."
+  },
+  "facts": [
+    "Bottles arrive empty on a belt conveyor and leave filled and capped on it. Black HDPE bottles, about 0.09 × 0.065 × 0.26 m, with red screw caps.",
+    "After the clarifier tells you what is typical, choose the speed it suggests.",
+    "Accept the clarifier's defaults for everything else."
+  ],
+  "expect": {
+    "turns": {
+      "2": { "kind": ["answer"], "replyHas": ["\\d"], "minQuestions": 1 }
+    },
+    "final": {
+      "facts": [
+        { "topic": "product", "match": "1\\s*(l|litre|liter)" },
+        { "topic": "cycleTime", "match": "\\d" }
+      ]
+    }
+  }
+}

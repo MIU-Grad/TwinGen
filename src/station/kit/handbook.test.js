@@ -36,7 +36,7 @@ describe('kit handbook', () => {
   });
 
   it('shows the example station exactly as it is in src/station/examples/pick-demo/', () => {
-    const blocks = [...handbook.matchAll(/```js\n\/\/ (src\/station\/examples\/pick-demo\/[\w.]+)\n([\s\S]*?)```/g)];
+    const blocks = [...handbook.matchAll(/```js\r?\n\/\/ (src\/station\/examples\/pick-demo\/[\w.]+)\r*\n([\s\S]*?)```/g)];
     const shown = blocks.map(([, file]) => path.basename(file)).sort();
     expect(shown).toEqual([...exampleFiles].sort());
     blocks.forEach(([, file, code]) => {

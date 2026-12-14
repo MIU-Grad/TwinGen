@@ -1,0 +1,8 @@
+{
+  "id": "D-original",
+  "station": "printer-st2",
+  "about": "The hand-written ST2, unchanged: the control. Every failing criterion here is a false alarm unless the screenshots show a real fault.",
+  "edits": [],
+  "defects": [],
+  "mayFail": []
+}

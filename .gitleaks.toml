@@ -1,0 +1,27 @@
+# Gitleaks config: the default rules, plus two narrow exceptions for known false positives.
+# The exceptions sit on the one rule that raised them (generic-api-key) and need both the file
+# path AND the exact line to match, so a real secret in these files, or anywhere else, is still
+# found. (A global [[allowlists]] block with `paths` would skip the whole file instead.)
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "generic-api-key"
+
+# Recorded LLM responses (agent mock mode): the "key" field is the SHA-256 of the request, the
+# same 64 hex characters as the file name. A cache key, not a credential.
+[[rules.allowlists]]
+description = "LLM response cache keys (request hashes)"
+condition = "AND"
+paths = ['''^agent/fixtures/responses/[0-9a-f]{64}\.json$''']
+regexTarget = "line"
+regexes = ['''^\s*"key": "[0-9a-f]{64}",?\s*$''']
+
+# The agent API test uses an obviously fake key to check that keys are never sent back.
+[[rules.allowlists]]
+description = "Fake API key in the agent API test"
+condition = "AND"
+paths = ['''^tests/agent/crew\.test\.js$''']
+regexTarget = "line"
+regexes = ['''^\s*const SECRET = 'sk-test-0123456789abcdef';\s*$''']

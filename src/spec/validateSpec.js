@@ -5,7 +5,8 @@ import schema from './station-spec.schema.json';
  * Checks a station spec in two layers:
  *   1. its shape, against station-spec.schema.json (types, ranges, required fields);
  *   2. the cross-checks a schema can't express: every reference points at something that exists,
- *      parts lie within the robot's reach, equipment stands inside the footprint, the simulation
+ *      parts lie within the robot's reach and on the equipment they are placed on, grippers open
+ *      wide enough for their parts, equipment stands inside the footprint, the simulation
  *      never asks for faster motion than the 3D cycle shows, and the stated totals add up.
  *
  *   validateSpec(spec) → { valid, errors: [{ path, message }], warnings: [{ path, message }] }
@@ -24,6 +25,12 @@ const PHASES = ['intake', 'work', 'output'];
 const TIME_SLACK = 0.05;
 /** Metres a tool may be outside its stated workspace (the kit robots allow the same). */
 const REACH_SLACK = 0.05;
+/** Metres a part's origin may stand outside the envelope of the equipment it lies on. */
+const ON_SLACK = 0.01;
+/** The kit's default finger opening per robot kind (`maxGap`), when the spec gives none. */
+const KIT_MAX_GAP = { scara: 0.26, cartesianGantry: 0.2, sixAxisArm: 0.2 };
+/** Metres an open gripper needs beyond the part's width (5 mm a side), so the fingers clear it. */
+const OPEN_CLEARANCE = 0.01;
 
 export const SPEC_SCHEMA = schema;
 
@@ -100,6 +107,7 @@ function indexSpec(spec, { error }) {
     return seen;
   };
   const steps = unique(spec.process.steps, '/process/steps', 'step');
+  const outcomes = unique(spec.process.outcomes ?? [], '/process/outcomes', 'outcome');
   const states = unique(spec.states.list, '/states/list', 'state');
   unique(spec.kpis, '/kpis', 'KPI');
   unique(spec.acceptance, '/acceptance', 'criterion');
@@ -110,7 +118,7 @@ function indexSpec(spec, { error }) {
     if (statusKeys.has(field.key)) error(`/states/status/${i}/key`, `status field '${field.key}' appears twice`);
     statusKeys.add(field.key);
   });
-  return { sceneNames, equipment, tools, parts, containers, steps, states, statusKeys };
+  return { sceneNames, equipment, tools, parts, containers, steps, outcomes, states, statusKeys };
 }
 
 // ---- Layout -------------------------------------------------------------------------------------
@@ -152,14 +160,15 @@ function distanceToPolygon(points, x, z) {
   return best;
 }
 
-/** Floor corners [x, z] of an equipment envelope, turned by its yaw. */
-function envelopeCorners({ position, size, yaw = 0 }) {
+/** Floor corners [x, z] of an equipment envelope, turned by its yaw (about its own centre). */
+function envelopeCorners({ position, size, yaw = 0, envelopeCenter = null }) {
+  const center = envelopeCenter ? [envelopeCenter[0], 0, envelopeCenter[1]] : position;
   const angle = (yaw * Math.PI) / 180;
   const cos = Math.cos(angle);
   const sin = Math.sin(angle);
   const hx = size[0] / 2;
   const hz = size[2] / 2;
-  return [[-hx, -hz], [hx, -hz], [hx, hz], [-hx, hz]].map(([dx, dz]) => [position[0] + dx * cos + dz * sin, position[2] - dx * sin + dz * cos]);
+  return [[-hx, -hz], [hx, -hz], [hx, hz], [-hx, hz]].map(([dx, dz]) => [center[0] + dx * cos + dz * sin, center[2] - dx * sin + dz * cos]);
 }
 
 function checkLayout(spec, { error, warn }) {
@@ -185,11 +194,35 @@ function checkLayout(spec, { error, warn }) {
 
 // ---- Products -----------------------------------------------------------------------------------
 
+const round3 = (value) => Math.round(value * 1000) / 1000;
+
+/**
+ * Why a station-frame point is not on a piece of equipment (null when it is): inside its envelope
+ * on the floor plan, turned by its yaw, and from its base (`position`'s height) up to its top plus
+ * the part's own size (the part's origin may sit above the surface it lies on).
+ */
+function notOn(item, at, partSize) {
+  const center = item.envelopeCenter ? [item.envelopeCenter[0], 0, item.envelopeCenter[1]] : item.position;
+  const angle = ((item.yaw ?? 0) * Math.PI) / 180;
+  const ux = at[0] - center[0];
+  const uz = at[2] - center[2];
+  const dx = ux * Math.cos(angle) - uz * Math.sin(angle);
+  const dz = ux * Math.sin(angle) + uz * Math.cos(angle);
+  const [sx, sy, sz] = item.size;
+  const low = item.position[1] - ON_SLACK;
+  const high = item.position[1] + sy + Math.max(...partSize) + ON_SLACK;
+  if (Math.abs(dx) > sx / 2 + ON_SLACK || Math.abs(dz) > sz / 2 + ON_SLACK) {
+    return `[${at.map(round3).join(', ')}] is outside its envelope on the floor (${sx} × ${sz} m around [${round3(center[0])}, ${round3(center[2])}])`;
+  }
+  if (at[1] < low || at[1] > high) return `its height ${round3(at[1])} m is not between ${round3(low)} and ${round3(high)} m`;
+  return null;
+}
+
 function checkProducts(spec, index, { error }) {
   const { connections } = spec;
   spec.products.forEach((product, p) => {
     const path = `/products/${p}`;
-    if (connections.upstream && connections.upstream.stage !== product.arrives.stage) {
+    if (connections.upstream && !product.madeHere && connections.upstream.stage !== product.arrives.stage) {
       error(`/connections/upstream/stage`, `upstream passes '${connections.upstream.stage}' but ${product.id} arrives as '${product.arrives.stage}'`);
     }
     if (connections.downstream && connections.downstream.stage !== product.leaves.stage) {
@@ -198,9 +231,16 @@ function checkProducts(spec, index, { error }) {
     product.parts.forEach((part, i) => {
       ['start', 'end'].forEach((key) => {
         const place = part[key]?.place;
-        if (place && place !== 'assembled' && !index.containers.has(place)) error(`${path}/parts/${i}/${key}/place`, `'${place}' is neither 'assembled' nor a container of ${product.id}`);
+        if (place && place !== 'assembled' && !index.containers.has(place) && !index.equipment.has(place)) {
+          error(`${path}/parts/${i}/${key}/place`, `'${place}' is not 'assembled', a container of ${product.id} or a piece of equipment`);
+        }
       });
       if (part.handledHere && (!part.start || !part.end)) error(`${path}/parts/${i}`, `${part.id} is handled here, so it needs a start and an end pose`);
+      ['start', 'end'].forEach((key) => {
+        const item = index.equipment.get(part[key]?.place);
+        const problem = item && notOn(item, part[key].at, part.size);
+        if (problem) error(`${path}/parts/${i}/${key}/at`, `${part.id}'s ${key} pose lies on ${item.id}, so 'at' is in the station frame, but ${problem}. A point in the product frame belongs to a pose whose place is 'assembled' or a container of the product`);
+      });
     });
   });
 }
@@ -211,6 +251,11 @@ function checkProducts(spec, index, { error }) {
 function atWork(product, point) {
   const origin = product.frame.originAtWork;
   return [origin[0] + point[0], origin[1] + point[1], origin[2] + point[2]];
+}
+
+/** Station-frame position of a part pose: poses on equipment are already in the station frame. */
+function poseInStation(product, pose, index) {
+  return index.equipment.has(pose.place) ? pose.at : atWork(product, pose.at);
 }
 
 function reachProblem(robot, point) {
@@ -228,10 +273,30 @@ function reachProblem(robot, point) {
   return null;
 }
 
+/**
+ * A parallel gripper opens wider than the part it closes on (5 mm a side) and no wider than the
+ * robot's fingers go (its `maxGap` option, or the kit's default for its kind).
+ */
+function checkGripperGap(robot, tool, part, path, error) {
+  const maxGap = robot.options?.maxGap ?? KIT_MAX_GAP[robot.kind];
+  const toolPath = `the tool ${tool.id}`;
+  if (part.gripWidth != null && maxGap != null && part.gripWidth > maxGap + 1e-9) {
+    error(`${path}/part`, `${part.id}'s grip width ${part.gripWidth} m is wider than ${robot.id}'s fingers open (maxGap ${maxGap} m)`);
+  }
+  if (tool.openGap == null) return;
+  if (part.gripWidth != null && tool.openGap < part.gripWidth + OPEN_CLEARANCE - 1e-9) {
+    error(`${path}/tool`, `${toolPath} opens to ${tool.openGap} m, too little for ${part.id} (grip width ${part.gripWidth} m): open at least ${round3(part.gripWidth + OPEN_CLEARANCE)} m so the fingers clear it`);
+  }
+  if (maxGap != null && tool.openGap > maxGap + 1e-9) {
+    error(`${path}/tool`, `${toolPath} opens to ${tool.openGap} m, wider than ${robot.id}'s fingers go (maxGap ${maxGap} m): lower openGap or raise the robot's maxGap option`);
+  }
+}
+
 /** Expected seconds of a recipe step from its recipe's timing (null when it can't be worked out). */
 function recipeDuration(step, recipes) {
   if (step.action === 'pickPlace' && recipes.pickPlace) {
-    return Object.values(recipes.pickPlace.timing).reduce((sum, value) => sum + value, 0);
+    const { timing } = recipes.pickPlace;
+    return Object.values(timing).reduce((sum, value) => sum + value, 0) + (step.insert ? timing.place : 0);
   }
   if (step.action === 'conveyorTravel' && recipes.conveyorTravel && step.distance != null) {
     const { speed, ramp } = recipes.conveyorTravel;
@@ -249,6 +314,7 @@ function checkSteps(spec, index, { error, warn }) {
     if (stepPhase < phase) error(`${path}/phase`, `'${step.id}' is in phase '${step.phase}' after a later phase (order: intake, work, output)`);
     phase = Math.max(phase, stepPhase);
     if (!index.states.has(step.state)) error(`${path}/state`, `state '${step.state}' is not in states.list`);
+    if (step.onlyFor && !index.outcomes.has(step.onlyFor)) error(`${path}/onlyFor`, `no outcome '${step.onlyFor}' in process.outcomes`);
     (step.equipment ?? []).forEach((id, e) => {
       if (!index.equipment.has(id)) error(`${path}/equipment/${e}`, `no equipment '${id}'`);
     });
@@ -281,9 +347,11 @@ function checkSteps(spec, index, { error, warn }) {
     const { part, product } = entry;
     if (step.action === 'pickPlace') {
       if (!part.handledHere) error(`${path}/part`, `${part.id} is marked as not handled here`);
+      const tool = index.tools.get(step.tool)?.tool;
+      if (tool?.kind === 'parallelGripper') checkGripperGap(robot, tool, part, path, error);
       ['start', 'end'].forEach((key) => {
         if (!part[key]) return;
-        const problem = reachProblem(robot, atWork(product, part[key].at));
+        const problem = reachProblem(robot, poseInStation(product, part[key], index));
         if (problem) error(`${entry.path}/${key}/at`, `${part.id}'s ${key} pose is out of reach: ${problem}`);
       });
     }
@@ -314,6 +382,7 @@ function checkStates(spec, index, { error }) {
   panel.rows.forEach((row, i) => checkText(row.show, `/states/panel/rows/${i}/show`));
   if (panel.bar) {
     ['value', 'total'].forEach((key) => {
+      if (typeof panel.bar[key] === 'number') return;
       if (!index.statusKeys.has(panel.bar[key])) error(`/states/panel/bar/${key}`, `'${panel.bar[key]}' is not a status field`);
     });
     checkText(panel.bar.label, '/states/panel/bar/label');
@@ -326,9 +395,14 @@ function checkStates(spec, index, { error }) {
 
 // ---- Acceptance ---------------------------------------------------------------------------------
 
-/** Seconds the steps in `states` take per unit (all steps, alone; standAloneOnly ones dropped when `inLine`). */
+/**
+ * Seconds the steps in `states` take per unit with the usual outcome (all such steps, alone;
+ * standAloneOnly ones dropped when `inLine`).
+ */
 function stepSeconds(spec, { states = null, phase = null, inLine = false } = {}) {
+  const usual = spec.process.outcomes?.[0]?.id;
   return spec.process.steps
+    .filter((step) => !step.onlyFor || step.onlyFor === usual)
     .filter((step) => (!states || states.includes(step.state)) && (!phase || step.phase === phase) && !(inLine && step.standAloneOnly))
     .reduce((sum, step) => sum + step.duration, 0);
 }
@@ -362,6 +436,7 @@ function checkAcceptance(spec, index, { error, warn }) {
       check.parts.forEach((id, p) => {
         const entry = index.parts.get(id);
         if (!entry) error(`${path}/parts/${p}`, `no part '${id}'`);
+        else if (!entry.part.end) error(`${path}/parts/${p}`, `${id} has no end pose to check against`);
         else if (!entry.part.handledHere) warn(`${path}/parts/${p}`, `${id} is not handled here`);
       });
     }

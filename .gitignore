@@ -4,6 +4,7 @@ node_modules/
 # Build output
 dist/
 coverage/
+.vercel/
 
 # OS files
 .DS_Store
@@ -37,3 +38,13 @@ CLAUDE.md
 
 # SimPy output (generated; kept local)
 sim/out/
+
+# Pilot run records (step 9; transcripts, screenshots)
+agent/pilot/runs/
+agent/review/runs/
+agent/clarifier/runs/
+agent/spec-writer/runs/
+
+# Agent server: the app's station builds, and this machine's crew choices (D17)
+agent/builds/
+agent/config/crew.json

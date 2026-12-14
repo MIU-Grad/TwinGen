@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { smoother } from '../../kit/Motion.js';
 import { AssemblyCycle } from '../common/AssemblyCycle.js';
 import { ELECTRONICS_REAR_Z, PRINTER_AXES } from '../common/PrinterModel.js';
-import { PRINTER_LINE, qualityFor } from '../common/PrinterLineDefinition.js';
+import { CYCLE_STATES, PRINTER_LINE, qualityFor } from '../common/PrinterLineDefinition.js';
 import { CALIBRATION_DEFINITION, CALIBRATION_STATES } from './CalibrationDefinition.js';
 
 const lerp = THREE.MathUtils.lerp;
@@ -33,9 +33,10 @@ export class CalibrationCycle extends AssemblyCycle {
     equipment.setPlug(this.definition.dock.retractedZ);
   }
 
+  // The entry shutter belongs to the intake, the exit shutter to the output.
   shutterStep(index, open, label) {
     const shutter = this.parts.equipment.shutters[index];
-    this.queue(open ? 'INFEED' : this.workState, label, this.definition.timing.shutter, {}, {
+    this.queue(index === 0 ? CYCLE_STATES.INFEED : CYCLE_STATES.OUTPUT, label, this.definition.timing.shutter, {}, {
       onUpdate: (progress) => shutter.set(open ? smoother(progress) : 1 - smoother(progress)),
     });
   }

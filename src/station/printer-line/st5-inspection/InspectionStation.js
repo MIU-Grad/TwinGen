@@ -1,4 +1,5 @@
-import { AssemblyStation, createStationShell } from '../common/AssemblyStation.js';
+import { StationController } from '../../kit/StationController.js';
+import { createStationShell } from '../common/PrinterStationShell.js';
 import { INSPECTION_DEFINITION } from './InspectionDefinition.js';
 import { addInspectionEquipment } from './InspectionEquipment.js';
 import { InspectionCycle } from './InspectionCycle.js';
@@ -23,7 +24,7 @@ function describe(status) {
  * ├── station shell (base, sign, conveyor, lifts, HMI, stack light)
  * ├── VisionScanner (rails, ScanArch: cameras, light bars, laser sheet)
  * ├── Labeller (TampRam)
- * ├── RejectLane (CrossTransfer, RejectConveyor, bay marking) + REJECT sign
+ * ├── RejectLane (CrossTransfer, RejectConveyor, bay marking) + RejectSign
  * └── VisionMonitor
  */
 export function buildInspectionStation(definition = INSPECTION_DEFINITION) {
@@ -44,7 +45,7 @@ export function buildInspectionStation(definition = INSPECTION_DEFINITION) {
   return parts;
 }
 
-export class InspectionStation extends AssemblyStation {
+export class InspectionStation extends StationController {
   constructor(options) {
     super({
       ...options,

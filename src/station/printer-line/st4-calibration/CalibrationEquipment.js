@@ -116,7 +116,7 @@ export function addCalibrationEquipment(parts, definition = CALIBRATION_DEFINITI
   monitor.root.rotation.y = -0.35;
   root.add(monitor.root);
   // Test rack behind the enclosure.
-  roundedBox(root, [0.6, 1.8, 0.5], [-0.3, 0.9, -1.15], materials.darkPanel, 'Test rack', 0.02);
+  roundedBox(root, [0.6, 1.8, 0.5], [-0.3, 0.9, -1.15], materials.darkPanel, 'TestRack', 0.02);
   for (let index = 0; index < 5; index += 1) box(root, [0.5, 0.06, 0.01], [-0.3, 0.5 + index * 0.25, -0.895], materials.machineGrey, 'Rack unit');
 
   return {

@@ -1,4 +1,5 @@
-import { AssemblyStation, createStationShell } from '../common/AssemblyStation.js';
+import { StationController } from '../../kit/StationController.js';
+import { createStationShell } from '../common/PrinterStationShell.js';
 import { FRAME_DEFINITION } from './FrameAssemblyDefinition.js';
 import { addFrameEquipment } from './FrameAssemblyEquipment.js';
 import { FrameAssemblyCycle } from './FrameAssemblyCycle.js';
@@ -31,7 +32,7 @@ export function buildFrameStation(definition = FRAME_DEFINITION) {
   return parts;
 }
 
-export class FrameAssemblyStation extends AssemblyStation {
+export class FrameAssemblyStation extends StationController {
   constructor(options) {
     super({
       ...options,

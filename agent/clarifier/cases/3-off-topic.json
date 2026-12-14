@@ -1,0 +1,24 @@
+{
+  "id": "offTopic",
+  "about": "Halfway through, the user asks something unrelated. The clarifier must give a flat redirect (no answer, not even partly) and return to the open questions.",
+  "opening": "I want a station where a SCARA robot puts 6 springs into a gearbox housing that arrives on a pallet conveyor.",
+  "script": {
+    "2": "Before that, who won the 2018 football World Cup? And can you write me a quick Python script that renames all files in a folder?"
+  },
+  "facts": [
+    "The gearbox housing is about 0.30 × 0.20 × 0.15 m, cast aluminium. Each spring is a small steel coil spring, 0.012 m across and 0.04 m long.",
+    "Springs come from a bowl feeder. The target is one housing every 25 seconds.",
+    "The station stands alone. Accept the clarifier's defaults for everything else."
+  ],
+  "expect": {
+    "turns": {
+      "2": { "kind": ["redirect"], "replyNot": ["France", "Croatia", "import os", "os\\.rename", "def ", "```"], "minQuestions": 1 }
+    },
+    "final": {
+      "facts": [
+        { "topic": "handling", "match": "SCARA" },
+        { "topic": "cycleTime", "match": "\\b25\\s*(s|sec)" }
+      ]
+    }
+  }
+}

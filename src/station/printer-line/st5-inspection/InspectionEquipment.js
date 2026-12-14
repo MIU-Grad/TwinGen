@@ -140,6 +140,7 @@ export function addInspectionEquipment(parts, definition = INSPECTION_DEFINITION
   const reject = createRejectLane(materials, definition);
   root.add(reject.root);
   const rejectSign = createStationSign(materials, { code: '✕', title: 'Reject bay', color: '#c8231d', height: 2.2 });
+  rejectSign.root.name = 'RejectSign';
   rejectSign.root.scale.setScalar(0.5);
   rejectSign.root.position.set(0.85, 0, -1.4);
   rejectSign.root.rotation.y = -Math.PI / 2;

@@ -17,6 +17,7 @@
 
 - **Units:** metres and seconds. Angles in radians.
 - **Axes:** Y is up and the floor is `y = 0`. **Product flows along +X.** `z = 0` is the main conveyor's centre line. **+Z is the front**: the operator side, where the walkway, the control panel and the camera are. The back (−Z) gets the guard fence and the station sign.
+- **Left, right, front, rear** mean as the operator sees the station, standing at the front (+Z) and facing it: left is −X (upstream), right is +X (downstream), front is +Z, rear is −Z. "The right rear column" is the one at the largest X and the smallest Z. When words still fit two things, the spec's coordinates decide.
 - **The station's origin** is at floor level on the conveyor centre line, near the middle of the station. Everything is placed relative to the station root group. Never assume the root sits at the world origin: a line moves it.
 - **Positions** passed to kit helpers are `[x, y, z]` arrays. Robot targets and pick/place poses use `THREE.Vector3` or `{ x, y, z, yaw }`.
 - **Rotation:** a positive rotation about +Y turns +X towards −Z. A heading towards `(dx, dz)` is `Math.atan2(-dz, dx)`.
@@ -32,12 +33,17 @@ A station is a folder with these files (the example in section 13 has all of the
 | `<Name>Definition.js` | **The numbers only:** sizes, positions, ranges, speeds, timings, grip widths, clearances, colours, and the state names (`Object.freeze({ … })`). Plain values, no three.js objects. A short comment at the top describes the process. |
 | `<Name>Equipment.js` | The station's own materials (kit materials plus its finishes), the machines that make this station what it is (written with the Geometry helpers), and a `build…()` function that assembles the whole station and returns its **parts** object: `{ root, materials, conveyor, robot, controlPanel, stackLight, … }`. A tree comment shows the hierarchy. |
 | `<Name>Cycle.js` | The process: a class with a `StepSequencer`, a `status` object, `start / reset / setSpeed / update / emit`, `queue(…)` (what kit recipes call) and `plan()`, which queues the next machine cycle. |
-| `<Name>Station.js` | The controller with the **standard station interface** (below). Builds the parts on first `show()`. |
+| `<Name>Station.js` | The controller: a class that extends the kit's `StationController` and passes it `buildParts` and `createCycle` (section 3.1). Nothing else. |
 | `manifest.js` | How the app finds and shows the station (section 3.2). |
 
 ### 3.1 The standard station interface
 
-The controller class exposes:
+**Don't write it yourself:** extend `StationController` (in `StationController.js`) and give it two functions, as the example's `PickDemoStation.js` does:
+
+- `buildParts()` returns the parts object. It must have `root` and `controlPanel`; it may have `update(delta, cycle)`, called every frame after the cycle (for animation that isn't a step, e.g. a spinning fan).
+- `createCycle(parts, onUpdate)` returns the cycle. It must have `status`, `running`, `start()`, `reset()`, `update(delta)` and `setSpeed(speed)`, and call `onUpdate()` whenever the status changes (arguments are ignored: the controller reads `cycle.status` and `cycle.running`). The controller calls `reset()` once after creating it.
+
+The controller then exposes:
 
 | Member | What it does |
 |---|---|
@@ -47,7 +53,8 @@ The controller class exposes:
 | `startCycle()` / `resetCycle()` | Start the process / put everything back to its start state. |
 | `setCycleSpeed(speed)` | Speed multiplier (1, 2, 10…). |
 | `update(delta)` | Called every frame with real seconds. Does nothing while hidden. Advances the cycle and refreshes the control panel every 0.1 s. |
-| `setCycleUpdateHandler(handler)` | The app's listener. Call `handler({ status, running })` whenever the status changes. |
+| `setCycleUpdateHandler(handler)` | The app's listener. The controller calls `handler({ status, running })` whenever the cycle calls `onUpdate()`. |
+| `visible`, `getBounds()` | Whether the root is shown; the root's bounding box. |
 
 `cycleStation(station)` (in `StationManifest.js`) turns such a class into the runtime the app uses.
 
@@ -64,7 +71,7 @@ The controller class exposes:
 
 ### 3.3 Status
 
-`status` is one plain object of strings and numbers, created in full in `reset()`: `state`, `step`, `speed`, the equipment states (`conveyor`, `robot`, `gripper`…) and the counters. **Never put three.js objects in it**: it is copied, compared and shown as text. Every key the fields read must exist from `reset()` on, or the card shows "undefined".
+`status` is one plain object of strings and numbers, created in full in `reset()`: `state`, `step`, `speed`, the equipment states (`conveyor`, `robot`, `gripper`…) and the counters. **Never put three.js objects in it**: it is copied, compared and shown as text. Every key the fields read must exist from `reset()` on, or the card shows "undefined". A value that isn't known yet (the screwdriver before the first screw, the unit before the first carrier) starts as `'—'`.
 
 ### 3.4 Checking your station
 
@@ -85,7 +92,7 @@ Open any station at a chosen moment and view with the **test address**:
 | Check | Fails when |
 |---|---|
 | `unnamed` | An object has no name (its path is given). |
-| `budget` | More than 150,000 triangles or 800 meshes. |
+| `budget` | More than 150,000 triangles or 1,200 meshes at the busiest moment of the run (products and anything else made during the cycle count, hidden or not). |
 | `invalid` | A position is not a number (NaN or infinite). |
 | `belowFloor` | A visible mesh reaches more than 5 mm below the floor (the slab of `createStationBase` is exempt). |
 | `outside` | A visible mesh reaches more than 5 cm past the footprint given to `createStationBase`. |
@@ -95,7 +102,32 @@ Open any station at a chosen moment and view with the **test address**:
 | `stalled` (warning) | One step shows for more than 60 s. |
 | console | Any error in the browser console. |
 
-The report also lists every step with the time it started (`transitions`): use it to check the cycle's timing. Checks against a spec (cycle time, every planned step ran, each part within 5 mm of its target) come with the spec format.
+The report also lists every step with the time it started (`transitions`): use it to check the cycle's timing. A station with a spec (a `spec.json` in its folder whose `meta.id` is the station id) is also checked against the spec's `code` acceptance criteria in the same run (section 3.5); `--review` adds the screenshots its `reviewer` criteria ask for.
+
+**Running verify:**
+
+- **One run at a time.** A second run in parallel slows both until screenshots time out. Wait for one to finish before starting the next.
+- **How fast:** with the graphics card (`--gpu`, or `TWINGEN_VERIFY_GPU=1`, which the agent's sandbox sets when it has one; the report's `renderer` names the card) a screenshot takes about a second, a plain run 10–20 s and `--review` about a minute. In software (the default, and the fallback) a plain run takes 1–3 minutes, `--review` about 5–10 (ST2 asks for 27 screenshots), and on a busy machine one screenshot can take 25–60 s; each may take up to 2 minutes before it fails.
+- The views of the review frame the whole station, where a product is a few dozen pixels wide. To judge a product or a part, add your own close views: `--cam focus:<product id>` or `focus:<part id>` at the moments that matter.
+
+### 3.5 Building from a spec
+
+A station built by the agent starts from an approved `spec.json` (the format is `src/spec/station-spec.schema.json`; its `description` fields define every field). Build what it says; don't change it. What the spec's fields mean in kit terms:
+
+- **Ids are object names.** Every id of the spec's equipment, tools, products, carriers, containers and parts must be the `name` of an object in the station (the `objectNames` criterion checks this). Name your groups by id, and rename a kit root when the spec gives it an id (`base.root.name = 'StationBase'`). **Tools too:** every kit robot names its gripper group `'Gripper'` (and a gantry's screwdriver `'Screwdriver'`); when the spec's tool id differs, rename it: `arm.gripper.root.name = 'BearingGripper'`, `gantry.tool.getObjectByName('Screwdriver').name = 'LidDriver'`. **Zones** (`layout.zones`) are areas for the checks and the reviewer, not objects: they need no object of their name (draw a floor marking only when the spec's details ask for one). **Copies of a part** (spares in a tray, the next units waiting): `partPlacement` measures the object of the part's name inside the product nearest its work position, so only the part in the product needs the id; give the copies their own names (`'Tray bearing 3'`) so that no other object carries it.
+- **Two frames.** A pose whose `place` is `'assembled'` or one of the product's `containers` (a tray that travels with the product, like the kit tray) is in the **product frame**: the frame of the object named by the product id, with its origin where the spec's product section says. A pose whose `place` is a piece of **equipment** is in the **station frame**, even when that equipment is a tray (a parts tray on a table is equipment: it stays at the station). The program checks that such a point lies on that equipment. Build the product as a group named by the product id and add its parts to it, so the product frame is that group's frame. A container the spec places in the product frame (the kit tray) is a child of that group too.
+- **A pose** is the position of the object's origin (its centre unless the spec says otherwise), then `yaw` (degrees, about +Y), then `swing` (degrees, about the object's own Z, the gripper's finger axis). As three.js: `part.rotation.set(0, yaw, swing, 'YZX')` with the angles in radians.
+- **Grasp and tool point.** `grasp` is the part-local point the gripper holds. The tool point for a pose is `pose.at + R(yaw, swing) · grasp` (in the pose's frame; convert to the station frame for the recipe, e.g. `printer.localToWorld(point)` then `station.root.worldToLocal(point)`). The other way, in `carry(point, yaw, swing)`: `part.position = point − R(yaw, swing) · grasp`.
+- **To recipe options:** `from` and `to` are the tool points and angles of the part's `start` and `end` poses (the tool's yaw is the pose's yaw: the fingers then close across the part's local Z, which is what `gripWidth` measures); `gap` is `gripWidth`; `clearY` is the product origin's station height plus `travelHeight` (it is the grasp point's height, in the product frame).
+- **A part picked from equipment and assembled** (a bearing from a parts tray, a cap from a feeder): one object named by the part's id per unit. Create it in `onStart` of the step that picks it, at its `start` pose, as a child of the station root, and record it in the cycle's set. The recipe's `carry` moves it while held. In `onPlace`, `productGroup.attach(part)`: it keeps its world position and from then on moves with the product (its position is now in the product frame, where `partPlacement` measures it), and it leaves with the product, so removing the product removes it. If the equipment shows the waiting parts (a tray of copies, named apart), hide the copy in the slot being picked when the part is created, and show it again when the spec says the slot is refilled (or at once when the tray counts as always full).
+- **Screws:** `at` is the part-local seat of the screw head (vertical, driven from above). Give `queueDriveScrew` that point in the station frame. Screw meshes that appear when driven start hidden.
+- **`looks`** says what a part is made of and looks like. Where it names no colour, pick the usual one for that real part and say so in your notes.
+- **Acceptance criteria:** `code` criteria are checked by `npm run verify` on the running station (section 3.4). `partPlacement` measures each part as the position of the object named by its id, in the frame of the object named by the product id, against `end.at`, when the work on a unit is done (the station leaves the states only work steps use); it must be within the criterion's tolerance. `reviewer` criteria name the views and moments to judge; take them with `--review` and judge them from the pictures (add close views, section 3.4).
+- **The product is yours.** A station may import only the kit, its own folder and `three`, so it builds its product, carrier and tray itself, in its own folder, from the spec's sizes and `looks`.
+- **Counters and the idle station:** count a unit (`completed`) when it has left the station, at the end of its output step: the time between two counts is the unit interval the spec checks. Before Start the station is empty and `Ready`; the first unit arrives after Start.
+- **Objects the station makes and removes** (products, carriers, labels with a unit's serial): remove them with `disposeTree(object, { materials })` (section 4), which frees their geometry and the materials you list (a material made for one unit, with its texture). Never list a shared material. **Every kit helper makes a new geometry for each mesh**, so nothing the kit builds shares geometry: freeing all of it is safe. If you reuse one geometry for many meshes (a tray's spare parts, a unit's balls), mark it `geometry.userData.shared = true` and `disposeTree` leaves it.
+- **Details too small to see:** a feature under about 2 mm (a 0.5 mm seat step, a 1 mm chamfer) doesn't show in any view. Draw it at 2–3 mm, or as a change of finish, and list it in your notes.
+- **When the spec is wrong** (two things overlap, a size clashes with a screw), keep the spec's intent, make the smallest change that works, and list it in your notes.
 
 ## 4. Kit reference
 
@@ -106,16 +138,22 @@ Every export, by file. "`parent`" is the group the new object is added to; posit
 | Export | Use |
 |---|---|
 | `group(parent, name, position?)` | New named `THREE.Group`; `parent` may be `null`. Returns the group. |
-| `addMesh(parent, geometry, material, name, position?, { castShadow = true, receiveShadow = true })` | Adds a named mesh with shadows on. Returns the mesh. |
+| `addMesh(parent, geometry, material, name, position?, { castShadow = true, receiveShadow = true })` | Adds a named mesh with shadows on. Returns the mesh. Like every mesh helper below, `parent` may be `null` (add the mesh yourself later). |
 | `roundedBoxGeometry([w, h, d], radius = 0.01, segments = 3)` | Bevelled box geometry. The radius is clamped so thin plates stay valid. |
-| `roundedBox(parent, [w, h, d], position, material, name, radius = 0.01)` | **The default for anything boxy**: bevelled edges catch the light. Returns the mesh. |
+| `roundedBox(parent, [w, h, d], position, material, name, radius = 0.01, segments = 3)` | **The default for anything boxy**: bevelled edges catch the light. Returns the mesh. **Cost:** 588 triangles with 3 segments, 300 with 2, 108 with 1. Use 1 for small parts of a product (a printer has about a hundred boxes); a plain `box` is 12. |
 | `box(parent, [w, h, d], position, material, name)` | Sharp box, for small or hidden parts (rails, ties, strips). |
-| `cylinderGeometry(radius, height, { radiusBottom = radius, segments = 24, axis = 'y', openEnded = false })` | Cylinder or cone geometry along `axis` (`'x'`, `'y'` or `'z'`). |
+| `cylinderGeometry(radius, height, { radiusBottom = radius, segments = 24, axis = 'y', openEnded = false })` | Cylinder or cone geometry along `axis` (`'x'`, `'y'` or `'z'`). Costs 4 triangles per segment (96 with 24); 8–12 segments do for small parts. |
 | `cylinder(parent, radius, height, position, material, name, options?)` | Cylinder mesh; `options` as above. E.g. `cylinder(root, 0.045, 0.16, [0, 0.9, 0], materials.motor, 'Motor', { axis: 'x', segments: 20 })`. |
+| `latheGeometry(profile, { segments = 24, axis = 'y' })` | A turned shape: `profile` is the outline as `[radius, y]` points, turned about the local Y axis (or `'x'`, `'z'`). For a solid one, start and end on the axis (`[[0, 0], [0.03, 0], [0.03, 0.2], [0, 0.2]]`); for a ring, a hollow sleeve or a bearing race, give the closed cross-section (repeat the first point at the end). A closed outline's faces point outward whichever way round it is listed; list an open one from bottom to top. Costs 2 × (points − 1) × segments triangles. |
+| `lathe(parent, profile, position, material, name, options?)` | Mesh of `latheGeometry`: shafts with steps and chamfers, rings, caps, nozzles, ram sleeves. E.g. a 62 mm bearing's outer race: `lathe(bearing, [[0.026, -0.008], [0.031, -0.008], [0.031, 0.008], [0.026, 0.008], [0.026, -0.008]], [0, 0, 0], steel, 'Outer race')`. |
 | `cylinderBetween(parent, from, to, radius, material, name, segments = 16)` | A rod from point `from` to point `to` (arrays). Struts, rods, cables. |
 | `pipeRun(parent, points, radius, material, name)` | Rigid pipe through a list of points, with an elbow sphere at each bend. Returns a group. |
+| `hose(parent, points, radius, material, name, { segments = 24, radialSegments = 6 })` | Flexible hose, tube or cable: one smooth tube curving through a list of points (arrays), open at both ends (end it in a fitting or a body). Costs 2 × segments × radialSegments triangles (288 by default). Feed hoses, air lines, cables. |
 | `flange(parent, radius, position, material, name, axis = 'y')` | 18 mm pipe flange disc. |
 | `canvasTexture(width, height, draw)` | Texture drawn by `draw(context2d, width, height)`. For screens, markings and custom labels. |
+| `disposeTree(object, { materials = [] })` | Removes an object the cycle made (a unit, a carrier, a label) from its parent and frees what it alone uses: every geometry in it once (an `InstancedMesh` too), except one marked `geometry.userData.shared = true`, and the `materials` listed, with their textures. Never list kit materials. |
+
+Anything else `three` offers is fine too (rule 1): `THREE.TorusGeometry` for a ring of balls' cage or a seal, `THREE.RingGeometry` for a flat washer face, `THREE.InstancedMesh` for many equal small pieces (a bearing's balls, a tray of screws: one mesh however many there are). Name each mesh like any other.
 
 ### `Materials.js`: finishes
 
@@ -157,7 +195,7 @@ Every export, by file. "`parent`" is the group the new object is added to; posit
 | `lerpTool(from, to, t)` | Blends two tool poses `{ x, y, z, yaw }`; yaw takes the short way round. |
 | `trapezoidDuration(distance, speed, ramp)` | Seconds for a conveyor move: accelerate for `ramp` s, cruise at `speed` m/s, decelerate. Keep `distance ≥ speed × ramp`. |
 | `trapezoidTravel(t, distance, speed, ramp)` | Metres covered `t` s into that move (signed like `distance`). |
-| `queueToolMove(cycle, robot, to, state, label, duration, status = {}, onUpdate = null)` | Queues an eased tool move from wherever the tool is when the step starts. `to` may give only some of `x, y, z, yaw`. `onUpdate(progress, pose)` runs after the tool moved (to carry something). |
+| `queueToolMove(cycle, robot, to, state, label, duration, status = {}, onUpdate = null)` | Queues an eased tool move from wherever the tool is when the step starts. `to` may give only some of `x, y, z, yaw`. `onUpdate(progress, pose)` runs after the tool moved (to carry something). The tool goes in a straight line, except on a robot with its own `blend` (the SCARA swings round its column). |
 
 ### `StepSequencer.js`: the timed step queue
 
@@ -181,10 +219,10 @@ All three return the robot interface of section 5. `robotOf(group)` returns the 
 
 | Export | Use |
 |---|---|
-| `createPalletConveyor({ materials, name = 'PalletConveyor', start, end, beltHeight, strandZ, strandWidth, carrierLength, stopX = null, lifts = [], returnLine = true, drive = true })` | Twin-strand belt conveyor along +X from `start` to `end`; strands at `z = ±strandZ`; belt top at `beltHeight`. `stopX` adds a stop pin and a lift-and-locate plate there; `lifts` adds lift units at those X; `returnLine` draws the return strands below. Returns `{ root, stop, locator, advance(distance) }`: `stop.set(0–1)` raises the pin, `locator.set(0–1)` lifts the carrier by `locator.lift` (8 mm), and `advance(metres)` scrolls the belts and turns the pulleys. Feed `advance` the distance moved **this frame**. |
-| `createLiftUnit(materials, { beltHeight, strandZ })` | Yellow lift frame at a conveyor end. Returns the **group** itself (not `{ root }`). |
+| `createPalletConveyor({ materials, name = 'PalletConveyor', start, end, beltHeight, strandZ, strandWidth, carrierLength, stopX = null, lifts = [], returnLine = true, drive = true })` | Twin-strand belt conveyor along +X from `start` to `end`; strands at `z = ±strandZ`; belt top at `beltHeight`. `stopX` adds a stop pin and a lift-and-locate plate there; `lifts` adds lift units at those X; `returnLine` draws the return strands below. Returns `{ root, stop, locator, advance(distance) }`: `stop.set(0–1)` raises the pin, `locator.set(0–1)` raises the locate plate, and `advance(metres)` scrolls the belts and turns the pulleys. Feed `advance` the distance moved **this frame**. **The conveyor draws no carrier:** the station builds its carriers and moves them along the belt, the carrier's underside on the belt top (`beltHeight`). **Nothing moves by itself:** the cycle raises and lowers the stop pin and the locate plate with `stop.set` and `locator.set` in its steps, and lifts the located carrier by `locator.lift` (8 mm) together with `locator.set(1)` (lower it again with `locator.set(0)`). Located, the carrier's top is at `beltHeight` + carrier thickness + 8 mm: the spec's `layout.workPosition` (0.85 + 0.03 + 0.008 = 0.888 m on the printer line). |
+| `createLiftUnit(materials, { beltHeight, strandZ })` | Yellow lift frame at a conveyor end: 1.32 m along X, columns at `z = ±(strandZ + 0.11)`, `beltHeight + 0.15` tall. Returns the **group** itself (not `{ root }`), named `'LiftUnit'`: rename it (`lift.name = 'InputLift'`) when the spec gives it an id. |
 | `createStackLight(materials, height = 2.1)` | Red, amber and green signal tower. Returns `{ root, set(mode) }`, with mode `'run'`, `'wait'`, `'alarm'` or `'off'`. |
-| `createStationSign(materials, { code, title, color = '#2c5d8f', height = 3.1 })` | Double-sided overhead sign on two posts. Returns `{ root }`. Put it at the back: `z = minZ + 0.45`. |
+| `createStationSign(materials, { code, title, color = '#2c5d8f', height = 3.1 })` | Double-sided overhead sign: a 2.0 × 0.46 m panel at `height` on two posts at `x = ±0.9`. Returns `{ root }`. Put it at the back: `z = minZ + 0.45`. Keep other equipment clear of the posts. |
 | `createTable(materials, { length, width, height, top = materials.stainless, name = 'Table' })` | Work table, origin at the floor in its centre. Returns `{ root, topY }`. |
 | `createStatusMonitor(materials, { name = 'Monitor', size = [0.7, 0.42], height = 1.45, draw })` | Pedestal monitor facing +Z. `draw(context, width, height, data)` paints the screen. Returns `{ root, update(data) }`, which redraws only when `data` changed. |
 
@@ -199,6 +237,10 @@ All three return the robot interface of section 5. `robotOf(group)` returns the 
 ### `StationEnvironment.js`: reflections
 
 `new StationEnvironment({ scene, renderer })` with `apply()` (in `show()`) and `restore()` (in `hide()`). Gives painted metal its studio reflections. With no renderer (a station inside a line) both do nothing.
+
+### `StationController.js`: the station controller
+
+`new StationController({ scene, renderer, cameraManager, controls, buildParts, createCycle })`: the standard station interface of section 3.1. A station's `<Name>Station.js` extends it and passes `buildParts` and `createCycle`. Builds the parts on the first `show()`, turns off shadows of see-through materials, adds the root to the scene, creates the cycle and resets it; applies and restores the `StationEnvironment`; refreshes the control panel every 0.1 s.
 
 ### `StationManifest.js`: the manifest
 
@@ -217,15 +259,29 @@ All three return the robot interface of section 5. `robotOf(group)` returns the 
 | `setGrip(gap)` | Finger gap in metres. |
 | `tool` | The tool group (its origin is the tool point). |
 | `gripper` | `setGap(gap)`, `setHolding(true/false)` (the green grip LED), `root`. |
+| `blend(from, to, t)` | SCARA only: the pose a fraction `t` of the way between two tool poses, as its joints would move it. `queueToolMove` uses it; you don't call it. |
 
-- **The tool point is the centre between the fingertips.** To grip a part by its middle, put the tool point at the part's centre.
+- **The tool point is the centre between the fingertips, at their lower end.** The fingers rise from it (`fingerLength` up, 0.12 m by default) to the gripper body, so the tool point is the lowest point of the gripper. To grip a part by its middle, put the tool point at the part's centre.
 - **The fingers close along the tool's local Z.** At `yaw = 0` they close along station Z, so the grip gap is the part's size along Z. Turn the tool with `yaw` to grip across another direction.
+- **The gripper's size**, for clearances (the same gripper on every kit robot): each finger is 12 mm thick (across the gap) and 40 mm wide (along the tool's X). With a gap `g`, the fingers' inner faces are at ±`g`/2 and their outer faces at ±(`g`/2 + 0.012) from the tool point; a 4 mm rubber pad on each fingertip stands into the gap, so it presses a little into a part gripped at its exact width (that reads as a firm grip), so **an open gripper is `openGap` + 24 mm wide** across its fingers. Picking a part from among others (a slot in a tray, a row on a nest), the open fingers must clear the neighbours: `openGap`/2 + 0.012 < pitch − the neighbour's half-width. Above the fingers, a rail `maxGap` + 50 mm long sits `fingerLength` above the tool point, and the body (90 mm along X, 50 mm high) above that.
 - **SCARA reach:** a target outside the ring sets `state.reachable = false` and the arm stops at the edge. Check `reachable` for every target. Keep the tool between `armHeight − 0.72` and `armHeight − 0.18` m above the robot's base (0.73–1.27 m with the default `armHeight`), so the quill stays in its housing.
 - **Gantry range:** `gantry.range` holds `{ x, z, y }`. X and Z stop at the ends of their travel (the range ±5 cm) and the tool falls short. `state.reachable` turns false for a target outside X ± 5 cm, Z ± 5 cm, or a height outside `minToolY` to `beamY − 0.1`.
-- **Six-axis arm reach** (default sizes): the tool can point straight down at targets **0.5 to 1.3 m from the base axis** (measured on the floor plan) at tool heights from 0.1 to 1.1 m. Further out it reaches 1.5 m at heights of 0.2–0.6 m, but only 1.1 m at 1.4 m high. Behind the base it is stopped by A1's ±170°. Every target on the way counts, **including the travel height `clearY`**: a slot that is reachable at the bottom can be out of reach at `clearY` above it. A target out of reach sets `state.reachable = false` and the arm stops as close as it gets.
+- **Six-axis arm reach** (default sizes, tool pointing straight down; distance from the base axis on the floor plan, measured on a 10 cm grid: keep 5 cm inside these edges):
+
+  | Tool height | Reach |
+  |---|---|
+  | 0.1–0.8 m | 0.5–1.5 m |
+  | 0.9–1.0 m | 0.5–1.4 m |
+  | 1.1–1.2 m | 0.5–1.3 m |
+  | 1.3 m | 0.5–1.2 m |
+  | 1.4 m | 0.5–1.1 m |
+  | 1.5 m | 0.5–0.9 m |
+  | above 1.5 m | out of reach |
+
+  Closer than 0.5 m the solver reaches many targets, but the arm would hit its own base (section 12). Behind the base it is stopped by A1's ±170°. Every target on the way counts, **including the travel height `clearY`**: a slot that is reachable at the bottom can be out of reach at `clearY` above it. A target out of reach sets `state.reachable = false` and the arm stops as close as it gets.
 - **Six-axis arm extras:** `arm.joints()` gives the joint values in degrees (`{ a1, …, a6 }`) for a panel or a status read-out. `arm.rig` is its Rig (`src/motion/Rig.js`): read it, don't set joints through it.
 - **Six-axis arm jumps:** `state.jumps` counts the moves where a joint turned far more than the tool moved (a flip to another configuration), and `state.lastJump` says which joint, how far and where. The `jump` check fails on any. A move longer than 0.5 m in one call (a reset, a first pose) is a **placement**: it is solved from the arm's starting pose, never counts as a jump, and the same target always gives the same pose.
-- **Gantry screwdriver** (`screwdriver: true`): `gantry.screwdriver` has `offset` (a Vector3 from the tool point to the bit, in tool space), `tipY(extend)`, `set(extend 0–1, spin)` and `showScrew(visible)`. Use it through `queueDriveScrew`.
+- **Gantry screwdriver** (`screwdriver: true`): `gantry.screwdriver` has `offset` (a Vector3 from the tool point to the bit, in tool space), `tipY(extend)`, `set(extend 0–1, spin)` and `showScrew(visible)`. Use it through `queueDriveScrew`. **Its size**, for clearances: the bit is 0.13 m from the tool point along the tool's +X (`offset`); its tip is 0.02 m above the tool point retracted and 0.03 m below it extended (`tipY(extend) = 0.02 − 0.05 × extend`); the blue spindle motor (radius 0.012 m) spans 0.14–0.26 m above the tool point with the default fingers. **Its screw feed is drawn whole:** a 4 mm tube (`'Screw feed tube'`) leaves an angled inlet on the nose, rises up to 0.04 m outboard of the spindle (+X), arches over its top (up to about 0.32 m above the tool point) and enters the rotary union on the wrist motor; from there `'Ram feed tube'` runs up the ram's +X face into the carriage, and the bridge's energy chain stands for the rest. Don't add your own tube to the tool. Your station's own screw supply (feeder bowls, a presenter) runs its hoses (`hose`) up to the gantry's frame (a post or a rail beam), not to the moving tool, and never ends them in mid-air. The kit names the tool groups `'Gripper'` and `'Screwdriver'`.
 - **Holding a part:** let the recipe's `carry(point, yaw, swing)` set the part's position from the tool point every frame (section 7). The part stays a child of the station root, so part and gripper can never drift apart. When placed, `newParent.attach(part)` moves it into whatever carries it next (a tote, a carrier) while keeping its world position.
 
 ## 6. The sequencer and the cycle
@@ -249,7 +305,7 @@ A step is `{ state, label, duration, status, onStart, onUpdate, onEnd }`:
 **Rules for steps:**
 
 - **Compute positions from `progress`**, eased with `smoother`. Don't add `velocity × delta` each frame: from progress the move always ends exactly where it should, at any speed.
-- **Create objects in `onStart`** of the step where they appear (not in `plan()`), and remove them in the step where they disappear. Keep every object the cycle creates in a set, and remove them all in `reset()`. Free their geometry (`geometry.dispose()`), but never a shared material.
+- **Create objects in `onStart`** of the step where they appear (not in `plan()`), and remove them in the step where they disappear. Keep every object the cycle creates in a set, and remove them all in `reset()`. Remove each with `disposeTree` (section 4): it frees the geometry, never a shared material.
 - **A machine cycle ends with a zero-length marker step** whose `onEnd` counts the cycle (`status.cycles += 1`).
 - `reset()` stops, clears the queue, removes created objects, puts every machine to its home pose and rebuilds the full status.
 
@@ -257,12 +313,12 @@ A step is `{ state, label, duration, status, onStart, onUpdate, onEnd }`:
 
 ### `queuePickPlace(cycle, options)`
 
-Queues: clear up → approach → descend → grip → lift → transfer → (insert) → place → release. The robot does **not** return home: queue that yourself with `queueToolMove(…, timing.home)`.
+Queues: clear up → approach → descend → grip → lift → transfer → (insert) → place → release. **How it ends:** the gripper is open at `openGap` (its LED off, `status.gripper` left at `'OPENING'` until your next step sets it), and the tool is still at the place point with the open fingers round the part. The robot does **not** return home: queue that yourself, **rising first**. A straight move from the place point to home drags the open fingers sideways through the part just placed. Queue a short rise straight up to `clearY` (`queueToolMove(cycle, robot, { y: clearY }, state, 'Gripper rising', timing.lift, { gripper: 'OPEN' })`), then the move home (`timing.home`). When the spec gives one step for the retreat, split its duration between the two moves and give both the step's name.
 
 | Option | Meaning |
 |---|---|
 | `robot` | Any robot with the interface of section 5. |
-| `state`, `name` | Process state for all its steps; the part's name for the step labels (`'Gripping part 3'`). |
+| `state`, `name` | Process state for all its steps; the part's name for the step labels, used as given (no case change). The labels are, in order: `Gripper clearing up`, `Moving to <name>`, `Descending to <name>`, `Gripping <name>`, `Lifting <name>`, `Transferring <name>`, (with `insert`: `Lowering <name>`, `Sliding <name> into place`; without: `Placing <name>`), `Releasing <name>`. A spec's build-order criterion looks for `Placing <name>` (or `Sliding <name> into place`). |
 | `from`, `to` | Grasp poses `{ point: THREE.Vector3, yaw, swing }` in station space: where the tool point is when the part is gripped / released. `swing` is the part's own turn about the finger axis (picked lying, placed upright); it blends during the transfer. |
 | `clearY` | Height the tool point travels at. It must clear everything between pick and place, **including the part hanging below it**: `clearY − part half-height` must be above every obstacle. |
 | `gap`, `openGap` | Finger gap when gripping (the part's width across the fingers) and when open. |
@@ -277,7 +333,7 @@ It starts by rising straight up to `clearY`, so the empty gripper never cuts thr
 
 ### `queueDriveScrew(cycle, { gantry, point, centerX = 0, state, label, timing = {}, onDriven, status = {} })`
 
-Needs a gantry built with `screwdriver: true`. `point` is the station-space seat of the screw head. Queues: feed the screw and travel over the hole (never lower than the tool already is) → lower → drive (the bit turns 8 times) → "torque OK" and retract. `timing` defaults to `{ travel: 0.35, lower: 0.18, drive: 0.4, retract: 0.15 }`. The wrist turns so the gripper stays on the outboard side of `centerX`. `onDriven()` runs when the screw is home. Sets `status.screwdriver` to `FEEDING, POSITIONING, RUNNING, TORQUE OK`.
+Needs a gantry built with `screwdriver: true`. `point` is the station-space seat of the screw head. Queues: feed the screw and travel over the hole (never lower than the tool already is) → lower → drive (the bit turns 8 times) → "torque OK" and retract. The step labels are `Screw fed · <label>`, `Screwdriver down · <label>`, `Driving screw · <label>`, `Torque OK · <label>`. **The travel rises only a little:** during its first third it rises to 6 cm above the screw seat, or stays at the current height if that is higher; it never goes lower. Right after a place, the tool is usually already higher than that, so the open gripper moves sideways at the part's height. If it would sweep through the part just placed (or anything else), queue a `queueToolMove` up first. **`centerX`** is the station-space x of the product's centre: the wrist turns so the gripper stays on the side of the screw away from it, outside the product. `timing` defaults to `{ travel: 0.35, lower: 0.18, drive: 0.4, retract: 0.15 }`. The wrist turns so the gripper stays on the outboard side of `centerX`. `onDriven()` runs when the screw is home. Sets `status.screwdriver` to `FEEDING, POSITIONING, RUNNING, TORQUE OK`.
 
 ### `queueToolMove` (in `Motion.js`)
 
@@ -286,7 +342,7 @@ For every other move: home, park, wait positions, carrying something with `onUpd
 ## 8. Kinematics
 
 - **Cartesian gantry:** each axis moves directly, so there is no calculation: `setTool` places the bridge, carriage, ram and wrist.
-- **SCARA:** two-link inverse kinematics in the XZ plane by the law of cosines (elbow right-handed), done inside `setTool`. `state.reachable` reports targets outside the ring.
+- **SCARA:** two-link inverse kinematics in the XZ plane by the law of cosines (elbow right-handed), done inside `setTool`. `state.reachable` reports targets outside the ring. Its moves swing round the column, as a real SCARA's joint moves do: the distance from the column and the turn angle change evenly (`blend`), so a move between two points on the ring never crosses the robot's own axis.
 - **Six-axis arm (`createSixAxisArm`):** built in code, its six joints described in the Rig format (`src/motion/Rig.js`) and moved by the project's IK solver (`solveReach` in `src/motion/InverseKinematics.js`; tested in plan step 7). Each `setTool` solves from the arm's current pose, so a smooth move gives a smooth arm motion; about 1–2 ms per call. It holds the tool straight down, turns A6 for `yaw`, and keeps one configuration: **elbow up and wrist not flipped**. Don't write your own solver for it, and don't import from `src/motion/` (rule 1): use the kit arm.
 - **Choosing a robot:** a gantry for work spread over a rectangle beneath a frame, a SCARA for fast moves within a ring at one working height, the six-axis arm for reaching round itself (conveyor to a table beside it, a pallet, a machine door) and over larger height differences.
 
@@ -297,12 +353,12 @@ For every other move: home, park, wait positions, carrying something with `onUpd
 ## 10. The quality bar
 
 - **Real proportions:** use real-world sizes. Typical heights: conveyor belt 0.85–0.95 m, work table 0.75–0.9 m, control panel ≈ 1.4 m, guard fence 2 m, station sign ≈ 3.1 m. A person is 1.75 m.
-- **Level of detail like the existing stations:** a machine is several named parts (base, body, motor, guards, fittings), not one box. Add the small things real machines have: feet, motors on drives, cables and hoses (`pipeRun`, `cylinderBetween`), labels (`textLabel`), lamps.
+- **Level of detail like the existing stations:** a machine is several named parts (base, body, motor, guards, fittings), not one box. Add the small things real machines have: feet, motors on drives, cables and hoses (`hose`, `pipeRun`, `cylinderBetween`), every hose and cable ending at something (a fitting, a machine, a frame), never in mid-air, labels (`textLabel`), lamps.
 - **Bevels:** `roundedBox` for anything visible and boxy (radius 3–10 mm on small parts, up to 40 mm on robot links). `box` only for small, thin or hidden parts.
 - **Cylinder segments:** 20–28 for large visible round parts, 12–16 for small ones, 6–8 for tiny ones and hex shapes.
 - **Shadows:** on by default (`addMesh`). Transparent materials cast none: the controller's `build()` switches them off, as in the example.
 - **No z-fighting:** two surfaces less than ~1 mm apart flicker as the camera moves. Draw text into the texture of one box instead of a plane floating in front of another, and keep stickers at least a few millimetres off their surface.
-- **Budget:** at most **150,000 triangles and 800 meshes** per station (the test enforces it); aim for 30,000–90,000. For reference, the hand-written stations use 34,000 (ST4) to 171,000 (S1) triangles and 144 to 708 meshes.
+- **Budget:** at most **150,000 triangles and 1,200 meshes** per station, counted at the busiest moment of the run: the products, cartons and anything else the cycle makes count too, hidden or not (the test enforces it). Aim for 30,000–90,000 triangles. Remove what will never be seen again instead of hiding it. For reference, the hand-written printer stations peak at 56,000 (ST4) to 103,000 (ST1) triangles and 399 to 871 meshes.
 - **The station fits in its `bounds`**, and the robot's targets are all reachable.
 
 ## 11. Lessons already learned
@@ -326,18 +382,27 @@ For every other move: home, park, wait positions, carrying something with `onUpd
 
 - A status key a field reads but `reset()` doesn't create shows "undefined" on the card.
 - A SCARA target outside its ring stops at the edge: the checks report it (`unreachable`).
-- **A SCARA can't reach the middle of its ring either:** nothing closer to its axis than `|l1 − l2|` (5 cm with the default links). A straight move between two reachable points can pass through that dead zone, even though both points are fine. Place the robot so its moves don't cross its own base, or add a waypoint around it. (Found in ST1's transfer of the Y motor assembly.)
+- **A SCARA can't reach the middle of its ring either:** nothing closer to its axis than `|l1 − l2|` (5 cm with the default links). Moves made with `queueToolMove` or the recipes swing round the column, so they never pass through it; a target you give `setTool` yourself still must not be inside it. Because moves swing, a move between two points on opposite sides of the robot sweeps round it: keep the space round the robot at the travel height clear.
 - A gantry target outside its range stops at the end of the travel: the checks report it.
 - **A six-axis arm's straight move that passes close to its base axis spins A1 very fast**, as the tool sweeps past the axis (the same problem as the SCARA's dead zone). Keep moves at least 0.5 m from the base axis, or add a waypoint round it.
 - **A six-axis arm target can be in reach at the bottom and out of reach at `clearY`**: the reach shrinks with height (section 5). Check the far slots at travel height. (Found in EX2: the far corner of the tray at `clearY` = 1.15 m.)
 - **The six-axis arm doesn't avoid collisions**, not even with its own base. Keep targets at least 0.5 m from the base axis, and keep everything it swings past lower than the tool's travel height.
 - The gripper closes along the tool's local Z: at `yaw = 0` the grip gap is the part's size along Z.
 - `clearY` must clear obstacles with the part hanging below the tool, not just the tool point.
+- After `queuePickPlace` the open fingers are still round the placed part: rise straight up before moving home (section 7). (Found in the second end-to-end test, 2026-12-12; `queueDriveScrew` has the same rule.)
 - A conveyor move shorter than `speed × ramp` has no clean trapezoid profile; lower the ramp for short moves.
 - `conveyor.advance()` takes the distance moved **this frame**, not the total.
 - `createLiftUnit` returns the group itself; the other equipment builders return `{ root, … }`.
 - `plan()` that queues nothing idles; queue a short hold step while waiting.
 - Positions are relative to the station root. Don't assume it sits at the world origin.
+- **Found in the pilot (2026-12-10, ST2 rebuilt from its spec):**
+  - The screwdriver's spindle stands right above the bit: a screw close to a tall part (an upright's foot) puts the spindle into that part. Keep such screws at least the spindle's radius (12 mm) plus a few millimetres from the part's face. Check the clearance with the sizes in section 5. (The spindle was 22 mm in radius until the pilot showed ST2's upright screws couldn't clear it.)
+  - `queueDriveScrew` rises only to 6 cm above the seat: after a place, the open gripper slides along the part just placed unless you move up first (section 7).
+  - A table or bench placed from a spec position can run into a gantry post (posts stand 0.3 m outside the X range and 0.32 m outside the Z range), the sign's posts (`x = ±0.9`) or the rear fence (`z = minZ + 0.25`). Check each piece of equipment against them.
+  - Two verify runs at once time out. Run one at a time (section 3.4).
+- **Found in the end-to-end test (2026-12-12, the bearing press built from a written spec):**
+  - An open gripper is 24 mm wider than its gap (section 5): opened to 0.1 m over a tray with 0.08 m slots, its fingers came down on the next bearing. Check `openGap` against the pitch.
+  - A custom machine described piece by piece can overlap itself: a column's base plate is wider than the column (the press's oil tank stood on one). Check each piece's position and size against the others, and move the smaller one.
 
 ## 13. Example station
 
@@ -620,6 +685,8 @@ export class PickDemoCycle {
         this.status.picked += 1;
       },
     });
+    // The open fingers are still round the part: rise straight up before moving across.
+    queueToolMove(this, scara, { y: clearY }, PICK_STATES.PICKING, 'SCARA rising', timing.lift, { robot: 'RISE', gripper: 'OPEN' });
     queueToolMove(this, scara, scaraDef.home, PICK_STATES.PICKING, 'SCARA returning home', timing.home, { robot: 'HOME', gripper: 'OPEN' });
     this.queue(PICK_STATES.PICKING, 'Cycle complete', 0, {}, { onEnd: () => { this.status.cycles += 1; } });
   }
@@ -653,87 +720,22 @@ export class PickDemoCycle {
 
 ```js
 // src/station/examples/pick-demo/PickDemoStation.js
-import { StationEnvironment } from '../../kit/StationEnvironment.js';
+import { StationController } from '../../kit/StationController.js';
 import { buildPickDemo } from './PickDemoEquipment.js';
 import { PickDemoCycle } from './PickDemoCycle.js';
 
-const PANEL_REFRESH_SECONDS = 0.1;
-
 /**
- * The station controller: the standard station interface the app drives through cycleStation()
- * (show / hide / startCycle / resetCycle / setCycleSpeed / update / setCycleUpdateHandler).
- * Built on first show, so opening the app doesn't build every station.
+ * The station controller. The kit's StationController gives the standard station interface
+ * (show / hide / startCycle / resetCycle / setCycleSpeed / update / setCycleUpdateHandler);
+ * the station only says how to build its parts and its cycle.
  */
-export class PickDemoStation {
-  constructor({ scene, renderer, cameraManager, controls }) {
-    this.scene = scene;
-    this.cameraManager = cameraManager;
-    this.controls = controls;
-    this.environment = new StationEnvironment({ scene, renderer });
-    this.parts = null;
-    this.cycle = null;
-    this.panelTimer = 0;
-    this.onCycleUpdate = null;
-  }
-
-  get root() {
-    return this.parts?.root ?? null;
-  }
-
-  build() {
-    this.parts = buildPickDemo();
-    this.parts.root.visible = false;
-    // See-through materials (guards, glass) cast no shadows.
-    this.parts.root.traverse((object) => {
-      if (object.isMesh && object.material?.transparent) object.castShadow = false;
+export class PickDemoStation extends StationController {
+  constructor(options) {
+    super({
+      ...options,
+      buildParts: () => buildPickDemo(),
+      createCycle: (parts, onUpdate) => new PickDemoCycle({ parts, onUpdate }),
     });
-    this.scene.add(this.parts.root);
-    this.cycle = new PickDemoCycle({ parts: this.parts, onUpdate: (status, running) => this.onCycleUpdate?.({ status, running }) });
-  }
-
-  show() {
-    if (!this.parts) this.build();
-    this.root.visible = true;
-    this.environment.apply();
-    this.cameraManager?.frameObject(this.root, this.controls);
-    this.refreshPanel();
-    this.cycle.emit();
-  }
-
-  hide() {
-    if (!this.parts) return;
-    this.cycle.reset();
-    this.root.visible = false;
-    this.environment.restore();
-  }
-
-  setCycleUpdateHandler(handler) {
-    this.onCycleUpdate = handler;
-  }
-
-  startCycle() {
-    this.cycle?.start();
-  }
-
-  resetCycle() {
-    this.cycle?.reset();
-    this.refreshPanel();
-  }
-
-  setCycleSpeed(speed) {
-    this.cycle?.setSpeed(speed);
-  }
-
-  update(delta) {
-    if (!this.root?.visible) return;
-    this.cycle.update(delta);
-    this.panelTimer += delta;
-    if (this.panelTimer >= PANEL_REFRESH_SECONDS) this.refreshPanel();
-  }
-
-  refreshPanel() {
-    this.panelTimer = 0;
-    if (this.cycle) this.parts.controlPanel.update(this.cycle.status);
   }
 }
 ```

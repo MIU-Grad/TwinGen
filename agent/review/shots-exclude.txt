@@ -1,0 +1,16 @@
+# What the screenshot container doesn't need (paths relative to the repo root). The station
+# under review and everything it imports stay.
+/.git/
+/.github/
+/.claude/
+/.agent-cache/
+/agent/
+/sim/
+/docs/
+/CLAUDE.md
+/.env*
+/node_modules/
+/dist/
+/coverage/
+/verify-out/
+/floor-plan-shots/

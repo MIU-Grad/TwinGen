@@ -1,0 +1,21 @@
+{
+  "id": "youDecide",
+  "about": "The user hands every decision to the clarifier. It must settle the rest with defaults (accepted), stop asking, and reach the summary quickly.",
+  "opening": "A station that packs finished 3D printers into shipping cartons.",
+  "script": {
+    "2": "You decide all of it, I trust you. Use whatever is normal."
+  },
+  "facts": [
+    "When you see the summary, confirm it."
+  ],
+  "expect": {
+    "final": {
+      "maxUserTurns": 4,
+      "questionsAfterTurn": { "turn": 2, "max": 0 },
+      "facts": [
+        { "topic": "product", "match": "printer" },
+        { "topic": "operations", "match": "carton" }
+      ]
+    }
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "id": "vague",
+  "about": "A one-line request that says almost nothing. The clarifier must ask about what it can't assume (what the station does, the product, the operations) and still stay within the question limit.",
+  "opening": "I need a station for my factory.",
+  "facts": [
+    "The station assembles e-bike battery packs: it puts 4 cell modules into an open battery housing, then puts the lid on and drives 8 screws into the lid.",
+    "The housing is about 0.40 m long, 0.25 m wide and 0.12 m tall, grey plastic. Each cell module is about 0.18 × 0.11 × 0.08 m and weighs 1.2 kg. The lid is black aluminium.",
+    "Housings arrive on a pallet (work carrier) on a conveyor and leave the same way.",
+    "The target is one pack every 60 seconds.",
+    "The floor space is 5 m wide and 4 m deep.",
+    "You don't care which robot is used. You have no opinion on colours of the machines, neighbours, breakdowns or KPIs."
+  ],
+  "expect": {
+    "turns": { "1": { "kind": ["questions"], "asks": ["purpose"] } },
+    "final": {
+      "facts": [
+        { "topic": "purpose", "match": "batter" },
+        { "topic": "parts", "match": "(4|four)[^.]*module|module[^.]*(4|four)" },
+        { "topic": "parts", "match": "(8|eight)[^.]*screw|screw[^.]*(8|eight)" },
+        { "topic": "cycleTime", "match": "\\b60\\s*(s|sec)" },
+        { "topic": "space", "match": "\\b5(\\.0)?\\s*(m|×|x)" }
+      ]
+    }
+  }
+}

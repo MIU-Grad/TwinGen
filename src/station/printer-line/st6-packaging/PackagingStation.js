@@ -1,4 +1,5 @@
-import { AssemblyStation, createStationShell } from '../common/AssemblyStation.js';
+import { StationController } from '../../kit/StationController.js';
+import { createStationShell } from '../common/PrinterStationShell.js';
 import { PACKAGING_DEFINITION } from './PackagingDefinition.js';
 import { addPackagingEquipment } from './PackagingEquipment.js';
 import { PackagingCycle } from './PackagingCycle.js';
@@ -32,7 +33,7 @@ export function buildPackagingStation(definition = PACKAGING_DEFINITION) {
   return parts;
 }
 
-export class PackagingStation extends AssemblyStation {
+export class PackagingStation extends StationController {
   constructor(options) {
     super({
       ...options,

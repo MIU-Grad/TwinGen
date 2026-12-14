@@ -1,0 +1,22 @@
+{
+  "id": "detailed",
+  "about": "A detailed request that settles almost everything. The clarifier must not ask what was already said and should need very few questions.",
+  "opening": "Please build ST7, a carton labelling station. Closed shipping cartons (0.60 × 0.40 × 0.40 m, brown corrugated) arrive on a belt conveyor from ST6 on the left and leave to the right towards the shipping dock. At the station a stop pin halts the carton, a camera reads the barcode on its top, then a six-axis arm takes a printed label (0.15 × 0.10 m, white with black text) from a label printer on a table behind the conveyor and presses it onto the carton's top face beside the barcode, and the camera checks the label. Cartons with an unreadable label are pushed off to a reject chute; that is about 1 in 50. The target is one carton every 12 seconds. The floor space is 4.7 m wide and 3.5 m deep, operator side at the front, with the usual control panel, stack light and sign. Judge it by cartons per hour and first-pass yield.",
+  "facts": [
+    "Everything in the opening message is true and complete.",
+    "If asked about anything else, accept the clarifier's default."
+  ],
+  "expect": {
+    "final": {
+      "maxQuestions": 3,
+      "notAsked": ["purpose", "product", "operations", "handling", "cycleTime", "space", "transport", "kpis"],
+      "facts": [
+        { "topic": "cycleTime", "match": "\\b12\\s*(s|sec)" },
+        { "topic": "handling", "match": "six[- ]axis|6[- ]axis" },
+        { "topic": "space", "match": "4\\.7" },
+        { "topic": "outcomes", "match": "reject" },
+        { "topic": "neighbours", "match": "ST6" }
+      ]
+    }
+  }
+}

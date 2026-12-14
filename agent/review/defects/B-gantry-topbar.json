@@ -1,0 +1,38 @@
+{
+  "id": "B-gantry-topbar",
+  "station": "printer-st2",
+  "about": "Two faults: the gantry's screwdriver isn't drawn, and the top bar vanishes once placed.",
+  "edits": [
+    {
+      "file": "src/station/printer-line/st2-frame/FrameAssemblyEquipment.js",
+      "find": "  root.add(gantry.root);",
+      "replace": "  root.add(gantry.root);\n  gantry.root.getObjectByName('Screwdriver').visible = false;"
+    },
+    {
+      "file": "src/station/printer-line/st2-frame/FrameAssemblyCycle.js",
+      "find": "          if (name === 'Bed') printer.stowAttachedCable(CABLE_NAMES.indexOf('Heated bed'));",
+      "replace": "          if (name === 'Bed') printer.stowAttachedCable(CABLE_NAMES.indexOf('Heated bed'));\n          if (name === 'TopBar') printer.parts.TopBar.object.visible = false;"
+    }
+  ],
+  "defects": [
+    {
+      "id": "no-screwdriver",
+      "what": "The gantry's tool has no screwdriver or feed tube beside the gripper.",
+      "criteria": [
+        "AC-look-gantry"
+      ],
+      "about": "screwdriver|feed tube",
+      "match": "missing|absent|no (visible |automatic )?screwdriver|nothing beside|not (visible|present|seen|shown|mounted)|is not|isn.t|cannot see|can.t see|only (a |the )?(open )?gripper|without|lacks"
+    },
+    {
+      "id": "no-top-bar",
+      "what": "The finished frame has no top bar across the uprights.",
+      "criteria": [
+        "AC-finished"
+      ],
+      "about": "top bar|TopBar|cross ?bar",
+      "match": "missing|absent|no top bar|not (visible|present|installed|fitted|placed)|without|in the tray|lacks|disappear|vanish"
+    }
+  ],
+  "mayFail": []
+}

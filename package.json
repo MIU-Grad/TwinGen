@@ -8,7 +8,8 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage --coverage.reportOnFailure",
     "check:floor-plan": "node scripts/check-floor-plan.mjs",
-    "verify": "node scripts/verify-station.mjs"
+    "verify": "node scripts/verify-station.mjs",
+    "agent": "node --no-warnings --import ./agent/spec-writer/register-json.mjs agent/server/server.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

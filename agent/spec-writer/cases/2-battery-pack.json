@@ -1,0 +1,115 @@
+{
+  "id": "battery-pack",
+  "about": "E-bike battery pack: the clarifier test that started from a vague request. A six-axis arm and a screw gantry together, mostly assumed.",
+  "from": "agent/clarifier test \"vague\", Sonnet 5.5, 2026-12-11 (the final brief)",
+  "brief": {
+    "station": "Pack Assembly Station",
+    "topics": [
+      {
+        "id": "purpose",
+        "source": "user",
+        "value": "Assembles e-bike battery packs. Station name: Pack Assembly Station."
+      },
+      {
+        "id": "product",
+        "source": "user",
+        "value": "E-bike battery pack in a grey plastic housing, about 0.40 x 0.25 x 0.12 m. It arrives and leaves on a pallet."
+      },
+      {
+        "id": "parts",
+        "source": "user",
+        "value": "4 cell modules, each 0.18 x 0.11 x 0.08 m and 1.2 kg. 1 black aluminium lid, about 0.40 x 0.25 x 0.01 m (size assumed). 8 lid screws."
+      },
+      {
+        "id": "supply",
+        "source": "assumed",
+        "value": "Cell modules in a tray and the lid and screws in a kit tray, on a table beside the arm within its reach. The operator refills the trays. The user did not mention this, so the spec lists it as an assumption to check."
+      },
+      {
+        "id": "looks",
+        "source": "assumed",
+        "value": "Grey plastic housing, black aluminium lid, cell modules in blue wrap with silver terminals, silver screws, grey machine frames."
+      },
+      {
+        "id": "operations",
+        "source": "user",
+        "value": "1. The pallet arrives and is located. 2. Place the 4 cell modules in the housing. 3. Place the lid. 4. Drive 8 screws. 5. Inspect, then release."
+      },
+      {
+        "id": "handling",
+        "source": "assumed",
+        "value": "One six-axis arm on the operator side places the modules and the lid. One Cartesian gantry with an automatic screwdriver drives the 8 screws. The arm is used because the modules weigh 1.2 kg each."
+      },
+      {
+        "id": "tooling",
+        "source": "assumed",
+        "value": "Parallel gripper on the arm, sized for the 0.18 x 0.11 x 0.08 m modules and the lid. Automatic screwdriver on the gantry. A camera for the final inspection."
+      },
+      {
+        "id": "transport",
+        "source": "accepted",
+        "value": "Twin-strand pallet conveyor with a stop pin and locate plate. The pallet enters on the left and leaves on the right. Belt height 0.9 m."
+      },
+      {
+        "id": "controls",
+        "source": "assumed",
+        "value": "Control panel at 1.4 m on the operator side. Stack light and overhead station sign. The side card shows state, current step and a counter of finished packs."
+      },
+      {
+        "id": "space",
+        "source": "user",
+        "value": "5 m wide x 4 m deep. Operator works from the front side, which has the walkway (the standard layout, not stated by the user). The guard fence is at the back."
+      },
+      {
+        "id": "cycleTime",
+        "source": "accepted",
+        "value": "60 s per pack, about 60 packs per hour."
+      },
+      {
+        "id": "outcomes",
+        "source": "assumed",
+        "value": "Every pack takes the same path, except that a pack failing inspection is flagged as a reject and released."
+      },
+      {
+        "id": "neighbours",
+        "source": "assumed",
+        "value": "Stands alone. Pallets are fed in at the left and taken out at the right by the operator when run alone."
+      },
+      {
+        "id": "kpis",
+        "source": "assumed",
+        "value": "Packs per hour, utilisation of the arm and screwdriver, first-pass yield, and counts of good and rejected packs."
+      },
+      {
+        "id": "mustShow",
+        "source": "assumed",
+        "value": "All 4 modules seated, the lid fitted and all 8 screws driven. The arm never works over the operator side."
+      },
+      {
+        "id": "variation",
+        "source": "assumed",
+        "value": "Step times vary by about 5%. A minor stop every 2 hours lasting 2 minutes. 1% of packs are scrapped. One operator is shared for refilling trays. The user has not confirmed these figures but agreed to keep them."
+      }
+    ],
+    "conflicts": [],
+    "notes": [
+      "The user corrected the pack: it does not use 18650 cells and has no battery management board.",
+      "The user said the trays, refilling, operator side and variation figures are defaults chosen by the clarifier, not their statements. They agreed to keep them."
+    ]
+  },
+  "changes": [
+    {
+      "request": "Use a SCARA instead of the six-axis arm to place the cell modules and the lid.",
+      "expect": {
+        "kind": "changes",
+        "hasKinds": [
+          "scara",
+          "cartesianGantry"
+        ],
+        "lacksKinds": [
+          "sixAxisArm"
+        ]
+      }
+    }
+  ]
+}

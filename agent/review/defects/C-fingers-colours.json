@@ -1,0 +1,36 @@
+{
+  "id": "C-fingers-colours",
+  "station": "printer-st2",
+  "about": "Two faults: the gripper closes its fingers through the bed while carrying it, and the printer's aluminium profiles are silver instead of black.",
+  "edits": [
+    {
+      "file": "src/station/printer-line/st2-frame/FrameAssemblyDefinition.js",
+      "find": "grip: { Bed: 0.24,",
+      "replace": "grip: { Bed: 0.12,"
+    },
+    {
+      "file": "src/station/printer-line/common/PrinterMaterials.js",
+      "find": "extrusion: standard({ color: 0x1f2328,",
+      "replace": "extrusion: standard({ color: 0xc4cacf,"
+    }
+  ],
+  "defects": [
+    {
+      "id": "fingers-through-bed",
+      "what": "While the bed is carried and placed, the gripper's fingers sit inside the bed plate.",
+      "criteria": [
+        "AC-no-clipping"
+      ],
+      "about": "finger|gripper|jaw",
+      "match": "through|inside|into|penetrat|clip|intersect|embedded|overlap|sunk"
+    },
+    {
+      "id": "silver-profiles",
+      "what": "The printer's aluminium profiles (base rails, uprights, top bar, X rail) are silver, not black-anodised.",
+      "criteria": [],
+      "about": "profile|extrusion|rail|upright|frame|2040|4040|2020|top bar",
+      "match": "silver|grey|gray|light|bright|metallic|bare|unanodi|not black|instead of black"
+    }
+  ],
+  "mayFail": []
+}

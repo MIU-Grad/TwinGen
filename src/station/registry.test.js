@@ -11,7 +11,10 @@ describe('station manifests', () => {
   });
 
   it('finds every built-in scene, in menu order', () => {
-    expect(BUILT_IN_SCENES.map((entry) => entry.id)).toEqual([
+    // Generated stations (src/station/generated/) come and go with agent runs; the hand-written
+    // scenes and the examples are fixed.
+    const generated = new Set(Object.entries(manifests).filter(([path]) => path.startsWith('./generated/')).map(([, manifest]) => manifest.id));
+    expect(BUILT_IN_SCENES.map((entry) => entry.id).filter((id) => !generated.has(id))).toEqual([
       'factory', 'oil-station', 'packing-station', 'station-3',
       'printer-line', 'printer-st1', 'printer-st2', 'printer-st3', 'printer-st4', 'printer-st5', 'printer-st6',
       'arm-demo', 'pick-demo',

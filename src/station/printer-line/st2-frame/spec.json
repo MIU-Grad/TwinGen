@@ -7,14 +7,18 @@
     "code": "ST2",
     "name": "Frame Assembly",
     "summary": "An overhead gantry builds a desktop 3D printer's frame from its kit tray in the real build order, and its automatic screwdriver drives every screw.",
-    "status": "draft",
-    "revision": 1,
+    "status": "approved",
+    "revision": 4,
     "line": { "id": "printer", "name": "3D printer assembly line", "order": 2 },
     "color": "#e0782a",
     "units": { "length": "m", "time": "s", "angle": "deg" },
     "notes": [
       "Describes the existing hand-written ST2, so the pilot (step 9) can rebuild it from this spec and the kit handbook alone.",
-      "Timings and sizes were measured from the running station on 2026-12-08."
+      "Timings and sizes were measured from the running station on 2026-12-08.",
+      "Approved 2026-12-10, assumptions included (reviewed by Claude at the user's request; see docs/STATION_BUILDER_AGENT.md section 20).",
+      "Revision 2 (2026-12-10): AC-no-clipping's 'side' view (which the test address doesn't have) became 'right'; AC-names added.",
+      "Revision 3 (2026-12-10, from the pilot, step 9): every part's origin and bounding box stated (positions are origins, not box centres); colours in the looks; the screw presenter moved to x 1.72 on a 1.1 × 0.36 m table (it stood in a gantry post, a sign post and the fence); the uprights' foot screws at z ±0.034 (the screwdriver's spindle passed through the extrusion); close views (focus:Printer, focus:Gripper) for the reviewer criteria; the feeder drives under the bowls on a 0.75 m table (they were inside the bowls). The hand-written station and the kit changed with it.",
+      "Revision 4 (2026-12-10, from the visual reviewer, step 10): the feed hoses run to a junction on the gantry's right rear post and on into the rail beam (they ended in mid-air); the kit's screwdriver now draws its feed tube from the nose up the ram. The hand-written station and the kit changed with it."
     ]
   },
 
@@ -80,18 +84,18 @@
           "name": "Base frame (Y-axis sub-assembly)",
           "partNumber": "P1-100",
           "size": [0.455, 0.088, 0.433],
-          "looks": "Two 4040 aluminium side rails and two 2040 cross members on rubber feet with corner gussets, a 4040 centre rail for the bed's V-wheels, front Y idler, the Y belt tied off at the rear, LCD bracket and cable clips.",
+          "looks": "Two black-anodised 4040 aluminium side rails and two black 2040 cross members on black rubber feet with dark grey corner gussets, a black 4040 centre rail for the bed's V-wheels, front Y idler, the Y belt tied off at the rear, LCD bracket and cable clips.",
           "handledHere": false,
           "start": { "place": "assembled", "at": [0, 0.032, 0] },
           "end": { "place": "assembled", "at": [0, 0.032, 0] },
-          "details": ["Pre-assembled upstream. The top of the base rails is 0.052 m above the carrier."]
+          "details": ["Origin: the centre of the frame, between the side rails at their mid-height; its bounding box runs from [-0.18, -0.032, -0.2] to [0.275, 0.056, 0.233] (part axes, before yaw and swing). The side rails (4040) are centred at x = ±0.16 (−0.18…−0.14 and 0.14…0.18), their tops 0.02 above the origin; the LCD bracket sticks out at the front right.", "Pre-assembled upstream. The top of the base rails is 0.052 m above the carrier."]
         },
         {
           "id": "Motor_Z",
           "name": "Z motor assy",
           "partNumber": "P1-210",
           "size": [0.066, 0.068, 0.05],
-          "looks": "NEMA 17 stepper on a bent bracket plate, shaft coupler on top with two set screws, motor socket.",
+          "looks": "Dark grey NEMA 17 stepper with light grey end caps on an aluminium bent bracket plate, aluminium shaft coupler on top with two set screws, cream motor socket.",
           "handledHere": true,
           "start": { "place": "KitTray", "at": [0.69, 0.037, -0.025] },
           "end": { "place": "assembled", "at": [-0.135, 0.077, 0.03] },
@@ -102,14 +106,14 @@
             { "size": "M4", "at": [-0.035, -0.021, -0.018] },
             { "size": "M4", "at": [-0.035, -0.021, 0.018] }
           ],
-          "details": ["Fitted onto the left base rail, its coupler right under where the lead screw goes."]
+          "details": ["Origin: its bounding box runs from [-0.045, -0.025, -0.025] to [0.021, 0.043, 0.025] (part axes, before yaw and swing); the shaft and coupler point up.", "Fitted onto the left base rail, its coupler right under where the lead screw goes."]
         },
         {
           "id": "Motor_Y",
           "name": "Y motor assy",
           "partNumber": "P1-220",
           "size": [0.087, 0.05, 0.042],
-          "looks": "NEMA 17 stepper on its bracket plate with a GT2 pulley, motor socket.",
+          "looks": "Dark grey NEMA 17 stepper with light grey end caps on its aluminium bracket plate with a GT2 pulley, cream motor socket.",
           "handledHere": true,
           "start": { "place": "KitTray", "at": [0.77, 0.037, -0.025] },
           "end": { "place": "assembled", "at": [-0.045, 0.077, -0.19] },
@@ -120,14 +124,14 @@
             { "size": "M4", "at": [-0.03, -0.021, 0] },
             { "size": "M4", "at": [0.033, -0.021, 0] }
           ],
-          "details": ["Fitted onto the rear cross member. Afterwards the Y belt is looped over its pulley and tensioned."]
+          "details": ["Origin: its bounding box runs from [-0.038, -0.025, -0.021] to [0.049, 0.0245, 0.021] (part axes, before yaw and swing).", "Fitted onto the rear cross member. Afterwards the Y belt is looped over its pulley and tensioned."]
         },
         {
           "id": "Bed",
           "name": "Bed assy",
           "partNumber": "P1-400",
           "size": [0.235, 0.083, 0.247],
-          "looks": "Y carriage plate on four V-wheels with a belt clamp, four levelling springs and knobs, heated bed and build sheet; its heater cable is attached.",
+          "looks": "Aluminium Y carriage plate on four black V-wheels with a belt clamp, four yellow levelling springs and black knobs, an aluminium heated bed and a gold-coloured (PEI) build sheet; its heater cable is attached.",
           "handledHere": true,
           "start": { "place": "KitTray", "at": [0.7725, 0.081, -0.1775] },
           "end": { "place": "assembled", "at": [0, 0.09, 0] },
@@ -139,6 +143,7 @@
             { "size": "M3", "at": [0.018, 0.002, 0.12] }
           ],
           "details": [
+            "Origin: the centre of the Y carriage plate; its bounding box runs from [-0.1175, -0.063, -0.1175] to [0.1175, 0.0195, 0.13] (part axes, before yaw and swing). The V-wheels hang 0.063 below the origin, the build sheet's top is 0.0195 above it.",
             "Lowered onto the centre rail with its V-wheels either side; the two screws fix the belt clamp.",
             "Once placed, its heater cable lies coiled behind the printer."
           ]
@@ -148,7 +153,7 @@
           "name": "Left upright",
           "partNumber": "P1-110",
           "size": [0.04, 0.404, 0.08],
-          "looks": "2040 aluminium extrusion on a foot plate with a gusset, two cable clips.",
+          "looks": "Black-anodised 2040 aluminium extrusion on a dark grey foot plate with a gusset, two cable clips.",
           "handledHere": true,
           "start": { "place": "KitTray", "at": [0.34, 0.032, 0], "yaw": 90, "swing": 90 },
           "end": { "place": "assembled", "at": [-0.16, 0.256, -0.035] },
@@ -156,17 +161,17 @@
           "gripWidth": 0.045,
           "travelHeight": 0.53,
           "screws": [
-            { "size": "M5", "at": [0, -0.2, -0.03] },
-            { "size": "M5", "at": [0, -0.2, 0.03] }
+            { "size": "M5", "at": [0, -0.2, -0.034] },
+            { "size": "M5", "at": [0, -0.2, 0.034] }
           ],
-          "details": ["Lies flat in the tray; picked lying and swung upright while carried (swing 90° → 0°), then stood on its foot on the left base rail."]
+          "details": ["Origin: the centre of the extrusion; its bounding box runs from [-0.02, -0.204, -0.04] to [0.02, 0.2, 0.04] (part axes, before yaw and swing). The extrusion is 0.02 (x) × 0.04 (z) × 0.4; the foot plate under it is 0.04 × 0.08.", "Lies flat in the tray; picked lying and swung upright while carried (swing 90° → 0°), then stood on its foot on the left base rail."]
         },
         {
           "id": "Upright_R",
           "name": "Right upright",
           "partNumber": "P1-111",
           "size": [0.04, 0.404, 0.08],
-          "looks": "2040 aluminium extrusion on a foot plate with a gusset, and a QC label.",
+          "looks": "Black-anodised 2040 aluminium extrusion on a dark grey foot plate with a gusset, and a QC label.",
           "handledHere": true,
           "start": { "place": "KitTray", "at": [0.43, 0.032, 0], "yaw": 90, "swing": 90 },
           "end": { "place": "assembled", "at": [0.16, 0.256, -0.035] },
@@ -174,24 +179,24 @@
           "gripWidth": 0.045,
           "travelHeight": 0.53,
           "screws": [
-            { "size": "M5", "at": [0, -0.2, -0.03] },
-            { "size": "M5", "at": [0, -0.2, 0.03] }
+            { "size": "M5", "at": [0, -0.2, -0.034] },
+            { "size": "M5", "at": [0, -0.2, 0.034] }
           ],
-          "details": ["Handled like the left upright, onto the right base rail."]
+          "details": ["Origin: the centre of the extrusion; its bounding box runs from [-0.02, -0.204, -0.04] to [0.02, 0.2, 0.04] (part axes, before yaw and swing). The extrusion is 0.02 (x) × 0.04 (z) × 0.4; the foot plate under it is 0.04 × 0.08.", "Handled like the left upright, onto the right base rail."]
         },
         {
           "id": "XGantry",
           "name": "X-axis assy",
           "partNumber": "P1-300",
           "size": [0.423, 0.08, 0.12],
-          "looks": "2020 X rail with end plates and V-wheels around each upright, a carriage with the hotend shelf, X motor, X belt, and the brass lead-screw nut on an arm.",
+          "looks": "Black 2020 X rail with aluminium end plates and black V-wheels around each upright, an aluminium carriage with the hotend shelf, dark grey X motor, black X belt, and the brass lead-screw nut on an aluminium arm.",
           "handledHere": true,
           "start": { "place": "KitTray", "at": [0.605, 0.052, 0], "yaw": 90 },
           "end": { "place": "assembled", "at": [0, 0.245, 0.001] },
           "grasp": [0.09, 0.015, 0],
           "gripWidth": 0.025,
           "travelHeight": 0.56,
-          "details": ["Slid down over both uprights; no screws. Its V-wheel eccentric nuts are set afterwards."]
+          "details": ["Origin: the centre of the X rail; its bounding box runs from [-0.221, -0.04, -0.07] to [0.202, 0.04, 0.0505] (part axes, before yaw and swing); the X motor is at its left (−x) end.", "Slid down over both uprights; no screws. Its V-wheel eccentric nuts are set afterwards."]
         },
         {
           "id": "LeadScrew",
@@ -206,6 +211,7 @@
           "gripWidth": 0.012,
           "travelHeight": 0.62,
           "details": [
+            "Origin: its centre; its bounding box runs from [-0.004, -0.165, -0.004] to [0.004, 0.165, 0.004] (part axes, before yaw and swing).",
             "Picked lying, carried hanging vertically.",
             "Threaded down through the brass nut into the Z coupler: it turns 5 times while it is lowered into place (8 mm per turn over the last 40 mm). The coupler's set screws are tightened afterwards."
           ]
@@ -215,7 +221,7 @@
           "name": "Top bar",
           "partNumber": "P1-120",
           "size": [0.36, 0.092, 0.1],
-          "looks": "2020 extrusion with a spool holder post and spindle.",
+          "looks": "Black 2020 extrusion with a black spool holder post and spindle.",
           "handledHere": true,
           "start": { "place": "KitTray", "at": [0.49, 0.022, 0], "yaw": 90 },
           "end": { "place": "assembled", "at": [0, 0.466, -0.035] },
@@ -226,7 +232,7 @@
             { "size": "M5", "at": [-0.16, 0.01, 0] },
             { "size": "M5", "at": [0.16, 0.01, 0] }
           ],
-          "details": ["Laid across the tops of both uprights."]
+          "details": ["Origin: the centre of the 2020 extrusion; its bounding box runs from [-0.18, -0.01, -0.01] to [0.18, 0.082, 0.09] (part axes, before yaw and swing): the spool holder rises from its +z (operator) side.", "Laid across the tops of both uprights."]
         },
         {
           "id": "ElectronicsBox",
@@ -237,18 +243,18 @@
           "handledHere": false,
           "start": { "place": "KitTray", "at": [0.775, 0.032, 0.05], "yaw": 90 },
           "end": { "place": "KitTray", "at": [0.775, 0.032, 0.05], "yaw": 90 },
-          "details": ["Fitted at ST3; only rides along here."]
+          "details": ["Origin: the centre of the enclosure (0.08 × 0.04 × 0.16); its bounding box runs from [-0.076, -0.02, -0.082] to [0.042, 0.0269, 0.08] (part axes, before yaw and swing). Its two mounting tabs stick out 0.036 on its −x side at its top (y 0.02–0.023); in the tray they rest on top of the PSU beside it.", "Fitted at ST3; only rides along here."]
         },
         {
           "id": "PSU",
           "name": "Power supply",
           "partNumber": "P1-510",
           "size": [0.136, 0.047, 0.206],
-          "looks": "Metal housing with mounting tabs, terminal block cover, mains inlet and DC output; its power cable is attached.",
+          "looks": "Perforated silver metal housing with mounting tabs, black terminal block cover, mains inlet and cream DC output; its power cable is attached.",
           "handledHere": false,
           "start": { "place": "KitTray", "at": [0.775, 0.032, 0.155], "yaw": 90 },
           "end": { "place": "KitTray", "at": [0.775, 0.032, 0.155], "yaw": 90 },
-          "details": ["Fitted at ST3; only rides along here."]
+          "details": ["Origin: the centre of the housing (0.1 × 0.04 × 0.2); its bounding box runs from [-0.05, -0.02, -0.1] to [0.086, 0.0269, 0.106] (part axes, before yaw and swing). Its two mounting tabs stick out 0.036 on its +x side at its top; in the tray they rest on top of the electronics box beside it.", "Fitted at ST3; only rides along here."]
         },
         {
           "id": "PrintHead",
@@ -259,7 +265,7 @@
           "handledHere": false,
           "start": { "place": "KitTray", "at": [0.85, 0.058, -0.025] },
           "end": { "place": "KitTray", "at": [0.85, 0.058, -0.025] },
-          "details": ["Fitted at ST3; only rides along here."]
+          "details": ["Origin: its bounding box runs from [-0.036, -0.046, -0.0175] to [0.0225, 0.0349, 0.0205] (part axes, before yaw and swing).", "Fitted at ST3; only rides along here."]
         },
         {
           "id": "Display",
@@ -270,7 +276,7 @@
           "handledHere": false,
           "start": { "place": "KitTray", "at": [0.72, 0.0395, 0.255] },
           "end": { "place": "KitTray", "at": [0.72, 0.0395, 0.255] },
-          "details": ["Fitted at ST3; only rides along here."]
+          "details": ["Origin: its bounding box runs from [-0.061, -0.0275, -0.011] to [0.061, 0.0305, 0.019] (part axes, before yaw and swing).", "Fitted at ST3; only rides along here."]
         },
         {
           "id": "Harness",
@@ -281,7 +287,7 @@
           "handledHere": false,
           "start": { "place": "KitTray", "at": [0.84, 0.015, 0.255] },
           "end": { "place": "KitTray", "at": [0.84, 0.015, 0.255] },
-          "details": ["Used at ST3; only rides along here."]
+          "details": ["Origin: the centre of the bag's base; its bounding box runs from [-0.03, -0.003, -0.0275] to [0.03, 0.027, 0.0275] (part axes, before yaw and swing).", "Used at ST3; only rides along here."]
         }
       ]
     }
@@ -376,12 +382,13 @@
       "id": "ScrewPresenter",
       "name": "Screw presenter",
       "kind": "custom",
-      "position": [1.15, 0, -1.05],
-      "size": [1.2, 2.1, 0.5],
+      "position": [1.72, 0, -1.05],
+      "size": [1.1, 2.1, 0.36],
       "details": [
-        "A kit table 1.2 × 0.5 × 0.8 m (createTable) carrying three vibratory feeder bowls, one per screw size: M3, M4, M5, left to right, 0.38 m apart.",
-        "Each bowl: stainless, 0.13 m radius at the top and 0.09 m at the bottom, 0.1 m high, centred 0.85 m above the floor, on a grey feeder drive.",
-        "Each bowl has a small stainless escapement chute, and a thin feed hose (1.2 m) rises from it towards the gantry."
+        "Beside the gantry's right rear post, behind the output end: clear of the gantry's post (x ≤ 1.10), the sign's right post (x = 0.9) and the rear fence (z = −1.25).",
+        "A kit table 1.1 × 0.36 × 0.75 m (createTable) carrying three vibratory feeder bowls, one per screw size: M3, M4, M5, left to right, 0.38 m apart.",
+        "Each bowl: stainless, 0.13 m radius at the top and 0.09 m at the bottom, 0.1 m high, centred 0.85 m above the floor, on a grey feeder drive 0.16 × 0.05 × 0.14 m between the table top (0.75) and the bowl (0.80).",
+        "Each bowl has a small stainless escapement chute. A thin feed hose (1.1–1.5 m) rises from it and curves to a hose junction on the +X face of the gantry's right rear post (at [1.135, 1.9, −0.77]); one thicker bundle runs on up the post into the end of the rear rail beam, where the gantry's own feed route takes over. No hose ends in mid-air."
       ]
     }
   ],
@@ -525,13 +532,14 @@
     { "id": "AC-parts", "text": "All 8 parts are installed on every frame.", "checkedBy": "code", "check": { "kind": "statusReaches", "field": "installed", "value": 8 } },
     { "id": "AC-states", "text": "The station shows each of its working states.", "checkedBy": "code", "check": { "kind": "statesSeen", "states": ["INFEED", "FRAME_ASSEMBLY", "FASTENING", "ADJUSTING", "OUTPUT"] } },
     { "id": "AC-automatic", "text": "The automatic checks pass: every object named, nothing below the floor or outside the footprint, no invalid positions, robots within reach, no arm flips.", "checkedBy": "code", "check": { "kind": "automaticChecks" } },
-    { "id": "AC-budget", "text": "At most 90,000 triangles and 800 meshes (the hand-written ST2 has about 41,000 and 165).", "checkedBy": "code", "check": { "kind": "budget", "triangles": 90000, "meshes": 800 } },
+    { "id": "AC-names", "text": "Every machine, tool, product, carrier, tray and part in this spec is an object of the same name in the scene.", "checkedBy": "code", "check": { "kind": "objectNames" } },
+    { "id": "AC-budget", "text": "At most 90,000 triangles and 800 meshes at the busiest moment (the hand-written ST2 peaks at about 59,000 and 420).", "checkedBy": "code", "check": { "kind": "budget", "triangles": 90000, "meshes": 800 } },
     { "id": "AC-placement", "text": "Every installed part ends within 5 mm of its assembled position.", "checkedBy": "code", "check": { "kind": "partPlacement", "parts": ["Motor_Z", "Motor_Y", "Bed", "Upright_L", "Upright_R", "XGantry", "LeadScrew", "TopBar"], "tolerance": 0.005 } },
-    { "id": "AC-look-gantry", "text": "The gantry's tool carries a parallel gripper with an automatic screwdriver beside it, fed by a tube.", "checkedBy": "reviewer", "views": ["focus:AssemblyGantry", "iso"], "times": [9.7] },
+    { "id": "AC-look-gantry", "text": "The gantry's tool carries a parallel gripper with an automatic screwdriver beside it, fed by a tube.", "checkedBy": "reviewer", "views": ["focus:Gripper", "iso"], "times": [9.7] },
     { "id": "AC-look-presenter", "text": "Three feeder bowls (M3, M4, M5) stand on a bench behind the conveyor, each with a hose rising towards the gantry.", "checkedBy": "reviewer", "views": ["iso", "focus:ScrewPresenter"], "times": [5] },
-    { "id": "AC-uprights", "text": "Each upright is picked lying in the tray and carried hanging vertically, and stands on its foot when placed.", "checkedBy": "reviewer", "views": ["front", "focus:AssemblyGantry"], "times": [24.6, 25.6, 26.4] },
-    { "id": "AC-no-clipping", "text": "No part, finger or screwdriver passes through the frame, the tray or another part at any moment.", "checkedBy": "reviewer", "views": ["front", "side"], "times": [9.0, 20.0, 37.0, 41.0, 44.5] },
-    { "id": "AC-finished", "text": "At the end of the work the frame is complete and square: uprights vertical, X axis level across both uprights, top bar across their tops, lead screw in the coupler, every screw head visible.", "checkedBy": "reviewer", "views": ["front", "iso"], "times": [48.6] }
+    { "id": "AC-uprights", "text": "Each upright is picked lying in the tray and carried hanging vertically, and stands on its foot when placed.", "checkedBy": "reviewer", "views": ["front", "focus:Printer"], "times": [24.6, 25.6, 26.4] },
+    { "id": "AC-no-clipping", "text": "No part, finger or screwdriver passes through the frame, the tray or another part at any moment.", "checkedBy": "reviewer", "views": ["front", "right", "focus:Printer"], "times": [9.0, 20.0, 37.0, 41.0, 44.5] },
+    { "id": "AC-finished", "text": "At the end of the work the frame is complete and square: uprights vertical, X axis level across both uprights, top bar across their tops, lead screw in the coupler, every screw head visible.", "checkedBy": "reviewer", "views": ["focus:Printer", "iso"], "times": [48.6] }
   ],
 
   "simulation": {
@@ -554,9 +562,9 @@
   },
 
   "assumptions": [
-    { "id": "A-variation", "text": "Assembly time varies between 43.0 s and 47.3 s (a screw re-driven or a part re-seated now and then). The 3D cycle always shows 43.0 s.", "refs": ["/simulation/phases/1"], "confirmed": false },
-    { "id": "A-breakdown", "text": "The screw feed jams about once an hour of running and takes about 90 s to clear.", "refs": ["/simulation/breakdowns/0"], "confirmed": false },
-    { "id": "A-scrap", "text": "No frames are rejected at this station.", "refs": ["/simulation/scrapRate"], "confirmed": false },
-    { "id": "A-never-starved", "text": "Alone, a new kitted printer is always ready at the input lift.", "refs": ["/connections/standAlone"], "confirmed": false }
+    { "id": "A-variation", "text": "Assembly time varies between 43.0 s and 47.3 s (a screw re-driven or a part re-seated now and then). The 3D cycle always shows 43.0 s.", "refs": ["/simulation/phases/1"], "confirmed": true },
+    { "id": "A-breakdown", "text": "The screw feed jams about once an hour of running and takes about 90 s to clear.", "refs": ["/simulation/breakdowns/0"], "confirmed": true },
+    { "id": "A-scrap", "text": "No frames are rejected at this station.", "refs": ["/simulation/scrapRate"], "confirmed": true },
+    { "id": "A-never-starved", "text": "Alone, a new kitted printer is always ready at the input lift.", "refs": ["/connections/standAlone"], "confirmed": true }
   ]
 }

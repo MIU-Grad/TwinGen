@@ -24,6 +24,9 @@ import { StationRun } from './StationChecks.js';
  *                          Factory Hall compiled, a frame drawn)
  *   report()               the checks so far (src/verify/StationChecks.js) as plain data
  *   fields()               the sidebar read-out: [[label, text], …]
+ *   acceptance(spec)       validates a spec and checks the station against its acceptance
+ *                          criteria (src/verify/SpecChecks.js): { validation, results }. It runs
+ *                          the cycle from the start and leaves the clock at 0.
  */
 
 /** Camera directions, in the station's own space (+Z is the front). */
@@ -121,6 +124,7 @@ export class StationProbe {
       settled: () => this.settled(),
       report: () => this.run?.report() ?? null,
       fields: () => this.fields(),
+      acceptance: (spec) => this.acceptance(spec),
     };
     window.__station = this.hook;
   }
@@ -207,6 +211,26 @@ export class StationProbe {
     await nextFrame();
     await nextFrame();
     return true;
+  }
+
+  // Loaded only when asked for, so the spec validator stays out of the app's own bundle.
+  async acceptance(spec) {
+    const { runtime } = this;
+    if (!runtime) return null;
+    const [{ validateSpec }, { runAcceptance }] = await Promise.all([import('../spec/validateSpec.js'), import('./SpecChecks.js')]);
+    const validation = validateSpec(spec);
+    if (!validation.valid) return { validation, results: [] };
+    const restart = () => {
+      runtime.reset();
+      this.run = null;
+    };
+    restart();
+    try {
+      return { validation, results: runAcceptance(runtime, spec, { readStatus: () => runtime.latest?.status }) };
+    } finally {
+      restart();
+      this.seek(0);
+    }
   }
 
   fields() {

@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { insideFootprint, resolvePointer, validateSpec } from './validateSpec.js';
+import { VIEWS } from '../verify/TestAddress.js';
 import st2 from '../station/printer-line/st2-frame/spec.json';
 
 const STATIONS = fileURLToPath(new URL('../station/', import.meta.url));
@@ -27,6 +28,13 @@ describe('station specs in the repository', () => {
       const result = validateSpec(JSON.parse(readFileSync(path.join(STATIONS, file), 'utf8')));
       expect(result.errors).toEqual([]);
       expect(result.warnings).toEqual([]);
+    });
+
+    // npm run verify finds a station's spec by its meta.id.
+    it(`${file} has the id of the station in its folder`, async () => {
+      const spec = JSON.parse(readFileSync(path.join(STATIONS, file), 'utf8'));
+      const manifest = await import(/* @vite-ignore */ path.join(STATIONS, path.dirname(file), 'manifest.js'));
+      expect(spec.meta.id).toBe(manifest.default.id);
     });
   });
 });
@@ -146,9 +154,109 @@ describe('cross-checks', () => {
     ]));
   });
 
+  it('refuse a placement check on a part without an end pose', () => {
+    const criterion = st2.acceptance.findIndex((entry) => entry.check?.kind === 'partPlacement');
+    const result = changed((spec) => {
+      delete spec.products[0].parts.find((part) => part.id === 'Bed').end;
+    });
+    const at = st2.acceptance[criterion].check.parts.indexOf('Bed');
+    expect(errorAt(result, `/acceptance/${criterion}/check/parts/${at}`).message).toBe('Bed has no end pose to check against');
+  });
+
+  it('read a pose on equipment in the station frame', () => {
+    const motor = st2.products[0].parts.findIndex((part) => part.id === 'Motor_Z');
+    const onConveyor = changed((spec) => { spec.products[0].parts[motor].start = { place: 'MainConveyor', at: [0.6, 0.9, -0.2] }; });
+    expect(onConveyor.errors).toEqual([]);
+    const outOfReach = changed((spec) => { spec.products[0].parts[motor].start = { place: 'MainConveyor', at: [1.15, 0.9, 0] }; });
+    expect(errorAt(outOfReach, `/products/0/parts/${motor}/start/at`).message).toBe("Motor_Z's start pose is out of reach: x = 1.150 is outside AssemblyGantry's x range [-0.75, 0.75]");
+    const nowhere = changed((spec) => { spec.products[0].parts[motor].start.place = 'Nowhere'; });
+    expect(errorAt(nowhere, `/products/0/parts/${motor}/start/place`).message).toBe("'Nowhere' is not 'assembled', a container of Printer or a piece of equipment");
+  });
+
+  // Found in the end-to-end test (2026-12-12): a pose on equipment is in the station frame, so a
+  // point that is not on that equipment means the frame was mixed up.
+  it('find a part that should lie on a piece of equipment and does not', () => {
+    const motor = st2.products[0].parts.findIndex((part) => part.id === 'Motor_Z');
+    const path = `/products/0/parts/${motor}/start/at`;
+    const beside = changed((spec) => { spec.products[0].parts[motor].start = { place: 'ScrewPresenter', at: [0.6, 0.9, -0.4] }; });
+    expect(errorAt(beside, path).message).toBe("Motor_Z's start pose lies on ScrewPresenter, so 'at' is in the station frame, but [0.6, 0.9, -0.4] is outside its envelope on the floor (1.1 × 0.36 m around [1.72, -1.05]). A point in the product frame belongs to a pose whose place is 'assembled' or a container of the product");
+    const above = changed((spec) => { spec.products[0].parts[motor].start = { place: 'MainConveyor', at: [0.6, 1.5, 0] }; });
+    expect(errorAt(above, path).message).toMatch(/its height 1\.5 m is not between -0\.01 and 0\.9\d+ m/);
+    // The envelope turns with the equipment's yaw: a long item turned 90° is long along Z.
+    const turned = (at) => changed((spec) => {
+      spec.equipment.find((item) => item.id === 'MainConveyor').yaw = 90;
+      spec.products[0].parts[motor].start = { place: 'MainConveyor', at };
+    });
+    expect(errorAt(turned([0, 0.9, 0.3]), path)).toBeUndefined();
+    expect(errorAt(turned([0.6, 0.9, 0]), path).message).toMatch(/outside its envelope/);
+  });
+
+  it('find a gripper that opens too little for its part, or wider than its fingers go', () => {
+    const pick = st2.process.steps.findIndex((step) => step.action === 'pickPlace' && step.tool === 'Gripper');
+    const part = st2.process.steps[pick].part;
+    const width = st2.products[0].parts.find((entry) => entry.id === part).gripWidth;
+    const gripper = (openGap) => changed((spec) => { spec.equipment.find((item) => item.id === 'AssemblyGantry').tools[0].openGap = openGap; });
+    expect(errorAt(gripper(width + 0.005), `/process/steps/${pick}/tool`).message).toMatch(new RegExp(`opens to ${width + 0.005} m, too little for ${part}`));
+    expect(errorAt(gripper(0.3), `/process/steps/${pick}/tool`).message).toBe("the tool Gripper opens to 0.3 m, wider than AssemblyGantry's fingers go (maxGap 0.26 m): lower openGap or raise the robot's maxGap option");
+    const wide = changed((spec) => { spec.products[0].parts.find((entry) => entry.id === part).gripWidth = 0.27; });
+    expect(errorAt(wide, `/process/steps/${pick}/part`).message).toBe(`${part}'s grip width 0.27 m is wider than AssemblyGantry's fingers open (maxGap 0.26 m)`);
+  });
+
+  it('accept exactly the camera views the test address knows', () => {
+    const at = st2.acceptance.findIndex((entry) => entry.checkedBy === 'reviewer');
+    const withView = (view) => changed((spec) => { spec.acceptance[at].views = [view]; });
+    Object.keys(VIEWS).forEach((view) => expect(withView(view).valid).toBe(true));
+    expect(withView('focus:AssemblyGantry').valid).toBe(true);
+    expect(withView('side').valid).toBe(false);
+  });
+
   it('keep the phases in order', () => {
     const result = changed((spec) => { spec.process.steps[0].phase = 'output'; });
     expect(errorAt(result, '/process/steps/1/phase').message).toContain("after a later phase");
+  });
+
+  it('time the usual outcome only, and find steps for an outcome that does not exist', () => {
+    const workTime = (spec) => spec.acceptance.find((criterion) => criterion.id === 'AC-work-time');
+    const withDetour = (edit) => changed((spec) => {
+      spec.process.outcomes = [{ id: 'pass', name: 'Passed', when: 'Usually.' }, { id: 'rework', name: 'Reworked', when: 'Rarely.' }];
+      const at = spec.process.steps.findIndex((step) => step.phase === 'output');
+      const detour = { id: 'rework', phase: 'work', state: workTime(spec).check.states[0], name: 'Reworking', action: 'custom', duration: 30, onlyFor: 'rework' };
+      spec.process.steps.splice(at, 0, detour);
+      edit?.(spec, at);
+    });
+    const ok = withDetour();
+    expect(ok.errors).toEqual([]);
+    expect(ok.warnings).toEqual([]);
+    const counted = withDetour((spec) => { spec.process.outcomes.reverse(); });
+    expect(counted.warnings.some((warning) => warning.message.includes('add up to'))).toBe(true);
+    const unknown = withDetour((spec, at) => { spec.process.steps[at].onlyFor = 'scrap'; });
+    expect(unknown.errors.some((error) => error.message === "no outcome 'scrap' in process.outcomes")).toBe(true);
+  });
+
+  it('let a product made at the station skip the upstream stage', () => {
+    const extra = (madeHere) => changed((spec) => {
+      const box = structuredClone(spec.products[0]);
+      Object.assign(box, { id: 'Box', madeHere, arrives: { stage: 'flat', description: 'Folded flat.' } });
+      box.parts = [{ id: 'Lid', name: 'Lid', size: [0.1, 0.01, 0.1], looks: 'Grey.', handledHere: false }];
+      delete box.carrier;
+      delete box.containers;
+      spec.products.push(box);
+    });
+    expect(extra(false).errors.some((error) => error.message.includes('Box arrives'))).toBe(true);
+    expect(extra(true).errors.some((error) => error.message.includes('Box arrives'))).toBe(false);
+  });
+
+  it('check an envelope around its own centre when it is not the position', () => {
+    const gantry = (spec) => spec.equipment.findIndex((item) => item.kind === 'cartesianGantry');
+    const moved = (center) => changed((spec) => { spec.equipment[gantry(spec)].envelopeCenter = center; });
+    const at = `/equipment/${gantry(st2)}/size`;
+    expect(moved([0, 0]).warnings.some((warning) => warning.path === at)).toBe(false);
+    expect(moved([0, -1.5]).warnings.some((warning) => warning.path === at)).toBe(true);
+  });
+
+  it('accept a fixed number as the panel bar total', () => {
+    expect(changed((spec) => { spec.states.panel.bar.total = 1; }).errors).toEqual([]);
+    expect(errorAt(changed((spec) => { spec.states.panel.bar.total = 'nothing'; }), '/states/panel/bar/total')).toBeTruthy();
   });
 });
 

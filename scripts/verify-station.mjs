@@ -1,6 +1,8 @@
 // Verification harness: opens stations through the test address (src/verify/TestAddress.js) in
 // a headless Chromium, takes screenshots at chosen moments and views, runs the automatic checks
-// (src/verify/StationChecks.js) and writes a report per station.
+// (src/verify/StationChecks.js) and writes a report per station. A station with a spec
+// (a spec.json whose meta.id is the station id) is also checked against it: the spec is
+// validated and its code acceptance criteria judged on the running station (src/verify/SpecChecks.js).
 //
 //   npm run verify -- <station-id> [more ids] [options]
 //
@@ -13,17 +15,24 @@
 //   --url <address>    use a dev server that is already running (default: start one)
 //   --out verify-out   where screenshots and report.json go (one folder per station)
 //   --no-cap           don't limit memory and CPU (Linux only; see below)
+//   --no-spec          skip the spec checks
+//   --review           also take the screenshots the spec's reviewer criteria ask for (views ×
+//                      moments; ST2 asks for 22, several minutes in software rendering)
+//   --gpu              draw with the graphics card (OpenGL through ANGLE) instead of in software;
+//                      falls back to software when there is none. The report's `renderer` says
+//                      which one drew. Off by default (software gives the same pictures anywhere);
+//                      TWINGEN_VERIFY_GPU=1 turns it on (the sandbox sets it when it has a GPU).
 //
 // Each station gets its own fresh browser, one after another: opening many scenes in one browser
 // has crashed the laptop. On Linux the whole run is limited to 4 GB of memory and 4 cores at low
 // priority (systemd-run), so a runaway scene is stopped instead of the machine. Drawing is done
-// in software (no GPU): expect several seconds per screenshot, and much longer for the factory.
+// in software unless --gpu: expect several seconds per screenshot, and much longer for the factory.
 //
 // Exit code 0 when every station passed its checks, 1 when one didn't, 2 on a usage error.
 // Needs Playwright's Chromium: npx playwright install chromium (or CHROMIUM_PATH=…).
 
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import os from 'node:os';
@@ -32,11 +41,14 @@ import { fileURLToPath } from 'node:url';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CAP = { memory: '4G', cpu: '400%' };
+// Software rendering: a close view of a detailed product can take a minute on a busy or capped
+// machine (the agent's sandbox), past Playwright's 30 s default.
+const SCREENSHOT_TIMEOUT = 120_000;
 
 // ---- Options -----------------------------------------------------------------------------------
 
 function parseOptions(argv) {
-  const options = { ids: [], t: [5, 20], cam: ['iso', 'front'], run: 60, env: 'studio', size: [1280, 720], ui: false, url: null, out: 'verify-out', cap: true };
+  const options = { ids: [], t: [5, 20], cam: ['iso', 'front'], run: 60, env: 'studio', size: [1280, 720], ui: false, url: null, out: 'verify-out', cap: true, spec: true, review: false, gpu: process.env.TWINGEN_VERIFY_GPU === '1' };
   const list = (value) => value.split(',').map((item) => item.trim()).filter(Boolean);
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
@@ -55,6 +67,9 @@ function parseOptions(argv) {
     else if (arg === '--url') options.url = value().replace(/\/$/, '');
     else if (arg === '--out') options.out = value();
     else if (arg === '--no-cap') options.cap = false;
+    else if (arg === '--no-spec') options.spec = false;
+    else if (arg === '--review') options.review = true;
+    else if (arg === '--gpu') options.gpu = true;
     else if (arg.startsWith('--')) throw new Error(`unknown option ${arg}`);
     else options.ids.push(arg);
   }
@@ -141,7 +156,18 @@ async function startDevServer() {
 // ---- Browser -----------------------------------------------------------------------------------
 
 // Software WebGL (SwiftShader): works without a GPU and gives the same pictures on any machine.
-const BROWSER_ARGS = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--renderer-process-limit=1', '--disable-extensions'];
+// With --gpu, the graphics card through ANGLE, in the full Chromium (Playwright's headless shell
+// can't use a GPU): OpenGL where there is a display (a desktop; ANGLE's OpenGL back end needs X),
+// native Vulkan where there isn't (the sandbox, with Mesa's Vulkan driver). Measured 2026-12-12 on
+// Intel Iris Plus: each works only in its own place. SwiftShader stays allowed as the fallback.
+const COMMON_ARGS = ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--renderer-process-limit=1', '--disable-extensions'];
+const GPU_ARGS = process.env.DISPLAY
+  ? ['--use-gl=angle', '--use-angle=gl', '--enable-gpu']
+  : ['--use-gl=angle', '--use-angle=vulkan', '--use-vulkan=native', '--enable-features=Vulkan', '--disable-vulkan-surface', '--ozone-platform=headless', '--enable-gpu'];
+const BROWSER_ARGS = options.gpu
+  ? [...GPU_ARGS, ...COMMON_ARGS]
+  : ['--use-gl=angle', '--use-angle=swiftshader', ...COMMON_ARGS];
+const CHANNEL = options.gpu ? 'chromium' : undefined;
 
 // Another Chromium already downloaded by some Playwright version, for when this one's is missing.
 function cachedChromium() {
@@ -160,12 +186,29 @@ function cachedChromium() {
 async function launchBrowser(chromium) {
   if (process.env.CHROMIUM_PATH) return chromium.launch({ executablePath: process.env.CHROMIUM_PATH, args: BROWSER_ARGS });
   try {
-    return await chromium.launch({ args: BROWSER_ARGS });
+    return await chromium.launch({ channel: CHANNEL, args: BROWSER_ARGS });
   } catch (error) {
     const fallback = /executable doesn't exist|install/i.test(error.message) ? cachedChromium() : null;
     if (!fallback) throw new Error(`no Chromium for Playwright. Run: npx playwright install chromium\n${error.message}`, { cause: error });
     return chromium.launch({ executablePath: fallback, args: BROWSER_ARGS });
   }
+}
+
+// ---- Specs -------------------------------------------------------------------------------------
+
+/** The spec.json under src/station/ whose meta.id is this station's id: { file, spec } or null. */
+function findSpec(id) {
+  const stations = path.join(REPO, 'src', 'station');
+  for (const file of readdirSync(stations, { recursive: true })) {
+    if (path.basename(file) !== 'spec.json') continue;
+    try {
+      const spec = JSON.parse(readFileSync(path.join(stations, file), 'utf8'));
+      if (spec?.meta?.id === id) return { file: path.join('src', 'station', file), spec };
+    } catch {
+      // An unreadable spec belongs to another station's check (the spec tests catch it).
+    }
+  }
+  return null;
 }
 
 // ---- One station -------------------------------------------------------------------------------
@@ -188,6 +231,13 @@ async function verifyStation(chromium, baseUrl, id) {
     const page = await browser.newPage({ viewport: { width, height } });
     page.on('pageerror', (error) => result.consoleErrors.push(error.message));
     page.on('console', (message) => { if (message.type() === 'error') result.consoleErrors.push(message.text()); });
+    result.renderer = await page.evaluate(() => {
+      const gl = document.createElement('canvas').getContext('webgl2');
+      const info = gl?.getExtension('WEBGL_debug_renderer_info');
+      return gl ? gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER) : 'no WebGL2';
+    });
+    console.log(`  drawing with ${result.renderer}`);
+    if (options.gpu && /swiftshader/i.test(result.renderer)) console.warn('  verify: no graphics card available; drawing in software.');
     await page.goto(address);
     await page.waitForFunction(() => window.__station && (window.__station.ready || window.__station.error), null, { timeout: 300_000, polling: 250 });
     const opened = await page.evaluate(() => ({ error: window.__station.error }));
@@ -205,7 +255,7 @@ async function verifyStation(chromium, baseUrl, id) {
         const shotStarted = Date.now();
         await page.evaluate(() => window.__station.settled());
         const file = path.join(folder, `t${fileTime(t)}-${cam.replace(/[^\w-]+/g, '-')}.png`);
-        await page.screenshot({ path: file });
+        await page.screenshot({ path: file, timeout: SCREENSHOT_TIMEOUT });
         result.screenshots.push({ time: t, cam, file });
         console.log(`  t=${t} s ${cam}: ${file} (${seconds(shotStarted)})`);
       }
@@ -214,7 +264,19 @@ async function verifyStation(chromium, baseUrl, id) {
     await page.evaluate((time) => window.__station.seek(time), options.run);
     const { report, fields } = await page.evaluate(() => ({ report: window.__station.report(), fields: window.__station.fields() }));
     Object.assign(result, report, { fields });
-    result.passed = report.problems.length === 0 && result.consoleErrors.length === 0;
+    let specPassed = true;
+
+    const found = options.spec ? findSpec(id) : null;
+    if (found) {
+      const { file, spec } = found;
+      if (options.review) result.review = await reviewShots(page, folder, spec);
+      const specStarted = Date.now();
+      const checked = await page.evaluate((theSpec) => window.__station.acceptance(theSpec), spec);
+      result.spec = { file, status: spec.meta.status, revision: spec.meta.revision, ...checked };
+      specPassed = checked.validation.valid && checked.results.every((entry) => entry.result !== 'fail');
+      console.log(`  spec checks in ${seconds(specStarted)}`);
+    }
+    result.passed = report.problems.length === 0 && result.consoleErrors.length === 0 && specPassed;
   } catch (error) {
     result.error = error.message;
   } finally {
@@ -223,6 +285,47 @@ async function verifyStation(chromium, baseUrl, id) {
   result.seconds = Number(((Date.now() - started) / 1000).toFixed(1));
   await writeFile(path.join(folder, 'report.json'), `${JSON.stringify(result, null, 2)}\n`);
   return result;
+}
+
+/** The screenshots the spec's reviewer criteria ask for, each view at each moment. */
+async function reviewShots(page, folder, spec) {
+  const shots = [];
+  for (const criterion of spec.acceptance.filter((entry) => entry.checkedBy === 'reviewer')) {
+    const entry = { id: criterion.id, text: criterion.text, screenshots: [], panel: [] };
+    for (const t of [...criterion.times].sort((a, b) => a - b)) {
+      await page.evaluate((time) => window.__station.seek(time), t);
+      // What the station's own side panel shows at that moment (state, step, counters), for the
+      // visual reviewer (agent/review/), which sees only pictures and the spec.
+      entry.panel.push({ time: t, fields: await page.evaluate(() => window.__station.fields()) });
+      for (const cam of criterion.views) {
+        const shown = await page.evaluate((view) => window.__station.setView(view), cam);
+        if (!shown) {
+          entry.screenshots.push({ time: t, cam, missing: `view "${cam}" doesn't exist (no such object?)` });
+          continue;
+        }
+        await page.evaluate(() => window.__station.settled());
+        const file = path.join(folder, `review-${criterion.id}-t${fileTime(t)}-${cam.replace(/[^\w-]+/g, '-')}.png`);
+        await page.screenshot({ path: file, timeout: SCREENSHOT_TIMEOUT });
+        entry.screenshots.push({ time: t, cam, file });
+        console.log(`  review ${criterion.id} t=${t} s ${cam}: ${file}`);
+      }
+    }
+    shots.push(entry);
+  }
+  return shots;
+}
+
+function printSpec(spec) {
+  const { validation, results } = spec;
+  if (!validation.valid) {
+    console.log(`    ✗ spec ${spec.file} is invalid:`);
+    validation.errors.forEach((error) => console.log(`        ${error.path || '/'}: ${error.message}`));
+    return;
+  }
+  const count = (kind) => results.filter((entry) => entry.result === kind).length;
+  console.log(`    spec ${spec.file} (${spec.status}, revision ${spec.revision}): ${count('pass')} passed, ${count('fail')} failed, ${count('notChecked')} for the reviewer`);
+  validation.warnings.forEach((warning) => console.log(`    ! spec ${warning.path || '/'}: ${warning.message}`));
+  results.filter((entry) => entry.result === 'fail').forEach((entry) => console.log(`    ✗ ${entry.id}: ${entry.text} → ${entry.detail}`));
 }
 
 function printResult(result) {
@@ -235,6 +338,7 @@ function printResult(result) {
   result.problems.forEach((problem) => console.log(`    ✗ ${problem.check}: ${problem.object ? `${problem.object}: ` : ''}${problem.message} (at ${problem.time} s${problem.count > 1 ? `, seen ${problem.count}×` : ''})`));
   result.consoleErrors.forEach((message) => console.log(`    ✗ console: ${message}`));
   result.warnings.forEach((warning) => console.log(`    ! ${warning.check}: ${warning.message} (at ${warning.time} s)`));
+  if (result.spec) printSpec(result.spec);
 }
 
 // ---- Run ---------------------------------------------------------------------------------------
