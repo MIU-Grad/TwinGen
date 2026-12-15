@@ -240,22 +240,54 @@ export function clarifierThread(clarifier) {
 /** The last reply of the clarifier, or null before the first one. */
 export const lastTurn = (clarifier) => clarifier.log.at(-1)?.turn ?? null;
 
+// ---------- topics of a line brief (D42) ----------
+// A brief is a line: 8 line topics (station '') and 14 topics per station, so a topic id like
+// 'cycleTime' repeats once per station. Everything below keys a topic by id and station together,
+// the way the clarifier does (agent/clarifier/brief.mjs topicKey).
+
+/** One topic's key: 'layout' for a line topic, 'st2/cycleTime' for a station's. */
+export const topicKey = (id, station = '') => (station ? `${station}/${id}` : id);
+
+/** The brief's stations by id ({ id, code, name }), in line order. */
+export const stationsOf = (brief) => new Map((brief?.stations ?? []).map((s) => [s.id, s]));
+
+/** How the page names a station: "ST2 Oven", or the code or name alone when that is all it has. */
+export const stationLabel = (station) => [station?.code, station?.name].filter(Boolean).join(' ') || station?.id || '';
+
 /**
- * Every question asked so far, one per topic (the latest wording), in the order first asked.
- * A question is open while the last reply still asks it; the others show the brief's value.
+ * A topic's title as the page shows it. In a line of several stations a station topic says
+ * which station it belongs to ("ST2 Oven · Cycle time"); a line of one needs no prefix.
+ */
+export function topicTitle(brief, titles, id, station = '') {
+  const title = titles?.[id] ?? id;
+  const stations = stationsOf(brief);
+  if (!station || stations.size <= 1) return title;
+  return `${stationLabel(stations.get(station) ?? { id: station })} · ${title}`;
+}
+
+/** The most questions the clarifier may ask this line: 10, and 3 more per extra station (D42). */
+export const questionLimit = (brief) => 10 + 3 * Math.max(0, (brief?.stations?.length ?? 1) - 1);
+
+/**
+ * Every question asked so far, one per topic of one station (the latest wording), in the order
+ * first asked. A question is open while the last reply still asks it; the others show the brief's value.
  */
 export function questionsOf(clarifier) {
-  const topics = new Map((clarifier.brief?.topics ?? []).map((topic) => [topic.id, topic]));
+  const brief = clarifier.brief;
+  const topics = new Map((brief?.topics ?? []).map((topic) => [topicKey(topic.id, topic.station), topic]));
+  const keyOf = (q) => topicKey(q.topic, q.station);
   const last = lastTurn(clarifier);
-  const stillAsked = new Set(['questions', 'answer', 'redirect'].includes(last?.kind) ? (last.questions ?? []).map((q) => q.topic) : []);
+  const stillAsked = new Set(['questions', 'answer', 'redirect'].includes(last?.kind) ? (last.questions ?? []).map(keyOf) : []);
   const byTopic = new Map();
-  clarifier.log.forEach((entry) => (entry.turn?.questions ?? []).forEach((q) => byTopic.set(q.topic, q)));
-  return [...byTopic.values()].map((q) => {
-    const topic = topics.get(q.topic);
-    const open = stillAsked.has(q.topic) || !topic || topic.source === 'open';
+  clarifier.log.forEach((entry) => (entry.turn?.questions ?? []).forEach((q) => byTopic.set(keyOf(q), q)));
+  return [...byTopic.entries()].map(([key, q]) => {
+    const topic = topics.get(key);
+    const open = stillAsked.has(key) || !topic || topic.source === 'open';
     return {
-      id: q.topic,
-      title: clarifier.topicTitles?.[q.topic] ?? q.topic,
+      id: key,
+      topic: q.topic,
+      station: q.station ?? '',
+      title: topicTitle(brief, clarifier.topicTitles, q.topic, q.station),
       text: q.question,
       defaultLabel: q.default,
       answered: !open,
@@ -451,12 +483,18 @@ export function clock(seconds) {
 
 // ---------- reading the brief and the spec ----------
 
-/** The 17 topics in four groups, so the brief reads as a few short sections (D33's checklist). */
+/** A station's 14 topics in four groups, so each station reads as a few short sections (D33's checklist). */
 export const TOPIC_GROUPS = [
   { id: 'station', name: 'The station', icon: 'factory', topics: ['purpose', 'product', 'parts', 'space'] },
   { id: 'work', name: 'How it works', icon: 'workflow', topics: ['operations', 'handling', 'tooling', 'transport', 'supply'] },
   { id: 'quality', name: 'Speed and quality', icon: 'gauge', topics: ['cycleTime', 'outcomes', 'kpis', 'mustShow', 'variation'] },
   { id: 'around', name: 'Looks and surroundings', icon: 'layers', topics: ['looks', 'controls', 'neighbours'] },
+];
+
+/** The line's 8 topics (D42) in two groups. */
+export const LINE_TOPIC_GROUPS = [
+  { id: 'what', name: 'What the line makes', icon: 'box', topics: ['stations', 'product', 'stages', 'runSize'] },
+  { id: 'where', name: 'Layout and belts', icon: 'layout-grid', topics: ['layout', 'floor', 'transfer', 'looks'] },
 ];
 
 /** Where a topic's value came from, as the page names it. */
@@ -468,19 +506,58 @@ export const SOURCES = {
 };
 
 /**
- * The brief's topics in their groups, each with its title; a topic the groups don't name goes in
- * the last group, so a new checklist topic still shows. `filter` keeps one source only.
+ * Topics in their groups, each with its title; a topic the groups don't name goes in the last
+ * group, so a new checklist topic still shows. `filter` keeps one source only. Pass the topics of
+ * one part of the brief (the line, or one station): ids repeat across stations.
  */
-export function topicGroups(brief, titles = {}, filter = 'all') {
-  const topics = brief?.topics ?? [];
-  const named = new Set(TOPIC_GROUPS.flatMap((g) => g.topics));
+export function topicGroups(brief, titles = {}, filter = 'all', { topics = brief?.topics ?? [], groups = TOPIC_GROUPS } = {}) {
+  const named = new Set(groups.flatMap((g) => g.topics));
   const byId = new Map(topics.map((t) => [t.id, t]));
-  const item = (t) => ({ id: t.id, title: titles[t.id] ?? t.id, value: t.value ?? '', source: t.source });
-  return TOPIC_GROUPS.map((group, i) => {
-    const ids = [...group.topics, ...(i === TOPIC_GROUPS.length - 1 ? topics.map((t) => t.id).filter((id) => !named.has(id)) : [])];
+  const item = (t) => ({ id: topicKey(t.id, t.station), title: titles[t.id] ?? t.id, value: t.value ?? '', source: t.source });
+  return groups.map((group, i) => {
+    const ids = [...group.topics, ...(i === groups.length - 1 ? topics.map((t) => t.id).filter((id) => !named.has(id)) : [])];
     const items = ids.map((id) => byId.get(id)).filter(Boolean).map(item).filter((t) => filter === 'all' || t.source === filter);
     return { ...group, items };
   }).filter((g) => g.items.length);
+}
+
+/**
+ * The brief as the page reads it: the line first, then one part per station in line order, each
+ * with its topics in groups, its own counts and a one-line lede; `code`/`stationName` are the station's
+ * code and bare name (null for the line). A station the topics name but the list doesn't
+ * still gets a part, so no topic is ever hidden. An empty part (all filtered away) is dropped.
+ */
+export function briefSections(brief, titles = {}, filter = 'all') {
+  const topics = brief?.topics ?? [];
+  const stations = stationsOf(brief);
+  const ids = [...stations.keys(), ...new Set(topics.map((t) => t.station).filter((id) => id && !stations.has(id)))];
+  // `lede` is the one line that says what the part is about: the product for the line, what it does for a station.
+  const valueOf = (own, id) => own.find((t) => t.id === id)?.value ?? '';
+  const part = (id, info, own, groups, ledeTopic) => ({
+    id, ...info, lede: valueOf(own, ledeTopic), counts: topicCounts({ topics: own }), groups: topicGroups(brief, titles, filter, { topics: own, groups }),
+  });
+  const line = topics.filter((t) => !t.station);
+  return [
+    part('line', { name: ids.length > 1 ? 'The line' : 'The line (one station)', code: null, stationName: null, icon: 'route' }, line, LINE_TOPIC_GROUPS, 'product'),
+    ...ids.map((id) => {
+      const station = stations.get(id) ?? { id };
+      const info = { name: stationLabel(station), code: station.code ?? id.toUpperCase(), stationName: station.name ?? null, icon: 'factory' };
+      return part(id, info, topics.filter((t) => t.station === id), TOPIC_GROUPS, 'purpose');
+    }),
+  ].filter((p) => p.groups.length);
+}
+
+/** Every topic of the brief as one flat list for the topic map: key, short title, section. */
+export function topicCells(brief, titles = {}) {
+  const stations = stationsOf(brief);
+  return (brief?.topics ?? []).map((t) => ({
+    key: topicKey(t.id, t.station),
+    station: t.station ?? '',
+    code: t.station ? stations.get(t.station)?.code ?? t.station : 'Line',
+    title: titles[t.id] ?? t.id,
+    fullTitle: topicTitle(brief, titles, t.id, t.station),
+    source: t.source,
+  }));
 }
 
 /**

@@ -15,7 +15,8 @@ import { spawn, spawnSync } from 'node:child_process';
 import { closeSync, existsSync, openSync, readdirSync, readFileSync, readSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { Conversation, clarifierPrompt, turnSchema } from '../clarifier/conversation.mjs';
-import { TOPIC_TITLES, stationBrief, upgradeBrief } from '../clarifier/brief.mjs';
+import { TOPIC_TITLES, stationBrief, upgradeBrief, upgradeTurn } from '../clarifier/brief.mjs';
+import { maxQuestions } from '../clarifier/checklist.mjs';
 import { checkSpec } from '../spec-writer/checks.mjs';
 import { describeChanges, diffSpecs, labelFor, parsePointer } from '../spec-writer/patch.mjs';
 import { existingStations, specWriterPrompt } from '../spec-writer/prompt.mjs';
@@ -605,9 +606,11 @@ export function view(build) {
       modelId: MODEL_IDS[clarifier.model] ?? null,
       effort: clarifier.effort,
       mock: clarifier.mock,
-      log: clarifier.log,
-      brief: clarifier.state?.brief ?? null,
+      // A build saved before D42 has a one-station brief; the page always reads the line shape.
+      log: clarifier.log.map((entry) => (entry.turn ? { ...entry, turn: upgradeTurn(entry.turn) } : entry)),
+      brief: upgradeBrief(clarifier.state?.brief ?? null),
       questionsAsked: clarifier.state?.questionsAsked ?? 0,
+      questionLimit: maxQuestions(upgradeBrief(clarifier.state?.brief ?? null)?.stations?.length ?? 1),
       done: clarifier.done,
       costUsd: clarifier.costUsd,
       topicTitles: TOPIC_TITLES,

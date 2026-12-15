@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { ROLES, RUNS_ON, PRESETS, EFFORTS, defaultCrew } from '../../agent/server/crew.mjs';
 import {
   FLOW, GROUPS, answersMessage, crewMakeup, modelLineup, modelLook, buildProgress, builtStation, changeRow, clarifierThread, clock, criteriaOf, crewMembers,
-  guessSections, guessSubject, guessesOf, layoutPlan, mockAllCrew, mockMode, mockProblems, mockScenarios, nodeOf, presetCrew, phasesOf, preparingNote, previousRevision, questionsOf, replyIntro, topicGroups, reachOf, roleChoices, roundProblems, sandboxProblem, specNumbers, timelineOf, topicCounts, withRole,
+  guessSections, guessSubject, guessesOf, layoutPlan, mockAllCrew, mockMode, mockProblems, mockScenarios, nodeOf, presetCrew, phasesOf, preparingNote, previousRevision, questionsOf, replyIntro, topicGroups, briefSections, topicCells, questionLimit, reachOf, roleChoices, roundProblems, sandboxProblem, specNumbers, timelineOf, topicCounts, withRole,
 } from './model.js';
 
 const json = (file) => JSON.parse(readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8'));
@@ -87,21 +87,22 @@ describe('the brief', () => {
     const c = clarifierAt(1);
     expect(clarifierThread(c).map((m) => m.from)).toEqual(['you', 'clarifier']);
     const questions = questionsOf(c);
-    expect(questions.map((q) => q.id)).toEqual(['product', 'space']);
+    // The product is a line topic (D42); floor space belongs to the line's one station.
+    expect(questions.map((q) => q.id)).toEqual(['product', 'st1/space']);
     expect(questions.every((q) => !q.answered && q.defaultLabel)).toBe(true);
   });
 
   it('marks a question answered once the brief settles its topic, and a taken default as such', () => {
     const questions = questionsOf(clarifierAt(3));
     expect(questions.find((q) => q.id === 'product')).toMatchObject({ answered: true, by: 'user' });
-    expect(questions.find((q) => q.id === 'space')).toMatchObject({ answered: true, by: 'default' });
+    expect(questions.find((q) => q.id === 'st1/space')).toMatchObject({ answered: true, by: 'default' });
   });
 
   it('sends the answers of one turn as one message', () => {
     const questions = questionsOf(clarifierAt(1));
-    const text = answersMessage(questions, { product: { text: '35 mm, 300 mm long' }, space: { byDefault: true } });
+    const text = answersMessage(questions, { product: { text: '35 mm, 300 mm long' }, 'st1/space': { byDefault: true } });
     expect(text).toBe(`- The product: 35 mm, 300 mm long\n- Floor space: your default is fine (${questions[1].defaultLabel}).`);
-    expect(answersMessage(questions, { space: { byDefault: true } })).not.toMatch(/^- /);
+    expect(answersMessage(questions, { 'st1/space': { byDefault: true } })).not.toMatch(/^- /);
   });
 
   it('counts the topics by where their value came from', () => {
@@ -213,6 +214,46 @@ describe('reading the brief and the spec', () => {
     expect(all.flatMap((g) => g.items.map((t) => t.id))).toEqual(['purpose', 'looks', 'newTopic']);
     expect(all[0].items[0].title).toBe('What the station does');
     expect(topicGroups(brief, {}, 'assumed').flatMap((g) => g.items.map((t) => t.id))).toEqual(['looks', 'newTopic']);
+  });
+
+  describe('a line of three stations (D42)', () => {
+    const stations = [{ id: 'st1', code: 'ST1', name: 'Cutter' }, { id: 'st2', code: 'ST2', name: 'Oven' }, { id: 'st3', code: 'ST3', name: 'Packer' }];
+    const topic = (id, station, source = 'assumed') => ({ id, station, source, value: `${id} of ${station || 'the line'}` });
+    const brief = {
+      station: 'Bread line',
+      stations,
+      topics: [topic('stations', '', 'user'), topic('layout', ''), ...stations.flatMap((s) => [topic('purpose', s.id, 'user'), topic('cycleTime', s.id, s.id === 'st2' ? 'open' : 'assumed')])],
+    };
+    const titles = { stations: 'The stations', layout: 'Layout', purpose: 'What it does', cycleTime: 'Cycle time' };
+
+    it('shows every topic once: the line, then each station in order', () => {
+      const sections = briefSections(brief, titles);
+      expect(sections.map((p) => p.name)).toEqual(['The line', 'ST1 Cutter', 'ST2 Oven', 'ST3 Packer']);
+      const keys = sections.flatMap((p) => p.groups.flatMap((g) => g.items.map((t) => t.id)));
+      expect(keys).toHaveLength(brief.topics.length);
+      expect(new Set(keys).size).toBe(brief.topics.length);
+      expect(sections[2].counts).toMatchObject({ total: 2, settled: 1, open: 1 });
+      // Each part names itself for its header: the station's code and bare name, and one line about it.
+      expect(sections[0]).toMatchObject({ code: null, icon: 'route' });
+      expect(sections[2]).toMatchObject({ code: 'ST2', stationName: 'Oven', lede: 'purpose of st2' });
+      expect(briefSections(brief, titles, 'open').map((p) => p.name)).toEqual(['ST2 Oven']);
+      expect(topicCells(brief, titles).map((t) => t.code)).toEqual(['Line', 'Line', 'ST1', 'ST1', 'ST2', 'ST2', 'ST3', 'ST3']);
+    });
+
+    it('keeps questions about the same topic of two stations apart, and names the station', () => {
+      const ask = (station) => ({ topic: 'cycleTime', station, question: `How fast is ${station}?`, default: '30 s' });
+      const c = { brief, topicTitles: titles, log: [{ user: 'x', turn: { kind: 'questions', reply: '', questions: [ask('st1'), ask('st2')] } }] };
+      const questions = questionsOf(c);
+      expect(questions.map((q) => q.id)).toEqual(['st1/cycleTime', 'st2/cycleTime']);
+      expect(questions.map((q) => q.title)).toEqual(['ST1 Cutter · Cycle time', 'ST2 Oven · Cycle time']);
+      expect(answersMessage(questions, { 'st1/cycleTime': { text: '20 s' }, 'st2/cycleTime': { byDefault: true } }))
+        .toBe('- ST1 Cutter · Cycle time: 20 s\n- ST2 Oven · Cycle time: your default is fine (30 s).');
+    });
+
+    it('allows 3 more questions per extra station', () => {
+      expect(questionLimit(brief)).toBe(16);
+      expect(questionLimit(null)).toBe(10);
+    });
   });
 
   it('takes the numbered questions out of the reply, keeping what is said around them', () => {
