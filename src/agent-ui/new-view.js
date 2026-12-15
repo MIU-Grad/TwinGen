@@ -7,6 +7,7 @@
 import { api, ApiUnavailable, follow } from './api.js';
 import { h, icon, notice, prose, toast } from './dom.js';
 import { renderSpec, writingView } from './spec-cards.js';
+import { renderLineDocs } from './line-docs.js';
 import { thread } from './thread.js';
 import { buildLaunch, renderRun } from './run-view.js';
 import { agentOrb, readingView, thinkingCard } from './reading.js';
@@ -233,7 +234,10 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
         view = b.error && !b.busy
           ? notice({ iconName: 'circle-alert', title: 'The Spec writer stopped', body: b.error, action: h('button', { type: 'button', class: 'ag-btn is-primary is-small ag-notice-action', disabled: state.busy, onclick: () => actions.specWrite() }, icon('refresh-ccw', 14), 'Try again') })
           : writingView(b, state.busySince);
-      } else view = renderSpec(state, actions);
+      } else view = b.spec.kind === 'line' ? renderLineDocs(state, actions) : renderSpec(state, actions);
+    } else if (b?.spec?.kind === 'line' && b.spec.current?.meta?.status === 'approved') {
+      // Step 1.3 writes and approves a line's specs; building a whole line is step 1.4.
+      view = stepEmpty('route', 'Line builds come next', `The line spec and its ${b.spec.documents?.length - 1} station specs are approved and saved with this build. Building a whole line, station after station, is the next step of the line builder.`, 'documents', 'Read the documents');
     } else if (b?.spec?.current?.meta?.status === 'approved') {
       view = b.build ? renderRun(state, actions) : buildLaunch(state, actions);
       if (!state.health) api('/health').then((r) => { state.health = r; paint(); }).catch(() => { state.health = {}; });

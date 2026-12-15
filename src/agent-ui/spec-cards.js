@@ -27,11 +27,16 @@ const WRITING_STEPS = [
   ['shield-check', 'Checking the spec', 'Schema, cross-checks, reach and the acceptance criteria'],
 ];
 
+/** How many stations the confirmed brief has (a line of several gets a line spec too, step 1.3). */
+const lineCount = (build) => build.clarifier?.brief?.stations?.length ?? 1;
+
 /** While the Spec writer writes the first spec. */
 export function writingView(build, since = null) {
   return readingView('', {
     title: 'Writing the documents',
-    lede: `The Spec writer is turning the brief for ${build.title} into the station spec. A spec takes a minute or two.`,
+    lede: lineCount(build) > 1
+      ? `The Spec writer is turning the brief for ${build.title} into the line spec, then one station spec for each of its ${lineCount(build)} stations. A line takes a few minutes.`
+      : `The Spec writer is turning the brief for ${build.title} into the station spec. A spec takes a minute or two.`,
     steps: WRITING_STEPS,
     every: build.spec?.runsOn === 'mock' ? 400 : 9000,
     since,
@@ -48,8 +53,12 @@ const TABS = [
   { id: 'details', label: 'Everything else', icon: 'list-checks' },
 ];
 
-export function renderSpec(state, actions) {
-  const s = state.build.spec;
+/**
+ * One station spec. `doc` and `embedded` show one station of a line (line-docs.js): its title, its
+ * own problems and the four tabs; approving, changing and the history belong to the whole line.
+ */
+export function renderSpec(state, actions, { doc = null, embedded = false } = {}) {
+  const s = doc ?? state.build.spec;
   const spec = s.current;
   const meta = spec.meta;
   const approved = meta.status === 'approved';
@@ -84,7 +93,7 @@ export function renderSpec(state, actions) {
           h('code', {}, `${meta.code} · ${meta.id}`)),
         h('h1', {}, meta.name),
         h('p', { class: 'ag-lede' }, meta.summary)),
-      h('div', { class: 'ag-spec-actions' },
+      !embedded && h('div', { class: 'ag-spec-actions' },
         !approved && h('div', { class: 'ag-history' },
           h('button', { type: 'button', class: 'ag-icon-btn', 'aria-label': 'Undo', title: back ? `Back to revision ${back}` : 'Nothing to undo', disabled: !back || state.busy || Boolean(s.proposal), onclick: () => actions.specRevert(back) }, icon('undo-2', 16)),
           historyMenu(s, state, actions, approved)),
@@ -95,14 +104,14 @@ export function renderSpec(state, actions) {
             h('button', { type: 'button', class: 'ag-btn is-primary', disabled: state.busy || !s.approvable, title: s.approvable ? 'Freeze this revision: the Builder works from it' : s.problems.length ? 'The checks still list problems' : 'Apply or discard the change shown first', onclick: actions.specApprove }, icon('check', 16), 'Approve'),
           ])),
 
-    approved && h('div', { class: 'ag-approved' }, icon('shield-check', 18),
+    approved && !embedded && h('div', { class: 'ag-approved' }, icon('shield-check', 18),
       h('p', {}, h('strong', {}, 'The spec is frozen. '), 'The Builder works from this revision in its sandbox, and the checks and the visual review judge the station against its acceptance criteria.')),
 
     s.problems.length > 0 && h('div', { class: 'ag-banner is-danger', role: 'alert' }, icon('circle-alert', 16),
-      h('div', {}, h('p', {}, h('strong', {}, 'The checks found problems, so it cannot be approved yet. '), 'Ask the Spec writer to fix them.'), h('ul', {}, s.problems.map((p) => h('li', {}, p))))),
+      h('div', {}, h('p', {}, h('strong', {}, embedded ? 'The checks found problems in this station. ' : 'The checks found problems, so it cannot be approved yet. '), 'Ask the Spec writer to fix them.'), h('ul', {}, s.problems.map((p) => h('li', {}, p))))),
 
-    s.proposal && pendingCard(s, state, actions),
-    changing && !approved && h('div', { class: 'ag-change' }, thread(specThread(s).slice(-8), state, { placeholder: 'Say what to change, e.g. "make it faster: one unit every 15 seconds"', onSend: actions.specChange, typing: 'specWriter', suggestion: s.suggestion, draftKey: 'specDraft' })),
+    !embedded && s.proposal && pendingCard(s, state, actions),
+    !embedded && changing && !approved && h('div', { class: 'ag-change' }, thread(specThread(s).slice(-8), state, { placeholder: 'Say what to change, e.g. "make it faster: one unit every 15 seconds"', onSend: actions.specChange, typing: 'specWriter', suggestion: s.suggestion, draftKey: 'specDraft' })),
 
     h('nav', { class: 'ag-tabs', role: 'tablist', 'aria-label': 'Spec sections' }, TABS.map((x) => h('button', {
       type: 'button', role: 'tab', class: `ag-tab${x.id === tab ? ' is-on' : ''}`, 'aria-selected': String(x.id === tab), onclick: () => go(x.id),
@@ -366,7 +375,7 @@ function detailsTab(spec) {
 
 // ---------- history and changes ----------
 
-function historyMenu(s, state, actions, approved) {
+export function historyMenu(s, state, actions, approved) {
   const current = s.current.meta.revision;
   return h('details', { class: 'ag-history-menu' },
     h('summary', { 'aria-label': 'Version history', title: 'Version history' }, icon('history', 16), h('span', {}, `${s.history.length}`)),
@@ -378,7 +387,7 @@ function historyMenu(s, state, actions, approved) {
         : v.at && h('time', { datetime: v.at }, new Date(v.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))))));
 }
 
-function pendingCard(s, state, actions) {
+export function pendingCard(s, state, actions) {
   const p = s.proposal;
   const rows = p.lines.map(changeRow);
   return h('article', { class: 'ag-card ag-pending' },

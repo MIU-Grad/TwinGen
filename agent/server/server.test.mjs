@@ -161,22 +161,44 @@ it('adds the spent column up from its rows, in whole cents', () => {
   expect(cents(spent.totalUsd)).toBe(Object.values(spent.roles).reduce((sum, role) => sum + cents(role.totalUsd), 0));
 });
 
-// D40: the clarifier's brief covers a line; the spec writer still takes one station.
+// D40: the clarifier's brief covers a line. A line of one goes to the station spec writer; a line of
+// several to the line spec writer (step 1.3, D43): a line spec plus one station spec per station.
 describe('the brief the spec writer gets', () => {
   const pipeline = new Pipeline({ store: null, hub: null, pool: null, crew: null });
   const station = (id, code) => ({ id, code, name: id });
-  const buildWith = (brief) => ({ clarifier: { state: { brief } } });
+  const buildWith = (brief, spec = null) => ({ clarifier: { state: { brief } }, spec });
+  const pizza = { station: 'Pizza line', stations: [station('dough-press', 'ST1'), station('oven', 'ST2')], topics: [], conflicts: [], notes: [] };
 
   it('is the one station of a line of one, as a 17-topic station brief', () => {
     const brief = { station: 'Press', stations: [station('press', 'ST1')], topics: [{ id: 'cycleTime', station: 'press', source: 'user', value: '20 s' }], conflicts: [], notes: [] };
+    expect(pipeline.isLine(buildWith(brief))).toBe(false);
     const given = pipeline.specBrief(buildWith(brief));
     expect(given.station).toBe('ST1 press');
     expect(given.topics).toHaveLength(17);
     expect(given.topics.find((topic) => topic.id === 'cycleTime').value).toBe('20 s');
   });
 
-  it('stops a line of several stations with a clear message, never writing only the first', () => {
-    const brief = { station: 'Pizza line', stations: [station('dough-press', 'ST1'), station('oven', 'ST2')], topics: [], conflicts: [], notes: [] };
-    expect(() => pipeline.specBrief(buildWith(brief))).toThrow(/a line of 2 stations \(ST1, ST2\).*isn't built yet/);
+  it('sends a line of several stations to the line spec writer, never writing only the first', () => {
+    expect(pipeline.isLine(buildWith(pizza))).toBe(true);
+    expect(() => pipeline.specBrief(buildWith(pizza))).toThrow(/line of 2 stations; the line spec writer writes it/);
+  });
+
+  it('says plainly that a line has no Mock recording yet', () => {
+    expect(() => pipeline.writer(buildWith(pizza, { runsOn: 'mock' }))).toThrow(/no Mock recording of a line of several stations yet/);
+  });
+
+  it('shows a line as its documents, approvable only when every station is written', () => {
+    const build = newBuild('Pizza line');
+    build.clarifier.state = { brief: pizza };
+    const line = { meta: { id: 'pizza', name: 'Pizza line', status: 'draft', revision: 1 }, stations: [{ id: 'pizza-dough' }, { id: 'pizza-oven' }], assumptions: [{ id: 'a', text: 'Belt at 0.9 m.', refs: ['/meta/name'] }] };
+    const stationSpec = (id, code) => ({ meta: { id, code, name: code, status: 'draft', revision: 1 }, assumptions: [] });
+    build.spec = { kind: 'line', runsOn: 'sandbox', current: line, lineProblems: [], lineWarnings: [], stations: [{ id: 'pizza-dough', code: 'ST1', current: stationSpec('pizza-dough', 'ST1'), problems: [], warnings: [] }], problems: [], warnings: [], history: [], proposal: null, thread: [], costUsd: 0 };
+    const shown = view(build).spec;
+    expect(shown.kind).toBe('line');
+    expect(shown.documents.map((doc) => doc.code)).toEqual(['Line', 'ST1']);
+    expect(shown.documents[0].assumptions[0].refLabels).toEqual(['Station › Name']);
+    expect(shown.approvable).toBe(false);
+    build.spec.stations.push({ id: 'pizza-oven', code: 'ST2', current: stationSpec('pizza-oven', 'ST2'), problems: [], warnings: [] });
+    expect(view(build).spec.approvable).toBe(true);
   });
 });

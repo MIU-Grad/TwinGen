@@ -5,7 +5,9 @@
  * the LangGraph graph of D22 replaces this file, and the HTTP API in server.mjs stays.
  *
  *   clarifier: agent/clarifier (Conversation + the checklist rules) on the chat sandbox or a mock
- *   spec:      agent/spec-writer (SpecWriter + the five check layers) on the sandbox or a mock
+ *   spec:      agent/spec-writer (SpecWriter + the five check layers) on the sandbox or a mock;
+ *              a line of several stations: LineSpecWriter (line-writer.mjs), a line spec plus one
+ *              station spec per station, approved together (step 1.3, D43)
  *   build:     agent/pilot/run-pilot.sh --spec (the builder in its sandbox, D28) or a replay
  *   review:    agent/review/run-loop.sh (screens, visual review, fixes; D32) or a replay
  *
@@ -19,7 +21,8 @@ import { TOPIC_TITLES, stationBrief, upgradeBrief, upgradeTurn } from '../clarif
 import { maxQuestions } from '../clarifier/checklist.mjs';
 import { checkSpec } from '../spec-writer/checks.mjs';
 import { describeChanges, diffSpecs, labelFor, parsePointer } from '../spec-writer/patch.mjs';
-import { existingStations, specWriterPrompt } from '../spec-writer/prompt.mjs';
+import { LineSpecWriter } from '../spec-writer/line-writer.mjs';
+import { existingStations, lineSpecWriterPrompt, specWriterPrompt } from '../spec-writer/prompt.mjs';
 import { SpecWriter, ownFields } from '../spec-writer/writer.mjs';
 import { MODEL_IDS } from './crew.mjs';
 import { MockSpecWriter, mockClarifierEngine, mockClarifierSuggestion, mockSet, mockSpecSuggestion, wait } from './mock.mjs';
@@ -156,22 +159,43 @@ export class Pipeline {
   // ---- Spec writer (D35) -------------------------------------------------------------------
 
   /**
-   * The brief the spec writer reads: one station's 17-topic brief (brief.mjs stationBrief). The
-   * clarifier's brief covers a whole line (D40). Until the line spec writer exists (section 26,
-   * step 3), only a line of one station can go on: a line of several stops here with a clear
-   * message, instead of quietly writing its first station alone.
+   * Is this brief a line of several stations? Those go to the line spec writer (step 1.3): a line
+   * spec plus one station spec per station. A line of one stays on the station path until the
+   * builder builds lines (step 1.4), so its Mock recordings and its build keep working.
    */
+  isLine(build) {
+    return (upgradeBrief(build.clarifier.state?.brief)?.stations?.length ?? 0) > 1;
+  }
+
+  /** The brief the station spec writer reads for a line of one: its 17-topic station brief (brief.mjs stationBrief). */
   specBrief(build) {
     const brief = upgradeBrief(build.clarifier.state?.brief);
     if (!brief) return null;
-    if (brief.stations.length !== 1) {
-      throw new Error(`This brief describes a line of ${brief.stations.length} stations (${brief.stations.map((station) => station.code).join(', ')}). Writing the specs of a line of several stations comes with the line spec writer, which isn't built yet; for now the spec writer takes one station.`);
-    }
+    if (brief.stations.length !== 1) throw new Error(`This brief describes a line of ${brief.stations.length} stations; the line spec writer writes it.`);
     return stationBrief(brief, brief.stations[0].id);
+  }
+
+  /** The line spec writer for a line of several stations, going on from the build record. */
+  lineWriter(build) {
+    const record = build.spec;
+    if (record.runsOn === 'mock') throw new Error(NO_MOCK_LINE);
+    const brief = upgradeBrief(build.clarifier.state?.brief);
+    const call = (system) => sandboxCall({ pool: this.pool, buildId: build.id, model: record.model, system, effort: record.effort, onPreparing: this.preparing(build) });
+    return LineSpecWriter.fromRecord(record.kind === 'line' ? record : null, {
+      call: call(specWriterPrompt()),
+      callLine: call(lineSpecWriterPrompt()),
+      brief,
+      stations: existingStations(),
+      onEvent: (event) => {
+        if (event.type === 'station') this.progress(build, `Writing ${event.code} ${event.name}'s spec (${event.index + 1} of ${brief.stations.length}).`);
+        if (event.type === 'repair') this.progress(build, `The checks found ${event.problems.length} problem${event.problems.length === 1 ? '' : 's'} in ${event.doc === 'line' ? 'the line spec' : `${event.code}'s spec`}; fixing ${event.problems.length === 1 ? 'it' : 'them'}.`);
+      },
+    });
   }
 
   writer(build) {
     const record = build.spec;
+    if (this.isLine(build)) return this.lineWriter(build);
     const brief = this.specBrief(build);
     const options = { brief, stations: existingStations(), onEvent: (event) => {
       if (event.type === 'repair') this.progress(build, `The checks found ${event.problems.length} problem${event.problems.length === 1 ? '' : 's'}; the spec writer is fixing ${event.problems.length === 1 ? 'it' : 'them'}.`);
@@ -201,6 +225,10 @@ export class Pipeline {
 
   saveWriter(build, writer) {
     const record = build.spec;
+    if (writer instanceof LineSpecWriter) {
+      Object.assign(record, writer.toRecord());
+      return;
+    }
     record.current = writer.spec;
     record.problems = writer.problems;
     record.warnings = writer.warnings;
@@ -217,13 +245,14 @@ export class Pipeline {
     this.assertIdle(build);
     if (!build.clarifier.done) throw new Error('Confirm the brief with the clarifier first.');
     if (build.spec?.current) throw new Error('The spec is already written.');
+    if (this.isLine(build) && this.config('specWriter').runsOn === 'mock') throw new Error(NO_MOCK_LINE);
     build.spec = { ...this.config('specWriter'), current: null, problems: [], warnings: [], history: [], proposal: null, thread: [], message: null, costUsd: 0, approvedAt: null };
     return this.job(build, 'specWriter', 'The spec writer is writing the spec', async () => {
       const writer = this.writer(build);
       const written = await writer.write();
       this.saveWriter(build, writer);
       build.spec.message = written.message;
-      build.spec.repairs = written.repairs.length;
+      build.spec.repairs = typeof written.repairs === 'number' ? written.repairs : written.repairs.length;
       this.ledgerCalls(build, writer, 0);
     });
   }
@@ -269,6 +298,13 @@ export class Pipeline {
     if (record.current.meta.status === 'approved') throw new Error('The spec is approved.');
     if (record.proposal) throw new Error('Accept or reject the change shown first.');
     if (build.busy) throw new BusyError(`${build.busy.label}: wait for it to finish.`);
+    if (record.kind === 'line') {
+      const writer = this.writer(build);
+      writer.revert(revision);
+      this.saveWriter(build, writer);
+      this.publish(build);
+      return;
+    }
     const target = record.history.find((entry) => entry.revision === Number(revision));
     if (!target || target.revision === record.current.meta.revision) throw new Error('No such earlier revision.');
     const before = record.current;
@@ -291,7 +327,13 @@ export class Pipeline {
     writer.approve(); // refuses while the checks still list problems
     this.saveWriter(build, writer);
     record.approvedAt = new Date().toISOString();
-    writeFileSync(path.join(this.store.folder(build.id), 'spec.approved.json'), `${JSON.stringify(record.current, null, 2)}\n`);
+    if (record.kind === 'line') {
+      // The line spec, and each station's spec by its id: what the line builder (step 1.4) starts from.
+      writeFileSync(path.join(this.store.folder(build.id), 'line-spec.approved.json'), `${JSON.stringify(record.current, null, 2)}\n`);
+      record.stations.forEach((station) => writeFileSync(path.join(this.store.folder(build.id), `spec.${station.id}.approved.json`), `${JSON.stringify(station.current, null, 2)}\n`));
+    } else {
+      writeFileSync(path.join(this.store.folder(build.id), 'spec.approved.json'), `${JSON.stringify(record.current, null, 2)}\n`);
+    }
     this.ledger(build, { role: 'you', what: `approved revision ${record.current.meta.revision}`, runsOn: 'local', costUsd: 0 });
     this.publish(build);
   }
@@ -308,6 +350,7 @@ export class Pipeline {
     this.assertIdle(build);
     const spec = build.spec?.current;
     if (spec?.meta?.status !== 'approved') throw new Error('Approve the spec first.');
+    if (build.spec.kind === 'line') throw new Error(`Building a line of ${build.spec.stations.length} stations comes with the next step of the line builder (step 1.4). The line spec and every station spec are approved and saved with this build.`);
     if (build.build?.status === 'running') throw new Error('The build is already running.');
     const config = this.config('builder');
     if (config.runsOn !== 'mock') {
@@ -575,6 +618,30 @@ function roundShots(review, dir) {
 }
 
 /** Which stage the build is at, for the list and the spine. */
+/** Why a line of several stations can't be written on Mock (step 1.3: one live run records the set). */
+const NO_MOCK_LINE = 'There is no Mock recording of a line of several stations yet. Pick a live model for the Spec writer in the crew to write this line (one live run is then saved as the Mock line set).';
+
+/** A spec's guesses with the words of the fields they point at, for the page. */
+function withLabels(spec) {
+  return spec?.assumptions?.map((assumption) => ({
+    ...assumption,
+    refLabels: (assumption.refs ?? []).map((ref) => {
+      try { return labelFor(spec, parsePointer(ref)); } catch { return ref; }
+    }),
+  })) ?? null;
+}
+
+/**
+ * A line's documents for the page (step 1.3): the line spec, then each station's spec, each with
+ * its own guesses, problems and warnings. The approve and change buttons act on all of them.
+ */
+function lineDocuments(spec) {
+  return [
+    { doc: 'line', code: 'Line', name: spec.current.meta.name, current: spec.current, assumptions: withLabels(spec.current), problems: spec.lineProblems ?? [], warnings: spec.lineWarnings ?? [] },
+    ...(spec.stations ?? []).map((station) => ({ doc: station.id, code: station.code, name: station.current?.meta?.name ?? station.code, current: station.current, assumptions: withLabels(station.current), problems: station.problems ?? [], warnings: station.warnings ?? [] })),
+  ];
+}
+
 export function stageOf(build) {
   if (!build.clarifier?.done) return 'describe';
   if (build.spec?.current?.meta?.status !== 'approved') return 'spec';
@@ -586,12 +653,8 @@ export function stageOf(build) {
 export function view(build) {
   const clarifier = build.clarifier;
   const spec = build.spec;
-  const assumptions = spec?.current?.assumptions?.map((assumption) => ({
-    ...assumption,
-    refLabels: (assumption.refs ?? []).map((ref) => {
-      try { return labelFor(spec.current, parsePointer(ref)); } catch { return ref; }
-    }),
-  })) ?? null;
+  const assumptions = withLabels(spec?.current);
+  const isLine = spec?.kind === 'line' && Boolean(spec.current);
   return {
     id: build.id,
     title: build.title,
@@ -625,9 +688,12 @@ export function view(build) {
       assumptions,
       problems: spec.problems,
       warnings: spec.warnings,
-      approvable: Boolean(spec.current) && spec.problems.length === 0 && !spec.proposal && spec.current.meta.status !== 'approved',
+      approvable: Boolean(spec.current) && spec.problems.length === 0 && !spec.proposal && spec.current.meta.status !== 'approved'
+        && (!isLine || (spec.stations?.length === spec.current.stations?.length && spec.stations.every((station) => station.current))),
+      kind: isLine ? 'line' : 'station',
+      documents: isLine ? lineDocuments(spec) : null,
       history: spec.history.map(({ revision, request, lines, at }) => ({ revision, request, lines, at })),
-      proposal: spec.proposal && { request: spec.proposal.request, message: spec.proposal.message, problems: spec.proposal.problems, warnings: spec.proposal.warnings, lines: describeChanges(spec.proposal.changes, spec.current, spec.proposal.spec) },
+      proposal: spec.proposal && { request: spec.proposal.request, message: spec.proposal.message, problems: spec.proposal.problems, warnings: spec.proposal.warnings, lines: isLine ? spec.proposal.lines : describeChanges(spec.proposal.changes, spec.current, spec.proposal.spec) },
       thread: spec.thread,
       message: spec.message,
       repairs: spec.repairs ?? 0,
