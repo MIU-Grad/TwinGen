@@ -295,7 +295,7 @@ a.ag-btn { text-decoration: none; }
 .ag-step.is-gate strong { color: var(--accent-text); }
 .ag-flow-loop {
   grid-row: 2; display: flex; align-items: flex-end; justify-content: center; gap: 6px;
-  height: 30px; margin: 0 25%; padding-bottom: 6px;
+  justify-self: center; width: max-content; min-width: 50%; height: 30px; margin: 0; padding: 0 14px 6px;
   border: 1px dashed var(--accent-border); border-top: 0; border-radius: 0 0 12px 12px;
   color: var(--accent-text); font-size: 12px; white-space: nowrap;
 }
@@ -757,7 +757,7 @@ kbd { display: inline-grid; place-items: center; min-width: 20px; height: 20px; 
 
 
 /* ---------- Meet the crew: a walkthrough that fits the screen ---------- */
-.ag-main[data-view="crew"] { display: flex; min-height: max(560px, calc(100dvh - 64px - 63px)); padding-top: 22px; padding-bottom: 18px; }
+.ag-main[data-view="crew"] { overflow-x: clip; display: flex; min-height: max(560px, calc(100dvh - 64px - 63px)); padding-top: 22px; padding-bottom: 18px; }
 .ag-main[data-view="crew"] > .ag-crew { display: flex; flex-direction: column; gap: 18px; width: 100%; min-height: 0; }
 .ag-crew-hero { flex: none; align-items: center; gap: 32px; }
 .ag-crew-hero h1 { font-size: clamp(30px, 3.6vw, 44px); }
@@ -795,6 +795,8 @@ kbd { display: inline-grid; place-items: center; min-width: 20px; height: 20px; 
 .ag-stage { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .ag-stage > * { flex: 1; min-height: 0; }
 .ag-stage > .ag-bay { flex: 0 1 auto; margin-block: auto; max-height: 100%; }
+/* The page slides in from 48px aside; .ag-main[data-view="crew"] clips it sideways, so the
+   window never gets a horizontal scrollbar for the length of the slide on narrow screens. */
 .ag-stage.is-enter-next > * { animation: ag-stage-next 0.5s var(--ease) both; }
 .ag-stage.is-enter-back > * { animation: ag-stage-back 0.5s var(--ease) both; }
 .ag-stage.is-enter-first > * { animation: ag-rise 0.5s var(--ease) both; animation-delay: 0.15s; }
@@ -2135,11 +2137,14 @@ body.agent-page {
 .ag-agent-phases li.is-sandbox .ag-icon { color: var(--subtle); }
 
 /* The model: the brain panel, the picker of every known model by tier. */
-.ag-brain { display: grid; gap: 8px; margin-top: auto; padding: 10px; border-radius: 12px; background: rgba(6, 7, 9, 0.55); border: 1px solid var(--border-soft); }
+/* One column as wide as the card (minmax(0, 1fr)), never as wide as its content: on Replay the
+   saved run's name (a <select> sized to its longest option) would otherwise push the panel out
+   of the narrower Scene crew cards and over the links between them. */
+.ag-brain { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; margin-top: auto; padding: 10px; border-radius: 12px; background: rgba(6, 7, 9, 0.55); border: 1px solid var(--border-soft); }
 .ag-brain-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.ag-brain-label { display: inline-flex; align-items: center; gap: 6px; font: 500 10.5px/1 var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--subtle); }
+.ag-brain-label { display: inline-flex; flex: none; align-items: center; gap: 6px; white-space: nowrap; font: 500 10.5px/1 var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--subtle); }
 .ag-brain-label .ag-icon { color: var(--hue); }
-.ag-brain-price { font: 11px var(--font-mono); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ag-brain-price { min-width: 0; font: 11px var(--font-mono); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ag-models { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; }
 .ag-model {
   position: relative; display: flex; align-items: center; justify-content: center; gap: 7px; min-width: 0; height: 40px; padding: 0 8px;
@@ -2168,10 +2173,11 @@ body.agent-page {
 
 /* On Replay: a tape with two reels and the saved run it plays. */
 .ag-brain.is-replay { background: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.018) 0 6px, transparent 6px 12px), rgba(6, 7, 9, 0.55); border-style: dashed; }
-.ag-tape { position: relative; display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 10px; border-radius: 9px; border: 1px solid color-mix(in srgb, var(--hue) 40%, var(--border)); background: rgba(255, 255, 255, 0.03); }
+.ag-tape { position: relative; display: flex; align-items: center; gap: 10px; min-width: 0; height: 40px; padding: 0 10px; border-radius: 9px; border: 1px solid color-mix(in srgb, var(--hue) 40%, var(--border)); background: rgba(255, 255, 255, 0.03); }
 .ag-tape-reels { display: inline-flex; gap: 4px; flex: none; }
-.ag-tape-reels i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--hue); border-right-color: transparent; animation: bot-spin 2.6s linear infinite; }
-.ag-tape select { flex: 1; min-width: 0; height: 100%; padding-right: 22px; border: 0; background: none; appearance: none; -webkit-appearance: none; font-size: 13px; font-weight: 600; cursor: pointer; text-overflow: ellipsis; }
+/* Still reels (a full ring with a hub), so they read as a tape, never as a loading spinner. */
+.ag-tape-reels i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--hue); background: radial-gradient(circle, var(--hue) 0 2px, transparent 2.5px); opacity: 0.85; }
+.ag-tape select { flex: 1; width: 0; min-width: 0; height: 100%; padding-right: 22px; border: 0; background: none; appearance: none; -webkit-appearance: none; font-size: 13px; font-weight: 600; cursor: pointer; text-overflow: ellipsis; }
 .ag-tape select:focus-visible { outline: none; }
 .ag-tape:focus-within { border-color: var(--hue); box-shadow: 0 0 0 3px color-mix(in srgb, var(--hue) 20%, transparent); }
 .ag-tape > .ag-icon { position: absolute; right: 10px; color: var(--subtle); pointer-events: none; }

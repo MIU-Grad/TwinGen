@@ -137,7 +137,8 @@ function replayPanel(m, c, { setRole }) {
       h('small', { class: 'ag-brain-price' }, 'free, no Claude call')),
     h('span', { class: 'ag-tape' },
       h('span', { class: 'ag-tape-reels', 'aria-hidden': 'true' }, h('i'), h('i')),
-      h('select', { 'aria-label': `${m.name}: saved run`, onchange: (e) => setRole(m.id, { mock: e.target.value }) },
+      // The name is cut with "…" in the narrower cards; the tooltip shows it whole.
+      h('select', { 'aria-label': `${m.name}: saved run`, title: c.models.find((o) => o.value === c.modelValue)?.label ?? null, onchange: (e) => setRole(m.id, { mock: e.target.value }) },
         c.models.map((o) => h('option', { value: o.value, selected: o.value === c.modelValue }, o.label))),
       icon('chevron-down', 14)));
 }
