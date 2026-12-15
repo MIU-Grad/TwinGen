@@ -45,6 +45,31 @@ describe('kit handbook', () => {
   });
 });
 
+// The example line (section 14): the handbook's copies are the files, and its folders keep the
+// import rules of a generated line (D36): a station imports the kit, its own folder, three and
+// its line's product; the product imports the kit and three only.
+describe('the example line', () => {
+  const LINE = path.join(KIT, '..', 'examples', 'line-demo');
+  it('is shown in the handbook exactly as it is in src/station/examples/line-demo/', () => {
+    const blocks = [...handbook.matchAll(/```js\r?\n\/\/ src\/station\/examples\/line-demo\/([\w./]+)\r*\n([\s\S]*?)```/g)];
+    expect(blocks.map(([, file]) => file).sort()).toEqual(['line/manifest.js', 'press/PuckPressCycle.js', 'product/index.js']);
+    blocks.forEach(([, file, code]) => expect(code, `${file} in the handbook differs from the file`).toBe(readFileSync(path.join(LINE, file), 'utf8')));
+  });
+
+  it('keeps the import rules of a line', () => {
+    const rules = {
+      product: (target) => target === 'three' || /^\.\.\/\.\.\/\.\.\/kit\/\w+\.js$/.test(target) || /^\.\/\w+\.js$/.test(target),
+      press: (target) => target === 'three' || /^\.\.\/\.\.\/\.\.\/kit\/\w+\.js$/.test(target) || /^\.\/\w+\.js$/.test(target) || target === '../product/index.js',
+    };
+    Object.entries(rules).forEach(([folder, allowed]) => {
+      readdirSync(path.join(LINE, folder)).filter((file) => file.endsWith('.js')).forEach((file) => {
+        const source = readFileSync(path.join(LINE, folder, file), 'utf8');
+        [...source.matchAll(/(?:from|import\()\s*'([^']+)'/g)].forEach(([, target]) => expect(allowed(target), `${folder}/${file} imports ${target}`).toBe(true));
+      });
+    });
+  });
+});
+
 // The example stations: pick-demo is the handbook's worked example (section 13); arm-demo shows
 // the six-axis arm. Each must follow the handbook's own rules and keep every check.
 const EXAMPLES = {
