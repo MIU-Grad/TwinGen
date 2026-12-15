@@ -188,12 +188,11 @@ function layoutCard(spec) {
   g.push(svg('text', { x: (fx0 + fx1) / 2, y: fz1 + 24, class: 'sk-side' }, 'Operator side'));
   for (const zone of plan.zones) {
     g.push(svg('g', { class: 'sk-zone' },
-      svg('rect', { x: X(zone.x0), y: Z(zone.z0), width: zone.w * scale, height: zone.d * scale, rx: 6, fill: 'url(#sk-hatch)' }),
-      svg('text', { x: X(zone.x0 + zone.w) - 10, y: Z(zone.z0 + zone.d) - 9, class: 'sk-zone-text' }, zone.name)));
+      svg('rect', { x: X(zone.x0), y: Z(zone.z0), width: zone.w * scale, height: zone.d * scale, rx: 6, fill: 'url(#sk-hatch)' })));
   }
   // The flow, from where carriers come in to where they leave.
   if (plan.input && plan.output) {
-    g.push(svg('line', { x1: X(plan.input.edge.x) - 26, y1: Z(plan.input.edge.z), x2: X(plan.output.edge.x) + 26, y2: Z(plan.output.edge.z), class: 'sk-flow', 'marker-end': 'url(#sk-arrow)' }));
+    g.push(svg('line', { x1: X(plan.input.edge.x) - 15, y1: Z(plan.input.edge.z), x2: X(plan.output.edge.x) + 8, y2: Z(plan.output.edge.z), class: 'sk-flow', 'marker-end': 'url(#sk-arrow)' }));
     g.push(svg('g', { class: 'sk-port' }, svg('rect', { x: X(plan.input.edge.x) - 50, y: Z(plan.input.edge.z) - 11, width: 34, height: 22, rx: 11 }), svg('text', { x: X(plan.input.edge.x) - 33, y: Z(plan.input.edge.z) + 4 }, 'IN')));
     g.push(svg('g', { class: 'sk-port' }, svg('rect', { x: X(plan.output.edge.x) + 16, y: Z(plan.output.edge.z) - 11, width: 42, height: 22, rx: 11 }), svg('text', { x: X(plan.output.edge.x) + 37, y: Z(plan.output.edge.z) + 4 }, 'OUT')));
   }
@@ -216,6 +215,25 @@ function layoutCard(spec) {
       svg('circle', { cx: mx, cy: mz, r: markerPx - 2 }),
       svg('text', { x: mx, y: mz + 4 }, String(it.n))), it.n));
   }
+  // The zone names, last and on a pill, each where it covers no number, port or other name.
+  const blocked = [
+    ...plan.items.flatMap((it) => [box(X(it.marker.x), Z(it.marker.z), markerPx + 3), it.marker.moved && box(X(it.x), Z(it.z), 4)].filter(Boolean)),
+    { x0: fx0 - 10, x1: fx1 + 10, y0: fz0 - 42, y1: fz0 - 12 }, // the width dimension
+    { x0: (fx0 + fx1) / 2 - 70, x1: (fx0 + fx1) / 2 + 70, y0: fz1 + 10, y1: fz1 + 30 }, // "Operator side"
+    { x0: fx1 + 66, x1: W, y0: fz0, y1: fz1 }, // the depth dimension
+  ];
+  if (plan.input && plan.output) {
+    blocked.push({ x0: X(plan.input.edge.x) - 52, x1: X(plan.input.edge.x) - 14, y0: Z(plan.input.edge.z) - 13, y1: Z(plan.input.edge.z) + 13 });
+    blocked.push({ x0: X(plan.output.edge.x) + 14, x1: X(plan.output.edge.x) + 60, y0: Z(plan.output.edge.z) - 13, y1: Z(plan.output.edge.z) + 13 });
+  }
+  const pieces = plan.items.map((it) => ({ x0: X(it.x) - (it.w * scale) / 2, x1: X(it.x) + (it.w * scale) / 2, y0: Z(it.z) - (it.d * scale) / 2, y1: Z(it.z) + (it.d * scale) / 2 }));
+  for (const zone of plan.zones) {
+    const spot = placeLabel(zone.name, { x0: X(zone.x0), y0: Z(zone.z0), x1: X(zone.x0 + zone.w), y1: Z(zone.z0 + zone.d) }, { blocked, pieces, bounds: { x0: 2, y0: 2, x1: W - 2, y1: H - 2 } });
+    blocked.push(spot);
+    g.push(svg('g', { class: 'sk-zone-label' },
+      svg('rect', { x: spot.x0, y: spot.y0, width: spot.x1 - spot.x0, height: spot.y1 - spot.y0, rx: (spot.y1 - spot.y0) / 2 }),
+      svg('text', { x: (spot.x0 + spot.x1) / 2, y: spot.y1 - 5.5 }, zone.name)));
+  }
   const drawing = svg('svg', { viewBox: `0 0 ${W} ${H}`, class: 'ag-sketch', role: 'img', 'aria-label': `Top view of ${plan.items.length} pieces of equipment on a ${r2(fw)} by ${r2(fd)} m floor` }, g);
 
   const legend = h('ol', { class: 'ag-legend' }, plan.items.map((it) => h('li', { 'data-n': it.n, tabindex: 0, ...hover(it.n) },
@@ -234,6 +252,40 @@ function layoutCard(spec) {
           h('span', {}, h('i', { class: 'is-grid' }), 'Grid 0.5 m'))),
       legend));
   return root;
+}
+
+/** A square box of half-size `r` around a point, in drawing pixels. */
+const box = (x, y, r) => ({ x0: x - r, x1: x + r, y0: y - r, y1: y + r });
+const overlap = (a, b) => Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)) * Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0));
+
+/**
+ * Where a zone's name goes: the first of a few spots (inside its corners, then just outside it)
+ * that covers no number, port, dimension or other name and stays in the drawing; covering
+ * equipment counts against a spot, but less. The pill it sits on is returned as a box.
+ */
+function placeLabel(text, zone, { blocked, pieces, bounds }) {
+  const w = Math.round(String(text).length * 6.1 + 16);
+  const hgt = 18;
+  const m = 6;
+  const zw = zone.x1 - zone.x0;
+  const zh = zone.y1 - zone.y0;
+  const fitsInside = zw >= w + m * 2 && zh >= hgt + m * 2;
+  const midY = (zone.y0 + zone.y1) / 2 - hgt / 2;
+  const spots = [
+    ...(fitsInside ? [[zone.x1 - m - w, zone.y1 - m - hgt], [zone.x0 + m, zone.y0 + m], [zone.x1 - m - w, zone.y0 + m], [zone.x0 + m, zone.y1 - m - hgt]] : []),
+    [zone.x0, zone.y0 - hgt - 4], [zone.x1 - w, zone.y0 - hgt - 4], [zone.x0, zone.y1 + 4], [zone.x1 - w, zone.y1 + 4],
+    [zone.x0 - w - 6, midY], [zone.x1 + 6, midY],
+    [(zone.x0 + zone.x1 - w) / 2, zone.y0 - hgt - 4], [(zone.x0 + zone.x1 - w) / 2, zone.y1 + 4],
+  ].map(([x, y]) => ({ x0: x, y0: y, x1: x + w, y1: y + hgt }));
+  let best = null;
+  spots.forEach((spot, i) => {
+    const out = spot.x0 < bounds.x0 || spot.y0 < bounds.y0 || spot.x1 > bounds.x1 || spot.y1 > bounds.y1;
+    const hard = blocked.reduce((sum, b) => sum + overlap(spot, b), 0);
+    const soft = pieces.reduce((sum, b) => sum + overlap(spot, b), 0);
+    const score = (out ? 1e7 : 0) + hard * 1000 + soft * 0.4 + i;
+    if (!best || score < best.score) best = { ...spot, score };
+  });
+  return best;
 }
 
 // ---------- guesses ----------

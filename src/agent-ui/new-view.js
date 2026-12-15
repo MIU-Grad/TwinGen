@@ -35,6 +35,7 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
   let poll = 0;
   leave = () => {
     alive = false;
+    document.body.classList.remove('ag-is-working');
     stopEvents();
     clearTimeout(poll);
   };
@@ -193,6 +194,8 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
     if (!alive) return;
     const b = state.build;
     state.busy = Boolean(state.sending || b?.busy);
+    // The top bar's emblem and its chip show that a crew is at work.
+    document.body.classList.toggle('ag-is-working', Boolean(state.busy || b?.build?.status === 'running' || b?.review?.status === 'running'));
     // When the agent started on what you sent, for the clock in the working views.
     const started = Date.parse(b?.busy?.startedAt ?? '');
     if (state.busy) state.busySince = Number.isFinite(started) ? started : state.busySince ?? Date.now();
@@ -216,7 +219,7 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
     let view;
     if (step === 'brief') {
       view = !b || !b.clarifier.log.length
-        ? (state.busy && (state.pending || b) ? readingView(state.pending ?? b?.clarifier?.log?.[0]?.user ?? '', { since: state.busySince, topics: Object.values(b?.clarifier?.topicTitles ?? {}) }) : composerView(state, actions))
+        ? (state.busy && (state.pending || b) ? readingView(state.pending ?? b?.clarifier?.log?.[0]?.user ?? '', { since: state.busySince }) : composerView(state, actions))
         : b.clarifier.done ? briefDoneView(state, actions) : clarifyView(state, actions);
     } else if (step === 'documents') {
       if (!b?.clarifier.done) view = stepEmpty('scroll-text', 'No documents yet', 'The Spec writer writes them once the brief is confirmed.', 'brief', 'Back to the brief');

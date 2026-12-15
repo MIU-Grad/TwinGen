@@ -13,12 +13,20 @@
     <header class="ag-bar">
       <a class="ag-brand" href="/" title="Back to the twin" aria-label="TwinGen: back to the twin">
         <span class="ag-brand-back" aria-hidden="true"><i data-icon="arrow-left"></i></span>
-        <img src="/src/assets/twingen-wordmark.png" alt="TwinGen" width="47" height="36" />
+        <span class="ag-wordmark" aria-hidden="true"><span class="ag-wm-twin">Twin</span><span class="ag-wm-gen">Gen</span></span>
+        <span class="ag-brand-sub" aria-hidden="true">Station<br />Builder</span>
       </a>
-      <nav class="ag-stepper" aria-label="Steps" data-stepper></nav>
+      <nav class="ag-stepper" aria-label="Steps">
+        <div class="ag-stepper-side is-left" data-steps-left></div>
+        <div class="ag-hub" data-hub title="TwinGen: AI-generated digital twins for industry">
+          <span class="ag-hub-disc"><span class="ag-hub-ring" aria-hidden="true"></span></span>
+        </div>
+        <div class="ag-stepper-side is-right" data-steps-right></div>
+      </nav>
       <div class="ag-bar-end">
+        <span class="ag-working" aria-hidden="true"><i></i>Crew at work</span>
         <span class="ag-spend" data-spend></span>
-        <a class="ag-btn is-small ag-scene-btn" href="/" title="Open the twin with the template factory scene"><i data-icon="boxes"></i>View template scene</a>
+        <a class="ag-btn is-small ag-scene-btn" href="/" title="Open the twin with the template factory scene"><i data-icon="boxes"></i><span>View template scene</span></a>
       </div>
     </header>
     <main id="agent" class="ag-main" aria-live="polite"></main>

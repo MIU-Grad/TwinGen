@@ -8,6 +8,8 @@ import { api, money } from './api.js';
 import { h, icon, hydrateIcons } from './dom.js';
 import { renderCrew } from './crew-view.js';
 import { leaveNew, renderNew } from './new-view.js';
+import { emblem } from './brand.js';
+import { spotlight } from './spotlight.js';
 
 export const STEPS = [
   { id: 'crew', short: 'Crew', title: 'Meet the crew' },
@@ -21,7 +23,9 @@ const REACH_KEY = 'twingen.agent.reach';
 const BUILT_KEY = 'twingen.agent.builtStation';
 
 const main = document.getElementById('agent');
-const stepper = document.querySelector('[data-stepper]');
+const stepsLeft = document.querySelector('[data-steps-left]');
+const stepsRight = document.querySelector('[data-steps-right]');
+const hub = document.querySelector('[data-hub]');
 const footer = document.querySelector('[data-stepfoot]');
 let current = 0;
 /** A step's own Back / Next, for a walkthrough inside it: { prev, next, pips }. Reset on every route. */
@@ -50,9 +54,22 @@ export function setBuiltLine(id) {
 
 export function setReach(n) {
   if (n === reach() && localStorage.getItem(REACH_KEY)) return;
+  const before = reach();
   localStorage.setItem(REACH_KEY, String(Math.min(4, Math.max(2, n))));
   paintChrome();
+  if (reach() > before) celebrate(reach() - 1);
 }
+
+/** A step just opened: the emblem sends out a ring and the step lights up. */
+function celebrate(index) {
+  hub.classList.remove('is-levelup');
+  void hub.offsetWidth;
+  hub.classList.add('is-levelup');
+  setTimeout(() => hub.classList.remove('is-levelup'), 1600);
+  justOpened = { id: STEPS[index]?.id, until: Date.now() + 2600 };
+  paintChrome();
+}
+let justOpened = null;
 
 export const goTo = (id) => { location.hash = `#/${id}`; };
 
@@ -71,15 +88,20 @@ export async function refreshSpend() {
 
 function paintChrome() {
   const open = reach();
-  stepper.replaceChildren(...STEPS.flatMap((s, i) => {
+  // The steps sit two on each side of the emblem; the rail between Brief and Documents runs into it.
+  const item = (s, i) => {
     const state = i < current ? 'done' : i === current ? 'current' : 'todo';
     const reachable = i + 1 <= open;
     const inner = [h('span', { class: 'ag-stepper-dot' }, state === 'done' ? icon('check', 12) : String(i + 1)), h('span', { class: 'ag-stepper-label' }, s.short)];
-    const item = reachable
-      ? h('a', { class: `ag-stepper-item is-${state}`, href: `#/${s.id}`, 'aria-current': state === 'current' ? 'step' : null }, inner)
-      : h('span', { class: `ag-stepper-item is-${state} is-locked`, 'aria-disabled': 'true', title: LOCKED[s.id] }, inner);
-    return i < STEPS.length - 1 ? [item, h('span', { class: `ag-stepper-bar${i < current ? ' is-done' : ''}`, 'aria-hidden': 'true' })] : [item];
-  }));
+    const fresh = justOpened?.id === s.id && Date.now() < justOpened.until ? ' is-opened' : '';
+    return reachable
+      ? h('a', { class: `ag-stepper-item is-${state}${fresh}`, href: `#/${s.id}`, 'data-step': s.id, 'aria-current': state === 'current' ? 'step' : null }, inner)
+      : h('span', { class: `ag-stepper-item is-${state} is-locked`, 'data-step': s.id, 'aria-disabled': 'true', title: LOCKED[s.id] }, inner);
+  };
+  const bar = (i, extra = '') => h('span', { class: `ag-stepper-bar${extra}${i < current ? ' is-done' : ''}`, 'aria-hidden': 'true' });
+  stepsLeft.replaceChildren(item(STEPS[0], 0), bar(0), item(STEPS[1], 1), bar(1, ' is-hub'));
+  stepsRight.replaceChildren(bar(1, ' is-hub'), item(STEPS[2], 2), bar(2), item(STEPS[3], 3));
+  hub.classList.toggle('is-past', current >= 2);
 
   const prev = STEPS[current - 1];
   const next = STEPS[current + 1];
@@ -91,7 +113,9 @@ function paintChrome() {
       'aria-selected': String(i === nav.pips.at), 'aria-label': label, title: label, onclick: () => nav.pips.onPick(i) })));
   footer.replaceChildren(h('div', { class: 'ag-stepfoot-inner' },
     nav?.prev ? own(nav.prev, 'is-ghost') : prev ? h('a', { class: 'ag-btn is-ghost', href: `#/${prev.id}` }, icon('arrow-left', 16), prev.short) : h('span'),
-    pips || h('span', { class: 'ag-stepfoot-count' }, `Step ${current + 1} of ${STEPS.length}`),
+    pips || h('span', { class: 'ag-stepfoot-count' },
+      h('span', { class: 'ag-stepfoot-segs', 'aria-hidden': 'true' }, STEPS.map((_, i) => h('i', { class: i < current ? 'is-done' : i === current ? 'is-current' : '' }))),
+      `Step ${current + 1} of ${STEPS.length}`),
     nav?.next
       ? own(nav.next, 'is-primary')
       : next
@@ -127,6 +151,8 @@ async function route() {
 }
 
 hydrateIcons();
+document.querySelector('.ag-hub-disc').append(emblem());
+spotlight();
 window.addEventListener('hashchange', route);
 route();
 refreshSpend();
