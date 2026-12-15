@@ -76,7 +76,8 @@ function freeMemoryGb() {
     const kb = Number(readFileSync('/proc/meminfo', 'utf8').match(/MemAvailable:\s+(\d+)/)[1]);
     return Math.round((kb / 1048576) * 10) / 10;
   } catch {
-    return null;
+    // No /proc (macOS, Windows): the sandbox runs in Docker Desktop's virtual machine, so its size counts.
+    return statusCache.value?.dockerMemoryGb ?? null;
   }
 }
 

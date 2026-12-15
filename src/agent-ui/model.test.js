@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { ROLES, RUNS_ON, PRESETS, EFFORTS, defaultCrew } from '../../agent/server/crew.mjs';
 import {
   FLOW, GROUPS, answersMessage, buildProgress, builtStation, changeRow, clarifierThread, clock, criteriaOf, crewMembers,
-  nodeOf, previousRevision, questionsOf, reachOf, roleChoices, roundProblems, sandboxProblem, specNumbers, timelineOf, topicCounts, withRole,
+  guessSections, guessSubject, guessesOf, layoutPlan, nodeOf, phasesOf, previousRevision, questionsOf, replyIntro, topicGroups, reachOf, roleChoices, roundProblems, sandboxProblem, specNumbers, timelineOf, topicCounts, withRole,
 } from './model.js';
 
 const json = (file) => JSON.parse(readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8'));
@@ -171,5 +171,62 @@ describe('the build and the review', () => {
   it('writes seconds as minutes', () => {
     expect(clock(0)).toBe('0:00');
     expect(clock(125.4)).toBe('2:05');
+  });
+});
+
+describe('reading the brief and the spec', () => {
+  it('groups the topics, keeps one source when filtered, and never drops a topic', () => {
+    const brief = { topics: [{ id: 'purpose', source: 'user', value: 'a' }, { id: 'looks', source: 'assumed', value: 'b' }, { id: 'newTopic', source: 'assumed', value: 'c' }] };
+    const all = topicGroups(brief, { purpose: 'What the station does' });
+    expect(all.flatMap((g) => g.items.map((t) => t.id))).toEqual(['purpose', 'looks', 'newTopic']);
+    expect(all[0].items[0].title).toBe('What the station does');
+    expect(topicGroups(brief, {}, 'assumed').flatMap((g) => g.items.map((t) => t.id))).toEqual(['looks', 'newTopic']);
+  });
+
+  it('takes the numbered questions out of the reply, keeping what is said around them', () => {
+    const { before, after } = replyIntro('Clear.\n\n1. **Size?** Default: 30 mm.\n2. Floor? Default: 4 m.\n\nI assumed the rest.');
+    expect(before).toEqual(['Clear.']);
+    expect(after).toEqual(['I assumed the rest.']);
+    expect(replyIntro('Just this.').before).toEqual(['Just this.']);
+  });
+
+  it('names what each guess is about, without the field names', () => {
+    expect(guessSubject('Process › Steps › Place Circuit board › Duration')).toBe('Place Circuit board');
+    expect(guessSubject('Products › Smart thermostat › Parts › Lid › Looks')).toBe('Lid');
+    expect(guessSubject('Products › Smart thermostat › Carrier')).toBe('Carrier');
+    expect(guessSubject('Equipment › Pallet conveyor')).toBe('Pallet conveyor');
+    const guesses = guessesOf([{ refLabels: ['KPIs › SCARA busy › Target', 'KPIs › Gantry busy › Target'], text: 't', confirmed: true }, { refLabels: ['Equipment › Lid tray'], text: 'u' }]);
+    expect(guesses[0]).toMatchObject({ section: 'KPIs', subjects: ['SCARA busy', 'Gantry busy'], confirmed: true });
+    expect(guessSections(guesses).map((s) => s.name)).toEqual(['Equipment', 'KPIs']);
+  });
+
+  it('numbers the equipment left to right and keeps every marker clear of the others', () => {
+    const spec = {
+      layout: { footprint: { center: [0, 0], size: [4, 3] }, ports: { input: { at: [-1.5, 0.9, 0], edge: [-2, 0.9, 0] }, output: { at: [1.5, 0.9, 0] } } },
+      equipment: [
+        { kind: 'floor', name: 'Floor', position: [0, 0, 0], size: [4, 0.02, 3] },
+        { name: 'Gantry', kind: 'cartesianGantry', position: [0, 0, 0], size: [1.2, 3, 1.3] },
+        { name: 'Conveyor', position: [0, 0, 0], size: [3.8, 0.9, 0.3] },
+        { name: 'Panel', position: [-1.9, 0, 1.4], size: [0.6, 1.4, 0.4] },
+        { name: 'Camera', position: [0.02, 0, 0.01], size: [0.1, 1.5, 0.1] },
+      ],
+    };
+    const plan = layoutPlan(spec, { radius: 0.15 });
+    expect(plan.items.map((i) => i.name)).toEqual(['Panel', 'Gantry', 'Conveyor', 'Camera']);
+    expect(plan.items.find((i) => i.name === 'Gantry').overhead).toBe(true);
+    expect(plan.drawOrder.at(-1)).toBe(plan.items.find((i) => i.name === 'Gantry').n);
+    const m = plan.items.map((i) => i.marker);
+    for (let a = 0; a < m.length; a += 1) for (let b = a + 1; b < m.length; b += 1) expect(Math.hypot(m[a].x - m[b].x, m[a].z - m[b].z)).toBeGreaterThanOrEqual(0.3);
+    for (const p of m) {
+      expect(p.x).toBeGreaterThanOrEqual(-2 + 0.15 - 1e-9);
+      expect(p.z).toBeLessThanOrEqual(1.5 - 0.15 + 1e-9);
+    }
+    expect(plan.input.edge).toEqual({ x: -2, z: 0 });
+    expect(plan.output.edge).toEqual({ x: 1.5, z: 0 });
+  });
+
+  it('groups the process by phase with each phase’s running time', () => {
+    const groups = phasesOf({ rows: [{ phase: 'intake', duration: 1 }, { phase: 'work', duration: 2 }, { phase: 'work', duration: 3, branch: true }, { phase: 'work', duration: 1.5 }] });
+    expect(groups.map((g) => [g.name, g.rows.length, g.seconds])).toEqual([['intake', 1, 1], ['work', 3, 3.5]]);
   });
 });

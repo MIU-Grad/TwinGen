@@ -57,7 +57,8 @@ RUN="$PILOT/runs/$SLUG-$(date +%Y%m%d-%H%M)"
 grep -q '^CLAUDE_CODE_OAUTH_TOKEN=.' "$TOKEN_FILE" || die "$TOKEN_FILE has no CLAUDE_CODE_OAUTH_TOKEN= line"
 [ -z "$(docker ps -q --filter "name=^${NAME}$")" ] || die "a pilot is already running"
 [ ! -e "$OUT" ] || die "$OUT already exists; move it away first"
-FREE_GB=$(awk '/MemAvailable/ { print int($2 / 1048576) }' /proc/meminfo)
+# shellcheck source=free-gb.sh
+source "$PILOT/free-gb.sh"
 [ "$FREE_GB" -ge 7 ] || die "only $FREE_GB GB of memory free; need 7 (stop other containers first)"
 
 echo "run-pilot: building the image (cached after the first time)…"
@@ -68,7 +69,7 @@ echo "run-pilot: snapshot of the repo without the hidden files…"
 rsync -a --exclude-from="$PILOT/snapshot-exclude.txt" "$REPO/" "$RUN/snapshot/"
 # The sandbox is offline: drop the Google Fonts link, whose failed load would fail every verify
 # run (a console error). Only the snapshot changes; the page falls back to the system font.
-sed -i '/fonts\.googleapis\.com\|fonts\.gstatic\.com/d' "$RUN/snapshot/index.html"
+perl -ni -e 'print unless /fonts\.(googleapis|gstatic)\.com/' "$RUN/snapshot/index.html"
 
 # The spec, renamed to the pilot station's id so verify finds it and nothing clashes with the
 # original; the manifest's display name comes from it.
@@ -92,7 +93,7 @@ docker run --rm --name "$NAME" \
   --cpus 4 --memory 6g --memory-swap 6g --pids-limit 512 \
   --cap-add NET_ADMIN --cap-add NET_RAW --sysctl net.ipv6.conf.all.disable_ipv6=1 \
   --env-file "$TOKEN_FILE" -e PILOT_MODEL="$MODEL" -e PILOT_EFFORT="${PILOT_EFFORT:-}" -e PILOT_SLUG="$SLUG" -e PILOT_NAME="$STATION_NAME" \
-  "${GPU_ARGS[@]}" \
+  ${GPU_ARGS[@]+"${GPU_ARGS[@]}"} \
   -v "$RUN/snapshot:/snapshot:ro" \
   -v "$PILOT/PROMPT.md:/pilot/PROMPT.md:ro" \
   -v "$OUT:/work/src/station/generated/$SLUG" \

@@ -1,0 +1,1695 @@
+{
+  "format": "twingen-station-spec",
+  "formatVersion": 1,
+  "meta": {
+    "id": "thermostat-assembly-opus",
+    "code": "ST1",
+    "name": "Thermostat Assembly",
+    "summary": "A SCARA robot places the board and lid at stop 1; at stop 2 a gantry screws the lid down, a laser marks the serial number and a camera checks the thermostat.",
+    "status": "approved",
+    "revision": 2,
+    "color": "#2c8f6a",
+    "units": {
+      "length": "m",
+      "time": "s",
+      "angle": "deg"
+    },
+    "notes": [
+      "One station with two stops, built from the brief 'small assembly line'.",
+      "Pilot copy: meta.id set to thermostat-assembly-opus, meta.line removed."
+    ]
+  },
+  "layout": {
+    "footprint": {
+      "shape": "rectangle",
+      "center": [
+        0,
+        0.05
+      ],
+      "size": [
+        4.7,
+        3.5
+      ]
+    },
+    "maxHeight": 3.34,
+    "flowDirection": "+X",
+    "operatorSide": "+Z",
+    "workPosition": [
+      0.4,
+      0.938,
+      0
+    ],
+    "ports": {
+      "input": {
+        "at": [
+          -1.6,
+          0.9,
+          0
+        ],
+        "edge": [
+          -2.35,
+          0.9,
+          0
+        ],
+        "details": [
+          "Carrier centre where a carrier with an empty housing arrives (alone: where it appears)."
+        ]
+      },
+      "output": {
+        "at": [
+          1.6,
+          0.9,
+          0
+        ],
+        "edge": [
+          2.35,
+          0.9,
+          0
+        ],
+        "details": [
+          "Carrier centre where a finished carrier leaves (alone: where it disappears)."
+        ]
+      }
+    },
+    "zones": [
+      {
+        "id": "Walkway",
+        "name": "Operator walkway",
+        "x": [
+          -2.35,
+          2.35
+        ],
+        "z": [
+          1.05,
+          1.8
+        ]
+      }
+    ],
+    "details": [
+      "The conveyor runs along z = 0 at belt height 0.9 m. Stop 1 (board and lid) is at x = -0.4, stop 2 (screws, laser, camera) at x = +0.4, 0.8 m apart.",
+      "The work position is stop 2. Stop 1 is 0.8 m to its left.",
+      "The parts table, SCARA and trays are behind the conveyor; the control panel is at the front left; the stack light is at the rear right."
+    ]
+  },
+  "products": [
+    {
+      "id": "Thermostat",
+      "name": "Smart thermostat",
+      "description": "A round white plastic housing with a green circuit board seated inside, a white lid on top fixed by 4 small screws, and a serial number etched on its back. It rides on a grey pallet carrier.",
+      "size": [
+        0.09,
+        0.04,
+        0.09
+      ],
+      "madeHere": false,
+      "arrives": {
+        "stage": "housing-empty",
+        "description": "An empty round housing sits on the carrier over its window."
+      },
+      "leaves": {
+        "stage": "assembled",
+        "description": "Board, lid and 4 screws fitted, serial number marked and camera result known (passed units normal, rejects flagged red)."
+      },
+      "carrier": {
+        "id": "PalletCarrier",
+        "name": "Pallet carrier",
+        "size": [
+          0.3,
+          0.03,
+          0.3
+        ],
+        "details": [
+          "Grey aluminium plate with rounded edges; a 0.07 × 0.07 m square window in its centre under the housing.",
+          "Wear strips underneath over the two conveyor strands (z = ±0.11).",
+          "A small flag slot on the front edge where a reject flag (red) is shown."
+        ]
+      },
+      "frame": {
+        "description": "Thermostat space: origin at the bottom centre of the housing on the carrier's top, at the work position. Axes as the station's; the product never rotates.",
+        "originAtWork": [
+          0.4,
+          0.938,
+          0
+        ]
+      },
+      "parts": [
+        {
+          "id": "Housing",
+          "name": "Housing",
+          "partNumber": "T1-100",
+          "size": [
+            0.09,
+            0.03,
+            0.09
+          ],
+          "looks": "Round matte white plastic housing, 0.09 m across and 0.03 m deep, 3 mm walls and floor, four 4 mm board posts inside; a 3 mm dark underside area for the serial mark.",
+          "handledHere": false,
+          "start": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.015,
+              0
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.015,
+              0
+            ]
+          },
+          "details": [
+            "Origin: the centre of the housing; it spans y 0 to 0.03 above the carrier top.",
+            "Two finger notches, each 0.05 m wide, cut through the wall on the front and rear (±z) sides, from the floor up to the rim, so the gripper fingers (which close along z at yaw 0) can reach the board.",
+            "The notches are on the ±z sides (front and rear), where the gripper's fingers close at yaw 0.",
+            "Already on the carrier when it arrives."
+          ]
+        },
+        {
+          "id": "CircuitBoard",
+          "name": "Circuit board",
+          "partNumber": "T1-200",
+          "size": [
+            0.08,
+            0.0016,
+            0.08
+          ],
+          "looks": "Round green circuit board, 0.08 m across and 1.6 mm thick, with a few dark chips and a small connector on top and gold edge marks.",
+          "handledHere": true,
+          "start": {
+            "place": "BoardTray",
+            "at": [
+              -0.6,
+              0.7628,
+              -1.03
+            ],
+            "yaw": 90
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.008,
+              0
+            ],
+            "yaw": 0
+          },
+          "grasp": [
+            0,
+            0,
+            0
+          ],
+          "gripWidth": 0.08,
+          "travelHeight": 0.2,
+          "details": [
+            "Origin: the centre of the board. It rests on the four housing posts.",
+            "Picked flat from the board tray, gripped across its diameter, turned 90° while carried so its fingers pass through the housing notches.",
+            "The board is placed at stop 1 (x = -0.4), 0.8 m left of the work position; the pose above is given as if the housing were at the work position, and the station shifts it by -0.8 m in x for stop 1."
+          ]
+        },
+        {
+          "id": "Lid",
+          "name": "Lid",
+          "partNumber": "T1-300",
+          "size": [
+            0.09,
+            0.01,
+            0.09
+          ],
+          "looks": "Round matte white plastic lid, 0.09 m across and 10 mm thick, with four screw holes.",
+          "handledHere": true,
+          "start": {
+            "place": "LidTray",
+            "at": [
+              -0.15,
+              0.767,
+              -1.03
+            ],
+            "yaw": 90
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.035,
+              0
+            ],
+            "yaw": 0
+          },
+          "grasp": [
+            0,
+            0,
+            0
+          ],
+          "gripWidth": 0.09,
+          "travelHeight": 0.2,
+          "screws": [
+            {
+              "size": "M2",
+              "at": [
+                0.0255,
+                0.005,
+                0.0255
+              ]
+            },
+            {
+              "size": "M2",
+              "at": [
+                -0.0255,
+                0.005,
+                0.0255
+              ]
+            },
+            {
+              "size": "M2",
+              "at": [
+                0.0255,
+                0.005,
+                -0.0255
+              ]
+            },
+            {
+              "size": "M2",
+              "at": [
+                -0.0255,
+                0.005,
+                -0.0255
+              ]
+            }
+          ],
+          "details": [
+            "Origin: the centre of the lid; its top is 0.005 above the origin. It rests on the housing rim.",
+            "The four M2 screws are 6 mm long with black heads about 4 mm across, seated 0.036 m from the lid centre at 45°.",
+            "The lid is placed at stop 1 (x = -0.4), 0.8 m left of the work position, and the carrier then moves on to stop 2, where the screws are driven; the pose above is given as at the work position."
+          ]
+        }
+      ]
+    }
+  ],
+  "equipment": [
+    {
+      "id": "StationBase",
+      "name": "Floor slab",
+      "kind": "floor",
+      "kit": "createStationBase",
+      "position": [
+        0,
+        0,
+        0.05
+      ],
+      "size": [
+        4.7,
+        0.02,
+        3.5
+      ],
+      "options": {
+        "bounds": {
+          "minX": -2.35,
+          "maxX": 2.35,
+          "minZ": -1.7,
+          "maxZ": 1.8
+        },
+        "walkwayZ": 1.05
+      },
+      "details": [
+        "Epoxy slab with a yellow walkway line and a guard fence along the rear (the kit draws both)."
+      ]
+    },
+    {
+      "id": "MainConveyor",
+      "name": "Pallet conveyor",
+      "kind": "palletConveyor",
+      "kit": "createPalletConveyor",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        4.6,
+        0.92,
+        0.3
+      ],
+      "options": {
+        "start": -2.3,
+        "end": 2.3,
+        "beltHeight": 0.9,
+        "strandZ": 0.11,
+        "strandWidth": 0.04,
+        "carrierLength": 0.3,
+        "stopX": 0.4,
+        "returnLine": false
+      },
+      "details": [
+        "Twin-strand belt conveyor; belt top at 0.9 m. The kit's stop pin and locate plate are at stop 2 (x = 0.4). No lift units."
+      ]
+    },
+    {
+      "id": "Stop1Locator",
+      "name": "Stop 1 pin and locate plate",
+      "kind": "custom",
+      "position": [
+        -0.4,
+        0.86,
+        0
+      ],
+      "size": [
+        0.34,
+        0.07,
+        0.2
+      ],
+      "details": [
+        "Same job as the kit's stop at stop 2, built for stop 1 at x = -0.4.",
+        "Stop pin: dark box 0.02 × 0.04 × 0.03 m between the strands at x = -0.235, standing 0.04 m above the belt top when raised; it sinks below the belt when lowered.",
+        "Locate plate: grey plate 0.2 × 0.01 × 0.12 m centred at x = -0.4 between the strands, just under the carrier; it rises 0.008 m with the carrier when located.",
+        "Two small chrome index pins, 0.012 m across, on the plate at x = -0.4 ± 0.07."
+      ]
+    },
+    {
+      "id": "PartsTable",
+      "name": "Parts table",
+      "kind": "table",
+      "kit": "createTable",
+      "position": [
+        -0.28,
+        0,
+        -0.97
+      ],
+      "size": [
+        1.04,
+        0.75,
+        0.36
+      ],
+      "options": {
+        "length": 1.04,
+        "width": 0.36,
+        "height": 0.75
+      },
+      "details": [
+        "Stainless kit table behind the conveyor, top at 0.75 m; it carries the board tray and the lid tray."
+      ]
+    },
+    {
+      "id": "BoardTray",
+      "name": "Circuit board tray",
+      "kind": "custom",
+      "position": [
+        -0.6,
+        0.75,
+        -0.97
+      ],
+      "size": [
+        0.4,
+        0.03,
+        0.3
+      ],
+      "details": [
+        "Blue plastic tray 0.4 × 0.3 m, 30 mm high, 6 mm walls, 6 mm floor; origin at the centre of its underside.",
+        "A foam insert covers the floor and its top is at 0.012 above the tray's underside.",
+        "Six round nests (0.085 m across, 2 mm deep) in 3 columns × 2 rows: columns at x = -0.715, -0.6, -0.485 and rows at z = -1.03, -0.91. Pitch between columns is 0.115 m.",
+        "Each nest holds a green circuit board lying flat (copies named 'Tray board 1' … 'Tray board 6'). The board picked is in the centre column, rear row, at [-0.6, -1.03].",
+        "Refilled by the operator from the front without stopping; shown always full."
+      ]
+    },
+    {
+      "id": "LidTray",
+      "name": "Lid tray",
+      "kind": "custom",
+      "position": [
+        -0.15,
+        0.75,
+        -0.97
+      ],
+      "size": [
+        0.4,
+        0.03,
+        0.3
+      ],
+      "details": [
+        "Blue plastic tray 0.4 × 0.3 m, 30 mm high, 6 mm walls, 6 mm floor; origin at the centre of its underside.",
+        "Six round nests (0.095 m across, 2 mm deep) in 3 columns × 2 rows: columns at x = -0.27, -0.15, -0.03 and rows at z = -1.03, -0.91. Pitch between columns is 0.12 m.",
+        "Each nest holds a white lid lying flat (copies named 'Tray lid 1' … 'Tray lid 6'). The lid picked is in the centre column, rear row, at [-0.15, -1.03].",
+        "Refilled by the operator from the front without stopping; shown always full."
+      ]
+    },
+    {
+      "id": "StationScara",
+      "name": "Board and lid SCARA",
+      "kind": "scara",
+      "kit": "createScaraRobot",
+      "position": [
+        -0.45,
+        0,
+        -0.5
+      ],
+      "size": [
+        0.4,
+        1.6,
+        0.4
+      ],
+      "options": {
+        "links": [
+          0.55,
+          0.5
+        ],
+        "armHeight": 1.45,
+        "maxGap": 0.26
+      },
+      "workspace": {
+        "y": [
+          0.73,
+          1.27
+        ],
+        "reach": 1.05
+      },
+      "home": {
+        "x": -0.7,
+        "y": 1.15,
+        "z": -0.5,
+        "yaw": 0
+      },
+      "tools": [
+        {
+          "id": "ScaraGripper",
+          "name": "Parallel gripper",
+          "kind": "parallelGripper",
+          "openGap": 0.1,
+          "details": [
+            "Opens to 0.10 m for the 0.08 m board and the 0.09 m lid."
+          ]
+        }
+      ],
+      "details": [
+        "Stands on the floor behind the conveyor, between the parts table and the gantry's left rear post. Reaches both trays and both stops."
+      ]
+    },
+    {
+      "id": "AssemblyGantry",
+      "name": "Screw gantry",
+      "kind": "cartesianGantry",
+      "kit": "createCartesianGantry",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "envelopeCenter": [
+        0.4,
+        0
+      ],
+      "size": [
+        1.24,
+        3,
+        1.36
+      ],
+      "options": {
+        "x": [
+          0.2,
+          0.6
+        ],
+        "z": [
+          -0.2,
+          0.2
+        ],
+        "beamY": 2.3,
+        "maxGap": 0.2,
+        "screwdriver": true
+      },
+      "workspace": {
+        "x": [
+          0.2,
+          0.6
+        ],
+        "y": [
+          0.85,
+          2.2
+        ],
+        "z": [
+          -0.2,
+          0.2
+        ]
+      },
+      "home": {
+        "x": 0.55,
+        "y": 1.7,
+        "z": -0.2,
+        "yaw": 0
+      },
+      "tools": [
+        {
+          "id": "LidDriver",
+          "name": "Automatic screwdriver",
+          "kind": "screwdriver",
+          "details": [
+            "Beside the gantry's unused gripper on the same wrist; screws arrive through the kit's feed tube from the screw presenter."
+          ]
+        }
+      ],
+      "details": [
+        "Four posts stand 0.3 m outside the travel, at x = -0.1 and 0.9, z = ±0.52. It drives the 4 lid screws at stop 2."
+      ]
+    },
+    {
+      "id": "ScrewPresenter",
+      "name": "Screw presenter",
+      "kind": "custom",
+      "position": [
+        1.1,
+        1.45,
+        -0.52
+      ],
+      "size": [
+        0.2,
+        0.25,
+        0.2
+      ],
+      "details": [
+        "Small unit bolted to the outside face of the gantry's right rear post (post face at x = 0.985) by a grey bracket plate 0.1 × 0.1 × 0.01 m; the housing spans x 1.0 to 1.2.",
+        "A grey housing 0.2 × 0.15 × 0.2 m with a clear cylinder hopper (radius 0.05, 0.1 m high) on top holding black screws.",
+        "A thin black feed hose (3 mm radius) leaves the housing's inboard face and runs to a junction on the post face at [0.985, 1.6, -0.52]; a thicker hose goes on up the post to the gantry's rear rail beam. No hose ends in mid-air."
+      ]
+    },
+    {
+      "id": "LaserMarker",
+      "name": "Laser marker",
+      "kind": "custom",
+      "position": [
+        0.4,
+        0,
+        -0.38
+      ],
+      "size": [
+        0.2,
+        0.82,
+        0.5
+      ],
+      "details": [
+        "Below the conveyor, marking the thermostat's back through the carrier window at stop 2 (x = 0.4).",
+        "Cabinet: grey box 0.2 × 0.55 × 0.2 m on the floor at [0.4, 0.275, -0.38], with a small dark panel and a green lamp on its front.",
+        "Arm: dark grey box 0.06 × 0.05 × 0.38 m at y = 0.64, from the cabinet at z = -0.28 to the head at z = 0 (passing under the belt).",
+        "Head: dark cylinder, radius 0.04 m, from y = 0.64 to 0.82, centred at [0.4, 0, 0], with a black lens ring on top; its top stays 0.04 m below the carrier and the conveyor's locate plate, which has an opening over the head so the beam passes through.",
+        "While marking (6 s) a thin red beam (radius 0.003 m) is drawn from the head's top up through the window to the housing's underside, and a small bright spot flashes there; hidden otherwise."
+      ]
+    },
+    {
+      "id": "InspectionCamera",
+      "name": "Inspection camera",
+      "kind": "custom",
+      "position": [
+        0.4,
+        0,
+        0.32
+      ],
+      "size": [
+        0.12,
+        1.5,
+        0.2
+      ],
+      "details": [
+        "Stands on the operator side of stop 2, outside the gantry's travel and between its front posts.",
+        "Base plate 0.14 × 0.01 × 0.14 m on the floor, a steel pole of radius 0.02 m up to y = 1.3, a clamp head there.",
+        "Camera body 0.07 × 0.07 × 0.12 m, black, centred at [0.4, 1.38, 0.30], tilted 51° down towards the housing at [0.4, 0.97, 0]; a black lens in the tilted end.",
+        "A white ring light (outer radius 0.045 m, 0.02 m thick) around the lens that lights up during the check.",
+        "A thin black cable runs from the camera body down the pole to the floor plate."
+      ]
+    },
+    {
+      "id": "ControlPanel",
+      "name": "Operator panel (HMI)",
+      "kind": "controlPanel",
+      "kit": "createControlPanel",
+      "position": [
+        -1.6,
+        0,
+        0.95
+      ],
+      "yaw": 17.2,
+      "size": [
+        0.68,
+        1.44,
+        0.46
+      ],
+      "details": [
+        "Pedestal with a live screen, about 1.4 m tall, at the front left; see states.panel."
+      ]
+    },
+    {
+      "id": "StackLight",
+      "name": "Stack light",
+      "kind": "stackLight",
+      "kit": "createStackLight",
+      "position": [
+        1.95,
+        0,
+        -0.55
+      ],
+      "size": [
+        0.12,
+        2.11,
+        0.12
+      ]
+    },
+    {
+      "id": "StationSign",
+      "name": "Station sign",
+      "kind": "sign",
+      "kit": "createStationSign",
+      "position": [
+        0,
+        0,
+        -1.25
+      ],
+      "size": [
+        2,
+        3.33,
+        0.08
+      ],
+      "options": {
+        "code": "ST1",
+        "title": "Thermostat Assembly",
+        "color": "#2c8f6a"
+      }
+    }
+  ],
+  "process": {
+    "summary": "Carriers index forward to the next stop and are located. The SCARA places the board into the housing at stop 1 and checks it sits, then places the lid. At stop 2 the gantry drives 4 screws, the laser marks the serial number and the camera checks the unit. Carriers are then released.",
+    "recipes": {
+      "pickPlace": {
+        "kit": "queuePickPlace",
+        "timing": {
+          "clear": 0.2,
+          "approach": 0.6,
+          "descend": 0.35,
+          "grip": 0.2,
+          "lift": 0.35,
+          "transfer": 0.8,
+          "place": 0.5,
+          "release": 0.2
+        },
+        "clearance": 0.12,
+        "labels": [
+          "Shows 'Gripper clearing up', 'Moving to <part>', 'Descending to <part>', 'Gripping <part>', 'Lifting <part>', 'Transferring <part>', 'Placing <part>', 'Releasing <part>' (3.2 s in all)."
+        ]
+      },
+      "driveScrew": {
+        "kit": "queueDriveScrew",
+        "timing": {
+          "travel": 0.35,
+          "lower": 0.18,
+          "drive": 0.4,
+          "retract": 0.15
+        },
+        "labels": [
+          "One screw takes 1.2 s with the kit's lower step. Shows 'Screw fed · <label>', 'Screwdriver down · <label>', 'Driving screw · <label>', 'Torque OK · <label>'."
+        ]
+      },
+      "conveyorTravel": {
+        "kit": "trapezoidTravel",
+        "speed": 0.5,
+        "ramp": 0.4
+      }
+    },
+    "steps": [
+      {
+        "id": "stop-raise",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Stop pins raised · carriers indexing",
+        "action": "stop",
+        "duration": 0.4,
+        "equipment": [
+          "MainConveyor",
+          "Stop1Locator"
+        ],
+        "status": {
+          "conveyor": "STARTING"
+        }
+      },
+      {
+        "id": "index",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Carriers moving to the next stop",
+        "action": "conveyorTravel",
+        "distance": 0.8,
+        "duration": 2,
+        "equipment": [
+          "MainConveyor"
+        ],
+        "status": {
+          "conveyor": "RUNNING"
+        }
+      },
+      {
+        "id": "locate",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Lift & locate carriers",
+        "action": "locate",
+        "duration": 0.5,
+        "equipment": [
+          "MainConveyor",
+          "Stop1Locator"
+        ],
+        "status": {
+          "conveyor": "STOPPED"
+        }
+      },
+      {
+        "id": "place-board",
+        "phase": "work",
+        "state": "PLACING",
+        "name": "Place Circuit board",
+        "action": "pickPlace",
+        "duration": 3.2,
+        "robot": "StationScara",
+        "tool": "ScaraGripper",
+        "part": "CircuitBoard",
+        "status": {
+          "installed": 0,
+          "screws": 0,
+          "inspection": "PENDING",
+          "stop1Step": "Placing board"
+        }
+      },
+      {
+        "id": "scara-rise-home",
+        "phase": "work",
+        "state": "PLACING",
+        "name": "SCARA rising and returning home",
+        "action": "toolMove",
+        "duration": 1.5,
+        "robot": "StationScara",
+        "status": {
+          "stop1Step": "Robot clear"
+        }
+      },
+      {
+        "id": "seat-check",
+        "phase": "work",
+        "state": "PLACING",
+        "name": "Board seated check",
+        "action": "inspect",
+        "duration": 1.6,
+        "part": "CircuitBoard",
+        "status": {
+          "stop1Step": "Board seated"
+        }
+      },
+      {
+        "id": "place-lid",
+        "phase": "work",
+        "state": "PLACING",
+        "name": "Place Lid",
+        "action": "pickPlace",
+        "duration": 3.2,
+        "robot": "StationScara",
+        "tool": "ScaraGripper",
+        "part": "Lid",
+        "status": {
+          "stop1Step": "Placing lid"
+        }
+      },
+      {
+        "id": "scara-home-2",
+        "phase": "work",
+        "state": "PLACING",
+        "name": "SCARA rising and returning home",
+        "action": "toolMove",
+        "duration": 1.5,
+        "robot": "StationScara",
+        "status": {
+          "stop1Step": "Waiting for next unit"
+        }
+      },
+      {
+        "id": "screw-lid",
+        "phase": "work",
+        "state": "FASTENING",
+        "name": "Screw Lid",
+        "action": "driveScrews",
+        "duration": 4.8,
+        "count": 4,
+        "robot": "AssemblyGantry",
+        "tool": "LidDriver",
+        "part": "Lid",
+        "status": {
+          "stop2Step": "Driving screws"
+        }
+      },
+      {
+        "id": "gantry-clear",
+        "phase": "work",
+        "state": "FASTENING",
+        "name": "Gantry moving clear of the unit",
+        "action": "toolMove",
+        "duration": 1.4,
+        "robot": "AssemblyGantry",
+        "status": {
+          "stop2Step": "Gantry clear"
+        }
+      },
+      {
+        "id": "laser",
+        "phase": "work",
+        "state": "MARKING",
+        "name": "Laser marking serial number",
+        "action": "custom",
+        "duration": 6,
+        "equipment": [
+          "LaserMarker"
+        ],
+        "status": {
+          "stop2Step": "Laser marking"
+        },
+        "details": [
+          "The laser head fires through the carrier window and etches the serial number on the housing's back."
+        ]
+      },
+      {
+        "id": "camera",
+        "phase": "work",
+        "state": "INSPECTING",
+        "name": "Camera check · pass or reject",
+        "action": "inspect",
+        "duration": 2,
+        "equipment": [
+          "InspectionCamera"
+        ],
+        "status": {
+          "stop2Step": "Camera check",
+          "inspection": "CHECKING"
+        }
+      },
+      {
+        "id": "result",
+        "phase": "work",
+        "state": "INSPECTING",
+        "name": "Result flagged on the carrier",
+        "action": "adjust",
+        "duration": 1.2,
+        "equipment": [
+          "InspectionCamera"
+        ],
+        "status": {
+          "stop2Step": "Result shown"
+        },
+        "details": [
+          "Pass: no flag. Reject (about 2%): a red flag appears on the carrier and the reject counter goes up."
+        ]
+      },
+      {
+        "id": "release",
+        "phase": "output",
+        "state": "OUTPUT",
+        "name": "Releasing carriers",
+        "action": "release",
+        "duration": 0.7,
+        "equipment": [
+          "MainConveyor",
+          "Stop1Locator"
+        ],
+        "status": {
+          "conveyor": "STOPPED"
+        }
+      }
+    ],
+    "outcomes": [
+      {
+        "id": "pass",
+        "name": "Passed",
+        "when": "The camera finds the lid on, all 4 screws in and the serial mark readable.",
+        "share": 0.98
+      },
+      {
+        "id": "reject",
+        "name": "Rejected",
+        "when": "The camera finds a problem; the unit gets a red flag and still leaves with the rest.",
+        "share": 0.02
+      }
+    ],
+    "details": [
+      "The 3D cycle shows both stops playing one after the other in 30 s; in a real run they work at the same time on different units."
+    ]
+  },
+  "states": {
+    "list": [
+      {
+        "id": "IDLE",
+        "meaning": "Stopped, waiting for Start.",
+        "color": "#f2a516"
+      },
+      {
+        "id": "INFEED",
+        "meaning": "Carriers are moving to the next stop and being located.",
+        "color": "#4fb3e8"
+      },
+      {
+        "id": "PLACING",
+        "meaning": "The SCARA is placing the board and the lid at stop 1.",
+        "color": "#e3a52b"
+      },
+      {
+        "id": "FASTENING",
+        "meaning": "The gantry is driving the lid screws.",
+        "color": "#5d8de0"
+      },
+      {
+        "id": "MARKING",
+        "meaning": "The laser is marking the serial number.",
+        "color": "#c04bd6"
+      },
+      {
+        "id": "INSPECTING",
+        "meaning": "The camera checks the unit and the result is shown.",
+        "color": "#d6e4ec"
+      },
+      {
+        "id": "OUTPUT",
+        "meaning": "Carriers are released and leave.",
+        "color": "#39c46a"
+      },
+      {
+        "id": "WAITING",
+        "meaning": "No carrier offered by the station upstream.",
+        "color": "#f2a516",
+        "lineOnly": true
+      },
+      {
+        "id": "HOLDING",
+        "meaning": "Finished, but the station downstream is not ready.",
+        "color": "#f2a516",
+        "lineOnly": true
+      }
+    ],
+    "status": [
+      {
+        "key": "state",
+        "name": "Process State",
+        "type": "state"
+      },
+      {
+        "key": "step",
+        "name": "Current Step",
+        "type": "text"
+      },
+      {
+        "key": "stop1Step",
+        "name": "Stop 1 step",
+        "type": "text",
+        "meaning": "What stop 1 (board and lid) is doing."
+      },
+      {
+        "key": "stop2Step",
+        "name": "Stop 2 step",
+        "type": "text",
+        "meaning": "What stop 2 (screws, laser, camera) is doing."
+      },
+      {
+        "key": "unit",
+        "name": "Unit",
+        "type": "text",
+        "meaning": "Serial number of the unit at stop 2 (T-0001…), or — when empty."
+      },
+      {
+        "key": "conveyor",
+        "name": "Conveyor",
+        "type": "text",
+        "values": [
+          "STOPPED",
+          "STARTING",
+          "RUNNING"
+        ]
+      },
+      {
+        "key": "robot",
+        "name": "SCARA",
+        "type": "text",
+        "values": [
+          "HOME",
+          "CLEAR",
+          "APPROACH",
+          "DESCEND",
+          "GRIP",
+          "LIFT",
+          "TRANSFER",
+          "PLACE",
+          "RELEASE"
+        ]
+      },
+      {
+        "key": "gripper",
+        "name": "Gripper",
+        "type": "text",
+        "values": [
+          "OPEN",
+          "CLOSING",
+          "HOLDING",
+          "OPENING"
+        ]
+      },
+      {
+        "key": "screwdriver",
+        "name": "Screwdriver",
+        "type": "text",
+        "values": [
+          "FEEDING",
+          "POSITIONING",
+          "RUNNING",
+          "TORQUE OK"
+        ]
+      },
+      {
+        "key": "installed",
+        "name": "Parts placed",
+        "type": "count"
+      },
+      {
+        "key": "total",
+        "name": "Parts per unit",
+        "type": "count",
+        "meaning": "Always 2 (board and lid)."
+      },
+      {
+        "key": "screws",
+        "name": "Screws driven",
+        "type": "count"
+      },
+      {
+        "key": "screwTotal",
+        "name": "Screws per unit",
+        "type": "count",
+        "meaning": "Always 4."
+      },
+      {
+        "key": "inspection",
+        "name": "Camera result",
+        "type": "text",
+        "values": [
+          "PENDING",
+          "CHECKING",
+          "PASS",
+          "REJECT"
+        ]
+      },
+      {
+        "key": "completed",
+        "name": "Units completed",
+        "type": "count",
+        "meaning": "Units that have left, good and rejected."
+      },
+      {
+        "key": "goodCount",
+        "name": "Good units",
+        "type": "count"
+      },
+      {
+        "key": "rejects",
+        "name": "Rejects",
+        "type": "count"
+      },
+      {
+        "key": "cycleTime",
+        "name": "Cycle time",
+        "type": "number",
+        "meaning": "Time between the last two units leaving, in seconds."
+      },
+      {
+        "key": "speed",
+        "name": "Speed",
+        "type": "number",
+        "meaning": "Playback speed: 1, 2 or 10."
+      }
+    ],
+    "panel": {
+      "title": "ST1 · THERMOSTAT ASSEMBLY",
+      "rows": [
+        {
+          "label": "Unit",
+          "show": "{unit}"
+        },
+        {
+          "label": "Camera",
+          "show": "{inspection}"
+        },
+        {
+          "label": "Screws driven",
+          "show": "{screws} / {screwTotal}"
+        },
+        {
+          "label": "Good units",
+          "show": "{goodCount}"
+        },
+        {
+          "label": "Rejects",
+          "show": "{rejects}"
+        }
+      ],
+      "bar": {
+        "value": "installed",
+        "total": "total",
+        "label": "Parts {installed}/{total}   ·   Speed {speed}×"
+      }
+    },
+    "sidebar": [
+      {
+        "label": "Process State",
+        "show": "{state}"
+      },
+      {
+        "label": "Current Step",
+        "show": "{step}"
+      },
+      {
+        "label": "Stop 1",
+        "show": "{stop1Step}"
+      },
+      {
+        "label": "Stop 2",
+        "show": "{stop2Step}"
+      },
+      {
+        "label": "Unit",
+        "show": "{unit}"
+      },
+      {
+        "label": "Camera Result",
+        "show": "{inspection}"
+      },
+      {
+        "label": "Parts Placed",
+        "show": "{installed} / {total}"
+      },
+      {
+        "label": "Screws Driven",
+        "show": "{screws} / {screwTotal}"
+      },
+      {
+        "label": "Units Done",
+        "show": "{completed}"
+      },
+      {
+        "label": "Rejects",
+        "show": "{rejects}"
+      },
+      {
+        "label": "Cycle Time",
+        "show": "{cycleTime} s"
+      }
+    ],
+    "stackLight": {
+      "off": "Switched off",
+      "run": "Running",
+      "wait": "WAITING or HOLDING",
+      "alarm": "Stopped by a fault, or a reject at the camera"
+    }
+  },
+  "connections": {
+    "upstream": null,
+    "downstream": null,
+    "interface": {
+      "kind": "palletConveyor",
+      "height": 0.9,
+      "options": {
+        "strandZ": 0.11,
+        "strandWidth": 0.04,
+        "carrierLength": 0.3,
+        "carrierWidth": 0.3
+      },
+      "details": [
+        "Neighbouring stations' conveyors join at the same height by a transfer conveyor."
+      ]
+    },
+    "handshake": "One set of carriers moves at a time. The station takes a new carrier only when the station upstream offers one (otherwise WAITING) and sends carriers on only when the station downstream is ready (otherwise HOLDING).",
+    "standAlone": "Alone, a new carrier with an empty housing appears at the left end of the conveyor each cycle, and the finished carrier disappears at the right end. Units are numbered T-0001, T-0002, …"
+  },
+  "kpis": [
+    {
+      "id": "throughput",
+      "name": "Units per hour",
+      "unit": "1/h",
+      "target": 120,
+      "headline": true,
+      "how": "3600 ÷ the unit-to-unit time."
+    },
+    {
+      "id": "unitInterval",
+      "name": "Cycle time per unit",
+      "unit": "s",
+      "target": 30,
+      "headline": true,
+      "how": "Time between two units leaving."
+    },
+    {
+      "id": "workTime",
+      "name": "Work time per unit",
+      "unit": "s",
+      "target": 26.4,
+      "how": "Time per unit in PLACING, FASTENING, MARKING and INSPECTING."
+    },
+    {
+      "id": "scaraBusy",
+      "name": "SCARA busy",
+      "unit": "fraction",
+      "target": 0.31,
+      "how": "SCARA moving time (9.4 s) ÷ cycle time."
+    },
+    {
+      "id": "gantryBusy",
+      "name": "Gantry busy",
+      "unit": "fraction",
+      "target": 0.21,
+      "how": "Gantry time (6.2 s) ÷ cycle time."
+    },
+    {
+      "id": "laserBusy",
+      "name": "Laser busy",
+      "unit": "fraction",
+      "target": 0.2,
+      "how": "Marking time (6 s) ÷ cycle time."
+    },
+    {
+      "id": "cameraBusy",
+      "name": "Camera busy",
+      "unit": "fraction",
+      "target": 0.07,
+      "how": "Check time (2 s) ÷ cycle time."
+    },
+    {
+      "id": "firstPassYield",
+      "name": "First-pass yield",
+      "unit": "fraction",
+      "target": 0.98,
+      "headline": true,
+      "how": "Good units ÷ all units that left."
+    }
+  ],
+  "acceptance": [
+    {
+      "id": "AC-unit-interval",
+      "text": "A finished unit leaves every 30 s ±10%.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "unitInterval",
+        "counter": "completed",
+        "target": 30,
+        "tolerance": 0.1
+      }
+    },
+    {
+      "id": "AC-work-time",
+      "text": "Work time per unit is 26.4 s ±10%.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "stateTime",
+        "states": [
+          "PLACING",
+          "FASTENING",
+          "MARKING",
+          "INSPECTING"
+        ],
+        "counter": "completed",
+        "target": 26.4,
+        "tolerance": 0.1
+      }
+    },
+    {
+      "id": "AC-build-order",
+      "text": "Order of operations: board placed, lid placed, lid screwed, serial laser-marked, camera check.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "stepOrder",
+        "contains": [
+          "Placing Circuit board",
+          "Placing Lid",
+          "Driving screw",
+          "Laser marking",
+          "Camera check"
+        ]
+      }
+    },
+    {
+      "id": "AC-parts",
+      "text": "Board and lid are both placed on every unit.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statusReaches",
+        "field": "installed",
+        "value": 2
+      }
+    },
+    {
+      "id": "AC-screws",
+      "text": "All 4 screws are driven on every unit.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statusReaches",
+        "field": "screws",
+        "value": 4
+      }
+    },
+    {
+      "id": "AC-camera-status",
+      "text": "The camera check shows on the status of every unit.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statusReaches",
+        "field": "inspection",
+        "value": "CHECKING"
+      }
+    },
+    {
+      "id": "AC-states",
+      "text": "The station shows each of its working states.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statesSeen",
+        "states": [
+          "INFEED",
+          "PLACING",
+          "FASTENING",
+          "MARKING",
+          "INSPECTING",
+          "OUTPUT"
+        ]
+      }
+    },
+    {
+      "id": "AC-automatic",
+      "text": "The automatic checks pass: every object named, nothing below the floor or outside the footprint, robots within reach.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "automaticChecks"
+      }
+    },
+    {
+      "id": "AC-names",
+      "text": "Every machine, tool, product, carrier, tray and part in this spec is an object of the same name in the scene.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "objectNames"
+      }
+    },
+    {
+      "id": "AC-budget",
+      "text": "At most 70,000 triangles and 700 meshes at the busiest moment.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "budget",
+        "triangles": 70000,
+        "meshes": 700
+      }
+    },
+    {
+      "id": "AC-placement",
+      "text": "Board and lid end within 5 mm of their assembled positions.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "partPlacement",
+        "parts": [
+          "CircuitBoard",
+          "Lid"
+        ],
+        "tolerance": 0.005
+      }
+    },
+    {
+      "id": "AC-look-board",
+      "text": "The green board sits visibly in the white housing, on its posts, before the lid is placed.",
+      "checkedBy": "reviewer",
+      "views": [
+        "focus:Thermostat",
+        "front"
+      ],
+      "times": [
+        8.5
+      ]
+    },
+    {
+      "id": "AC-look-screws",
+      "text": "All four black screws are visibly driven into the lid.",
+      "checkedBy": "reviewer",
+      "views": [
+        "focus:Thermostat",
+        "iso"
+      ],
+      "times": [
+        49.5
+      ]
+    },
+    {
+      "id": "AC-look-laser",
+      "text": "The laser head stands below the conveyor under the carrier window and a red beam shows while it marks.",
+      "checkedBy": "reviewer",
+      "views": [
+        "focus:LaserMarker",
+        "iso"
+      ],
+      "times": [
+        53
+      ]
+    },
+    {
+      "id": "AC-look-camera",
+      "text": "The camera with its ring light is above stop 2, looking down at the unit; a rejected unit shows a red flag.",
+      "checkedBy": "reviewer",
+      "views": [
+        "focus:InspectionCamera",
+        "iso"
+      ],
+      "times": [
+        57.5
+      ]
+    },
+    {
+      "id": "AC-walkway",
+      "text": "No robot or tool reaches over the operator walkway at the front.",
+      "checkedBy": "reviewer",
+      "views": [
+        "top",
+        "front"
+      ],
+      "times": [
+        10,
+        47
+      ]
+    }
+  ],
+  "simulation": {
+    "resources": [
+      {
+        "id": "cell",
+        "equipment": [
+          "MainConveyor",
+          "Stop1Locator",
+          "StationScara",
+          "AssemblyGantry",
+          "LaserMarker",
+          "InspectionCamera"
+        ],
+        "capacity": 1
+      }
+    ],
+    "phases": [
+      {
+        "phase": "intake",
+        "resource": "cell",
+        "distribution": "triangular",
+        "min": 2.9,
+        "typical": 2.9,
+        "max": 3.19
+      },
+      {
+        "phase": "work",
+        "resource": "cell",
+        "distribution": "triangular",
+        "min": 26.4,
+        "typical": 26.4,
+        "max": 29.04
+      },
+      {
+        "phase": "output",
+        "resource": "cell",
+        "distribution": "triangular",
+        "min": 0.7,
+        "typical": 0.7,
+        "max": 0.77
+      }
+    ],
+    "breakdowns": [
+      {
+        "resource": "cell",
+        "name": "Screw jam or tray change",
+        "mtbf": 7200,
+        "mttr": 180
+      }
+    ],
+    "scrapRate": 0.02,
+    "details": [
+      "The station is modelled as one cell that handles one set of carriers at a time."
+    ]
+  },
+  "assumptions": [
+    {
+      "id": "A-cycle-model",
+      "text": "You estimated 16 s at stop 1 and 25 s at stop 2, with both working at once. The 3D cycle plays both stops one after the other in 30 s, so I used shorter times (board 3.2 s, lid 3.2 s, screws 4.8 s, laser 6 s, camera 2 s, plus transfer and settling moves). Please check.",
+      "refs": [
+        "/process/steps/3/duration",
+        "/process/steps/8/duration",
+        "/process/steps/10/duration",
+        "/process/steps/11/duration",
+        "/kpis/2/target"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-stops",
+      "text": "The two stops are 0.8 m apart (x = -0.4 and +0.4). The kit stop is at stop 2; stop 1 has its own pin and locate plate.",
+      "refs": [
+        "/equipment/1",
+        "/equipment/2",
+        "/layout/workPosition"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-supply",
+      "text": "Boards and lids wait in two 0.4 × 0.3 m trays on a table behind the conveyor, six places each, shown always full; the operator refills them without stopping. The screw presenter is mounted on the gantry's right rear post.",
+      "refs": [
+        "/equipment/3",
+        "/equipment/4",
+        "/equipment/5",
+        "/equipment/8",
+        "/products/0/parts/1/start",
+        "/products/0/parts/2/start"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-looks",
+      "text": "Housing and lid are matte white, the board green with dark chips, the screws black. The carrier is grey with a 0.07 m window. Housing posts are 4 mm high, larger than a real part, so they show.",
+      "refs": [
+        "/products/0/parts/0/looks",
+        "/products/0/parts/1/looks",
+        "/products/0/parts/2/looks",
+        "/products/0/carrier"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-notches",
+      "text": "The housing has two 0.05 m finger notches in its wall so the gripper can lower the board onto its posts. The board and lid are gripped across their diameter.",
+      "refs": [
+        "/products/0/parts/0/details",
+        "/products/0/parts/1/gripWidth",
+        "/products/0/parts/2/gripWidth"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-tooling",
+      "text": "The SCARA stands on the floor beside the parts table. The laser head is below the conveyor and the camera is on a floor stand at the front, tilted down onto the unit, so the gantry never hits it.",
+      "refs": [
+        "/equipment/6",
+        "/equipment/9",
+        "/equipment/10"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-serial-view",
+      "text": "The serial mark is on the underside of the housing and can't be seen from above, so the unit's serial number also shows on the panel and side card.",
+      "refs": [
+        "/equipment/9",
+        "/states/status/4"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-transport",
+      "text": "The pallet conveyor has its belt top at 0.9 m, carriers enter on the left and leave on the right, with no lift units.",
+      "refs": [
+        "/layout/ports",
+        "/equipment/1"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-controls",
+      "text": "Panel at the front left, stack light at the rear right (green running, amber waiting, red for a fault or a reject), sign at the back. The side card shows state, each stop's step, units done, rejects and cycle time.",
+      "refs": [
+        "/states/stackLight",
+        "/states/sidebar",
+        "/equipment/11",
+        "/equipment/12"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-outcomes",
+      "text": "Every unit follows the same path. About 2% are rejected by the camera; a rejected unit gets a red flag, leaves with the rest and is counted as a reject.",
+      "refs": [
+        "/process/outcomes",
+        "/simulation/scrapRate"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-neighbours",
+      "text": "No existing station is named as neighbour. In a line, a housing loading station feeds it and a test/packing station follows.",
+      "refs": [
+        "/connections/upstream",
+        "/connections/downstream",
+        "/connections/standAlone"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-kpis",
+      "text": "The utilisation figures (SCARA 31%, gantry 21%, laser 20%, camera 7%) come from the 3D cycle's step times; first-pass yield target is 98%.",
+      "refs": [
+        "/kpis/3/target",
+        "/kpis/4/target",
+        "/kpis/5/target",
+        "/kpis/6/target",
+        "/kpis/7/target"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-mustshow",
+      "text": "The checks for what must be seen use close views at the moments of the first units: board seated, screws driven, laser beam, camera check.",
+      "refs": [
+        "/acceptance/11",
+        "/acceptance/12",
+        "/acceptance/13",
+        "/acceptance/14",
+        "/acceptance/15"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-variation",
+      "text": "Step times vary up to 10% longer than the 3D cycle, the station stops about every 2 hours for about 3 minutes (screw jam or tray change), and 2% of units are scrapped at the camera.",
+      "refs": [
+        "/simulation/phases",
+        "/simulation/breakdowns/0",
+        "/simulation/scrapRate"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-stop1-frame",
+      "text": "The board and lid are placed at stop 1, 0.8 m left of the work position (stop 2), but their poses are written at the work position. I assumed the station shifts them by -0.8 m in x for stop 1. The laser head was also lowered to 0.82 m and the presenter moved to x = 1.10 so they clear the locate plate and the gantry post.",
+      "refs": [
+        "/products/0/parts/1/end",
+        "/products/0/parts/2/end",
+        "/equipment/8/position",
+        "/equipment/9/size"
+      ],
+      "confirmed": true
+    }
+  ]
+}

@@ -15,7 +15,7 @@ export function thread(items, state, { placeholder, onSend, typing = 'clarifier'
     items.map((m) => h('li', { class: `ag-msg from-${m.from}` },
       m.from !== 'you' && h('span', { class: 'ag-msg-who' }, icon(WHO[m.from]?.[0] ?? 'bot', 14), WHO[m.from]?.[1] ?? m.from),
       m.from === 'you' ? h('p', {}, m.text) : h('div', { class: 'ag-msg-body' }, prose(m.text)))),
-    state.busy && h('li', { class: `ag-msg from-${typing} is-typing`, 'aria-label': 'Working' }, h('span'), h('span'), h('span')));
+    state.busy && h('li', { class: `ag-msg from-${typing} is-typing`, 'aria-label': 'Working' }, h('span'), h('span'), h('span'), h('em', {}, `${WHO[typing]?.[1] ?? 'The agent'} is thinking`)));
   const input = h('textarea', { rows: 1, maxlength: 4000, placeholder, 'aria-label': placeholder, value: state[draftKey] ?? '',
     oninput: (e) => { state[draftKey] = e.target.value; },
     onkeydown: (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } } });

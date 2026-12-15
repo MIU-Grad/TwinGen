@@ -2,11 +2,24 @@
 // each a card per role (Runs on, Model or saved run, Effort behind Advanced, Spent); the lineup of
 // crew bots at the top shows where you are. Choices are saved through PUT /agent-api/crew into
 // agent/config/crew.json; Claude runs in the sandbox on the subscription (D28), with no key here.
+import markUrl from '../assets/twingen-mark.png';
 import { api, ApiUnavailable, money } from './api.js';
 import { h, icon, notice, toast } from './dom.js';
 import { FLOW, GROUPS, PRESET_ICONS, crewMembers, roleChoices, sandboxProblem, withRole } from './model.js';
 
 const STAGE_KEY = 'twingen.agent.crewStage';
+
+/** TwinGen's mark and what it does, at the start of the page. */
+function intro() {
+  const steps = [['message-circle-question-mark', 'Describe it'], ['scroll-text', 'Approve the spec'], ['hammer', 'Watch it build'], ['scan-eye', 'Checked in 3D']];
+  return h('section', { class: 'ag-intro', 'aria-label': 'TwinGen' },
+    h('div', { class: 'ag-intro-art' }, h('img', { src: markUrl, alt: 'TwinGen', width: 596, height: 360 })),
+    h('div', { class: 'ag-intro-copy' },
+      h('p', { class: 'ag-intro-tag' }, 'AI-generated digital twins for industry'),
+      h('h2', {}, 'From one sentence to a ', h('span', {}, 'working 3D station.')),
+      h('p', { class: 'ag-intro-lede' }, 'Describe the station in plain words. Crews of AI agents ask what matters, write a spec you approve, then build it and check it in 3D.'),
+      h('ol', { class: 'ag-intro-steps' }, steps.map(([ic, label], i) => h('li', { style: { '--i': i } }, icon(ic, 14), label)))));
+}
 
 export async function renderCrew(root, { refreshSpend, setNav = () => {} }) {
   root.append(skeleton());
@@ -94,9 +107,9 @@ export async function renderCrew(root, { refreshSpend, setNav = () => {} }) {
     painted = true;
     const stage = stages[state.stage];
     view.replaceChildren(
+      ...(stage.id === 'flow' ? [intro()] : []),
       h('header', { class: 'ag-crew-hero' },
         h('div', { class: 'ag-crew-hero-text' },
-          h('p', { class: 'ag-eyebrow' }, 'Step 1 of 4'),
           h('h1', {}, 'Meet the crew'),
           h('p', { class: 'ag-lede' }, 'Three crews of bots turn your request into a working station.'),
           presetBar()),
