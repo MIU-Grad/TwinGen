@@ -221,7 +221,7 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
     let view;
     if (step === 'brief') {
       view = !b || !b.clarifier.log.length
-        ? (state.busy && (state.pending || b) ? readingView(state.pending ?? b?.clarifier?.log?.[0]?.user ?? '', { since: state.busySince }) : composerView(state, actions))
+        ? (state.busy && (state.pending || b) ? readingView(state.pending ?? b?.clarifier?.log?.[0]?.user ?? '', { since: state.busySince, who: clarifierWho(b, state.crew) }) : composerView(state, actions))
         : b.clarifier.done ? briefDoneView(state, actions) : clarifyView(state, actions);
     } else if (step === 'documents') {
       if (!b?.clarifier.done) view = stepEmpty('scroll-text', 'No documents yet', 'The Spec writer writes them once the brief is confirmed.', 'brief', 'Back to the brief');
@@ -296,6 +296,19 @@ function autopilotBar(state, b, step, actions) {
       s?.pause && s.retry && h('button', { type: 'button', class: 'ag-btn is-small', onclick: actions.autoRetry }, icon('rotate-ccw', 14), 'Try again'),
       s?.pause && step !== 'brief' && /saved run/.test(s.pause) && h('a', { class: 'ag-btn is-small', href: '#/crew' }, 'Meet the crew'),
       h('button', { type: 'button', class: 'ag-btn is-small is-ghost', onclick: actions.takeOver, title: 'Switch to approving each step yourself' }, icon('user', 14), 'Take over')));
+}
+
+/** Who reads the description: the build's Clarifier once it exists, else the crew's choice. */
+function clarifierWho(b, crew) {
+  const choice = b?.clarifier?.runsOn ? b.clarifier : crew?.crew?.roles?.clarifier;
+  if (!choice) return null;
+  const sets = crew?.mockSets?.clarifier ?? [];
+  const set = sets.find((x) => x.id === choice.mock) ?? sets[0];
+  return {
+    runsOn: choice.runsOn,
+    modelName: crew?.prices?.models?.[choice.model]?.name ?? (choice.model ? choice.model[0].toUpperCase() + choice.model.slice(1) : null),
+    mockName: set?.name?.split(/[,(:]/)[0].trim(),
+  };
 }
 
 /** A step whose work is not there yet: say why, and link to the step that makes it. */
