@@ -2,11 +2,25 @@
 // each a card per role (Runs on, Model or saved run, Effort behind Advanced, Spent); the lineup of
 // crew bots at the top shows where you are. Choices are saved through PUT /agent-api/crew into
 // agent/config/crew.json; Claude runs in the sandbox on the subscription (D28), with no key here.
+import markUrl from '../assets/twingen-mark.png';
 import { api, ApiUnavailable, money } from './api.js';
 import { h, icon, notice, toast } from './dom.js';
-import { FLOW, GROUPS, PRESET_ICONS, crewMembers, roleChoices, sandboxProblem, withRole } from './model.js';
+import { FLOW, GROUPS, PRESET_ICONS, crewMembers, mockAllCrew, mockMode, mockProblems, mockScenarios, presetCrew, roleChoices, sandboxProblem, withRole } from './model.js';
+import { approvalsMode, setApprovalsMode } from './autopilot.js';
 
 const STAGE_KEY = 'twingen.agent.crewStage';
+
+/** TwinGen's mark and what it does, at the start of the page. */
+function intro() {
+  const steps = [['message-circle-question-mark', 'Describe it'], ['scroll-text', 'Approve the spec'], ['hammer', 'Watch it build'], ['scan-eye', 'Checked in 3D']];
+  return h('section', { class: 'ag-intro', 'aria-label': 'TwinGen' },
+    h('div', { class: 'ag-intro-art' }, h('img', { src: markUrl, alt: 'TwinGen', width: 596, height: 360 })),
+    h('div', { class: 'ag-intro-copy' },
+      h('p', { class: 'ag-intro-tag' }, 'AI-generated digital twins for industry'),
+      h('h2', {}, 'From one sentence to a ', h('span', {}, 'working 3D station.')),
+      h('p', { class: 'ag-intro-lede' }, 'Describe the station in plain words. Crews of AI agents ask what matters, write a spec you approve, then build it and check it in 3D.'),
+      h('ol', { class: 'ag-intro-steps' }, steps.map(([ic, label], i) => h('li', { style: { '--i': i } }, icon(ic, 14), label)))));
+}
 
 export async function renderCrew(root, { refreshSpend, setNav = () => {} }) {
   root.append(skeleton());
@@ -26,7 +40,13 @@ export async function renderCrew(root, { refreshSpend, setNav = () => {} }) {
   const state = { saving: Promise.resolve() };
   const members = crewMembers(data.roles);
   const memberById = Object.fromEntries(members.map((m) => [m.id, m]));
-  const presetTiles = [...data.presets, { id: 'custom', name: 'Custom', detail: 'Pick where each role runs, its model and effort below.' }];
+  const presetTiles = [...data.presets,
+    { id: 'mock', name: 'Mock', detail: 'Every agent replays the same saved run: free, no Claude call (D18).' },
+    { id: 'custom', name: 'Custom', detail: 'Pick where each role runs, its model and effort below.' }];
+  /** The tile that is on: Mock when every agent replays, Custom when only some do. */
+  const currentTile = () => ({ mock: 'mock', mixed: 'custom' }[mockMode(data).mode] ?? data.preset);
+  /** A saved run's short name: "Bearing press, with two injection attempts" → "Bearing press". */
+  const scenarioName = (id) => (mockScenarios(data).find((x) => x.id === id)?.name ?? id ?? '').split(/[,(:]/)[0].trim();
 
   async function save(next, message = `Saved to ${data.savedTo}`) {
     data = { ...data, crew: next };
@@ -45,10 +65,15 @@ export async function renderCrew(root, { refreshSpend, setNav = () => {} }) {
   }
 
   const setRole = (id, patch) => save(withRole(data.crew, id, patch));
+  /** Every agent on Mock, all replaying the saved run of one station. */
+  const useMock = (scenarioId) => save(mockAllCrew(data, scenarioId), `Every agent on Mock: “${scenarioName(scenarioId)}”`);
 
   async function choosePreset(id) {
-    if (id === data.preset) return;
+    if (id === currentTile()) return;
     if (id === 'custom') return toast('Custom: change any role below');
+    if (id === 'mock') return useMock(mockMode(data).scenario ?? mockScenarios(data).find((x) => x.complete)?.id ?? mockScenarios(data)[0]?.id);
+    // From Mock (all or some), a preset puts every agent back on the subscription with its models.
+    if (mockMode(data).mode !== 'live') return save(presetCrew(data, id), `${presetTiles.find((t) => t.id === id).name} applied: every agent runs live`);
     state.saving = state.saving.then(async () => {
       try {
         data = await api('/crew', { method: 'PUT', body: { preset: id } });
@@ -94,16 +119,16 @@ export async function renderCrew(root, { refreshSpend, setNav = () => {} }) {
     painted = true;
     const stage = stages[state.stage];
     view.replaceChildren(
+      ...(stage.id === 'flow' ? [intro()] : []),
       h('header', { class: 'ag-crew-hero' },
         h('div', { class: 'ag-crew-hero-text' },
-          h('p', { class: 'ag-eyebrow' }, 'Step 1 of 4'),
           h('h1', {}, 'Meet the crew'),
           h('p', { class: 'ag-lede' }, 'Three crews of bots turn your request into a working station.'),
           presetBar()),
         roster()),
       h('div', { class: `ag-stage is-${stage.id} ${enter ?? ''}`.trim(), 'aria-live': 'polite' },
         stage.id === 'flow'
-          ? h('div', { class: 'ag-stage-flow' }, flowStrip(FLOW, memberById), totals())
+          ? h('div', { class: 'ag-stage-flow' }, flowStrip(FLOW, memberById, approvalsMode() === 'auto'), approvals(), totals())
           : bay(stage.group)),
     );
     enter = null;
@@ -118,17 +143,45 @@ export async function renderCrew(root, { refreshSpend, setNav = () => {} }) {
 
   /** The presets as one compact switch, with Advanced beside it; the chosen one is described below. */
   function presetBar() {
-    const chosen = presetTiles.find((t) => t.id === data.preset) ?? presetTiles.at(-1);
+    const on = currentTile();
+    const chosen = presetTiles.find((t) => t.id === on) ?? presetTiles.at(-1);
     return h('div', { class: 'ag-preset-bar' },
       h('div', { class: 'ag-segment', role: 'radiogroup', 'aria-label': 'Preset' },
-        presetTiles.map((t) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(t.id === data.preset), title: t.detail, onclick: () => choosePreset(t.id) },
+        presetTiles.map((t) => h('button', { type: 'button', role: 'radio', class: t.id === 'mock' ? 'is-mock' : null, 'aria-checked': String(t.id === on), title: t.detail, onclick: () => choosePreset(t.id) },
           icon(PRESET_ICONS[t.id] ?? 'settings-2', 15), t.name))),
       h('button', {
         type: 'button', class: 'ag-switch', 'aria-pressed': String(Boolean(data.crew.advanced)),
         title: 'Show the effort level of every role',
         onclick: () => save({ ...data.crew, advanced: !data.crew.advanced }, data.crew.advanced ? 'Effort hidden' : 'Effort shown'),
       }, h('span', { class: 'ag-switch-track' }, h('span', { class: 'ag-switch-thumb' })), 'Advanced'),
-      h('small', { class: 'ag-preset-line' }, chosen.detail));
+      h('small', { class: 'ag-preset-line' }, chosen.detail),
+      mockBar());
+  }
+
+  /**
+   * On Mock: which saved run every agent replays (one click puts them all on it), and a red alert
+   * when the saved runs no longer go together, as when one role is changed by hand.
+   */
+  function mockBar() {
+    const { mode, scenario } = mockMode(data);
+    if (mode === 'live') return null;
+    const scenarios = mockScenarios(data);
+    const problems = mockProblems(data);
+    const at = scenarios.find((x) => x.id === scenario);
+    return h('div', { class: 'ag-mockbar' },
+      h('div', { class: 'ag-mockbar-row' },
+        h('span', { class: 'ag-mockbar-label' }, icon('flask-conical', 14), 'Saved run for every agent'),
+        h('div', { class: 'ag-mockbar-sets', role: 'radiogroup', 'aria-label': 'Saved run for every agent' },
+          scenarios.map((x) => h('button', {
+            type: 'button', role: 'radio', 'aria-checked': String(mode === 'mock' && x.id === scenario && !problems.length),
+            title: `${x.name}${x.other.length ? `. ${x.other.map((o) => `${o.name} replays “${o.set}”`).join('; ')}` : ''}`,
+            onclick: () => useMock(x.id),
+          }, scenarioName(x.id))))),
+      at && at.other.length > 0 && h('small', { class: 'ag-mockbar-note' }, `${at.other.map((o) => o.name).join(', ')} only ${at.other.length === 1 ? 'has' : 'have'} one saved run each, so ${at.other.length === 1 ? 'it replays' : 'they replay'} ${[...new Set(at.other.map((o) => `“${o.set}”`))].join(' and ')}.`),
+      problems.length > 0 && h('div', { class: 'ag-mock-alert', role: 'alert' },
+        icon('triangle-alert', 15),
+        h('div', {}, h('strong', {}, 'These saved runs don’t go together.'), problems.map((p) => h('p', {}, p.text))),
+        h('button', { type: 'button', class: 'ag-btn is-small', onclick: () => useMock(scenario ?? scenarios[0]?.id) }, icon('rotate-ccw', 14), `All on “${scenarioName(scenario ?? scenarios[0]?.id)}”`)));
   }
 
   const membersOf = (groupId) => members.filter((m) => m.group === groupId);
@@ -188,7 +241,9 @@ export async function renderCrew(root, { refreshSpend, setNav = () => {} }) {
     if (!m.llm) return h('div', { class: 'ag-bot-config is-local' }, h('span', { class: 'ag-local' }, icon('cpu', 14), 'Local', h('span', { class: 'ag-local-sep' }), 'free'));
     const c = roleChoices(m, data);
     const problem = c.runsOnValue === 'subscription' ? sandboxProblem(health) : null;
-    return h('div', { class: `ag-bot-config${data.crew.advanced ? ' has-effort' : ''}` },
+    const clash = mockProblems(data).some((p) => p.roles.includes(m.id));
+    return h('div', { class: `ag-bot-config${data.crew.advanced ? ' has-effort' : ''}${clash ? ' is-clash' : ''}` },
+      clash && h('small', { class: 'ag-clash', title: 'This role doesn’t match the other agents’ saved runs: see the alert at the top' }, icon('triangle-alert', 12), 'Doesn’t match the others'),
       h('label', { class: 'ag-field' }, h('span', {}, 'Runs on'),
         select(`${m.name}: runs on`, c.runsOn, c.runsOnValue, (v) => setRole(m.id, { runsOn: v })),
         problem && h('small', { class: 'ag-nokey', title: problem === 'Not signed in' ? `No token in ${health.tokenFile} (agent/pilot/README.md)` : 'agent/pilot/README.md has the one-time setup' }, icon('key-round', 12), problem)),
@@ -212,6 +267,43 @@ export async function renderCrew(root, { refreshSpend, setNav = () => {} }) {
   /** The Pipeline's own card shows the nodes it moves the work through. */
   function flowTrace() {
     return h('ol', { class: 'ag-trace', 'aria-label': 'Nodes' }, FLOW.map((s) => h('li', { class: s.gate ? 'is-gate' : '' }, h('code', {}, s.node))));
+  }
+
+  /**
+   * How the crew works: you approve each step (the brief, the spec, the build) or Autopilot takes
+   * every step itself (autopilot.js). Kept in this browser; the server is the same either way.
+   */
+  function approvals() {
+    const mode = approvalsMode();
+    const live = mockMode(data).mode !== 'mock';
+    // What a station costs at API prices with the models chosen now (the benchmark's figures).
+    const perStation = members.filter((m) => m.llm && data.crew.roles[m.id]?.runsOn !== 'mock')
+      .reduce((sum, m) => sum + (m.tested?.[data.crew.roles[m.id].model]?.perStation ?? 0), 0);
+    const pick = (next) => {
+      if (next === mode) return;
+      setApprovalsMode(next);
+      toast(next === 'auto' ? 'Autopilot on: the crew approves every step itself' : 'You approve each step');
+      paint();
+    };
+    const option = (id, ic, title, lede, points, foot) => h('button', {
+      type: 'button', role: 'radio', class: `ag-mode is-${id}`, 'aria-checked': String(mode === id), onclick: () => pick(id),
+    },
+      h('span', { class: 'ag-mode-check', 'aria-hidden': 'true' }, icon('check', 13)),
+      h('span', { class: 'ag-mode-icon' }, icon(ic, 20)),
+      h('strong', {}, title),
+      h('span', { class: 'ag-mode-lede' }, lede),
+      h('ul', {}, points.map((p) => h('li', {}, icon('circle-check', 13), p))),
+      foot && h('small', { class: 'ag-mode-foot' }, foot));
+    return h('section', { class: 'ag-modes', 'aria-labelledby': 'modes-title' },
+      h('div', { class: 'ag-modes-head' },
+        h('h2', { id: 'modes-title' }, 'How the crew works'),
+        h('p', {}, 'Approve each step yourself, or let the crew run from your description to a reviewed station.')),
+      h('div', { class: 'ag-modes-grid', role: 'radiogroup', 'aria-label': 'How the crew works' },
+        option('manual', 'user', 'You approve each step', 'You stay in the loop at every gate.',
+          ['Answer the Clarifier’s questions', 'Read the documents and approve the spec', 'Start the build and the visual review'], 'Nothing is built before you approve.'),
+        option('auto', 'zap', 'Autopilot', 'Describe the station; the crew does the rest.',
+          ['Takes the Clarifier’s suggested answers', 'Approves the spec once its checks pass', 'Builds and reviews the station by itself'],
+          live ? `Runs on your plan without asking: about ${money(perStation)} a station at API prices.` : 'On Mock it is free: a whole saved run, start to finish.')));
   }
 
   /** What was spent, and whether the sandbox can run a live role right now. */
@@ -244,21 +336,21 @@ function select(label, options, value, onChange) {
 }
 
 /** clarify → spec → approve (gate) → build → checks → review → fix ↺ review */
-function flowStrip(flow, memberById) {
+function flowStrip(flow, memberById, auto = false) {
   const fixAt = flow.findIndex((s) => s.loopsTo);
   const loopFrom = flow.findIndex((s) => s.node === flow[fixAt]?.loopsTo);
   return h('section', { class: 'ag-flow', 'aria-label': 'How a station gets built' },
     h('div', { class: 'ag-flow-head' },
       h('h2', {}, 'How a station gets built'),
-      h('p', {}, 'Each crew hands its work to the next. Nothing is built before you approve the spec.')),
+      h('p', {}, auto ? 'Each crew hands its work to the next. On Autopilot the crew approves the spec itself once its checks pass.' : 'Each crew hands its work to the next. Nothing is built before you approve the spec.')),
     h('ol', { class: 'ag-flow-steps', style: { '--n': flow.length } },
       h('li', { class: 'ag-flow-track', 'aria-hidden': 'true' }),
       flow.map((s, i) => {
         const by = s.by ? memberById[s.by] : null;
         return h('li', { class: `ag-step${s.gate ? ' is-gate' : ''}`, style: { '--i': i } },
-          h('span', { class: 'ag-step-dot' }, icon(s.gate ? 'lock' : by?.icon ?? 'circle-check', 18)),
-          h('strong', {}, s.label),
-          h('small', {}, s.gate ? 'Nothing is built before this' : by?.name),
+          h('span', { class: 'ag-step-dot' }, icon(s.gate ? (auto ? 'zap' : 'lock') : by?.icon ?? 'circle-check', 18)),
+          h('strong', {}, s.gate && auto ? 'Autopilot approves' : s.label),
+          h('small', {}, s.gate ? (auto ? 'Once the spec’s checks pass' : 'Nothing is built before this') : by?.name),
           h('code', {}, s.node));
       }),
       loopFrom >= 0 && h('li', { class: 'ag-flow-loop', style: { gridColumn: `${loopFrom + 1} / ${fixAt + 2}` }, 'aria-label': 'Fix loops back to the visual review', title: 'The Fixer applies the review’s findings and the station is reviewed again, at most two fix rounds, then it is handed to you' },

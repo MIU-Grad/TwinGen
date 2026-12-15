@@ -27,14 +27,16 @@ const IDLE_MS = 10 * 60_000;
 
 /** What the sandbox needs, for the health check and for clear errors. */
 export function sandboxStatus() {
-  const docker = spawnSync('docker', ['info', '--format', '{{.ServerVersion}}'], { encoding: 'utf8', timeout: 8000 });
+  const docker = spawnSync('docker', ['info', '--format', '{{.ServerVersion}} {{.MemTotal}}'], { encoding: 'utf8', timeout: 8000 });
   const dockerOk = docker.status === 0;
+  // Docker Desktop (macOS, Windows) runs containers in a virtual machine of this size.
+  const dockerMemoryBytes = dockerOk ? Number(docker.stdout.trim().split(/\s+/)[1]) : NaN;
   const image = dockerOk && spawnSync('docker', ['image', 'inspect', IMAGE], { stdio: 'ignore', timeout: 8000 }).status === 0;
   let token = false;
   try {
     token = /^CLAUDE_CODE_OAUTH_TOKEN=./m.test(readFileSync(TOKEN_FILE, 'utf8'));
   } catch { /* no token file */ }
-  return { docker: dockerOk, image, token, tokenFile: TOKEN_FILE.replace(homedir(), '~') };
+  return { docker: dockerOk, dockerMemoryGb: Number.isFinite(dockerMemoryBytes) ? Math.round((dockerMemoryBytes / 1073741824) * 10) / 10 : null, image, token, tokenFile: TOKEN_FILE.replace(homedir(), '~') };
 }
 
 class Sandbox {

@@ -40,7 +40,8 @@ STATION="$REPO/src/station/generated/$SLUG"
 [ -z "$CHECKS" ] || [ -f "$CHECKS" ] || die "no check report at $CHECKS"
 [ -r "$TOKEN_FILE" ] || die "no token file at $TOKEN_FILE (see agent/pilot/README.md)"
 [ -z "$(docker ps -q --filter "ancestor=$IMAGE")" ] || die "another pilot or review container is running; one at a time"
-FREE_GB=$(awk '/MemAvailable/ { print int($2 / 1048576) }' /proc/meminfo)
+# shellcheck source=../pilot/free-gb.sh
+source "$PILOT/free-gb.sh"
 [ "$FREE_GB" -ge 7 ] || die "only $FREE_GB GB of memory free; need 7 (stop other containers first)"
 
 docker build -q -t "$IMAGE" -f "$PILOT/Dockerfile" "$REPO" >/dev/null
@@ -49,7 +50,7 @@ RUN="$PACKET/fix"
 rm -rf "$RUN"
 mkdir -p "$RUN/verify-out"
 rsync -a --exclude-from="$PILOT/snapshot-exclude.txt" "$REPO/" "$RUN/snapshot/"
-sed -i '/fonts\.googleapis\.com\|fonts\.gstatic\.com/d' "$RUN/snapshot/index.html"
+perl -ni -e 'print unless /fonts\.(googleapis|gstatic)\.com/' "$RUN/snapshot/index.html"
 sed "s/{{ROUND}}/$ROUND/g" "$HERE/FIXER.md" >"$RUN/PROMPT.md"
 
 echo "run-fix: $SLUG, round $ROUND, on $MODEL, started $(date +%H:%M)…"
@@ -61,7 +62,7 @@ docker run --rm --name "$NAME" \
   --cpus 4 --memory 6g --memory-swap 6g --pids-limit 512 \
   --cap-add NET_ADMIN --cap-add NET_RAW --sysctl net.ipv6.conf.all.disable_ipv6=1 \
   --env-file "$TOKEN_FILE" -e PILOT_MODEL="$MODEL" -e PILOT_EFFORT="${PILOT_EFFORT:-}" -e PILOT_SLUG="$SLUG" \
-  "${GPU_ARGS[@]}" \
+  ${GPU_ARGS[@]+"${GPU_ARGS[@]}"} \
   -v "$RUN/snapshot:/snapshot:ro" \
   -v "$RUN/PROMPT.md:/pilot/PROMPT.md:ro" \
   -v "$REVIEW:/review/review.json:ro" \

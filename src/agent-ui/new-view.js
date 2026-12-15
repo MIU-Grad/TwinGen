@@ -5,12 +5,13 @@
 // The page moves to the next step by itself when one is done. Long steps run on the server; the
 // page follows them through its events (and asks again every few seconds while one runs).
 import { api, ApiUnavailable, follow } from './api.js';
-import { h, icon, notice, toast } from './dom.js';
+import { h, icon, notice, prose, toast } from './dom.js';
 import { renderSpec, writingView } from './spec-cards.js';
 import { thread } from './thread.js';
 import { buildLaunch, renderRun } from './run-view.js';
-import { readingView } from './reading.js';
-import { answersMessage, builtStation, clarifierThread, lastTurn, questionsOf, reachOf, topicCounts } from './model.js';
+import { agentOrb, readingView, thinkingCard } from './reading.js';
+import { autopilotHeld, autopilotNext, autopilotOn, setApprovalsMode, setAutopilotHeld } from './autopilot.js';
+import { SOURCES, answersMessage, builtStation, clarifierThread, lastTurn, questionsOf, reachOf, replyIntro, topicCounts, topicGroups } from './model.js';
 
 const BUILD_KEY = 'twingen.agent.build';
 const CONFIRM = 'Yes, that is right. Go ahead.';
@@ -29,12 +30,17 @@ export function leaveNew() {
 }
 
 export async function renderNew(root, { refreshSpend, step = 'brief', setReach = () => {}, goTo = () => {}, setBuiltLine = () => {} }) {
-  const state = { build: null, crew: null, health: null, answers: {}, sending: false, changing: false, autoWrite: null };
+  const state = { build: null, crew: null, health: null, answers: {}, sending: false, changing: false, autoWrite: null, autoDone: new Set(), autoStatus: null };
   let alive = true;
   let stopEvents = () => {};
   let poll = 0;
+  // The footer's Stop and Resume (controls.js) hold or free autopilot: show it at once.
+  const onControl = () => paint();
+  window.addEventListener('twingen:control', onControl);
   leave = () => {
     alive = false;
+    window.removeEventListener('twingen:control', onControl);
+    document.body.classList.remove('ag-is-working');
     stopEvents();
     clearTimeout(poll);
   };
@@ -193,6 +199,12 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
     if (!alive) return;
     const b = state.build;
     state.busy = Boolean(state.sending || b?.busy);
+    // The top bar's emblem and its chip show that a crew is at work.
+    document.body.classList.toggle('ag-is-working', Boolean(state.busy || b?.build?.status === 'running' || b?.review?.status === 'running'));
+    // When the agent started on what you sent, for the clock in the working views.
+    const started = Date.parse(b?.busy?.startedAt ?? '');
+    if (state.busy) state.busySince = Number.isFinite(started) ? started : state.busySince ?? Date.now();
+    else state.busySince = null;
     state.live = null;
     // The twin's "Open the station" buttons go to the station this build wrote.
     setBuiltLine(builtStation(b));
@@ -209,17 +221,18 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
       state.autoWrite = b.id;
       queueMicrotask(() => actions.specWrite());
     }
+    runAutopilot(b);
     let view;
     if (step === 'brief') {
       view = !b || !b.clarifier.log.length
-        ? (state.busy && (state.pending || b) ? readingView(state.pending ?? '') : composerView(state, actions))
+        ? (state.busy && (state.pending || b) ? readingView(state.pending ?? b?.clarifier?.log?.[0]?.user ?? '', { since: state.busySince, who: clarifierWho(b, state.crew) }) : composerView(state, actions))
         : b.clarifier.done ? briefDoneView(state, actions) : clarifyView(state, actions);
     } else if (step === 'documents') {
       if (!b?.clarifier.done) view = stepEmpty('scroll-text', 'No documents yet', 'The Spec writer writes them once the brief is confirmed.', 'brief', 'Back to the brief');
       else if (!b.spec?.current) {
         view = b.error && !b.busy
           ? notice({ iconName: 'circle-alert', title: 'The Spec writer stopped', body: b.error, action: h('button', { type: 'button', class: 'ag-btn is-primary is-small ag-notice-action', disabled: state.busy, onclick: () => actions.specWrite() }, icon('refresh-ccw', 14), 'Try again') })
-          : writingView(b);
+          : writingView(b, state.busySince);
       } else view = renderSpec(state, actions);
     } else if (b?.spec?.current?.meta?.status === 'approved') {
       view = b.build ? renderRun(state, actions) : buildLaunch(state, actions);
@@ -229,7 +242,7 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
     }
     const active = document.activeElement;
     const keep = active && root.contains(active) && active.matches('textarea, input') ? { name: active.getAttribute('aria-label'), at: active.selectionStart } : null;
-    root.replaceChildren(view);
+    root.replaceChildren(...(autopilotOn() ? [autopilotBar(state, b, step, actions)] : []), view);
     // Typing goes on where it was after a repaint.
     const again = keep && [...root.querySelectorAll('textarea, input')].find((el) => el.getAttribute('aria-label') === keep.name);
     if (again) {
@@ -238,9 +251,78 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
     } else view.querySelector('[data-autofocus]')?.focus({ preventScroll: true });
   }
 
+  /** Autopilot (autopilot.js): take the next step once, through the same actions as the buttons. */
+  function runAutopilot(b) {
+    state.autoStatus = null;
+    if (!autopilotOn() || !b || state.sending) return;
+    if (autopilotHeld()) {
+      state.autoStatus = { pause: 'You stopped the crew. Nothing new starts until you resume.', held: true };
+      return;
+    }
+    if (b.error && !b.busy) {
+      state.autoStatus = { pause: b.error, retry: true };
+      return;
+    }
+    const next = autopilotNext(b);
+    if (!next) return;
+    if (next.pause) {
+      state.autoStatus = { pause: next.pause };
+      return;
+    }
+    state.autoStatus = { label: next.label };
+    if (state.autoDone.has(next.key)) return;
+    state.autoDone.add(next.key);
+    queueMicrotask(() => actions[next.action](next.arg));
+  }
+  actions.takeOver = () => {
+    setApprovalsMode('manual');
+    toast('Autopilot off: you approve each step');
+    paint();
+  };
+  actions.autoResume = () => {
+    setAutopilotHeld(false);
+    state.autoDone.clear();
+    window.dispatchEvent(new Event('twingen:control'));
+  };
+  actions.autoRetry = () => {
+    state.autoDone.clear();
+    paint();
+  };
+
   watch();
   schedulePoll();
   paint();
+}
+
+/** The autopilot's strip over every step: what it is doing, or why it waits for you. */
+function autopilotBar(state, b, step, actions) {
+  const s = state.autoStatus;
+  const working = state.busy || b?.build?.status === 'running' || b?.review?.status === 'running';
+  const idle = !b || !b.clarifier?.log?.length
+    ? 'Describe the station: the crew does the rest, from the questions to the visual review.'
+    : b.review?.status && b.review.status !== 'running' ? 'Done: the station is built and reviewed.'
+      : working ? 'The crew is working. Autopilot takes the next step when it finishes.' : 'Nothing to do right now.';
+  return h('div', { class: `ag-autobar${s?.pause ? ' is-paused' : working || s?.label ? ' is-on' : ''}`, role: 'status' },
+    h('span', { class: 'ag-autobar-mark' }, icon(s?.held ? 'pause' : s?.pause ? 'circle-alert' : 'zap', 15)),
+    h('p', {}, h('strong', {}, s?.held ? 'Autopilot is paused. ' : s?.pause ? 'Autopilot is waiting for you. ' : 'Autopilot. '), s?.pause ?? s?.label ?? idle),
+    h('div', { class: 'ag-autobar-actions' },
+      s?.held && h('button', { type: 'button', class: 'ag-btn is-small', onclick: actions.autoResume }, icon('play', 14), 'Resume'),
+      s?.pause && s.retry && h('button', { type: 'button', class: 'ag-btn is-small', onclick: actions.autoRetry }, icon('rotate-ccw', 14), 'Try again'),
+      s?.pause && step !== 'brief' && /saved run/.test(s.pause) && h('a', { class: 'ag-btn is-small', href: '#/crew' }, 'Meet the crew'),
+      h('button', { type: 'button', class: 'ag-btn is-small is-ghost', onclick: actions.takeOver, title: 'Switch to approving each step yourself' }, icon('user', 14), 'Take over')));
+}
+
+/** Who reads the description: the build's Clarifier once it exists, else the crew's choice. */
+function clarifierWho(b, crew) {
+  const choice = b?.clarifier?.runsOn ? b.clarifier : crew?.crew?.roles?.clarifier;
+  if (!choice) return null;
+  const sets = crew?.mockSets?.clarifier ?? [];
+  const set = sets.find((x) => x.id === choice.mock) ?? sets[0];
+  return {
+    runsOn: choice.runsOn,
+    modelName: crew?.prices?.models?.[choice.model]?.name ?? (choice.model ? choice.model[0].toUpperCase() + choice.model.slice(1) : null),
+    mockName: set?.name?.split(/[,(:]/)[0].trim(),
+  };
 }
 
 /** A step whose work is not there yet: say why, and link to the step that makes it. */
@@ -261,37 +343,70 @@ function mockNote(crew, role, what) {
     h('p', {}, h('strong', {}, `The ${what} is on Mock.`), ` It replays the saved run “${set?.name ?? 'saved run'}” whatever you write, for free. `, h('a', { class: 'ag-link', href: '#/crew' }, 'Choose what it runs on')));
 }
 
-/** The brief, once the Clarifier has it confirmed: your request and what every topic settled on. */
+/** The brief, once the Clarifier has it confirmed: your request, where every value came from, the board. */
 function briefDoneView(state, actions) {
   const c = state.build.clarifier;
   const request = c.log[0]?.user ?? '';
   return h('section', { class: 'ag-brief-done' },
     h('header', { class: 'ag-clarify-head' },
-      h('div', {}, h('h1', {}, 'The brief'), h('p', { class: 'ag-lede' }, 'You confirmed it. The Spec writer turns it into the documents.')),
-      h('button', { type: 'button', class: 'ag-btn is-ghost is-small', onclick: actions.reset }, icon('rotate-ccw', 14), 'Start over')),
-    h('div', { class: 'ag-brief-grid' },
-      h('div', { class: 'ag-brief-side' },
-        h('article', { class: 'ag-card ag-brief-request' },
-          h('header', {}, h('h2', {}, icon('message-circle-question-mark', 16), 'What you asked for')),
-          h('blockquote', {}, request)),
-        h('a', { class: 'ag-btn is-primary', href: '#/documents' }, 'See the documents', icon('arrow-right', 16))),
-      topicsCard(c)));
+      h('div', {},
+        h('span', { class: 'ag-chip is-soon ag-head-chip' }, icon('check', 12), 'Brief confirmed'),
+        h('h1', {}, c.brief?.station ?? 'The brief'),
+        h('p', { class: 'ag-lede' }, 'You confirmed it. The Spec writer turns it into the documents.')),
+      h('div', { class: 'ag-head-actions' },
+        h('button', { type: 'button', class: 'ag-btn is-ghost is-small', onclick: actions.reset }, icon('rotate-ccw', 14), 'Start over'),
+        h('a', { class: 'ag-btn is-primary', href: '#/documents' }, 'See the documents', icon('arrow-right', 16)))),
+    h('article', { class: 'ag-asked' },
+      h('span', { class: 'ag-asked-mark' }, icon('message-square-reply', 18)),
+      h('div', {}, h('small', {}, 'What you asked for'), h('blockquote', {}, request))),
+    briefBoard(c, state, actions));
 }
 
-/** The brief's topics, each with where its value came from (D33). */
-function topicsCard(c) {
+/**
+ * The brief's 17 topics as a board: a bar of where the values came from (each part a filter),
+ * then the topics in four groups. Assumed ones stand out: they are the ones to read.
+ */
+function briefBoard(c, state, actions) {
   const counts = topicCounts(c.brief);
-  const SOURCE = { user: 'You', accepted: 'Default', assumed: 'Assumed', open: 'Open' };
-  return h('article', { class: 'ag-card ag-topics' },
-    h('header', {}, h('h2', {}, icon('list-checks', 16), c.brief?.station ?? 'The brief'),
-      h('span', { class: 'ag-card-sub' }, `${counts.settled} of ${counts.total} topics settled`)),
-    h('dl', { class: 'ag-facts ag-topic-list' }, (c.brief?.topics ?? []).flatMap((t) => [
-      h('dt', {}, c.topicTitles?.[t.id] ?? t.id, h('span', { class: `ag-chip is-quiet ag-src is-${t.source}` }, SOURCE[t.source] ?? t.source)),
-      h('dd', { class: t.source === 'open' ? 'ag-muted' : '' }, t.value || 'Not settled yet'),
-    ])),
+  const filter = state.briefFilter ?? 'all';
+  const setFilter = (f) => { state.briefFilter = filter === f ? 'all' : f; actions.repaint(); };
+  const groups = topicGroups(c.brief, c.topicTitles, filter);
+  const parts = ['user', 'accepted', 'assumed', 'open'].filter((k) => counts[k] > 0);
+  const total = Math.max(1, counts.total);
+  const fresh = state.lastBoard !== filter;
+  state.lastBoard = filter;
+  return h('div', { class: `ag-board${fresh ? ' is-fresh' : ''}` },
+    h('div', { class: 'ag-board-head' },
+      h('div', { class: 'ag-board-split', role: 'img', 'aria-label': parts.map((k) => `${counts[k]} ${SOURCES[k].label.toLowerCase()}`).join(', ') },
+        parts.map((k) => h('span', { class: `is-${k}`, style: { flexGrow: counts[k] / total } }))),
+      h('div', { class: 'ag-board-filters', role: 'group', 'aria-label': 'Show topics' },
+        h('button', { type: 'button', class: `ag-filter${filter === 'all' ? ' is-on' : ''}`, 'aria-pressed': String(filter === 'all'), onclick: () => setFilter('all') }, 'All', h('b', {}, String(counts.total))),
+        parts.map((k) => h('button', { type: 'button', class: `ag-filter is-${k}${filter === k ? ' is-on' : ''}`, 'aria-pressed': String(filter === k), onclick: () => setFilter(k) },
+          h('i', { class: 'ag-swatch' }), SOURCES[k].label, h('b', {}, String(counts[k])))))),
+    counts.assumed > 0 && filter === 'all' && h('p', { class: 'ag-board-hint' }, icon('lightbulb', 14),
+      `${counts.assumed} ${counts.assumed === 1 ? 'value was' : 'values were'} assumed. They are marked in amber: read those first.`),
+    h('div', { class: 'ag-board-groups' }, groups.map((g, gi) => h('section', { class: 'ag-board-group', style: { '--g': gi } },
+      h('h3', {}, icon(g.icon, 15), g.name, h('span', {}, String(g.items.length))),
+      h('div', { class: 'ag-tiles' }, g.items.map((t, i) => topicTile(t, i)))))),
     (c.brief?.conflicts ?? []).filter((x) => !x.resolved).length > 0 && h('div', { class: 'ag-banner' }, icon('triangle-alert', 16),
       h('div', {}, c.brief.conflicts.filter((x) => !x.resolved).map((x) => h('p', {}, x.text)))),
-    (c.brief?.notes ?? []).length > 0 && h('div', { class: 'ag-notes' }, icon('info', 14), h('div', {}, c.brief.notes.map((n) => h('p', {}, n)))));
+    (c.brief?.notes ?? []).length > 0 && h('aside', { class: 'ag-worth' }, h('strong', {}, icon('info', 14), 'Worth knowing'), h('ul', {}, c.brief.notes.map((n) => h('li', {}, n)))));
+}
+
+/** One topic: its title, where its value came from, the value (long ones open on a click). */
+function topicTile(t, i) {
+  const long = t.value.length > 150;
+  // Opens in place: a repaint would replay every tile's entrance.
+  const toggle = (e) => {
+    const tile = e.currentTarget.closest('.ag-tile');
+    const open = tile.classList.toggle('is-open');
+    e.currentTarget.setAttribute('aria-expanded', String(open));
+    e.currentTarget.textContent = open ? 'Show less' : 'Read all';
+  };
+  return h('article', { class: `ag-tile is-${t.source}`, style: { '--i': i } },
+    h('header', {}, h('strong', {}, t.title), h('span', { class: `ag-src is-${t.source}` }, SOURCES[t.source]?.short ?? t.source)),
+    h('p', {}, t.value || 'Not settled yet'),
+    long && h('button', { type: 'button', class: 'ag-tile-more', 'aria-expanded': 'false', onclick: toggle }, 'Read all'));
 }
 
 /** Empty state: describe the station. */
@@ -320,73 +435,126 @@ function composerView(state, actions) {
       h('h2', {}, 'Spec extraction crew'),
       crewCard('message-circle-question-mark', 'Clarifier', 'Goes through 17 topics with you. Asks at most 10 questions, each with a default, and marks what it assumed.'),
       crewCard('scroll-text', 'Spec writer', 'Writes the station spec from the brief, lists every guess, and shows each change you ask for as a before and after.'),
-      h('div', { class: 'ag-start-gate' }, h('span', { class: 'ag-gate-mark' }, icon('lock', 14)), h('p', {}, h('strong', {}, 'Nothing is built before you approve.'), ' The Builder then works from the approved spec, in its sandbox.')),
+      autopilotOn()
+        ? h('div', { class: 'ag-start-gate is-auto' }, h('span', { class: 'ag-gate-mark' }, icon('zap', 14)), h('p', {}, h('strong', {}, 'Autopilot is on.'), ' The crew takes its suggested answers, approves the spec once its checks pass, then builds and reviews the station.'))
+        : h('div', { class: 'ag-start-gate' }, h('span', { class: 'ag-gate-mark' }, icon('lock', 14)), h('p', {}, h('strong', {}, 'Nothing is built before you approve.'), ' The Builder then works from the approved spec, in its sandbox.')),
       h('a', { class: 'ag-link', href: '#/crew' }, 'Choose what they run on', icon('arrow-right', 14))));
 }
 
 const crewCard = (iconName, name, text) => h('div', { class: 'ag-mini-member' }, h('span', { class: 'ag-role-icon' }, icon(iconName, 18)), h('div', {}, h('strong', {}, name), h('p', {}, text)));
 
-/** Clarify: the conversation on the left, the question cards (or the summary to confirm) on the right. */
+/**
+ * Clarify: the Clarifier's few words and its questions as cards, one at a time in focus; the
+ * topics being settled and the conversation on the side. Once it has what it needs: the summary
+ * to confirm, with the board of what it settled on.
+ */
 function clarifyView(state, actions) {
   const c = state.build.clarifier;
   const last = lastTurn(c);
   const questions = questionsOf(c);
   const open = questions.filter((q) => !q.answered);
   const ready = open.filter((q) => state.answers[q.id]);
-  const counts = topicCounts(c.brief);
   const summary = last?.kind === 'summary';
-  return h('section', { class: 'ag-clarify' },
+  const said = replyIntro(last?.reply);
+  // The cards animate in when a new turn brings them, not on every repaint.
+  const turnKey = `${state.build.id}:${c.log.length}`;
+  const fresh = state.lastTurn !== turnKey;
+  state.lastTurn = turnKey;
+  const thinking = state.busy && thinkingCard({ since: state.busySince, title: summary ? 'The Clarifier is reading your change' : 'The Clarifier is reading your answers' });
+  return h('section', { class: `ag-clarify${state.busy ? ' is-busy' : ''}` },
     h('header', { class: 'ag-clarify-head' },
       h('div', {},
         h('h1', {}, summary ? 'Is this the station?' : 'A few questions'),
-        h('p', { class: 'ag-lede' }, summary ? 'The Clarifier has what it needs. Confirm the brief, or say what to change.' : 'Answer what you know. Every question has a default you can take in one click.')),
+        h('p', { class: 'ag-lede' }, summary ? 'The Clarifier has what it needs. Confirm the brief, or say what to change.' : 'Answer what you know. Every question has a suggested answer you can take in one click.')),
       h('button', { type: 'button', class: 'ag-btn is-ghost is-small', onclick: actions.reset }, icon('rotate-ccw', 14), 'Start over')),
     mockNote(state.crew, 'clarifier', 'Clarifier'),
     h('div', { class: 'ag-clarify-grid' },
-      thread(clarifierThread(c), state, { placeholder: summary ? 'Say what to change…' : 'Answer here, or ask about the station…', onSend: actions.say, suggestion: c.suggestion }),
-      h('div', { class: 'ag-questions' },
-        h('div', { class: 'ag-questions-head' },
-          h('div', { class: 'ag-progress', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(counts.total), 'aria-valuenow': String(counts.settled), 'aria-label': 'Topics settled' },
-            (c.brief?.topics ?? []).map((t) => h('span', { class: t.source === 'open' ? '' : 'is-done', title: c.topicTitles?.[t.id] ?? t.id }))),
-          h('span', { class: 'ag-progress-text' }, `${counts.settled} of ${counts.total} topics settled`),
-          h('span', { class: 'ag-chip is-quiet', title: 'The Clarifier asks at most 10 questions in all' }, `${c.questionsAsked} of 10 questions asked`)),
-        summary && h('article', { class: 'ag-card ag-confirm' },
-          h('p', {}, 'The summary is in the conversation. Anything you change goes back to the Clarifier first.'),
-          h('footer', {},
-            h('button', { type: 'button', class: 'ag-btn is-primary', disabled: state.busy, onclick: actions.confirm }, icon('check', 16), 'Confirm the brief'))),
-        summary && topicsCard(c),
-        !summary && questions.map((q, i) => questionCard(q, i, state, actions)),
-        !summary && ready.length > 0 && ready.length < open.length && h('button', { type: 'button', class: 'ag-btn ag-take-all', disabled: state.busy, onclick: () => actions.sendAnswers(open) },
-          icon('send', 15), `Send ${ready.length} answer${ready.length === 1 ? '' : 's'} now`),
-        !summary && open.length > 1 && h('button', { type: 'button', class: 'ag-btn is-ghost ag-take-all', disabled: state.busy, onclick: () => actions.takeDefaults(open) },
-          icon('zap', 15), `Take the default for the ${open.length - ready.length} left`))));
+      h('div', { class: 'ag-clarify-main' },
+        thinking,
+        !thinking && said.before.length > 0 && h('div', { class: 'ag-said' }, agentOrb('spec'), h('div', { class: 'ag-said-bubble' }, h('small', {}, 'Clarifier'), prose(summary ? said.before.slice(0, 2).join('\n\n') : said.before.join('\n\n')))),
+        summary
+          ? [
+            h('article', { class: 'ag-confirm' },
+              h('div', {}, h('strong', {}, 'Does this match what you need?'), h('p', {}, 'Confirming hands the brief to the Spec writer. You approve the spec before anything is built.')),
+              h('button', { type: 'button', class: 'ag-btn is-primary is-big', disabled: state.busy, onclick: actions.confirm }, icon('check', 16), 'Confirm the brief')),
+            briefBoard(c, state, actions),
+          ]
+          : [
+            h('ol', { class: `ag-qlist${fresh ? ' is-fresh' : ''}` }, questions.map((q, i) => questionCard(q, i, state, actions))),
+            open.length > 0 && h('div', { class: 'ag-q-actions' },
+              ready.length > 0 && ready.length < open.length && h('button', { type: 'button', class: 'ag-btn is-primary', disabled: state.busy, onclick: () => actions.sendAnswers(open) },
+                icon('send', 15), `Send ${ready.length} answer${ready.length === 1 ? '' : 's'} now`),
+              open.length - ready.length > 1 && h('button', { type: 'button', class: 'ag-btn', disabled: state.busy, onclick: () => actions.takeDefaults(open) },
+                icon('zap', 15), `Take the suggested answer for the ${open.length - ready.length} left`)),
+            said.after.length > 0 && h('p', { class: 'ag-said-after' }, icon('info', 14), said.after.join(' ')),
+          ]),
+      h('aside', { class: 'ag-clarify-side' },
+        topicMap(c),
+        h('div', { class: `ag-talk${state.showThread ? ' is-open' : ''}` },
+          h('button', { type: 'button', class: 'ag-talk-toggle', 'aria-expanded': String(Boolean(state.showThread)), onclick: () => { state.showThread = !state.showThread; actions.repaint(); } },
+            icon('message-circle-question-mark', 15), h('span', {}, state.showThread ? 'Hide the conversation' : 'The whole conversation'), h('b', {}, String(c.log.length * 2)), icon('chevron-down', 15)),
+          state.showThread
+            ? thread(clarifierThread(c), state, { placeholder: summary ? 'Say what to change…' : 'Ask about the station, or add something…', onSend: actions.say, suggestion: c.suggestion })
+            : h('div', { class: 'ag-talk-compose' }, threadComposer(state, summary ? 'Say what to change…' : 'Add something, or ask a question…', actions.say))))));
 }
 
-/** One question: a text answer, or the one-click default. Answers go together, as one message. */
+/** The 17 topics as a grid of cells, lit as they are settled: the brief filling up. */
+function topicMap(c) {
+  const counts = topicCounts(c.brief);
+  const topics = c.brief?.topics ?? [];
+  const pct = counts.total ? Math.round((counts.settled / counts.total) * 100) : 0;
+  return h('article', { class: 'ag-map' },
+    h('header', {},
+      h('div', { class: 'ag-ring', style: { '--p': pct } }, h('strong', {}, String(counts.settled)), h('small', {}, `of ${counts.total}`)),
+      h('div', {}, h('strong', {}, 'Topics settled'), h('p', {}, `${c.questionsAsked ?? 0} of 10 questions asked so far`))),
+    h('ol', { class: 'ag-map-grid' }, topics.map((t) => h('li', { class: `is-${t.source}`, title: `${c.topicTitles?.[t.id] ?? t.id}: ${SOURCES[t.source]?.label ?? t.source}` },
+      h('span', {}, c.topicTitles?.[t.id] ?? t.id)))),
+    h('div', { class: 'ag-map-key' }, ['user', 'accepted', 'assumed', 'open'].map((k) => h('span', { class: `is-${k}` }, h('i'), SOURCES[k].short))));
+}
+
+/** The composer alone, for when the conversation is folded away. */
+function threadComposer(state, placeholder, onSend) {
+  const input = h('textarea', { rows: 1, maxlength: 4000, placeholder, 'aria-label': placeholder, value: state.draft ?? '',
+    oninput: (e) => { state.draft = e.target.value; },
+    onkeydown: (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } } });
+  const send = () => {
+    const text = input.value.trim();
+    if (!text || state.busy) return;
+    state.draft = '';
+    onSend(text);
+  };
+  return h('div', { class: 'ag-thread-compose' }, input, h('button', { type: 'button', class: 'ag-icon-btn', 'aria-label': 'Send', disabled: state.busy, onclick: send }, icon('send', 16)));
+}
+
+/** One question: the suggested answer to take in one click, or your own. Answers go together, as one message. */
 function questionCard(q, index, state, actions) {
+  const num = h('span', { class: 'ag-q-num' }, String(index + 1).padStart(2, '0'));
   if (q.answered) {
-    return h('article', { class: 'ag-q is-answered', style: { '--i': index } },
+    return h('li', { class: 'ag-q is-answered', style: { '--i': index } },
       h('span', { class: 'ag-q-check' }, icon('check', 13)),
-      h('div', {}, h('p', { class: 'ag-q-text' }, q.text), h('p', { class: 'ag-q-answer' }, q.answer, q.by === 'default' && h('span', { class: 'ag-chip is-quiet' }, 'Default'))));
+      h('div', {}, h('small', { class: 'ag-q-topic' }, q.title), h('p', { class: 'ag-q-text' }, q.text),
+        h('p', { class: 'ag-q-answer' }, q.answer, q.by === 'default' && h('span', { class: 'ag-src is-accepted' }, 'Default'))));
   }
   const given = state.answers[q.id];
   if (given) {
-    return h('article', { class: 'ag-q is-answered is-pending', style: { '--i': index } },
+    return h('li', { class: 'ag-q is-answered is-pending', style: { '--i': index } },
       h('span', { class: 'ag-q-check' }, icon('corner-down-left', 13)),
-      h('div', {}, h('p', { class: 'ag-q-text' }, q.text),
-        h('p', { class: 'ag-q-answer' }, given.byDefault ? q.defaultLabel : given.text, given.byDefault && h('span', { class: 'ag-chip is-quiet' }, 'Default'),
+      h('div', {}, h('small', { class: 'ag-q-topic' }, q.title), h('p', { class: 'ag-q-text' }, q.text),
+        h('p', { class: 'ag-q-answer' }, given.byDefault ? q.defaultLabel : given.text, given.byDefault && h('span', { class: 'ag-src is-accepted' }, 'Suggested'),
           h('button', { type: 'button', class: 'ag-link-btn', disabled: state.busy, onclick: () => actions.unanswer(q.id) }, icon('undo-2', 13), 'Change'))));
   }
-  const input = h('input', { type: 'text', class: 'ag-input', 'aria-label': q.text, maxlength: 1000,
+  const input = h('input', { type: 'text', class: 'ag-input', 'aria-label': q.text, placeholder: 'Or write your own answer', maxlength: 1000,
     onkeydown: (e) => { if (e.key === 'Enter') send(); } });
   const send = () => {
     const text = input.value.trim();
-    if (!text) return toast('Type an answer first, or take the default', 'error');
+    if (!text) return toast('Type an answer first, or take the suggested one', 'error');
     return actions.answer(q.id, { text });
   };
-  return h('article', { class: 'ag-q', style: { '--i': index } },
-    h('p', { class: 'ag-q-text' }, q.text),
-    h('div', { class: 'ag-q-row' }, input, h('button', { type: 'button', class: 'ag-btn is-small', disabled: state.busy, onclick: send }, 'Answer')),
-    h('button', { type: 'button', class: 'ag-default', disabled: state.busy, onclick: () => actions.answer(q.id, { byDefault: true }) },
-      icon('corner-down-left', 14), h('span', {}, 'Use default'), h('strong', {}, q.defaultLabel)));
+  return h('li', { class: 'ag-q', style: { '--i': index } },
+    h('div', { class: 'ag-q-head' }, num, h('div', {}, h('small', { class: 'ag-q-topic' }, q.title), h('p', { class: 'ag-q-text' }, q.text))),
+    h('button', { type: 'button', class: 'ag-suggested', disabled: state.busy, onclick: () => actions.answer(q.id, { byDefault: true }) },
+      h('span', { class: 'ag-suggested-label' }, icon('sparkles', 13), 'Suggested'),
+      h('span', { class: 'ag-suggested-text' }, q.defaultLabel),
+      h('span', { class: 'ag-suggested-take' }, icon('check', 14), 'Use this')),
+    h('div', { class: 'ag-q-row' }, input, h('button', { type: 'button', class: 'ag-btn is-small', disabled: state.busy, onclick: send }, 'Answer')));
 }

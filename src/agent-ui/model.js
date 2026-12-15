@@ -35,7 +35,7 @@ export const FLOW = [
   { node: 'fix', label: 'Fix', by: 'fixer', loopsTo: 'review' },
 ];
 
-export const PRESET_ICONS = { balanced: 'scale', quality: 'sparkles', budget: 'wallet', custom: 'settings-2' };
+export const PRESET_ICONS = { balanced: 'scale', quality: 'sparkles', budget: 'wallet', mock: 'flask-conical', custom: 'settings-2' };
 
 /** The crew members in page order, each with its group, icon and whether a model runs it. */
 export function crewMembers(roles) {
@@ -83,6 +83,84 @@ export function withRole(crew, id, patch) {
   const next = { ...current, ...patch };
   if (patch.runsOn && patch.runsOn !== current.runsOn && patch.runsOn !== 'mock') next.mock = current.mock ?? null;
   return { ...crew, roles: { ...crew.roles, [id]: next } };
+}
+
+// ---------- Mock for the whole crew ----------
+
+/** The roles a model runs (the ones with Runs on, a model and saved runs), from the crew payload. */
+const modelRoles = (payload) => payload.roles.filter((role) => role.built && !role.local);
+
+/** The saved run a role on Mock replays: its own choice, else the first saved run it has. */
+export const mockSetOf = (payload, roleId) => payload.crew.roles[roleId]?.mock ?? payload.mockSets[roleId]?.[0]?.id ?? null;
+
+/**
+ * The saved runs the whole crew can replay together, one per recorded station (the Clarifier's
+ * saved conversations name them). For each, which roles replay that same station and which fall
+ * back to another saved run (the builder and the review only have one each).
+ */
+export function mockScenarios(payload) {
+  const roles = modelRoles(payload);
+  return (payload.mockSets.clarifier ?? []).map((set) => {
+    const own = roles.filter((role) => (payload.mockSets[role.id] ?? []).some((s) => s.id === set.id)).map((role) => role.id);
+    const other = roles.filter((role) => !own.includes(role.id) && (payload.mockSets[role.id] ?? []).length).map((role) => ({ role: role.id, name: role.name, set: payload.mockSets[role.id][0].name }));
+    return { id: set.id, name: set.name, own, other, complete: other.length === 0 };
+  });
+}
+
+/** Every role on Mock, each replaying the saved run of `scenarioId` (or its only one). */
+export function mockAllCrew(payload, scenarioId) {
+  const crew = structuredClone(payload.crew);
+  for (const role of modelRoles(payload)) {
+    const sets = payload.mockSets[role.id] ?? [];
+    crew.roles[role.id] = { ...crew.roles[role.id], runsOn: 'mock', mock: (sets.find((s) => s.id === scenarioId) ?? sets[0])?.id ?? null };
+  }
+  return crew;
+}
+
+/** A preset's models for every role, all of them live again (Runs on: Subscription). */
+export function presetCrew(payload, presetId) {
+  const preset = payload.presets.find((p) => p.id === presetId);
+  const crew = structuredClone(payload.crew);
+  for (const role of modelRoles(payload)) {
+    crew.roles[role.id] = { ...crew.roles[role.id], runsOn: 'subscription', model: preset?.models[role.id] ?? crew.roles[role.id].model, effort: null };
+  }
+  return crew;
+}
+
+/**
+ * How the crew runs: 'mock' when every role replays a saved run, 'live' when none does, 'mixed'
+ * otherwise; with the saved run the Clarifier replays (the one the others should match).
+ */
+export function mockMode(payload) {
+  const roles = modelRoles(payload);
+  const onMock = roles.filter((role) => payload.crew.roles[role.id]?.runsOn === 'mock');
+  const mode = onMock.length === 0 ? 'live' : onMock.length === roles.length ? 'mock' : 'mixed';
+  return { mode, scenario: mode === 'live' ? null : mockSetOf(payload, 'clarifier'), onMock: onMock.map((role) => role.id) };
+}
+
+/**
+ * What goes wrong with the crew's saved runs as they are set: each { roles, text }. The case that
+ * fails for sure is a Spec writer replaying a spec for another station than the brief: its checks
+ * then find the brief's numbers missing (unit interval, footprint, product size) and it can't be
+ * approved.
+ */
+export function mockProblems(payload) {
+  const { mode, onMock } = mockMode(payload);
+  if (mode === 'live') return [];
+  const problems = [];
+  const name = (roleId, setId) => (payload.mockSets[roleId] ?? []).find((s) => s.id === setId)?.name ?? setId;
+  const clarifierMock = onMock.includes('clarifier');
+  const writerMock = onMock.includes('specWriter');
+  if (clarifierMock && writerMock && mockSetOf(payload, 'clarifier') !== mockSetOf(payload, 'specWriter')) {
+    problems.push({ roles: ['specWriter'], text: `The Clarifier replays “${name('clarifier', mockSetOf(payload, 'clarifier'))}” but the Spec writer replays “${name('specWriter', mockSetOf(payload, 'specWriter'))}”: the spec won’t match the brief, so its checks will fail and it can’t be approved.` });
+  } else if (writerMock && !clarifierMock) {
+    problems.push({ roles: ['specWriter'], text: 'The Spec writer is on Mock but the Clarifier is live: the saved spec won’t match your brief, so its checks will fail and it can’t be approved.' });
+  }
+  if (mode === 'mixed') {
+    const live = modelRoles(payload).filter((role) => !onMock.includes(role.id)).map((role) => role.name);
+    problems.push({ roles: modelRoles(payload).filter((role) => !onMock.includes(role.id)).map((role) => role.id), text: `Changed by hand: ${live.join(', ')} ${live.length === 1 ? 'runs' : 'run'} live while the rest replay saved runs.` });
+  }
+  return problems;
 }
 
 /** Why a role on the subscription could not run right now, or null. */
@@ -314,4 +392,160 @@ export function roundProblems(round) {
 export function clock(seconds) {
   const s = Math.max(0, Math.floor(seconds));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+// ---------- reading the brief and the spec ----------
+
+/** The 17 topics in four groups, so the brief reads as a few short sections (D33's checklist). */
+export const TOPIC_GROUPS = [
+  { id: 'station', name: 'The station', icon: 'factory', topics: ['purpose', 'product', 'parts', 'space'] },
+  { id: 'work', name: 'How it works', icon: 'workflow', topics: ['operations', 'handling', 'tooling', 'transport', 'supply'] },
+  { id: 'quality', name: 'Speed and quality', icon: 'gauge', topics: ['cycleTime', 'outcomes', 'kpis', 'mustShow', 'variation'] },
+  { id: 'around', name: 'Looks and surroundings', icon: 'layers', topics: ['looks', 'controls', 'neighbours'] },
+];
+
+/** Where a topic's value came from, as the page names it. */
+export const SOURCES = {
+  user: { label: 'From you', short: 'You' },
+  accepted: { label: 'Defaults you took', short: 'Default' },
+  assumed: { label: 'Assumed', short: 'Assumed' },
+  open: { label: 'Still open', short: 'Open' },
+};
+
+/**
+ * The brief's topics in their groups, each with its title; a topic the groups don't name goes in
+ * the last group, so a new checklist topic still shows. `filter` keeps one source only.
+ */
+export function topicGroups(brief, titles = {}, filter = 'all') {
+  const topics = brief?.topics ?? [];
+  const named = new Set(TOPIC_GROUPS.flatMap((g) => g.topics));
+  const byId = new Map(topics.map((t) => [t.id, t]));
+  const item = (t) => ({ id: t.id, title: titles[t.id] ?? t.id, value: t.value ?? '', source: t.source });
+  return TOPIC_GROUPS.map((group, i) => {
+    const ids = [...group.topics, ...(i === TOPIC_GROUPS.length - 1 ? topics.map((t) => t.id).filter((id) => !named.has(id)) : [])];
+    const items = ids.map((id) => byId.get(id)).filter(Boolean).map(item).filter((t) => filter === 'all' || t.source === filter);
+    return { ...group, items };
+  }).filter((g) => g.items.length);
+}
+
+/**
+ * What the Clarifier says around its questions, without the numbered list that repeats them
+ * (the question cards show those). Falls back to the whole reply when it has no list.
+ */
+export function replyIntro(text) {
+  const blocks = String(text ?? '').trim().split(/\n\s*\n/).filter((b) => b.trim());
+  const isList = (block) => block.split('\n').map((l) => l.trim()).filter(Boolean).every((l) => /^(\d+[.)]|[-*•])\s+/.test(l));
+  const first = blocks.findIndex(isList);
+  if (first < 0) return { before: blocks, after: [] };
+  return { before: blocks.slice(0, first), after: blocks.slice(first).filter((b) => !isList(b)) };
+}
+
+/** The spec's sections, as the guesses name them first ("Process › Steps › …"). */
+const GUESS_SECTIONS = {
+  Process: 'workflow', Equipment: 'wrench', Products: 'box', Layout: 'layout-grid', States: 'gauge', Connections: 'chart-network',
+  KPIs: 'chart-column', Acceptance: 'shield-check', Simulation: 'flask-conical',
+};
+/** Field names at the end of a reference; the part before them is what the guess is about. */
+const FIELD_WORDS = new Set(['Duration', 'Target', 'Looks', 'Details', 'Grip width', 'Start', 'End', 'Position', 'Size', 'Parts']);
+
+/** One reference ("Products › Smart thermostat › Parts › Lid › Looks") as the thing it is about ("Lid"). */
+export function guessSubject(label) {
+  const parts = String(label).split('›').map((s) => s.trim()).filter(Boolean);
+  if (parts.length <= 1) return parts[0] ?? '';
+  const rest = parts.slice(1);
+  while (rest.length > 1 && FIELD_WORDS.has(rest.at(-1))) rest.pop();
+  return rest.at(-1);
+}
+
+/** The Spec writer's guesses, each with its section and the few things it is about. */
+export function guessesOf(assumptions = []) {
+  return assumptions.map((g, index) => {
+    const labels = g.refLabels ?? [];
+    const section = String(labels[0] ?? '').split('›')[0].trim() || 'Other';
+    const subjects = [...new Set(labels.map(guessSubject).filter(Boolean))];
+    return { index, section, icon: GUESS_SECTIONS[section] ?? 'lightbulb', subjects, text: g.text, confirmed: Boolean(g.confirmed) };
+  });
+}
+
+/** The sections the guesses fall in, with their counts, in the spec's order. */
+export function guessSections(guesses) {
+  const order = Object.keys(GUESS_SECTIONS);
+  const counts = new Map();
+  guesses.forEach((g) => counts.set(g.section, (counts.get(g.section) ?? 0) + 1));
+  return [...counts.entries()].map(([name, count]) => ({ name, count, icon: GUESS_SECTIONS[name] ?? 'lightbulb' }))
+    .sort((a, b) => (order.indexOf(a.name) + 1 || 99) - (order.indexOf(b.name) + 1 || 99));
+}
+
+/**
+ * The layout as the top view draws it, in metres (x right, z towards the operator): the floor,
+ * every piece of equipment numbered left to right, and a marker for each that never sits on
+ * another one (`radius` is a marker's size in metres). Big pieces come first so small ones are
+ * drawn on top; overhead ones (gantries) are only outlined.
+ */
+export function layoutPlan(spec, { radius = 0.12 } = {}) {
+  const fp = spec.layout?.footprint ?? {};
+  const [cx, cz] = fp.center ?? [0, 0];
+  const [fw, fd] = fp.size ?? [4, 3];
+  const floor = { x0: cx - fw / 2, z0: cz - fd / 2, w: fw, d: fd };
+  const raw = (spec.equipment ?? []).filter((e) => e.kind !== 'floor' && Array.isArray(e.position) && Array.isArray(e.size));
+  const items = raw.map((e) => {
+    const [x, , z] = e.position;
+    const [w, hgt, d] = e.size;
+    const overhead = /gantry/i.test(`${e.kind ?? ''} ${e.kit ?? ''}`);
+    return { id: e.id ?? e.name, name: e.name, kit: e.kit ?? null, x, z, w, d, height: hgt, overhead, area: w * d };
+  }).sort((a, b) => a.x - b.x || a.z - b.z).map((it, i) => ({ ...it, n: i + 1 }));
+
+  // Markers start on their piece and are pushed apart until none overlaps (a few dozen passes).
+  const markers = items.map((it) => ({ n: it.n, x: it.x, z: it.z, ox: it.x, oz: it.z }));
+  const min = radius * 2.3;
+  const clamp = (m) => {
+    m.x = Math.min(floor.x0 + floor.w - radius, Math.max(floor.x0 + radius, m.x));
+    m.z = Math.min(floor.z0 + floor.d - radius, Math.max(floor.z0 + radius, m.z));
+  };
+  markers.forEach(clamp);
+  for (let pass = 0; pass < 80; pass += 1) {
+    let moved = false;
+    for (let i = 0; i < markers.length; i += 1) {
+      for (let j = i + 1; j < markers.length; j += 1) {
+        const a = markers[i];
+        const b = markers[j];
+        let dx = b.x - a.x;
+        let dz = b.z - a.z;
+        let dist = Math.hypot(dx, dz);
+        if (dist >= min) continue;
+        if (dist < 1e-6) { dx = (j - i) % 2 ? 1 : -1; dz = 0.37; dist = Math.hypot(dx, dz); }
+        const push = (min - dist) / 2 + 1e-4;
+        a.x -= (dx / dist) * push; a.z -= (dz / dist) * push;
+        b.x += (dx / dist) * push; b.z += (dz / dist) * push;
+        clamp(a); clamp(b);
+        moved = true;
+      }
+    }
+    if (!moved) break;
+  }
+  const byN = new Map(markers.map((m) => [m.n, m]));
+  const ports = spec.layout?.ports ?? {};
+  const at = (p) => (Array.isArray(p?.at) ? { x: p.at[0], z: p.at[2] } : null);
+  const edge = (p) => (Array.isArray(p?.edge) ? { x: p.edge[0], z: p.edge[2] } : at(p));
+  return {
+    floor,
+    items: items.map((it) => ({ ...it, marker: { x: byN.get(it.n).x, z: byN.get(it.n).z, moved: Math.hypot(byN.get(it.n).x - it.x, byN.get(it.n).z - it.z) > radius * 0.6 } })),
+    drawOrder: [...items].sort((a, b) => Number(a.overhead) - Number(b.overhead) || b.area - a.area).map((it) => it.n),
+    zones: (spec.layout?.zones ?? []).map((z) => ({ name: z.name, x0: z.x[0], z0: z.z[0], w: z.x[1] - z.x[0], d: z.z[1] - z.z[0] })),
+    input: at(ports.input) && { at: at(ports.input), edge: edge(ports.input) },
+    output: at(ports.output) && { at: at(ports.output), edge: edge(ports.output) },
+  };
+}
+
+/** The process steps grouped by phase, each group with its running time. */
+export function phasesOf(timeline) {
+  const groups = [];
+  for (const row of timeline.rows) {
+    const name = row.phase || 'steps';
+    let group = groups.at(-1);
+    if (!group || group.name !== name) { group = { name, rows: [], seconds: 0 }; groups.push(group); }
+    group.rows.push(row);
+    if (!row.branch) group.seconds = round(group.seconds + row.duration);
+  }
+  return groups;
 }

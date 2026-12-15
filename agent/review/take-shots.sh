@@ -23,7 +23,8 @@ ID="$1"
 [[ "$ID" =~ ^[a-z0-9-]+$ ]] || die "station ids are lower-case letters, digits and dashes"
 OUT="$(mkdir -p "$2" && cd "$2" && pwd)"
 DEFECT="${3:-}"
-FREE_GB=$(awk '/MemAvailable/ { print int($2 / 1048576) }' /proc/meminfo)
+# shellcheck source=../pilot/free-gb.sh
+source "$REPO/agent/pilot/free-gb.sh"
 [ "$FREE_GB" -ge 5 ] || die "only $FREE_GB GB of memory free; need 5"
 [ -z "$(docker ps -q --filter "ancestor=$IMAGE")" ] || die "another pilot or review container is running; one at a time"
 
@@ -33,7 +34,7 @@ SNAP="$(mktemp -d "${TMPDIR:-/tmp}/twingen-shots.XXXXXX")"
 trap 'rm -rf "$SNAP"' EXIT
 rsync -a --exclude-from="$HERE/shots-exclude.txt" "$REPO/" "$SNAP/"
 # No network in the container: drop the Google Fonts link, whose failed load is a console error.
-sed -i '/fonts\.googleapis\.com\|fonts\.gstatic\.com/d' "$SNAP/index.html"
+perl -ni -e 'print unless /fonts\.(googleapis|gstatic)\.com/' "$SNAP/index.html"
 [ -z "$DEFECT" ] || node "$HERE/apply-defect.mjs" "$SNAP" "$DEFECT"
 
 mkdir -p "$OUT/$ID"
@@ -41,7 +42,7 @@ echo "take-shots: $ID${DEFECT:+ with $(basename "$DEFECT")}, started $(date +%H:
 STATUS=0
 docker run --rm --network none \
   --cpus 4 --memory 4g --memory-swap 4g --pids-limit 512 \
-  "${GPU_ARGS[@]}" \
+  ${GPU_ARGS[@]+"${GPU_ARGS[@]}"} \
   -v "$SNAP:/snapshot:ro" -v "$OUT:/work/verify-out" \
   --entrypoint /bin/bash "$IMAGE" -c '
     set -euo pipefail
