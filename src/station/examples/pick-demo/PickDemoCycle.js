@@ -2,13 +2,16 @@ import * as THREE from 'three';
 import { StepSequencer } from '../../kit/StepSequencer.js';
 import { queueToolMove, smoother, trapezoidDuration, trapezoidTravel } from '../../kit/Motion.js';
 import { queuePickPlace } from '../../kit/PickPlace.js';
+import { productHandle, standAlonePorts } from '../../kit/Ports.js';
 import { createPart } from './PickDemoEquipment.js';
 import { PICK_DEMO, PICK_STATES } from './PickDemoDefinition.js';
 
 /**
  * The station's process. `plan()` is called whenever the step queue runs dry and queues one
  * machine cycle (or a tote swap). Every visible change happens inside a step's callbacks, so
- * the cycle looks the same at 1× and 10× speed.
+ * the cycle looks the same at 1× and 10× speed. Parts come in through the input port and a full
+ * tote hands its parts on through the output port (kit Ports.js): alone, the input makes a new
+ * part and the output removes what it gets.
  */
 export class PickDemoCycle {
   constructor({ parts, onUpdate, definition = PICK_DEMO }) {
@@ -18,6 +21,7 @@ export class PickDemoCycle {
     this.speed = 1;
     this.running = false;
     this.items = new Set();
+    this.ports = standAlonePorts({ make: (serial) => productHandle(createPart(this.parts.materials, this.definition.part.size, serial), { serial, stage: 'loose' }) });
     this.sequencer = new StepSequencer({
       plan: () => this.plan(),
       onStepStart: (step) => {
@@ -43,7 +47,9 @@ export class PickDemoCycle {
     const { scara, tote } = this.parts;
     this.running = false;
     this.sequencer.clear();
-    this.items.forEach((item) => this.discard(item));
+    this.items.forEach((part) => part.dispose());
+    this.items.clear();
+    this.ports.reset();
     scara.setTool(this.definition.scara.home);
     scara.setGrip(this.definition.grip.open);
     scara.gripper.setHolding(false);
@@ -80,13 +86,6 @@ export class PickDemoCycle {
     this.onUpdate?.(this.status, this.running);
   }
 
-  /** Removes an object this cycle created. Its geometry is freed; shared materials are not. */
-  discard(item) {
-    item.removeFromParent();
-    item.traverse((object) => object.geometry?.dispose());
-    this.items.delete(item);
-  }
-
   plan() {
     if (this.status.inTote >= this.status.toteSize) this.planToteSwap();
     else this.planPart();
@@ -94,8 +93,9 @@ export class PickDemoCycle {
 
   planPart() {
     const { part: partDef, conveyor: belt, grip, clearY, timing, scara: scaraDef } = this.definition;
-    const { scara, tote, materials, root } = this.parts;
-    const serial = this.status.picked + 1;
+    const { scara, tote, root } = this.parts;
+    const product = this.ports.input.take();
+    const { serial } = product;
     const slot = this.status.inTote;
     const partY = belt.beltHeight + partDef.size[1] / 2;
 
@@ -104,10 +104,10 @@ export class PickDemoCycle {
     const duration = trapezoidDuration(distance, belt.speed, belt.ramp);
     this.queue(PICK_STATES.INFEED, `Part ${serial} to pick point`, duration, { conveyor: 'RUNNING' }, {
       onStart: () => {
-        part = createPart(materials, partDef.size, serial);
+        part = product.root;
         part.position.set(partDef.spawnX, partY, 0);
         root.add(part);
-        this.items.add(part);
+        this.items.add(product);
       },
       onUpdate: (progress, previous) => {
         const now = trapezoidTravel(progress * duration, distance, belt.speed, belt.ramp);
@@ -160,7 +160,12 @@ export class PickDemoCycle {
       onUpdate: (progress) => {
         if (progress >= 0.5 && !emptied) {
           emptied = true;
-          this.items.forEach((item) => { if (item.parent === tote.root) this.discard(item); });
+          // The full tote's parts are handed on (alone, the output port removes them).
+          this.items.forEach((part) => {
+            if (part.root.parent !== tote.root) return;
+            this.items.delete(part);
+            this.ports.output.put(part);
+          });
         }
         const there = progress < 0.5 ? smoother(progress * 2) : 1 - smoother(progress * 2 - 1);
         tote.root.position.z = z0 + out * there;

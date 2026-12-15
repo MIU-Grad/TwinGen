@@ -6,7 +6,7 @@
 
 ## 1. Hard rules
 
-1. **A generated station lives in `src/station/generated/<slug>/`** and imports only from `../../kit/…`, its own folder (`./…`) and `three`. Never from another station, `src/motion/`, `src/studio/` or anywhere else.
+1. **A generated station lives in `src/station/generated/<slug>/`** and imports only from `../../kit/…`, its own folder (`./…`) and `three`. Never from another station, `src/motion/`, `src/studio/` or anywhere else. **One exception:** a station of a line (`src/station/generated/<line>/<station>/`, so the kit is `../../../kit/…`) also imports its line's product, `../product/index.js`, and nothing else of the line (section 14).
 2. **No imported models** (GLB, STEP, OBJ…). Everything is built from the kit's helpers and `three` geometry, unless the user supplies a model for the station.
 3. **Write only inside your own folder.** Don't edit `kit/` or other stations. If the kit lacks something generic, say so instead of copying it into your folder.
 4. **Every object gets a readable name** (`'Gripper body'`, `'Feeder bowl M3'`). Checks and future rigs find parts by name, and an unnamed object fails the tests.
@@ -32,7 +32,7 @@ A station is a folder with these files (the example in section 13 has all of the
 |---|---|
 | `<Name>Definition.js` | **The numbers only:** sizes, positions, ranges, speeds, timings, grip widths, clearances, colours, and the state names (`Object.freeze({ … })`). Plain values, no three.js objects. A short comment at the top describes the process. |
 | `<Name>Equipment.js` | The station's own materials (kit materials plus its finishes), the machines that make this station what it is (written with the Geometry helpers), and a `build…()` function that assembles the whole station and returns its **parts** object: `{ root, materials, conveyor, robot, controlPanel, stackLight, … }`. A tree comment shows the hierarchy. |
-| `<Name>Cycle.js` | The process: a class with a `StepSequencer`, a `status` object, `start / reset / setSpeed / update / emit`, `queue(…)` (what kit recipes call) and `plan()`, which queues the next machine cycle. |
+| `<Name>Cycle.js` | The process: a class with a `StepSequencer`, a `status` object, its `ports` (section 14), `start / reset / setSpeed / update / emit`, `queue(…)` (what kit recipes call) and `plan()`, which queues the next machine cycle. |
 | `<Name>Station.js` | The controller: a class that extends the kit's `StationController` and passes it `buildParts` and `createCycle` (section 3.1). Nothing else. |
 | `manifest.js` | How the app finds and shows the station (section 3.2). |
 
@@ -41,7 +41,7 @@ A station is a folder with these files (the example in section 13 has all of the
 **Don't write it yourself:** extend `StationController` (in `StationController.js`) and give it two functions, as the example's `PickDemoStation.js` does:
 
 - `buildParts()` returns the parts object. It must have `root` and `controlPanel`; it may have `update(delta, cycle)`, called every frame after the cycle (for animation that isn't a step, e.g. a spinning fan).
-- `createCycle(parts, onUpdate)` returns the cycle. It must have `status`, `running`, `start()`, `reset()`, `update(delta)` and `setSpeed(speed)`, and call `onUpdate()` whenever the status changes (arguments are ignored: the controller reads `cycle.status` and `cycle.running`). The controller calls `reset()` once after creating it.
+- `createCycle(parts, onUpdate)` returns the cycle. It must have `status`, `running`, `ports` (`{ input, output }`, section 14), `start()`, `reset()`, `update(delta)` and `setSpeed(speed)`, and call `onUpdate()` whenever the status changes (arguments are ignored: the controller reads `cycle.status` and `cycle.running`). The controller calls `reset()` once after creating it.
 
 The controller then exposes:
 
@@ -123,7 +123,7 @@ A station built by the agent starts from an approved `spec.json` (the format is 
 - **Screws:** `at` is the part-local seat of the screw head (vertical, driven from above). Give `queueDriveScrew` that point in the station frame. Screw meshes that appear when driven start hidden.
 - **`looks`** says what a part is made of and looks like. Where it names no colour, pick the usual one for that real part and say so in your notes.
 - **Acceptance criteria:** `code` criteria are checked by `npm run verify` on the running station (section 3.4). `partPlacement` measures each part as the position of the object named by its id, in the frame of the object named by the product id, against `end.at`, when the work on a unit is done (the station leaves the states only work steps use); it must be within the criterion's tolerance. `reviewer` criteria name the views and moments to judge; take them with `--review` and judge them from the pictures (add close views, section 3.4).
-- **The product is yours.** A station may import only the kit, its own folder and `three`, so it builds its product, carrier and tray itself, in its own folder, from the spec's sizes and `looks`.
+- **The product is yours, unless the station is in a line.** A station on its own may import only the kit, its own folder and `three`, so it builds its product, carrier and tray itself, in its own folder, from the spec's sizes and `looks`, and makes them through its ports (section 14). A station of a line takes its product from the line's `product/` folder instead (section 14.2).
 - **Counters and the idle station:** count a unit (`completed`) when it has left the station, at the end of its output step: the time between two counts is the unit interval the spec checks. Before Start the station is empty and `Ready`; the first unit arrives after Start.
 - **Objects the station makes and removes** (products, carriers, labels with a unit's serial): remove them with `disposeTree(object, { materials })` (section 4), which frees their geometry and the materials you list (a material made for one unit, with its texture). Never list a shared material. **Every kit helper makes a new geometry for each mesh**, so nothing the kit builds shares geometry: freeing all of it is safe. If you reuse one geometry for many meshes (a tray's spare parts, a unit's balls), mark it `geometry.userData.shared = true` and `disposeTree` leaves it.
 - **Details too small to see:** a feature under about 2 mm (a 0.5 mm seat step, a 1 mm chamfer) doesn't show in any view. Draw it at 2–3 mm, or as a change of finish, and list it in your notes.
@@ -246,6 +246,39 @@ All three return the robot interface of section 5. `robotOf(group)` returns the 
 
 `defineStation(manifest)` marks the manifest; `cycleStation(station)` wraps a controller with the standard interface; `words(value)` turns `'TOTE_SWAP'` into `'TOTE SWAP'`; `manifestProblems(manifest)` lists what is wrong with a manifest (empty when fine).
 
+### `Ports.js`: taking products in and handing them on
+
+Every station takes the products it works on through `cycle.ports.input` and hands them on through `cycle.ports.output` (section 14). The same station then runs alone or in a line.
+
+| Export | Use |
+|---|---|
+| `productHandle(root, { serial, stage, data = {}, materials = [] })` | Wraps a product's group as the product the ports pass: `{ root, serial, stage, data, dispose() }`. `dispose()` removes it with `disposeTree`, freeing the `materials` listed (ones made for this unit only). `data` carries what stations pass on about the unit (a measured value, a pass/fail). |
+| `standAlonePorts({ make, waiting = 'Waiting for a product' })` | The ports of a station on its own: `input.take()` returns `make(serial)` (a new product, serials 1, 2, 3… from the last `reset()`), `output.ready()` is always true and `output.put(product)` disposes it. Also `reset()`, which the cycle calls from its own `reset()`. Create them once, in the cycle's constructor: in a line, the line replaces both ports after the station is built. |
+
+### `LineLayout.js`: where a line's stations stand
+
+Plain maths (no three.js objects), used by `Line.js`. Each station is given by its footprint and its two ports, in its own frame: `{ footprint: { center: [x, z], size: [x, z] }, input: { at, edge }, output: { at, edge } }`, where `at` is where a product stands as it arrives or leaves (on the belt) and `edge` is where the belt leaves the footprint.
+
+| Export | Use |
+|---|---|
+| `layoutLine(stations, { template = 'straight', gap = 1.2, radius = 0.8, aisle = 1.5, turnAfter })` | Places the stations: `'straight'` end to end along +X; `'L'` with one quarter turn towards the operator side after station `turnAfter` (0-based; default: the middle); `'U'` with two, so the second leg comes back facing the first across `aisle` metres of walkway. `gap` is the belt between two stations' edges, `radius` the curve's centre line. Returns `{ stations: [{ position: [x, z], heading, box }], joins: [{ belt, travel }], bounds, problems }`: `belt` is the path from one station's output edge to the next one's input edge, `travel` the way a product goes (output `at` to input `at`), `problems` what can't work (empty when the layout is fine). |
+| `LinePath` | A path of straight pieces and curves: `new LinePath(segments)`, `length`, `pointAt(s)` → `{ x, z, heading }` (clamped to the ends), `concat(...segments)`. A segment is `{ kind: 'line', from: [x, z], to: [x, z] }` or `{ kind: 'arc', center: [x, z], radius, from: heading, to: heading }`. |
+| `toLine(position, heading, [x, z])` | A point of a station's frame in the line's frame, for a station at `position` turned by `heading`. |
+| `LINE_TEMPLATES` | `['straight', 'L', 'U']`. |
+
+### `LineConveyor.js`: belts between stations
+
+`createLineConveyor({ materials, path, beltHeight, width = 0.4, name = 'LineConveyor' })`: a flat belt conveyor along a `LinePath`, straight pieces and curves, with side rails, legs and end rollers; the belt top at `beltHeight`. Returns `{ root, advance(distance) }`; `advance` scrolls the straight belts by the distance moved this frame. Products ride loose on it and turn with its curves. A station may use it for its own straight belt too: `createLineConveyor({ materials, path: new LinePath([{ kind: 'line', from: [start, 0], to: [end, 0] }]), beltHeight, width })` (the example line's press does).
+
+### `Line.js`: a whole line
+
+| Export | Use |
+|---|---|
+| `ProductionLine` | `new ProductionLine({ scene, renderer, name, stations, layout, product, runSize = 8, belt = {} })`: the line built from its stations' own classes. `stations`: `[{ id, name, Station, ports: { input: { at, edge }, output: { at, edge } }, footprint: { center, size } }]` in flow order; `layout`: the options of `layoutLine`; `product`: `{ create({ stage, serial }), stage }`, how the first station's products are made and at which stage; `belt`: `{ width = 0.4, speed = 0.3, pitch = 0.5, ramp = 0.3 }`, `pitch` being the belt length one product needs. It places the stations, joins them with `createLineConveyor`, and connects the ports: products released at the first station (`runSize` per run), each belt a queue (products stop `pitch` behind the one ahead; the first waits at the end until the next station takes it; a full belt holds the station before it). `problems` lists what can't be built (a bad layout, belts at different heights); `buffers` gives each belt's `{ from, to, length, capacity, travelSeconds }` for the simulation model; `status` has `state`, `step` (the latest step of any station), `released`, `runSize`, `completed`, `rejected` (each station's `rejects` counter), `inProcess`, `belts` and `station1`, `station2`…; the line root's `userData.stationBounds` is the floor it covers. Interface: `show`, `hide`, `start`, `reset`, `setSpeed`, `update`, `onUpdate`. |
+| `lineRuntime(line, { cameraManager, controls })` | Wraps a `ProductionLine` as the runtime a manifest's `create()` returns. |
+| `lineFields(stationNames)` | The status read-out of a line for the manifest's `fields`: the line's state and latest step, one row per station, the belts, units in process, completed and rejected. |
+| `LINE_STATES` | `IDLE`, `RUNNING`, `FINISHED` (every unit of the run has left the line or was rejected). |
+
 ## 5. The robot interface
 
 `createScaraRobot`, `createCartesianGantry` and `createSixAxisArm` return the same interface, so recipes drive any of them:
@@ -305,7 +338,7 @@ A step is `{ state, label, duration, status, onStart, onUpdate, onEnd }`:
 **Rules for steps:**
 
 - **Compute positions from `progress`**, eased with `smoother`. Don't add `velocity × delta` each frame: from progress the move always ends exactly where it should, at any speed.
-- **Create objects in `onStart`** of the step where they appear (not in `plan()`), and remove them in the step where they disappear. Keep every object the cycle creates in a set, and remove them all in `reset()`. Remove each with `disposeTree` (section 4): it frees the geometry, never a shared material.
+- **Create objects in `onStart`** of the step where they appear (not in `plan()`), and remove them in the step where they disappear. The one call in `plan()` that may make an object is `ports.input.take()` (section 14): the product it returns joins the scene in the first step of its work. Keep every object the cycle creates in a set, and remove them all in `reset()`. Remove each with `disposeTree` (section 4): it frees the geometry, never a shared material.
 - **A machine cycle ends with a zero-length marker step** whose `onEnd` counts the cycle (`status.cycles += 1`).
 - `reset()` stops, clears the queue, removes created objects, puts every machine to its home pose and rebuilds the full status.
 
@@ -544,13 +577,16 @@ import * as THREE from 'three';
 import { StepSequencer } from '../../kit/StepSequencer.js';
 import { queueToolMove, smoother, trapezoidDuration, trapezoidTravel } from '../../kit/Motion.js';
 import { queuePickPlace } from '../../kit/PickPlace.js';
+import { productHandle, standAlonePorts } from '../../kit/Ports.js';
 import { createPart } from './PickDemoEquipment.js';
 import { PICK_DEMO, PICK_STATES } from './PickDemoDefinition.js';
 
 /**
  * The station's process. `plan()` is called whenever the step queue runs dry and queues one
  * machine cycle (or a tote swap). Every visible change happens inside a step's callbacks, so
- * the cycle looks the same at 1× and 10× speed.
+ * the cycle looks the same at 1× and 10× speed. Parts come in through the input port and a full
+ * tote hands its parts on through the output port (kit Ports.js): alone, the input makes a new
+ * part and the output removes what it gets.
  */
 export class PickDemoCycle {
   constructor({ parts, onUpdate, definition = PICK_DEMO }) {
@@ -560,6 +596,7 @@ export class PickDemoCycle {
     this.speed = 1;
     this.running = false;
     this.items = new Set();
+    this.ports = standAlonePorts({ make: (serial) => productHandle(createPart(this.parts.materials, this.definition.part.size, serial), { serial, stage: 'loose' }) });
     this.sequencer = new StepSequencer({
       plan: () => this.plan(),
       onStepStart: (step) => {
@@ -585,7 +622,9 @@ export class PickDemoCycle {
     const { scara, tote } = this.parts;
     this.running = false;
     this.sequencer.clear();
-    this.items.forEach((item) => this.discard(item));
+    this.items.forEach((part) => part.dispose());
+    this.items.clear();
+    this.ports.reset();
     scara.setTool(this.definition.scara.home);
     scara.setGrip(this.definition.grip.open);
     scara.gripper.setHolding(false);
@@ -622,13 +661,6 @@ export class PickDemoCycle {
     this.onUpdate?.(this.status, this.running);
   }
 
-  /** Removes an object this cycle created. Its geometry is freed; shared materials are not. */
-  discard(item) {
-    item.removeFromParent();
-    item.traverse((object) => object.geometry?.dispose());
-    this.items.delete(item);
-  }
-
   plan() {
     if (this.status.inTote >= this.status.toteSize) this.planToteSwap();
     else this.planPart();
@@ -636,8 +668,9 @@ export class PickDemoCycle {
 
   planPart() {
     const { part: partDef, conveyor: belt, grip, clearY, timing, scara: scaraDef } = this.definition;
-    const { scara, tote, materials, root } = this.parts;
-    const serial = this.status.picked + 1;
+    const { scara, tote, root } = this.parts;
+    const product = this.ports.input.take();
+    const { serial } = product;
     const slot = this.status.inTote;
     const partY = belt.beltHeight + partDef.size[1] / 2;
 
@@ -646,10 +679,10 @@ export class PickDemoCycle {
     const duration = trapezoidDuration(distance, belt.speed, belt.ramp);
     this.queue(PICK_STATES.INFEED, `Part ${serial} to pick point`, duration, { conveyor: 'RUNNING' }, {
       onStart: () => {
-        part = createPart(materials, partDef.size, serial);
+        part = product.root;
         part.position.set(partDef.spawnX, partY, 0);
         root.add(part);
-        this.items.add(part);
+        this.items.add(product);
       },
       onUpdate: (progress, previous) => {
         const now = trapezoidTravel(progress * duration, distance, belt.speed, belt.ramp);
@@ -702,7 +735,12 @@ export class PickDemoCycle {
       onUpdate: (progress) => {
         if (progress >= 0.5 && !emptied) {
           emptied = true;
-          this.items.forEach((item) => { if (item.parent === tote.root) this.discard(item); });
+          // The full tote's parts are handed on (alone, the output port removes them).
+          this.items.forEach((part) => {
+            if (part.root.parent !== tote.root) return;
+            this.items.delete(part);
+            this.ports.output.put(part);
+          });
         }
         const there = progress < 0.5 ? smoother(progress * 2) : 1 - smoother(progress * 2 - 1);
         tote.root.position.z = z0 + out * there;
@@ -766,5 +804,308 @@ export default defineStation({
     ['Totes Filled', (s) => s.totes],
     ['Machine Cycles', (s) => s.cycles],
   ],
+});
+```
+
+## 14. A station in a line
+
+A line is several stations joined by belts, with one product passing through all of them (D36, D40). **You never write the line:** the kit's `ProductionLine` (section 4, `Line.js`) places the stations, builds the belts between them and passes the products along. What you write is a station that takes its products in and hands them on through its **ports**, which every station does whether it is in a line or not.
+
+### 14.1 Ports, in every station
+
+The cycle keeps `this.ports`, made once in its constructor with `standAlonePorts({ make })`, and goes through it for every product:
+
+- **In:** `plan()` asks `this.ports.input.take()` for the next product. `null` means none is there yet: queue a short wait step (≈ 0.5 s, state `WAITING`, label `this.ports.input.waiting`) and return; `plan()` asks again after it. A product comes as `{ root, serial, stage, data, dispose() }`. In the first step of its work, attach it to the station at the input point: `root.attach(product.root)`, `product.root.position.set(...inputAt)`, `product.root.rotation.set(0, 0, 0)`, and add it to the cycle's set.
+- **Out:** when the work is done and the product stands at the output point, keep it as finished. Next time `plan()` runs, hand it on first: if `this.ports.output.ready()` is false, queue a short hold step (state `HOLDING`) and return; otherwise a zero-length step whose `onEnd` removes it from the cycle's set, calls `this.ports.output.put(product)` and counts it (`completed`). **After `put` the product is no longer yours:** never move or dispose it again.
+- **`reset()`** disposes the products still in the station (`product.dispose()`), forgets the finished one and calls `this.ports.reset?.()`.
+- **Alone**, `standAlonePorts` makes a new product for every `take()` (with `make(serial)`) and disposes every product it is given: the station looks as it always did. **In a line**, the line replaces both ports after building the station.
+
+**The ports' points come from the spec:** `layout.ports.input.at` and `layout.ports.output.at` (on the belt), `…edge` (where the belt leaves the footprint). The line lays the stations out from those numbers and the footprint, so build them exactly: the belt runs along `z = 0` from the input edge to the output edge, at the spec's belt height, and a product's origin sits on the belt (its underside's middle, unless the spec's product frame says otherwise).
+
+### 14.2 The line's product
+
+In a line, the product is written once, in the line's `product/` folder (`src/station/generated/<line>/product/index.js`), before the stations. **A station of a line imports its product from `../product/index.js` and builds no product of its own** (the one exception to hard rule 1). You see that folder but can't change it. If the product lacks something your station needs (a part's name, a stage), say so in your notes instead of copying it. Its file exports at least `createProduct({ stage, serial })`, the stages in order, and what changes a product from one stage to the next; its `PRODUCT.md` lists the rest. A station in a line:
+
+- makes its stand-alone products with the line's `createProduct({ stage: <the stage it takes>, serial })`;
+- leaves each product at the stage it gives (the spec's `products[].arrives.stage` and `leaves.stage`);
+- works on the product's parts by their names, as the product file gives them.
+
+### 14.3 The example line
+
+`src/station/examples/line-demo/` ("EX4 · Example Line (L)" in the app's menu, "EX3 · Puck Press (alone)" for one station) is a small line in this layout: `product/index.js` (a tray with three pockets), `press/` (one station, a puck press, used three times with different numbers), and `line/manifest.js`. Its product and its press's cycle, exactly as they are in the repository:
+
+### `product/index.js`
+
+```js
+// src/station/examples/line-demo/product/index.js
+import * as THREE from 'three';
+import { cylinder, group, roundedBox } from '../../../kit/Geometry.js';
+import { productHandle } from '../../../kit/Ports.js';
+
+/**
+ * The line's product (D36): a tray with three pockets. Each press of the line drops one puck
+ * into its pocket, so the stages are 'empty', 'one', 'two', 'three'. Product only: no machines,
+ * no motion. Every station of the line imports this file and nothing else from outside the kit.
+ *
+ * Product frame: the origin is the middle of the tray's underside, on the belt. +X is the flow
+ * direction, as at every station.
+ */
+export const STAGES = Object.freeze(['empty', 'one', 'two', 'three']);
+export const TRAY = Object.freeze({ size: [0.3, 0.03, 0.2], pocketX: [-0.09, 0, 0.09], puck: { radius: 0.032, height: 0.022 } });
+export const PUCK_COLORS = Object.freeze([0xd94f3d, 0xf2b632, 0x3b7dd8]);
+
+// One set of materials for every tray of the line (shared: never disposed with a unit).
+let shared = null;
+function materials() {
+  shared ??= {
+    tray: new THREE.MeshStandardMaterial({ color: 0x2b2f33, metalness: 0.05, roughness: 0.7 }),
+    pocket: new THREE.MeshStandardMaterial({ color: 0x15181b, metalness: 0, roughness: 0.9 }),
+    pucks: PUCK_COLORS.map((color) => new THREE.MeshStandardMaterial({ color, metalness: 0.1, roughness: 0.45 })),
+  };
+  return shared;
+}
+
+/** A puck on its own (a press holds one before it drops it). */
+export function createPuck(index, name = `Puck ${index + 1}`) {
+  const { radius, height } = TRAY.puck;
+  return cylinder(null, radius, height, [0, 0, 0], materials().pucks[index], name, { segments: 20 });
+}
+
+/** The pocket's centre in the product frame, where a puck's centre sits when it is in. */
+export function pocketPoint(index) {
+  return new THREE.Vector3(TRAY.pocketX[index], TRAY.size[1] - 0.006 + TRAY.puck.height / 2, 0);
+}
+
+/** Shows the pucks a tray has at `stage`. */
+export function setStage(product, stage) {
+  const count = STAGES.indexOf(stage);
+  product.root.children.filter((child) => child.name.startsWith('Puck ')).forEach((puck, index) => { puck.visible = index < count; });
+  product.stage = stage;
+}
+
+/** A new tray at `stage`, numbered `serial`: { root, serial, stage, data, dispose() } (Ports.js). */
+export function createProduct({ stage = 'empty', serial }) {
+  const m = materials();
+  const root = group(null, 'Tray');
+  roundedBox(root, TRAY.size, [0, TRAY.size[1] / 2, 0], m.tray, 'Tray body', 0.006, 1);
+  TRAY.pocketX.forEach((x, index) => {
+    cylinder(root, TRAY.puck.radius + 0.004, 0.002, [x, TRAY.size[1] + 0.0005, 0], m.pocket, `Pocket ${index + 1}`, { segments: 20 });
+    const puck = createPuck(index);
+    puck.position.copy(pocketPoint(index));
+    root.add(puck);
+  });
+  const product = productHandle(root, { serial, stage });
+  setStage(product, stage);
+  return product;
+}
+```
+
+### `press/PuckPressCycle.js`
+
+```js
+// src/station/examples/line-demo/press/PuckPressCycle.js
+import { StepSequencer } from '../../../kit/StepSequencer.js';
+import { smoother, trapezoidDuration, trapezoidTravel } from '../../../kit/Motion.js';
+import { standAlonePorts } from '../../../kit/Ports.js';
+import { createProduct, pocketPoint, setStage, TRAY } from '../product/index.js';
+import { PRESS_STATES } from './PuckPressDefinition.js';
+
+/**
+ * The press's process, written around its ports (kit Ports.js): `plan()` first hands on a
+ * finished tray (or holds while the next place is full), then takes the next tray (or waits while
+ * none is there), and queues its work. Alone, the ports make a new tray at the stage this press
+ * takes and remove the finished one; in a line, the line connects them to its belts.
+ */
+export class PuckPressCycle {
+  constructor({ parts, onUpdate, definition }) {
+    this.parts = parts;
+    this.definition = definition;
+    this.onUpdate = onUpdate;
+    this.speed = 1;
+    this.running = false;
+    this.items = new Set();
+    this.finished = null;
+    this.ports = standAlonePorts({ make: (serial) => createProduct({ stage: definition.takes, serial }) });
+    this.sequencer = new StepSequencer({
+      plan: () => this.plan(),
+      onStepStart: (step) => {
+        this.status.state = step.state;
+        this.status.step = step.label;
+        Object.assign(this.status, step.status);
+      },
+    });
+    this.reset();
+  }
+
+  queue(state, label, duration, status = {}, callbacks = {}) {
+    this.sequencer.queue(state, label, duration, status, callbacks);
+  }
+
+  start() {
+    this.running = true;
+    this.emit();
+  }
+
+  reset() {
+    this.running = false;
+    this.sequencer.clear();
+    // Trays still in the station go; a tray already handed on belongs to the line.
+    this.items.forEach((product) => product.dispose());
+    this.items.clear();
+    this.finished = null;
+    this.ports.reset?.();
+    this.parts.ram.position.y = this.definition.ram.up;
+    this.parts.puck.visible = true;
+    this.status = {
+      state: PRESS_STATES.IDLE,
+      step: 'Ready',
+      unit: '—',
+      belt: 'STOPPED',
+      ram: 'UP',
+      completed: 0,
+      speed: this.speed,
+    };
+    this.emit();
+  }
+
+  setSpeed(speed) {
+    this.speed = speed;
+    this.status.speed = speed;
+  }
+
+  update(delta) {
+    if (this.running) this.sequencer.advance(delta * this.speed);
+    const waiting = this.status.state === PRESS_STATES.WAITING || this.status.state === PRESS_STATES.HOLDING;
+    this.parts.stackLight.set(!this.running ? 'off' : waiting ? 'wait' : 'run');
+    this.emit();
+  }
+
+  emit() {
+    this.onUpdate?.(this.status, this.running);
+  }
+
+  plan() {
+    if (this.finished) {
+      this.planHandOn();
+      return;
+    }
+    const product = this.ports.input.take();
+    if (!product) {
+      this.queue(PRESS_STATES.WAITING, this.ports.input.waiting, this.definition.timing.wait, { belt: 'STOPPED' });
+      return;
+    }
+    this.planTray(product);
+  }
+
+  /** Hands the finished tray on, or holds it at the output point while the next place is full. */
+  planHandOn() {
+    if (!this.ports.output.ready()) {
+      this.queue(PRESS_STATES.HOLDING, 'Holding: the next belt is full', this.definition.timing.wait, { belt: 'STOPPED' });
+      return;
+    }
+    const product = this.finished;
+    this.queue(PRESS_STATES.OUTFEED, `Tray ${product.serial} handed on`, 0, {}, {
+      onEnd: () => {
+        this.finished = null;
+        this.items.delete(product);
+        this.ports.output.put(product);
+        this.status.completed += 1;
+      },
+    });
+  }
+
+  planTray(product) {
+    const { belt, ports, ram, timing, pocket, gives } = this.definition;
+    const { root, conveyor } = this.parts;
+    // The tray stops with its pocket under the ram.
+    const stopX = ram.x - TRAY.pocketX[pocket];
+    const ride = (from, to, state, label) => {
+      const distance = to - from;
+      const duration = trapezoidDuration(distance, belt.speed, belt.ramp);
+      this.queue(state, label, duration, { belt: 'RUNNING', unit: `T-${String(product.serial).padStart(3, '0')}` }, {
+        onUpdate: (progress, previous) => {
+          const now = trapezoidTravel(progress * duration, distance, belt.speed, belt.ramp);
+          const before = trapezoidTravel(previous * duration, distance, belt.speed, belt.ramp);
+          product.root.position.x = from + now;
+          conveyor.advance(now - before);
+        },
+      });
+    };
+
+    // In: the tray joins the station at its input point, in the station's frame.
+    this.queue(PRESS_STATES.INFEED, `Tray ${product.serial} in`, 0, {}, {
+      onEnd: () => {
+        root.attach(product.root);
+        product.root.position.set(...ports.input.at);
+        product.root.rotation.set(0, 0, 0);
+        this.items.add(product);
+      },
+    });
+    ride(ports.input.at[0], stopX, PRESS_STATES.INFEED, `Tray ${product.serial} to the press`);
+
+    // The ram comes down with the puck, lets go, and goes back up.
+    const down = belt.height + pocketPoint(pocket).y + TRAY.puck.height / 2;
+    const moveRam = (from, to, label, duration, status) => this.queue(PRESS_STATES.PRESSING, label, duration, { belt: 'STOPPED', ...status }, {
+      onUpdate: (progress) => { this.parts.ram.position.y = from + (to - from) * smoother(progress); },
+    });
+    moveRam(ram.up, down, 'Ram down', timing.down, { ram: 'DOWN' });
+    this.queue(PRESS_STATES.PRESSING, 'Puck in', timing.drop, {}, {
+      onEnd: () => {
+        this.parts.puck.visible = false;
+        setStage(product, gives);
+      },
+    });
+    moveRam(down, ram.up, 'Ram up', timing.up, { ram: 'UP' });
+    this.queue(PRESS_STATES.PRESSING, 'Next puck loaded', 0, {}, { onEnd: () => { this.parts.puck.visible = true; } });
+
+    // Out: to the output point, where it waits to be handed on.
+    ride(stopX, ports.output.at[0], PRESS_STATES.OUTFEED, `Tray ${product.serial} to the output`);
+    this.queue(PRESS_STATES.OUTFEED, `Tray ${product.serial} at the output`, 0, {}, { onEnd: () => { this.finished = product; } });
+  }
+}
+```
+
+The line's manifest is all a line needs besides its stations and its product. **For a generated line the program writes it** from the line spec; it is shown so that you know how your station is used:
+
+```js
+// src/station/examples/line-demo/line/manifest.js
+import { defineStation } from '../../../kit/StationManifest.js';
+import { lineFields } from '../../../kit/Line.js';
+
+// The handbook's example line (D40): three puck presses in an L, joined by the kit's belts. A
+// generated line's manifest looks the same: the program writes it from the line spec.
+const STATIONS = ['P1 Red puck press', 'P2 Yellow puck press', 'P3 Blue puck press'];
+
+export default defineStation({
+  id: 'line-demo',
+  name: 'EX4 · Example Line (L)',
+  type: 'Handbook example: three stations joined into one line by the kit',
+  description: 'Trays pass through three puck presses, each dropping one puck, on belts the kit lays out in an L. A full belt holds the press before it; an empty one keeps the next press waiting.',
+  async create({ scene, renderer, cameraManager, controls }) {
+    const [{ ProductionLine, lineRuntime }, { puckPress }, { PUCK_PRESSES }, product] = await Promise.all([
+      import('../../../kit/Line.js'),
+      import('../press/PuckPressStation.js'),
+      import('../press/PuckPressDefinition.js'),
+      import('../product/index.js'),
+    ]);
+    const line = new ProductionLine({
+      scene,
+      renderer,
+      name: 'Example line',
+      stations: PUCK_PRESSES.map((definition, index) => ({
+        id: definition.code,
+        name: STATIONS[index],
+        Station: puckPress(definition),
+        ports: definition.ports,
+        footprint: { center: [0, (definition.bounds.minZ + definition.bounds.maxZ) / 2], size: [definition.bounds.maxX - definition.bounds.minX, definition.bounds.maxZ - definition.bounds.minZ] },
+      })),
+      layout: { template: 'L', gap: 1.4, radius: 0.8, aisle: 1.5 },
+      product: { create: product.createProduct, stage: product.STAGES[0] },
+      runSize: 6,
+      belt: { width: 0.34, speed: 0.3, pitch: 0.42 },
+    });
+    return lineRuntime(line, { cameraManager, controls });
+  },
+  fields: lineFields(STATIONS),
 });
 ```
