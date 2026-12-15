@@ -167,9 +167,26 @@ export function mockProblems(payload) {
 export function sandboxProblem(health) {
   if (!health) return null;
   if (!health.docker) return 'Docker is not running';
-  if (!health.image) return 'The sandbox image is not built';
+  if (!health.image) return health.imageBuilding ? 'The sandbox image is being built' : 'The sandbox image is not built';
   if (!health.token) return 'Not signed in';
   return null;
+}
+
+const WAITING_ROLE = { clarifier: 'Clarifier', specWriter: 'Spec writer' };
+
+/**
+ * What the working views say while a step waits for the sandbox image (the server's
+ * busy.preparing): Docker rebuilds it after the project's packages change, which takes minutes.
+ * Null when nothing waits for it.
+ */
+export function preparingNote(build) {
+  if (!build?.busy?.preparing) return null;
+  const who = WAITING_ROLE[build.busy.role] ?? 'agent';
+  return {
+    title: 'Preparing the sandbox',
+    lede: `Docker is updating the sandbox the ${who} runs in. That happens once after the project's packages change and takes a few minutes; the ${who} starts as soon as it is ready.`,
+    lines: ['Docker is updating the sandbox', 'Once after a package change, a few minutes', `The ${who} starts as soon as it is ready`],
+  };
 }
 
 // ---------- the brief (clarifier) ----------

@@ -10,6 +10,12 @@
  *   const engine = sandboxChatEngine({ pool, buildId, key, model, system, schema, effort, resume });
  *   await engine.send(text)  → { output, costUsd, ms, usage }   (the engine interface of D33)
  *   sandboxCall({ pool, buildId, model, system, effort, … })(text)   a fresh session per call (D35)
+ *
+ * The image is rebuilt before a sandbox starts, in the background: the server keeps answering
+ * while Docker works. From the cache that takes seconds; after a change to package.json or
+ * package-lock.json it reinstalls the packages and Chromium (several minutes). The server starts
+ * one build as it starts (warmImage), and a chat that arrives meanwhile waits for that same build.
+ * Engines take onPreparing(true | false): called when that wait gets long, and when it ends.
  */
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
@@ -24,6 +30,53 @@ export const REPO = path.resolve(HERE, '../..');
 export const IMAGE = 'twingen-pilot';
 export const TOKEN_FILE = process.env.TWINGEN_PILOT_TOKEN ?? path.join(homedir(), '.config/twingen-pilot/token.env');
 const IDLE_MS = 10 * 60_000;
+// A wait for the image longer than this is shown on the page as "preparing the sandbox".
+const SLOW_IMAGE_MS = 3000;
+
+/** Runs a command without holding up the server; resolves with its exit code (null if it could not start). */
+function run(command, args) {
+  return new Promise((resolve) => {
+    const child = spawn(command, args, { stdio: 'ignore' });
+    child.on('error', () => resolve(null));
+    child.on('close', (code) => resolve(code));
+  });
+}
+
+// The one image build in progress, shared by every caller; null when none runs.
+let imageBuild = null;
+
+/** True while the sandbox image is being (re)built. */
+export const imageBuilding = () => imageBuild !== null;
+
+/** Brings the sandbox image up to date (docker build), joining the build in progress if there is one. */
+export function buildImage() {
+  if (!imageBuild) {
+    imageBuild = new Promise((resolve, reject) => {
+      const child = spawn('docker', ['build', '-q', '-t', IMAGE, '-f', path.join(REPO, 'agent/pilot/Dockerfile'), REPO], { stdio: ['ignore', 'ignore', 'pipe'] });
+      let stderr = '';
+      child.stderr.on('data', (chunk) => { stderr = `${stderr}${chunk}`.slice(-2000); });
+      child.on('error', () => reject(new Error('the sandbox image could not be built (is Docker installed?)')));
+      child.on('close', (code) => {
+        if (code === 0) resolve();
+        else reject(new Error(`the sandbox image could not be built (docker build failed)${stderr.trim() ? `: ${stderr.trim().split('\n').at(-1)}` : ''}`));
+      });
+    }).finally(() => { imageBuild = null; });
+  }
+  return imageBuild;
+}
+
+/**
+ * Starts the image build when the server starts, so the first chat seldom waits for it. Skipped
+ * without a token file (no sandbox can run then); `log` gets a line when the build ends.
+ */
+export function warmImage(log = console.log) {
+  if (!existsSync(TOKEN_FILE)) return;
+  const started = Date.now();
+  buildImage().then(
+    () => { if (Date.now() - started > SLOW_IMAGE_MS) log(`  sandbox image rebuilt in ${Math.round((Date.now() - started) / 1000)} s`); },
+    (error) => log(`  ${error.message}`),
+  );
+}
 
 /** What the sandbox needs, for the health check and for clear errors. */
 export function sandboxStatus() {
@@ -51,16 +104,30 @@ class Sandbox {
     this.timer = null;
   }
 
-  start() {
+  start(onPreparing = () => {}) {
     if (this.ready) return this.ready;
+    const ready = this.launch(onPreparing);
+    this.ready = ready;
+    // A failed start leaves nothing behind: the next call tries again.
+    ready.catch(() => { if (this.ready === ready) this.ready = null; });
+    return ready;
+  }
+
+  async launch(onPreparing) {
     if (!existsSync(TOKEN_FILE)) throw new Error(`no token file at ${TOKEN_FILE} (see agent/pilot/README.md)`);
     const out = path.join(this.dir, 'sandbox');
     const home = path.join(this.dir, 'claude-home');
     mkdirSync(out, { recursive: true });
     mkdirSync(home, { recursive: true });
-    spawnSync('docker', ['rm', '-f', this.name], { stdio: 'ignore' });
-    const build = spawnSync('docker', ['build', '-q', '-t', IMAGE, '-f', path.join(REPO, 'agent/pilot/Dockerfile'), REPO], { stdio: 'ignore' });
-    if (build.status !== 0) throw new Error('the sandbox image could not be built (docker build failed)');
+    await run('docker', ['rm', '-f', this.name]);
+    let slow = false;
+    const timer = setTimeout(() => { slow = true; onPreparing(true); }, SLOW_IMAGE_MS);
+    try {
+      await buildImage();
+    } finally {
+      clearTimeout(timer);
+      if (slow) onPreparing(false);
+    }
     this.child = spawn('docker', [
       'run', '--rm', '-i', '--name', this.name,
       '--cpus', '1', '--memory', '1g', '--memory-swap', '1g', '--pids-limit', '128',
@@ -75,7 +142,7 @@ class Sandbox {
     ], { stdio: ['pipe', 'pipe', 'pipe'] });
     let stderr = '';
     this.child.stderr.on('data', (chunk) => { stderr = `${stderr}${chunk}`.slice(-4000); });
-    this.ready = new Promise((resolve, reject) => {
+    return new Promise((resolve, reject) => {
       const lines = createInterface({ input: this.child.stdout });
       lines.on('line', (line) => {
         let message;
@@ -96,12 +163,11 @@ class Sandbox {
         this.child = null;
       });
     });
-    return this.ready;
   }
 
-  async request(body) {
+  async request(body, onPreparing) {
     clearTimeout(this.timer);
-    await this.start();
+    await this.start(onPreparing);
     const id = this.nextId;
     this.nextId += 1;
     const answer = new Promise((resolve, reject) => this.pending.set(id, { resolve, reject }));
@@ -113,9 +179,12 @@ class Sandbox {
     }
   }
 
-  stop() {
+  /** `wait`: hold everything until the container is gone (only as the server exits). */
+  stop({ wait = false } = {}) {
     clearTimeout(this.timer);
-    if (this.child) spawnSync('docker', ['stop', '-t', '3', this.name], { stdio: 'ignore' });
+    if (!this.child) return;
+    if (wait) spawnSync('docker', ['stop', '-t', '3', this.name], { stdio: 'ignore' });
+    else run('docker', ['stop', '-t', '3', this.name]);
   }
 }
 
@@ -134,19 +203,20 @@ export class SandboxPool {
     this.boxes.get(buildId)?.stop();
   }
 
+  /** As the server exits. */
   stopAll() {
-    this.boxes.forEach((box) => box.stop());
+    this.boxes.forEach((box) => box.stop({ wait: true }));
   }
 }
 
 /** A clarifier engine (keeps its session); onSnapshot gets what is needed to resume it. */
-export function sandboxChatEngine({ pool, buildId, key, model, system, schema, effort = null, budgetUsd = 2, timeoutMs = 180_000, resume = null, onSnapshot = () => {} }) {
+export function sandboxChatEngine({ pool, buildId, key, model, system, schema, effort = null, budgetUsd = 2, timeoutMs = 180_000, resume = null, onSnapshot = () => {}, onPreparing }) {
   let snapshot = resume;
   return {
     model: MODEL_IDS[model] ?? model,
     snapshot: () => snapshot,
     async send(text) {
-      const message = await pool.get(buildId).request({ op: 'chat', key, engine: { model, system, schema, effort, budgetUsd, timeoutMs, resume: snapshot }, text });
+      const message = await pool.get(buildId).request({ op: 'chat', key, engine: { model, system, schema, effort, budgetUsd, timeoutMs, resume: snapshot }, text }, onPreparing);
       snapshot = message.snapshot;
       onSnapshot(snapshot);
       return message.result;
@@ -155,6 +225,6 @@ export function sandboxChatEngine({ pool, buildId, key, model, system, schema, e
 }
 
 /** The spec writer's call: a fresh session every time (stateless calls, D35). */
-export function sandboxCall({ pool, buildId, model, system, effort = null, budgetUsd = 4, timeoutMs = 25 * 60_000 }) {
-  return async (text) => (await pool.get(buildId).request({ op: 'once', engine: { model, system, schema: null, effort, budgetUsd, timeoutMs }, text })).result;
+export function sandboxCall({ pool, buildId, model, system, effort = null, budgetUsd = 4, timeoutMs = 25 * 60_000, onPreparing }) {
+  return async (text) => (await pool.get(buildId).request({ op: 'once', engine: { model, system, schema: null, effort, budgetUsd, timeoutMs }, text }, onPreparing)).result;
 }

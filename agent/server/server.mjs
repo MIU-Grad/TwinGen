@@ -6,7 +6,7 @@
  *
  *   npm run agent            (port 5175; the Vite dev server forwards /agent-api to it)
  *
- * GET  /agent-api/health                      docker, image, token, free memory, a running build
+ * GET  /agent-api/health                      docker, image (and whether it is being built), token, free memory, a running build
  * GET  /agent-api/crew      PUT (crew)         the roles, presets, saved runs, prices, spend
  * GET  /agent-api/stations                    the generated stations in src/station/generated/
  * GET  /agent-api/builds    POST { title }     the app's station builds
@@ -23,7 +23,7 @@ import path from 'node:path';
 import { EFFORTS, MODEL_ROLES, PRESETS, ROLES, RUNS_ON, applyPreset, loadCrew, presetOf, saveCrew, validateCrew, CREW_FILE } from './crew.mjs';
 import { mockSets } from './mock.mjs';
 import { BusyError, Pipeline, summary, view } from './pipeline.mjs';
-import { REPO, SandboxPool, sandboxStatus } from './sandbox.mjs';
+import { REPO, SandboxPool, imageBuilding, sandboxStatus, warmImage } from './sandbox.mjs';
 import { spentByRole } from './spent.mjs';
 import { BUILDS_DIR, Hub, Store, newBuild } from './store.mjs';
 
@@ -85,7 +85,7 @@ let statusCache = { at: 0, value: null };
 function health() {
   if (Date.now() - statusCache.at > 20_000) statusCache = { at: Date.now(), value: sandboxStatus() };
   const running = store.list().find((build) => build.build?.status === 'running' || build.review?.status === 'running');
-  return { ok: true, ...statusCache.value, freeMemoryGb: freeMemoryGb(), needMemoryGb: 7, running: running ? { id: running.id, title: running.title } : null };
+  return { ok: true, ...statusCache.value, imageBuilding: imageBuilding(), freeMemoryGb: freeMemoryGb(), needMemoryGb: 7, running: running ? { id: running.id, title: running.title } : null };
 }
 
 function crewPayload() {
@@ -229,6 +229,8 @@ const server = createServer((request, response) => {
 server.listen(PORT, HOST, () => {
   console.log(`agent server: http://${HOST}:${PORT}/agent-api · crew settings in ${path.relative(REPO, CREW_FILE)} · builds in ${path.relative(REPO, BUILDS_DIR)}/`);
   console.log(`  ${MODEL_ROLES.map((role) => `${role.name}: ${crew.roles[role.id].runsOn === 'mock' ? 'mock' : crew.roles[role.id].model}`).join(' · ')}`);
+  // Bring the sandbox image up to date now, in the background, so the first chat seldom waits.
+  warmImage();
 });
 
 const shutdown = () => {

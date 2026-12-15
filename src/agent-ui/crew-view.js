@@ -321,7 +321,7 @@ export async function renderCrew(root, { refreshSpend, setNav = () => {} }) {
         h('small', {}, `${runs} agent run${runs === 1 ? '' : 's'} on this machine. On the subscription nothing is billed per token; each run's tokens are priced at the API rates (D28).`)),
       h('div', { class: 'ag-caps' },
         check(health?.docker, 'Docker', health?.docker ? 'Running: the sandbox can start' : 'Not running: live roles need it'),
-        check(health ? health.image && health.token : null, 'Sandbox', !health ? 'Unknown' : !health.image ? 'Image not built (agent/pilot/README.md)' : health.token ? 'Image built, signed in' : `Not signed in: no token in ${health.tokenFile}`),
+        check(health ? health.image && health.token : null, 'Sandbox', !health ? 'Unknown' : !health.image ? (health.imageBuilding ? 'Image being built (a few minutes after a package change)' : 'Image not built (agent/pilot/README.md)') : health.token ? 'Image built, signed in' : `Not signed in: no token in ${health.tokenFile}`),
         check(mem == null ? null : mem >= health.needMemoryGb, 'Memory', mem == null ? 'Unknown' : `${mem} GB free; the Builder needs ${health.needMemoryGb} GB`)));
   }
 
