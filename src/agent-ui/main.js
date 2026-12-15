@@ -10,6 +10,7 @@ import { renderCrew } from './crew-view.js';
 import { leaveNew, renderNew } from './new-view.js';
 import { emblem } from './brand.js';
 import { spotlight } from './spotlight.js';
+import { crewConsole } from './controls.js';
 
 export const STEPS = [
   { id: 'crew', short: 'Crew', title: 'Meet the crew' },
@@ -111,11 +112,15 @@ function paintChrome() {
   const pips = nav?.pips && h('div', { class: 'ag-pips', role: 'tablist', 'aria-label': 'Walkthrough' },
     nav.pips.labels.map((label, i) => h('button', { type: 'button', role: 'tab', class: `ag-pip${i === nav.pips.at ? ' is-current' : i < nav.pips.at ? ' is-done' : ''}`,
       'aria-selected': String(i === nav.pips.at), 'aria-label': label, title: label, onclick: () => nav.pips.onPick(i) })));
+  // Three balanced zones: going back and where you are; the crew console (always there: what the
+  // crew is doing, Stop, Start over); going on.
   footer.replaceChildren(h('div', { class: 'ag-stepfoot-inner' },
-    nav?.prev ? own(nav.prev, 'is-ghost') : prev ? h('a', { class: 'ag-btn is-ghost', href: `#/${prev.id}` }, icon('arrow-left', 16), prev.short) : h('span'),
-    pips || h('span', { class: 'ag-stepfoot-count' },
-      h('span', { class: 'ag-stepfoot-segs', 'aria-hidden': 'true' }, STEPS.map((_, i) => h('i', { class: i < current ? 'is-done' : i === current ? 'is-current' : '' }))),
-      `Step ${current + 1} of ${STEPS.length}`),
+    h('div', { class: 'ag-stepfoot-start' },
+      nav?.prev ? own(nav.prev, 'is-ghost') : prev && h('a', { class: 'ag-btn is-ghost', href: `#/${prev.id}` }, icon('arrow-left', 16), prev.short),
+      pips || h('span', { class: 'ag-stepfoot-count' },
+        h('span', { class: 'ag-stepfoot-segs', 'aria-hidden': 'true' }, STEPS.map((_, i) => h('i', { class: i < current ? 'is-done' : i === current ? 'is-current' : '' }))),
+        `Step ${current + 1} of ${STEPS.length}`)),
+    crewBox.el,
     nav?.next
       ? own(nav.next, 'is-primary')
       : next
@@ -126,6 +131,17 @@ function paintChrome() {
       ? h('a', { class: 'ag-btn is-primary', href: twinHref() }, icon('play', 16), 'Open the station in the twin')
       : h('span', { class: 'ag-stepfoot-locked' }, h('small', {}, 'Build the station first'), h('button', { type: 'button', class: 'ag-btn is-primary', disabled: true }, icon('play', 16), 'Open the station in the twin'))));
 }
+
+/** The footer's crew console: kept across repaints, so its state and timers live on. */
+const crewBox = crewConsole({
+  beforeReset: () => leaveNew(),
+  afterReset: () => {
+    current = 0;
+    if (location.hash === '#/crew') route();
+    else goTo('crew');
+    refreshSpend();
+  },
+});
 
 async function route() {
   let id = location.hash.match(/^#\/(\w+)/)?.[1] ?? 'crew';

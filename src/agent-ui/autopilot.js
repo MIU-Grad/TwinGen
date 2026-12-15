@@ -18,6 +18,14 @@ export function setApprovalsMode(mode) {
   localStorage.setItem(KEY, mode === 'auto' ? 'auto' : 'manual');
 }
 
+// Stop in the footer holds autopilot too, until Resume: a stopped crew stays stopped.
+const HOLD_KEY = 'twingen.agent.hold';
+export const autopilotHeld = () => localStorage.getItem(HOLD_KEY) === '1';
+export function setAutopilotHeld(held) {
+  if (held) localStorage.setItem(HOLD_KEY, '1');
+  else localStorage.removeItem(HOLD_KEY);
+}
+
 /**
  * The next thing autopilot does on this build: { key, label, action, arg } (key names the step, so
  * the same step is never sent twice), { pause } when it needs you, or null when there is nothing to

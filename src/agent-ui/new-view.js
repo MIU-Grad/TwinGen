@@ -10,7 +10,7 @@ import { renderSpec, writingView } from './spec-cards.js';
 import { thread } from './thread.js';
 import { buildLaunch, renderRun } from './run-view.js';
 import { agentOrb, readingView, thinkingCard } from './reading.js';
-import { autopilotNext, autopilotOn, setApprovalsMode } from './autopilot.js';
+import { autopilotHeld, autopilotNext, autopilotOn, setApprovalsMode, setAutopilotHeld } from './autopilot.js';
 import { SOURCES, answersMessage, builtStation, clarifierThread, lastTurn, questionsOf, reachOf, replyIntro, topicCounts, topicGroups } from './model.js';
 
 const BUILD_KEY = 'twingen.agent.build';
@@ -34,8 +34,12 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
   let alive = true;
   let stopEvents = () => {};
   let poll = 0;
+  // The footer's Stop and Resume (controls.js) hold or free autopilot: show it at once.
+  const onControl = () => paint();
+  window.addEventListener('twingen:control', onControl);
   leave = () => {
     alive = false;
+    window.removeEventListener('twingen:control', onControl);
     document.body.classList.remove('ag-is-working');
     stopEvents();
     clearTimeout(poll);
@@ -251,6 +255,10 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
   function runAutopilot(b) {
     state.autoStatus = null;
     if (!autopilotOn() || !b || state.sending) return;
+    if (autopilotHeld()) {
+      state.autoStatus = { pause: 'You stopped the crew. Nothing new starts until you resume.', held: true };
+      return;
+    }
     if (b.error && !b.busy) {
       state.autoStatus = { pause: b.error, retry: true };
       return;
@@ -271,6 +279,11 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
     toast('Autopilot off: you approve each step');
     paint();
   };
+  actions.autoResume = () => {
+    setAutopilotHeld(false);
+    state.autoDone.clear();
+    window.dispatchEvent(new Event('twingen:control'));
+  };
   actions.autoRetry = () => {
     state.autoDone.clear();
     paint();
@@ -290,9 +303,10 @@ function autopilotBar(state, b, step, actions) {
     : b.review?.status && b.review.status !== 'running' ? 'Done: the station is built and reviewed.'
       : working ? 'The crew is working. Autopilot takes the next step when it finishes.' : 'Nothing to do right now.';
   return h('div', { class: `ag-autobar${s?.pause ? ' is-paused' : working || s?.label ? ' is-on' : ''}`, role: 'status' },
-    h('span', { class: 'ag-autobar-mark' }, icon(s?.pause ? 'circle-alert' : 'zap', 15)),
-    h('p', {}, h('strong', {}, s?.pause ? 'Autopilot is waiting for you. ' : 'Autopilot. '), s?.pause ?? s?.label ?? idle),
+    h('span', { class: 'ag-autobar-mark' }, icon(s?.held ? 'pause' : s?.pause ? 'circle-alert' : 'zap', 15)),
+    h('p', {}, h('strong', {}, s?.held ? 'Autopilot is paused. ' : s?.pause ? 'Autopilot is waiting for you. ' : 'Autopilot. '), s?.pause ?? s?.label ?? idle),
     h('div', { class: 'ag-autobar-actions' },
+      s?.held && h('button', { type: 'button', class: 'ag-btn is-small', onclick: actions.autoResume }, icon('play', 14), 'Resume'),
       s?.pause && s.retry && h('button', { type: 'button', class: 'ag-btn is-small', onclick: actions.autoRetry }, icon('rotate-ccw', 14), 'Try again'),
       s?.pause && step !== 'brief' && /saved run/.test(s.pause) && h('a', { class: 'ag-btn is-small', href: '#/crew' }, 'Meet the crew'),
       h('button', { type: 'button', class: 'ag-btn is-small is-ghost', onclick: actions.takeOver, title: 'Switch to approving each step yourself' }, icon('user', 14), 'Take over')));

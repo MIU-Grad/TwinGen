@@ -2013,3 +2013,122 @@ body.agent-page {
   .ag-bubble-body b { animation: none !important; opacity: 1; transform: none; }
   .ag-bubble-dots { display: none; }
 }
+
+/* ---------- the footer: back and where you are | the crew console | next ---------- */
+.ag-stepfoot-inner { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); padding: 10px 24px; min-height: 60px; }
+.ag-stepfoot-start { display: inline-flex; align-items: center; gap: 18px; min-width: 0; }
+.ag-stepfoot-inner > .ag-console { justify-self: center; }
+
+/* The crew console: a capsule with a status light, Stop and Start over. */
+.ag-console {
+  --tone: var(--subtle);
+  position: relative; display: inline-flex; align-items: center; gap: 4px; height: 42px; padding: 4px 4px 4px 14px;
+  border-radius: 999px; border: 1px solid var(--border-strong);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.01)), var(--panel);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 8px 28px rgba(0, 0, 0, 0.4);
+  transition: border-color 0.4s var(--ease), box-shadow 0.4s var(--ease);
+}
+.ag-console[data-state="working"], .ag-console[data-state="stopping"] { --tone: var(--accent); border-color: rgba(0, 193, 182, 0.35); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 8px 28px rgba(0, 0, 0, 0.4), 0 0 24px rgba(0, 193, 182, 0.12); }
+.ag-console[data-state="held"] { --tone: var(--warn); border-color: rgba(240, 180, 41, 0.35); }
+.ag-console[data-state="offline"] { --tone: var(--danger); }
+.ag-console-status { display: inline-flex; align-items: center; gap: 10px; padding-right: 8px; min-width: 132px; }
+.ag-console-light { position: relative; width: 9px; height: 9px; flex: none; border-radius: 50%; background: var(--tone); transition: background-color 0.4s var(--ease); }
+.ag-console[data-state="idle"] .ag-console-light { background: transparent; box-shadow: inset 0 0 0 1.5px var(--subtle); }
+.ag-console[data-state="working"] .ag-console-light::after, .ag-console[data-state="stopping"] .ag-console-light::after {
+  content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--tone); animation: ag-live 1.6s ease-out infinite;
+}
+.ag-console[data-state="held"] .ag-console-light { animation: ag-console-blink 2.4s ease-in-out infinite; }
+@keyframes ag-console-blink { 50% { opacity: 0.35; } }
+.ag-console-text { display: grid; line-height: 1.1; }
+.ag-console-text small { font: 10px var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--subtle); }
+.ag-console-text strong { font-size: 13px; font-weight: 550; color: var(--text); white-space: nowrap; }
+.ag-console-sep { width: 1px; height: 22px; margin: 0 4px; background: var(--border-strong); }
+.ag-console-btn {
+  display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 13px; border: 1px solid transparent; border-radius: 999px;
+  background: transparent; color: var(--muted); font: inherit; font-size: 13px; font-weight: 500; white-space: nowrap; cursor: pointer;
+  transition: background-color 0.2s var(--ease), color 0.2s var(--ease), border-color 0.2s var(--ease);
+}
+.ag-console-btn:hover:not(:disabled) { background: var(--raise-2); color: var(--text); }
+.ag-console-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ag-console-btn:disabled { opacity: 0.38; cursor: not-allowed; }
+.ag-console-btn.is-stop:not(:disabled) { color: var(--text); }
+.ag-console-btn.is-armed { background: rgba(240, 180, 41, 0.14); border-color: rgba(240, 180, 41, 0.45); color: var(--warn); animation: ag-rise 0.25s var(--ease); }
+.ag-console-btn.is-resume { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent-text); }
+.ag-console-btn.is-reset:hover:not(:disabled) { background: rgba(255, 107, 107, 0.1); color: var(--danger); }
+.ag-console-btn.is-reset:hover:not(:disabled) .ag-icon { animation: ag-console-spin 0.6s var(--ease); }
+@keyframes ag-console-spin { from { transform: rotate(0); } to { transform: rotate(-360deg); } }
+
+/* Start over: the dialog that says what goes and what stays. */
+.ag-reset {
+  width: min(640px, calc(100vw - 32px)); padding: 26px; border-radius: 16px; border: 1px solid var(--border-strong);
+  background: linear-gradient(180deg, rgba(255, 107, 107, 0.05), transparent 120px), var(--panel); color: var(--text);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6); animation: ag-enter 0.35s var(--ease);
+}
+.ag-reset::backdrop { background: rgba(5, 6, 8, 0.7); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.ag-reset-head { display: flex; gap: 16px; align-items: flex-start; }
+.ag-reset-mark { display: grid; place-items: center; flex: none; width: 46px; height: 46px; border-radius: 50%; color: var(--danger); background: rgba(255, 107, 107, 0.1); border: 1px solid rgba(255, 107, 107, 0.35); }
+.ag-reset h2 { margin: 2px 0 4px; font-size: 21px; font-weight: 600; letter-spacing: -0.02em; }
+.ag-reset-head p { margin: 0; color: var(--muted); font-size: 14px; }
+.ag-reset-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 22px 0 14px; }
+.ag-reset-cols section { padding: 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--raise); }
+.ag-reset-cols section.is-gone { border-color: rgba(255, 107, 107, 0.25); }
+.ag-reset-cols h3 { margin: 0 0 10px; font: 11px var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--subtle); }
+.ag-reset-cols .is-gone h3 { color: var(--danger); }
+.ag-reset-cols .is-kept h3 { color: var(--accent); }
+.ag-reset-cols ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 9px; }
+.ag-reset-cols li { display: grid; grid-template-columns: 16px 1fr; gap: 9px; font-size: 13px; line-height: 1.4; color: var(--muted); }
+.ag-reset-cols li .ag-icon { margin-top: 1px; color: var(--subtle); }
+.ag-reset-warn { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; font-size: 13px; color: var(--warn); background: var(--warn-soft); }
+.ag-reset-warn .ag-icon { flex: none; margin-top: 1px; }
+.ag-reset-check { display: flex; align-items: center; gap: 10px; font-size: 13.5px; color: var(--muted); cursor: pointer; }
+.ag-reset-check input { width: 16px; height: 16px; accent-color: var(--accent); }
+.ag-reset-check strong { color: var(--text); font-weight: 550; }
+.ag-reset-progress { display: flex; align-items: center; gap: 8px; min-height: 20px; margin: 14px 0 0; font-size: 13px; color: var(--muted); }
+.ag-reset-progress:empty { display: none; }
+.ag-reset-progress .ag-icon { flex: none; color: var(--accent); }
+.ag-reset.is-working .ag-reset-progress .ag-icon { animation: ag-console-spin 0.9s linear infinite reverse; }
+.ag-reset-progress.is-error, .ag-reset-progress.is-error .ag-icon { color: var(--danger); }
+.ag-reset-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+.ag-btn.is-danger { background: rgba(255, 107, 107, 0.14); border-color: rgba(255, 107, 107, 0.5); color: #ffd6d6; }
+.ag-btn.is-danger:hover:not(:disabled) { background: rgba(255, 107, 107, 0.24); border-color: var(--danger); }
+
+@media (max-width: 1100px) {
+  .ag-stepfoot-count { font-size: 0; gap: 0; }
+  .ag-stepfoot-locked small { display: none; }
+}
+@media (max-width: 900px) {
+  .ag-stepfoot-inner { grid-template-columns: auto 1fr auto; gap: 10px; padding: 8px 12px; }
+  .ag-stepfoot-start .ag-btn { font-size: 0; gap: 0; width: 38px; padding: 0; }
+  .ag-console { padding-left: 11px; }
+  .ag-console-status { min-width: 0; padding-right: 2px; }
+  .ag-console-text, .ag-console-sep { display: none; }
+  .ag-console-btn { padding: 0 10px; }
+}
+@media (max-width: 560px) {
+  .ag-console-btn span { display: none; }
+  .ag-stepfoot-locked .ag-btn { padding: 0 12px; }
+  .ag-reset-cols { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ag-console-light::after, .ag-console[data-state="held"] .ag-console-light, .ag-console-btn .ag-icon, .ag-reset.is-working .ag-reset-progress .ag-icon { animation: none !important; }
+}
+
+/* The console as one capsule of three equal, standalone cells: status, Stop, Start over. */
+.ag-console { display: grid; grid-template-columns: repeat(3, 152px); gap: 4px; height: 44px; padding: 4px; }
+.ag-console-sep { display: none; }
+.ag-console-status, .ag-console-btn {
+  height: 100%; min-width: 0; padding: 0 14px; justify-content: center; gap: 9px;
+  border-radius: 999px; border: 1px solid var(--border); background: rgba(255, 255, 255, 0.035);
+}
+.ag-console-status { cursor: default; }
+.ag-console-text { justify-items: start; }
+.ag-console[data-state="working"] .ag-console-status, .ag-console[data-state="stopping"] .ag-console-status { border-color: rgba(0, 193, 182, 0.3); background: rgba(0, 193, 182, 0.07); }
+.ag-console[data-state="held"] .ag-console-status { border-color: rgba(240, 180, 41, 0.3); background: rgba(240, 180, 41, 0.07); }
+.ag-console[data-state="offline"] .ag-console-status { border-color: rgba(255, 107, 107, 0.3); background: rgba(255, 107, 107, 0.07); }
+.ag-console-btn:hover:not(:disabled) { border-color: var(--border-strong); }
+.ag-console-btn:disabled { opacity: 1; color: var(--subtle); background: rgba(255, 255, 255, 0.02); border-color: var(--border-soft); }
+.ag-console-btn:disabled .ag-icon { opacity: 0.5; }
+@media (max-width: 900px) {
+  .ag-console { grid-template-columns: repeat(3, auto); }
+  .ag-console-status, .ag-console-btn { padding: 0 12px; }
+}
