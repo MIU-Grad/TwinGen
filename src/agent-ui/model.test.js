@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { ROLES, RUNS_ON, PRESETS, EFFORTS, defaultCrew } from '../../agent/server/crew.mjs';
 import {
   FLOW, GROUPS, answersMessage, crewMakeup, modelLineup, modelLook, buildProgress, builtStation, changeRow, clarifierThread, clock, criteriaOf, crewMembers,
-  guessSections, guessSubject, guessesOf, layoutPlan, mockAllCrew, mockMode, mockProblems, mockScenarios, nodeOf, presetCrew, phasesOf, preparingNote, previousRevision, questionsOf, replyIntro, topicGroups, briefSections, topicCells, questionLimit, reachOf, roleChoices, roundProblems, sandboxProblem, specNumbers, timelineOf, topicCounts, withRole, writingNow, writingRows,
+  guessSections, guessSubject, guessesOf, layoutPlan, mockAllCrew, mockMode, mockProblems, mockScenarios, nodeOf, presetCrew, phasesOf, preparingNote, previousRevision, questionsOf, replyIntro, topicGroups, briefSections, topicCells, questionLimit, reachOf, roleChoices, roundProblems, sandboxProblem, specNumbers, timelineOf, topicCounts, withRole, writingNow, writingRows, lineBuildNow, lineBuildRows,
 } from './model.js';
 
 const json = (file) => JSON.parse(readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8'));
@@ -312,10 +312,15 @@ describe('Mock for the whole crew', () => {
 
   it('offers one scenario per saved conversation, saying which roles replay another station', () => {
     const scenarios = mockScenarios(full());
-    expect(scenarios.map((x) => x.id)).toEqual(['bearing-press', 'labelling']);
+    expect(scenarios.map((x) => x.id)).toEqual(['bearing-press', 'labelling', 'toy-car-line']);
     const labelling = scenarios.find((x) => x.id === 'labelling');
     expect(labelling.own).toEqual(['clarifier', 'specWriter']);
     expect(labelling.other.map((o) => o.role)).toEqual(['builder', 'fixer', 'reviewer']);
+    // The saved line (step 1.4): its Builder replays the line build, not the bearing press.
+    const line = scenarios.find((x) => x.id === 'toy-car-line');
+    expect(line).toMatchObject({ kind: 'line', own: ['clarifier', 'specWriter'] });
+    expect(line.other.find((o) => o.role === 'builder').set).toMatch(/line build replayed/);
+    expect(mockAllCrew(full(), 'toy-car-line').roles.builder.mock).toBe('line-demo');
   });
 
   it('puts every role on Mock on the same station in one step, and back live with a preset', () => {
@@ -375,5 +380,37 @@ describe('the writing screen (Documents step, while the spec writer works)', () 
     const done = { items: progress.items.map((i) => ({ ...i, status: 'done' })) };
     expect(writingNow(done).text).toBe('Every document is written');
     expect(writingNow({ items: [] }).text).toBe('Starting');
+  });
+});
+
+describe('a line build (the Build step of a line, step 1.4)', () => {
+  const at = (s) => new Date(Date.UTC(2026, 11, 15, 22, 0, s)).toISOString();
+  const record = {
+    status: 'running',
+    steps: [
+      { key: 'product', code: 'Product', name: 'Wooden toy car', status: 'passed', startedAt: at(0), finishedAt: at(50), result: { report: { passed: true, problems: [], stages: ['body', 'drilled', 'axled'] } } },
+      { key: 'st1', code: 'ST1', name: 'Drill axle holes', status: 'failed', startedAt: at(50), finishedAt: at(110), result: { report: { problems: [{ check: 'outside' }], criteria: [{ checkedBy: 'code', result: 'pass' }, { checkedBy: 'code', result: 'fail' }, { checkedBy: 'reviewer', result: 'notChecked' }] } } },
+      { key: 'st2', code: 'ST2', name: 'Insert axles', status: 'running', startedAt: at(110) },
+      { key: 'line', code: 'Line', name: 'Toy car line, joined', status: 'waiting' },
+    ],
+  };
+
+  it('says what each finished step came to, and how long it took', () => {
+    const rows = lineBuildRows(record);
+    expect(rows.map((row) => row.took)).toEqual(['0:50', '1:00', null, null]);
+    expect(rows[0].outcome).toBe('Checked: 3 stages made, named and disposed');
+    expect(rows[1].outcome).toBe('1 of 2 code criteria pass, 1 check problem');
+    expect(rows[2].outcome).toBeNull();
+    expect(lineBuildRows(null)).toEqual([]);
+  });
+
+  it('names the step at work, then how the build ended', () => {
+    expect(lineBuildNow(record)).toMatchObject({ text: 'Building ST2 Insert axles (3 of 4)', index: 2, done: 2, total: 4 });
+    const line = { key: 'line', code: 'Line', status: 'passed', result: { report: { passed: true, line: { finished: true, completed: 20, runSize: 20, rejected: 1, seconds: 430 } } } };
+    const done = { status: 'failed', steps: [...record.steps.slice(0, 2), { ...record.steps[2], status: 'passed', finishedAt: at(170) }, line] };
+    expect(lineBuildNow(done).text).toBe('Built with problems in ST1');
+    expect(lineBuildRows(done)[3].outcome).toBe('Ran the whole run: 20 of 20 done, 1 rejected within 430 s');
+    const skipped = { status: 'failed', steps: [{ key: 'product', code: 'Product', status: 'failed', result: { report: { passed: false, problems: ['a', 'b'], stages: [] } } }, { key: 'st1', code: 'ST1', status: 'skipped', result: { why: 'The product failed its check, and every station builds on it.' } }] };
+    expect(lineBuildRows(skipped).map((row) => row.outcome)).toEqual(['The product check found 2 problems', 'The product failed its check, and every station builds on it.']);
   });
 });

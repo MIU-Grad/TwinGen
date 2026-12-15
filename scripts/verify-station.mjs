@@ -5,6 +5,9 @@
 // validated and its code acceptance criteria judged on the running station (src/verify/SpecChecks.js).
 // The station's code is also held to the import rules of generated code (src/station/importRules.js,
 // the same check as npm run check:imports): a station that imports what it may not fails.
+// A line (a manifest whose read-out has a Line State, kit/Line.js) gets a station's triangle budget
+// for each of its stations, and must finish its whole run within --run seconds (the lineRun check):
+// a line still running then has a station waiting or holding for ever (step 1.4 of the line builder).
 //
 //   npm run verify -- <station-id> [more ids] [options]
 //
@@ -42,6 +45,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { checkFolders } from './check-imports.mjs';
+import { lineRunCheck } from '../src/verify/StationChecks.js';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CAP = { memory: '4G', cpu: '400%' };
@@ -285,6 +289,13 @@ async function verifyStation(chromium, baseUrl, id) {
     await page.evaluate((time) => window.__station.seek(time), options.run);
     const { report, fields } = await page.evaluate(() => ({ report: window.__station.report(), fields: window.__station.fields() }));
     Object.assign(result, report, { fields });
+    // A line (its read-out has a Line State) must finish its whole run within the checked time.
+    const line = lineRunCheck(fields, options.run);
+    if (line) {
+      const { problem, ...rest } = line;
+      result.line = rest;
+      if (problem) result.problems.push(problem);
+    }
     let specPassed = true;
 
     const found = options.spec ? findSpec(id) : null;

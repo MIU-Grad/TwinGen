@@ -261,9 +261,16 @@ export class ProductionLine {
     this.emit();
   }
 
-  /** Units a station kept back (a reject bin): each station's `rejects` counter, if it has one. */
+  /**
+   * Units a station kept back (a reject bin): each station's `rejects` counter, if it has one.
+   * `rejected` is read too: builders name it either way, and a reject the line doesn't count
+   * stays "in process" for ever, so the run never finishes (the first real line, D44).
+   */
   get rejected() {
-    return this.stations?.reduce((sum, station) => sum + (Number(station.cycle.status.rejects) || 0), 0) ?? 0;
+    return this.stations?.reduce((sum, station) => {
+      const { rejects, rejected } = station.cycle.status;
+      return sum + (Number(rejects ?? rejected) || 0);
+    }, 0) ?? 0;
   }
 
   get running() {
@@ -320,6 +327,8 @@ export function lineFields(stationNames) {
 export function lineRuntime(line, { cameraManager = null, controls = null } = {}) {
   return {
     get root() { return line.root; },
+    // The automatic checks allow a line the triangle budget of a station for each of its stations.
+    stationCount: line.specs.length,
     async show() {
       await line.show();
       cameraManager?.frameObject(line.root, controls);

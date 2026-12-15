@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { getBuiltInScene } from '../station/registry.js';
-import { StationRun } from './StationChecks.js';
+import { StationRun, budgetFor } from './StationChecks.js';
 
 /*
  * The test address: opens one station at a chosen moment and view, for screenshots and checks.
@@ -158,7 +158,7 @@ export class StationProbe {
     if (!runtime) return null;
     if (!this.run || time < this.run.time - 1e-9) {
       if (this.run) runtime.reset();
-      this.run = new StationRun(runtime);
+      this.run = new StationRun(runtime, { budget: budgetFor(runtime) });
     }
     this.run.advanceTo(time);
     this.hook.time = Number(this.run.time.toFixed(3));

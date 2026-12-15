@@ -104,6 +104,15 @@ describe('a line', () => {
     expect(Math.max(...line.belts.map((belt) => belt.capacity))).toBeGreaterThan(1);
   });
 
+  it("counts each station's rejects, under either name", () => {
+    const line = exampleLine('straight');
+    line.build();
+    line.stations[0].cycle.status.rejects = 1;
+    line.stations[2].cycle.status.rejected = 2;
+    expect(line.rejected).toBe(3);
+    expect(line.status.inProcess).toBe(line.released - line.completed - 3);
+  });
+
   it('gives each belt as a buffer for the simulation model', () => {
     const line = exampleLine('L');
     line.build();

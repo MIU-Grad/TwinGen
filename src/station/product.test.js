@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { IMPORT_ROOTS } from './importRules.js';
+import { exportsOf, listedNames, productDocProblems, productProblems } from './productRules.js';
 
 // A line's product folder (D36, section 26 step 6): `product/index.js` is the code every station
 // of the line imports, and `product/PRODUCT.md` is what the station builders read instead of that
@@ -10,7 +11,9 @@ import { IMPORT_ROOTS } from './importRules.js';
 // src/station/examples/:
 //   - PRODUCT.md has a "## Stages" list and a "## Exports" list (each item starts with `name`);
 //   - the exports listed are exactly the ones index.js has, and include createProduct and STAGES;
-//   - the stages listed are STAGES, in order, and so are the line spec's (line/line-spec.json).
+//   - the stages listed are STAGES, in order, and so are the line spec's (line/line-spec.json);
+//   - each stage can be made, is named and disposes (productRules.js productProblems, which the
+//     builder's product step runs too: scripts/check-product.mjs).
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -18,15 +21,6 @@ const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 const LINES = IMPORT_ROOTS.flatMap((root) => readdirSync(path.join(REPO, root), { withFileTypes: true })
   .filter((entry) => entry.isDirectory() && existsSync(path.join(REPO, root, entry.name, 'product', 'index.js')))
   .map((entry) => `${root}${entry.name}`));
-
-/** The `names` that start the items of one "## <title>" list in PRODUCT.md. */
-function listedNames(markdown, title) {
-  const section = markdown.split(/^## /m).find((part) => part.startsWith(`${title}\n`));
-  if (!section) return null;
-  return [...section.matchAll(/^- `(\w[\w-]*)/gm)].map((match) => match[1]);
-}
-
-const exportsOf = (source) => [...source.matchAll(/^export (?:async )?(?:function|class|const|let) (\w+)/gm)].map((match) => match[1]);
 
 describe('the line products', () => {
   it('include the example line', () => {
@@ -60,5 +54,14 @@ describe.each(LINES)('the product of %s', (line) => {
       const spec = JSON.parse(readFileSync(specFile, 'utf8'));
       expect(spec.product.stages.map((entry) => entry.stage)).toEqual([...STAGES]);
     }
+  });
+
+  it('makes every stage of the line spec, named and disposable (productRules.js)', async () => {
+    const specFile = path.join(REPO, line, 'line', 'line-spec.json');
+    const module = await import(/* @vite-ignore */ path.join(folder, 'index.js'));
+    const spec = existsSync(specFile) ? JSON.parse(readFileSync(specFile, 'utf8')) : null;
+    const stages = spec ? spec.product.stages.map((entry) => entry.stage) : [...module.STAGES];
+    expect(productDocProblems(readFileSync(markdownFile, 'utf8'), readFileSync(path.join(folder, 'index.js'), 'utf8'), stages)).toEqual([]);
+    if (spec) expect(productProblems(module, { id: spec.product.id, stages })).toEqual([]);
   });
 });

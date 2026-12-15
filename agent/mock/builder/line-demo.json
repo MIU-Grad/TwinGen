@@ -1,0 +1,133 @@
+{
+  "kind": "line",
+  "station": "line-demo",
+  "recorded": "20261215",
+  "report": {
+    "passed": true,
+    "time": 120,
+    "triangles": 44500,
+    "meshes": 280,
+    "problems": [],
+    "warnings": [],
+    "consoleErrors": 0,
+    "criteria": [],
+    "line": {
+      "finished": true,
+      "state": "FINISHED",
+      "released": 6,
+      "runSize": 6,
+      "completed": 6,
+      "rejected": 0,
+      "seconds": 120
+    }
+  },
+  "result": {
+    "report": {
+      "passed": true,
+      "time": 120,
+      "triangles": 44500,
+      "meshes": 280,
+      "problems": [],
+      "warnings": [],
+      "consoleErrors": 0,
+      "criteria": [],
+      "line": {
+        "finished": true,
+        "state": "FINISHED",
+        "released": 6,
+        "runSize": 6,
+        "completed": 6,
+        "rejected": 0,
+        "seconds": 120
+      }
+    },
+    "data": {
+      "belts": [
+        {
+          "from": "line-demo-p1",
+          "to": "line-demo-p2",
+          "length": 2.1,
+          "capacity": 5,
+          "travelSeconds": 7.3
+        },
+        {
+          "from": "line-demo-p2",
+          "to": "line-demo-p3",
+          "length": 4.557,
+          "capacity": 10,
+          "travelSeconds": 15.49
+        }
+      ],
+      "stations": [
+        {
+          "id": "line-demo-p1",
+          "code": "P1",
+          "name": "Red puck press",
+          "takes": "empty",
+          "gives": "one",
+          "position": [
+            0,
+            0
+          ],
+          "headingDeg": 0,
+          "cycleSeconds": null
+        },
+        {
+          "id": "line-demo-p2",
+          "code": "P2",
+          "name": "Yellow puck press",
+          "takes": "one",
+          "gives": "two",
+          "position": [
+            4,
+            0
+          ],
+          "headingDeg": 0,
+          "cycleSeconds": null
+        },
+        {
+          "id": "line-demo-p3",
+          "code": "P3",
+          "name": "Blue puck press",
+          "takes": "two",
+          "gives": "three",
+          "position": [
+            6.8,
+            4
+          ],
+          "headingDeg": -90,
+          "cycleSeconds": null
+        }
+      ],
+      "runSize": 6,
+      "expectedRunSeconds": 120,
+      "template": "L"
+    },
+    "shots": [
+      {
+        "file": "agent/mock/builder/line-demo/t8-iso.jpg",
+        "time": 8,
+        "cam": "iso",
+        "criterion": null
+      },
+      {
+        "file": "agent/mock/builder/line-demo/t30-iso.jpg",
+        "time": 30,
+        "cam": "iso",
+        "criterion": null
+      },
+      {
+        "file": "agent/mock/builder/line-demo/t8-top.jpg",
+        "time": 8,
+        "cam": "top",
+        "criterion": null
+      },
+      {
+        "file": "agent/mock/builder/line-demo/t30-top.jpg",
+        "time": 30,
+        "cam": "top",
+        "criterion": null
+      }
+    ]
+  }
+}

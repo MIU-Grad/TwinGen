@@ -43,7 +43,7 @@ export function renderLineDocs(state, actions) {
         ])),
 
     approved && h('div', { class: 'ag-approved' }, icon('shield-check', 18),
-      h('p', {}, h('strong', {}, 'The line is frozen. '), 'The line spec and every station spec are approved together. Building a whole line comes with the next step of the line builder.')),
+      h('p', {}, h('strong', {}, 'The line is frozen. '), 'The line spec and every station spec are approved together. Next, build the line: the product first, then each station, then the line itself.')),
 
     s.problems.length > 0 && h('div', { class: 'ag-banner is-danger', role: 'alert' }, icon('circle-alert', 16),
       h('div', {}, h('p', {}, h('strong', {}, `The checks found ${s.problems.length} problem${s.problems.length === 1 ? '' : 's'}, so the line cannot be approved yet. `), 'Each names its document. Ask the Spec writer to fix them.'),

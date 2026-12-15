@@ -6,15 +6,23 @@
  * a token or the records still get a working Build mode, and the tests stay repeatable.
  *
  *   node agent/mock/make-mock-set.mjs          (run on the machine that has the run records)
+ *   node agent/mock/make-mock-set.mjs --line   only the line set (step 1.4): added to the manifest,
+ *                                              everything else left as it is
+ *
+ * The line set (kind 'line'): the clarifier's conversation and the spec writer's documents of one
+ * live line run made on the page (a build record in agent/builds/), and a line build: each step
+ * replays the saved bearing-press build, and the line step is the handbook's example line (EX4)
+ * with its verify report and screenshots (no line was built live yet: milestone 6).
  *
  * Writes agent/mock/manifest.json and one folder per role. Screenshots are shrunk to 960 px
- * JPEGs with ffmpeg. Re-run it when a better recording exists; the sources are listed below.
+ * JPEGs with ffmpeg (or sips on a Mac without it). Re-run it when a better recording exists; the sources are listed below.
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { upgradeTurn } from '../clarifier/brief.mjs';
+import { lineData } from '../line-builder/line-files.mjs';
 import { readTranscript } from '../server/transcript.mjs';
 import { readLoop, readSummary } from '../server/records.mjs';
 
@@ -32,7 +40,13 @@ const round = (value, digits = 4) => (value == null ? null : Number(value.toFixe
 function shot(source, name) {
   const target = path.join(HERE, name);
   mkdirSync(path.dirname(target), { recursive: true });
-  execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-i', source, '-vf', 'scale=960:-2', '-q:v', '5', target]);
+  try {
+    execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-i', source, '-vf', 'scale=960:-2', '-q:v', '5', target]);
+  } catch (error) {
+    // No ffmpeg (a Mac without it): macOS's own sips makes the same 960 px JPEG.
+    if (error.code !== 'ENOENT') throw error;
+    execFileSync('sips', ['-s', 'format', 'jpeg', '-s', 'formatOptions', '60', '--resampleWidth', '960', source, '--out', target], { stdio: 'ignore' });
+  }
   return path.relative(REPO, target);
 }
 
@@ -59,6 +73,77 @@ const SOURCES = {
     { id: 'st2-loop', name: 'ST2 review loop: accepted after 2 fix rounds', loop: 'agent/review/runs/loop/st2-loop-sonnet-20261210-1700', station: 'st2-loop-sonnet', reviewer: 'opus' },
   ],
 };
+
+// The line set (step 1.4). `build` is a page build of a 3-station line (git-ignored, on this machine).
+const LINE_SOURCES = {
+  build: { id: 'toy-car-line', name: 'Wooden toy car line, 3 stations (live run of 2026-12-15)', dir: 'agent/builds/cb773a1b' },
+  verify: { id: 'line-demo', name: "A line build replayed: the bearing-press build for each step, then the handbook's example line (EX4)", dir: 'agent/pilot/runs/line-demo-verify-20261215', station: 'line-demo', shots: ['t8-iso', 't30-iso', 't8-top', 't30-top'] },
+};
+
+/** The line set into agent/mock/, and into the manifest beside what is there. */
+async function makeLineSet() {
+  const manifest = json(path.join(HERE, 'manifest.json'));
+  const record = json(at(LINE_SOURCES.build.dir, 'build.json'));
+  const { id, name } = LINE_SOURCES.build;
+  const keep = (list) => list.filter((entry) => entry.kind !== 'line');
+
+  // The clarifier: the conversation as it happened, turn by turn.
+  const log = record.clarifier.log.map((entry) => ({ user: entry.user, turn: upgradeTurn(entry.turn), costUsd: round(entry.costUsd), ms: entry.ms }));
+  write(path.join(HERE, `clarifier/${id}.json`), { model: record.clarifier.model, recorded: '20261215', station: record.clarifier.state.brief.station, log });
+  manifest.clarifier = [...keep(manifest.clarifier), { id, kind: 'line', name, model: record.clarifier.model, station: record.clarifier.state.brief.station, turns: log.length, costUsd: round(log.reduce((sum, entry) => sum + entry.costUsd, 0)), file: `agent/mock/clarifier/${id}.json` }];
+
+  // The spec writer: the documents as first written (revision 1), the calls' cost and time.
+  const first = record.spec.history[0];
+  const calls = record.ledger.filter((entry) => entry.role === 'specWriter');
+  const costUsd = round(calls.reduce((sum, entry) => sum + entry.costUsd, 0));
+  write(path.join(HERE, `spec-writer/${id}.json`), {
+    model: record.spec.model,
+    recorded: '20261215',
+    message: record.spec.message,
+    repairs: record.spec.repairs ?? 0,
+    costUsd,
+    ms: calls.reduce((sum, entry) => sum + (entry.ms ?? 0), 0),
+    calls: calls.map((entry) => ({ what: entry.what, costUsd: entry.costUsd, ms: entry.ms })),
+    line: first.line,
+    stations: first.line.stations.map((entry) => ({ id: entry.id, code: entry.code, spec: first.stations[entry.id] })),
+    changes: [],
+  });
+  manifest.specWriter = [...keep(manifest.specWriter), { id, kind: 'line', name, model: record.spec.model, station: first.line.meta.name, stations: first.line.stations.length, changes: [], file: `agent/mock/spec-writer/${id}.json` }];
+
+  // The line build: the example line's verify report, screenshots and line data.
+  const source = LINE_SOURCES.verify;
+  const report = json(at(source.dir, source.station, 'report.json'));
+  rmSync(path.join(HERE, `builder/${source.id}`), { recursive: true, force: true });
+  const shots = source.shots.map((shotName) => {
+    const entry = report.screenshots.find((item) => item.file.endsWith(`/${shotName}.png`));
+    return { file: shot(at(source.dir, source.station, `${shotName}.png`), `builder/${source.id}/${shotName}.jpg`), time: entry?.time ?? null, cam: entry?.cam ?? null, criterion: null };
+  });
+  const exampleSpec = json(at('src/station/examples/line-demo/line/line-spec.json'));
+  const { PUCK_PRESSES } = await import('../../src/station/examples/line-demo/press/PuckPressDefinition.js');
+  const pressSpecs = Object.fromEntries(exampleSpec.stations.map((entry, i) => {
+    const { bounds, ports } = PUCK_PRESSES[i];
+    return [entry.id, { layout: { footprint: { shape: 'rectangle', center: [0, (bounds.minZ + bounds.maxZ) / 2], size: [bounds.maxX - bounds.minX, bounds.maxZ - bounds.minZ] }, ports } }];
+  }));
+  const data = lineData(exampleSpec, pressSpecs, { slug: 'line-demo' });
+  const compact = { passed: report.passed, time: report.time, triangles: report.triangles, meshes: report.meshes, problems: report.problems, warnings: report.warnings, consoleErrors: report.consoleErrors.length, criteria: [], line: report.line };
+  write(path.join(HERE, `builder/${source.id}.json`), {
+    kind: 'line',
+    station: source.station,
+    recorded: source.dir.match(/(\d{8})/)[1],
+    report: compact,
+    result: { report: compact, data: { belts: data.belts, stations: data.stations, runSize: data.runSize, expectedRunSeconds: report.line?.seconds ?? null, template: data.template }, shots },
+  });
+  manifest.builder = [...keep(manifest.builder), { id: source.id, kind: 'line', name: source.name, station: source.station, file: `agent/mock/builder/${source.id}.json` }];
+
+  manifest.line = { made: new Date().toISOString().slice(0, 10), from: LINE_SOURCES.build.dir };
+  write(path.join(HERE, 'manifest.json'), manifest);
+  console.log(`line set written: clarifier and spec writer "${id}" (${first.line.stations.length} stations), builder "${source.id}"`);
+}
+
+if (process.argv.includes('--line')) {
+  await makeLineSet();
+  process.exit(0);
+}
 
 rmSync(path.join(HERE, 'clarifier'), { recursive: true, force: true });
 rmSync(path.join(HERE, 'spec-writer'), { recursive: true, force: true });

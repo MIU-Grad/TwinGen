@@ -1,0 +1,1748 @@
+{
+  "model": "haiku",
+  "recorded": "20261215",
+  "station": "Wooden toy car line",
+  "log": [
+    {
+      "user": "I want a small line for wooden toy cars, with three stations. ST1 drills two holes through the car body for the axles. ST2 is a robot that pushes the two axles with wheels into the holes. ST3 is a camera that checks all four wheels are on and pushes bad cars off into a bin. The cars ride on a belt between the stations, about one car every 15 seconds.",
+      "turn": {
+        "kind": "questions",
+        "reply": "Good, a three-station line with cars on a belt. I've set up the three stations in order and filled in most of the details. Five things still need your input:\n\n1. **Car size:** How big is one finished car (length × width × height in mm), and how big are the wheels? Default: body about 100 × 40 × 45 mm, wheels 30 mm across.\n2. **ST1 steps:** What happens to one car at the drill, step by step? Default: the car stops and is clamped on the belt, the drill goes down for hole 1, moves and drills hole 2, comes back up, the clamp releases and the car moves on.\n3. **ST2 steps:** What does the robot do, step by step? Default: the car stops, the robot picks an axle with its two wheels from a tray, pushes it into hole 1, picks the second axle and pushes it into hole 2, then releases the car.\n4. **ST3 steps:** What happens at the camera, step by step? Default: the car stops, the camera checks all four wheels, a car with all four passes on, and a car with a missing wheel is pushed off by a paddle into the bin.\n5. **ST2 robot type:** Which robot should push the axles? Default: a SCARA (a four-axis arm on a table, good for light parts).\n\nI've also assumed: a straight line from left to right, no floor limit, a belt 0.9 m high at 0.1 m/s, 20 cars per run, a target of 15 s or less per car at each station, and natural wood with steel axles. Tell me if any of these are wrong.",
+        "questions": [
+          {
+            "topic": "product",
+            "station": "",
+            "question": "How big is one finished car (length × width × height in mm), and how big are the wheels?",
+            "default": "Body about 100 × 40 × 45 mm, wheels 30 mm across."
+          },
+          {
+            "topic": "operations",
+            "station": "drill-holes",
+            "question": "What happens to one car at the drill, step by step?",
+            "default": "The car stops and is clamped on the belt, the drill goes down for hole 1, moves and drills hole 2, comes back up, the clamp releases and the car moves on."
+          },
+          {
+            "topic": "operations",
+            "station": "axle-insert",
+            "question": "What does the robot do to one car, step by step?",
+            "default": "The car stops, the robot picks an axle with two wheels from a tray, pushes it into hole 1, picks the second axle and pushes it into hole 2, then releases the car."
+          },
+          {
+            "topic": "operations",
+            "station": "wheel-check",
+            "question": "What happens at the camera, step by step?",
+            "default": "The car stops, the camera checks all four wheels, a car with all four passes on, and a car with a missing wheel is pushed off by a paddle into the bin."
+          },
+          {
+            "topic": "handling",
+            "station": "axle-insert",
+            "question": "Which robot should push the axles in?",
+            "default": "A SCARA (four-axis arm on a table, good for light parts)."
+          }
+        ],
+        "brief": {
+          "station": "Wooden toy car line",
+          "stations": [
+            {
+              "id": "drill-holes",
+              "code": "ST1",
+              "name": "Drill axle holes"
+            },
+            {
+              "id": "axle-insert",
+              "code": "ST2",
+              "name": "Insert axles"
+            },
+            {
+              "id": "wheel-check",
+              "code": "ST3",
+              "name": "Check wheels"
+            }
+          ],
+          "topics": [
+            {
+              "id": "stations",
+              "station": "",
+              "source": "user",
+              "value": "Three stations in flow order: ST1 drill-holes (drills two axle holes through the car body), ST2 axle-insert (robot pushes two axles with wheels into the holes), ST3 wheel-check (camera checks all four wheels and pushes bad cars into a bin)."
+            },
+            {
+              "id": "product",
+              "station": "",
+              "source": "open",
+              "value": ""
+            },
+            {
+              "id": "stages",
+              "station": "",
+              "source": "assumed",
+              "value": "Before ST1: plain wooden car body, no holes. After ST1: body with two through holes. After ST2: body with two axles and four wheels. After ST3: finished car (good cars only); bad cars go to the bin."
+            },
+            {
+              "id": "looks",
+              "station": "",
+              "source": "assumed",
+              "value": "Natural untreated light wood body, wooden wheels, 4 mm steel axle rods showing at the wheel ends."
+            },
+            {
+              "id": "layout",
+              "station": "",
+              "source": "assumed",
+              "value": "Straight line, flow left to right (+X): ST1, then ST2, then ST3."
+            },
+            {
+              "id": "floor",
+              "station": "",
+              "source": "assumed",
+              "value": "No floor limit."
+            },
+            {
+              "id": "transfer",
+              "station": "",
+              "source": "assumed",
+              "value": "Belt 0.9 m high, moves cars at 0.1 m/s; each station stops the car for its work; buffer gap of about 0.6 m between stations (holds one car). Cars enter the line at ST1 from the left and leave ST3 to the right. Cars arrive about every 15 s (user)."
+            },
+            {
+              "id": "runSize",
+              "station": "",
+              "source": "assumed",
+              "value": "20 cars per run."
+            },
+            {
+              "id": "purpose",
+              "station": "drill-holes",
+              "source": "user",
+              "value": "Drill two holes through the car body for the axles (ST1 Drill axle holes)."
+            },
+            {
+              "id": "parts",
+              "station": "drill-holes",
+              "source": "user",
+              "value": "One wooden car body in per car; two axle holes out, through the body. Hole size assumed 4.2 mm for a 4 mm axle."
+            },
+            {
+              "id": "supply",
+              "station": "drill-holes",
+              "source": "assumed",
+              "value": "Bodies arrive on the belt in a cradle; no tray needed."
+            },
+            {
+              "id": "operations",
+              "station": "drill-holes",
+              "source": "open",
+              "value": ""
+            },
+            {
+              "id": "handling",
+              "station": "drill-holes",
+              "source": "assumed",
+              "value": "One dedicated drilling unit: a drill head with a spindle on a short X slide over the belt, one machine, one operator position."
+            },
+            {
+              "id": "tooling",
+              "station": "drill-holes",
+              "source": "assumed",
+              "value": "4.2 mm drill bit, spindle motor, pneumatic clamp that holds the car in its cradle."
+            },
+            {
+              "id": "transport",
+              "station": "drill-holes",
+              "source": "assumed",
+              "value": "Belt in from the left, car stops at the drill, belt out to the right."
+            },
+            {
+              "id": "controls",
+              "station": "drill-holes",
+              "source": "assumed",
+              "value": "Control panel on the operator side, stack light, station sign on the back, side card showing state, current step and car count."
+            },
+            {
+              "id": "space",
+              "station": "drill-holes",
+              "source": "assumed",
+              "value": "About 3.5 m wide × 3.0 m deep, operator side at the front with walkway, fence and sign at the back."
+            },
+            {
+              "id": "cycleTime",
+              "station": "drill-holes",
+              "source": "assumed",
+              "value": "Target 12 s per car, under the 15 s belt rate."
+            },
+            {
+              "id": "outcomes",
+              "station": "drill-holes",
+              "source": "assumed",
+              "value": "Every car takes the same path."
+            },
+            {
+              "id": "kpis",
+              "station": "drill-holes",
+              "source": "assumed",
+              "value": "Cars per hour, drill utilisation, holes drilled count."
+            },
+            {
+              "id": "mustShow",
+              "station": "drill-holes",
+              "source": "assumed",
+              "value": "Both holes visible, straight through, same spacing; clamp holds the car while drilling."
+            },
+            {
+              "id": "variation",
+              "station": "drill-holes",
+              "source": "assumed",
+              "value": "Drill cycle varies ±5%; bit change every 500 holes taking 30 s; no scrap."
+            },
+            {
+              "id": "purpose",
+              "station": "axle-insert",
+              "source": "user",
+              "value": "A robot pushes the two axles with wheels into the two holes (ST2 Insert axles)."
+            },
+            {
+              "id": "parts",
+              "station": "axle-insert",
+              "source": "user",
+              "value": "Two axle-and-wheel assemblies per car (each axle carries two wheels, four wheels in total), pushed into the two holes. Axle 4 mm steel rod, wheels 30 mm wood (assumed sizes)."
+            },
+            {
+              "id": "supply",
+              "station": "axle-insert",
+              "source": "assumed",
+              "value": "Axle-and-wheel assemblies in a tray beside the belt (two per car), tray refilled by hand."
+            },
+            {
+              "id": "operations",
+              "station": "axle-insert",
+              "source": "open",
+              "value": ""
+            },
+            {
+              "id": "handling",
+              "station": "axle-insert",
+              "source": "open",
+              "value": ""
+            },
+            {
+              "id": "tooling",
+              "station": "axle-insert",
+              "source": "assumed",
+              "value": "Parallel gripper to pick an axle assembly; push tool with force sensing to press the axle into the hole."
+            },
+            {
+              "id": "transport",
+              "station": "axle-insert",
+              "source": "assumed",
+              "value": "Belt in from the left, car stops in the robot's reach, belt out to the right."
+            },
+            {
+              "id": "controls",
+              "station": "axle-insert",
+              "source": "assumed",
+              "value": "Control panel on the operator side, stack light, station sign on the back, side card showing state, current step and car count."
+            },
+            {
+              "id": "space",
+              "station": "axle-insert",
+              "source": "assumed",
+              "value": "About 3.5 m wide × 3.0 m deep, operator side at the front with walkway, fence and sign at the back."
+            },
+            {
+              "id": "cycleTime",
+              "station": "axle-insert",
+              "source": "assumed",
+              "value": "Target 10 s per car, under the 15 s belt rate."
+            },
+            {
+              "id": "outcomes",
+              "station": "axle-insert",
+              "source": "assumed",
+              "value": "Every car takes the same path."
+            },
+            {
+              "id": "kpis",
+              "station": "axle-insert",
+              "source": "assumed",
+              "value": "Cars per hour, robot utilisation, insertions per car, first-time insertion rate."
+            },
+            {
+              "id": "mustShow",
+              "station": "axle-insert",
+              "source": "assumed",
+              "value": "Both axles pushed fully into their holes, wheels on both ends of each axle visible."
+            },
+            {
+              "id": "variation",
+              "station": "axle-insert",
+              "source": "assumed",
+              "value": "Robot cycle varies ±5%; a jammed insertion stops the station for 30 s; no scrap."
+            },
+            {
+              "id": "purpose",
+              "station": "wheel-check",
+              "source": "user",
+              "value": "A camera checks all four wheels are on and pushes bad cars off into a bin (ST3 Check wheels)."
+            },
+            {
+              "id": "parts",
+              "station": "wheel-check",
+              "source": "user",
+              "value": "Nothing added; checks four wheels per car; rejected cars go to a bin."
+            },
+            {
+              "id": "supply",
+              "station": "wheel-check",
+              "source": "assumed",
+              "value": "None; cars arrive on the belt. Bin beside the belt at the back of the station."
+            },
+            {
+              "id": "operations",
+              "station": "wheel-check",
+              "source": "open",
+              "value": ""
+            },
+            {
+              "id": "handling",
+              "station": "wheel-check",
+              "source": "assumed",
+              "value": "One camera on a bracket above the belt, one pneumatic pusher paddle on the belt side; no robot."
+            },
+            {
+              "id": "tooling",
+              "station": "wheel-check",
+              "source": "assumed",
+              "value": "Camera with lighting, pneumatic pusher paddle, reject bin."
+            },
+            {
+              "id": "transport",
+              "station": "wheel-check",
+              "source": "assumed",
+              "value": "Belt in from the left, belt out to the right; rejects pushed off the belt side into the bin."
+            },
+            {
+              "id": "controls",
+              "station": "wheel-check",
+              "source": "assumed",
+              "value": "Control panel on the operator side, stack light, station sign on the back, side card showing state, current step, passed and rejected counts."
+            },
+            {
+              "id": "space",
+              "station": "wheel-check",
+              "source": "assumed",
+              "value": "About 3.5 m wide × 3.0 m deep, bin at the back beside the belt."
+            },
+            {
+              "id": "cycleTime",
+              "station": "wheel-check",
+              "source": "assumed",
+              "value": "Target 5 s per car (image and decide)."
+            },
+            {
+              "id": "outcomes",
+              "station": "wheel-check",
+              "source": "user",
+              "value": "Two paths: cars with all four wheels pass on; cars with a missing wheel are pushed off into the bin."
+            },
+            {
+              "id": "kpis",
+              "station": "wheel-check",
+              "source": "assumed",
+              "value": "Cars per hour, pass rate, rejects count."
+            },
+            {
+              "id": "mustShow",
+              "station": "wheel-check",
+              "source": "assumed",
+              "value": "Camera sees all four wheels; a rejected car is clearly pushed off the belt and into the bin."
+            },
+            {
+              "id": "variation",
+              "station": "wheel-check",
+              "source": "assumed",
+              "value": "Camera check varies ±0.5 s; reject rate about 5%; bin-full stop rare."
+            }
+          ],
+          "conflicts": [],
+          "notes": [
+            "The user said a car arrives about every 15 s; every station is planned to finish within 15 s per car.",
+            "Four wheels in total: two axle-and-wheel assemblies per car, each with two wheels.",
+            "Car size and wheel size were not given; defaults are in the questions."
+          ]
+        }
+      },
+      "costUsd": 0.0077,
+      "ms": 53317
+    },
+    {
+      "user": "- The product: your default is fine (Body about 100 × 40 × 45 mm, wheels 30 mm across.).\n- Operations, in order: your default is fine (The car stops, the camera checks all four wheels, a car with all four passes on, and a car with a missing wheel is pushed off by a paddle into the bin.).\n- What does the work: your default is fine (A SCARA (four-axis arm on a table, good for light parts).).",
+      "turn": {
+        "kind": "questions",
+        "reply": "Thanks. I've taken the car size, the ST3 camera steps and the SCARA for ST2 as you agreed. Two step lists are still missing, so I'm asking again:\n\n1. **ST1 steps:** What happens to one car at the drill, step by step? Default: the car stops and is clamped on the belt, the drill goes down for hole 1, moves and drills hole 2, comes back up, the clamp releases and the car moves on.\n2. **ST2 steps:** What does the robot do to one car, step by step? Default: the car stops, the robot picks an axle with two wheels from a tray, pushes it into hole 1, picks the second axle and pushes it into hole 2, then releases the car.",
+        "questions": [
+          {
+            "topic": "operations",
+            "station": "drill-holes",
+            "question": "What happens to one car at the drill, step by step?",
+            "default": "The car stops and is clamped on the belt, the drill goes down for hole 1, moves and drills hole 2, comes back up, the clamp releases and the car moves on."
+          },
+          {
+            "topic": "operations",
+            "station": "axle-insert",
+            "question": "What does the robot do to one car, step by step?",
+            "default": "The car stops, the robot picks an axle with two wheels from a tray, pushes it into hole 1, picks the second axle and pushes it into hole 2, then releases the car."
+          }
+        ],
+        "brief": {
+          "station": "Wooden toy car line",
+          "stations": [
+            {
+              "id": "drill-holes",
+              "code": "ST1",
+              "name": "Drill axle holes"
+            },
+            {
+              "id": "axle-insert",
+              "code": "ST2",
+              "name": "Insert axles"
+            },
+            {
+              "id": "wheel-check",
+              "code": "ST3",
+              "name": "Check wheels"
+            }
+          ],
+          "topics": [
+            {
+              "id": "stations",
+              "station": "",
+              "source": "user",
+              "value": "Three stations in flow order: ST1 drill-holes (drills two axle holes through the car body), ST2 axle-insert (robot pushes two axles with wheels into the holes), ST3 wheel-check (camera checks all four wheels and pushes bad cars into a bin)."
+            },
+            {
+              "id": "product",
+              "station": "",
+              "source": "accepted",
+              "value": "Wooden toy car: body about 100 × 40 × 45 mm, wheels 30 mm across. Cars ride on the belt between stations, about one car every 15 s."
+            },
+            {
+              "id": "stages",
+              "station": "",
+              "source": "assumed",
+              "value": "Before ST1: plain wooden car body, no holes. After ST1: body with two through holes. After ST2: body with two axles and four wheels. After ST3: finished car (good cars only); bad cars go to the bin."
+            },
+            {
+              "id": "looks",
+              "station": "",
+              "source": "assumed",
+              "value": "Natural untreated light wood body, wooden wheels, 4 mm steel axle rods showing at the wheel ends."
+            },
+            {
+              "id": "layout",
+              "station": "",
+              "source": "assumed",
+              "value": "Straight line, flow left to right (+X): ST1, then ST2, then ST3."
+            },
+            {
+              "id": "floor",
+              "station": "",
+              "source": "assumed",
+              "value": "No floor limit."
+            },
+            {
+              "id": "transfer",
+              "station": "",
+              "source": "assumed",
+              "value": "Belt 0.9 m high, moves cars at 0.1 m/s; each station stops the car for its work; buffer gap of about 0.6 m between stations (holds one car). Cars enter the line at ST1 from the left and leave ST3 to the right."
+            },
+            {
+              "id": "runSize",
+              "station": "",
+              "source": "assumed",
+              "value": "20 cars per run."
+            },
+            {
+              "id": "purpose",
+              "station": "drill-holes",
+              "source": "user",
+              "value": "Drill two holes through the car body for the axles (ST1 Drill axle holes)."
+            },
+            {
+              "id": "parts",
+              "station": "drill-holes",
+              "source": "user",
+              "value": "One wooden car body in per car; two axle holes out, through the body. Hole size assumed 4.2 mm for a 4 mm axle."
+            },
+            {
+              "id": "supply",
+              "station": "drill-holes",
+              "source": "assumed",
+              "value": "Bodies arrive on the belt in a cradle; no tray needed."
+            },
+            {
+              "id": "operations",
+              "station": "drill-holes",
+              "source": "open",
+              "value": ""
+            },
+            {
+              "id": "handling",
+              "station": "drill-holes",
+              "source": "assumed",
+              "value": "One dedicated drilling unit: a drill head with a spindle on a short X slide over the belt, one machine, one operator position."
+            },
+            {
+              "id": "tooling",
+              "station": "drill-holes",
+              "source": "assumed",
+              "value": "4.2 mm drill bit, spindle motor, pneumatic clamp that holds the car in its cradle."
+            },
+            {
+              "id": "transport",
+              "station": "drill-holes",
+              "source": "assumed",
+              "value": "Belt in from the left, car stops at the drill, belt out to the right."
+            },
+            {
+              "id": "controls",
+              "station": "drill-holes",
+              "source": "assumed",
+              "value": "Control panel on the operator side, stack light, station sign on the back, side card showing state, current step and car count."
+            },
+            {
+              "id": "space",
+              "station": "drill-holes",
+              "source": "assumed",
+              "value": "About 3.5 m wide × 3.0 m deep, operator side at the front with walkway, fence and sign at the back."
+            },
+            {
+              "id": "cycleTime",
+              "station": "drill-holes",
+              "source": "assumed",
+              "value": "Target 12 s per car, under the 15 s belt rate."
+            },
+            {
+              "id": "outcomes",
+              "station": "drill-holes",
+              "source": "assumed",
+              "value": "Every car takes the same path."
+            },
+            {
+              "id": "kpis",
+              "station": "drill-holes",
+              "source": "assumed",
+              "value": "Cars per hour, drill utilisation, holes drilled count."
+            },
+            {
+              "id": "mustShow",
+              "station": "drill-holes",
+              "source": "assumed",
+              "value": "Both holes visible, straight through, same spacing; clamp holds the car while drilling."
+            },
+            {
+              "id": "variation",
+              "station": "drill-holes",
+              "source": "assumed",
+              "value": "Drill cycle varies ±5%; bit change every 500 holes taking 30 s; no scrap."
+            },
+            {
+              "id": "purpose",
+              "station": "axle-insert",
+              "source": "user",
+              "value": "A robot pushes the two axles with wheels into the two holes (ST2 Insert axles)."
+            },
+            {
+              "id": "parts",
+              "station": "axle-insert",
+              "source": "user",
+              "value": "Two axle-and-wheel assemblies per car (each axle carries two wheels, four wheels in total), pushed into the two holes. Axle 4 mm steel rod, wheels 30 mm wood (assumed sizes)."
+            },
+            {
+              "id": "supply",
+              "station": "axle-insert",
+              "source": "assumed",
+              "value": "Axle-and-wheel assemblies in a tray beside the belt (two per car), tray refilled by hand."
+            },
+            {
+              "id": "operations",
+              "station": "axle-insert",
+              "source": "open",
+              "value": ""
+            },
+            {
+              "id": "handling",
+              "station": "axle-insert",
+              "source": "accepted",
+              "value": "One SCARA (four-axis arm on a table beside the belt), good for light parts; reach covers both holes."
+            },
+            {
+              "id": "tooling",
+              "station": "axle-insert",
+              "source": "assumed",
+              "value": "Parallel gripper to pick an axle assembly; push tool with force sensing to press the axle into the hole."
+            },
+            {
+              "id": "transport",
+              "station": "axle-insert",
+              "source": "assumed",
+              "value": "Belt in from the left, car stops in the robot's reach, belt out to the right."
+            },
+            {
+              "id": "controls",
+              "station": "axle-insert",
+              "source": "assumed",
+              "value": "Control panel on the operator side, stack light, station sign on the back, side card showing state, current step and car count."
+            },
+            {
+              "id": "space",
+              "station": "axle-insert",
+              "source": "assumed",
+              "value": "About 3.5 m wide × 3.0 m deep, operator side at the front with walkway, fence and sign at the back."
+            },
+            {
+              "id": "cycleTime",
+              "station": "axle-insert",
+              "source": "assumed",
+              "value": "Target 10 s per car, under the 15 s belt rate."
+            },
+            {
+              "id": "outcomes",
+              "station": "axle-insert",
+              "source": "assumed",
+              "value": "Every car takes the same path."
+            },
+            {
+              "id": "kpis",
+              "station": "axle-insert",
+              "source": "assumed",
+              "value": "Cars per hour, robot utilisation, insertions per car, first-time insertion rate."
+            },
+            {
+              "id": "mustShow",
+              "station": "axle-insert",
+              "source": "assumed",
+              "value": "Both axles pushed fully into their holes, wheels on both ends of each axle visible."
+            },
+            {
+              "id": "variation",
+              "station": "axle-insert",
+              "source": "assumed",
+              "value": "Robot cycle varies ±5%; a jammed insertion stops the station for 30 s; no scrap."
+            },
+            {
+              "id": "purpose",
+              "station": "wheel-check",
+              "source": "user",
+              "value": "A camera checks all four wheels are on and pushes bad cars off into a bin (ST3 Check wheels)."
+            },
+            {
+              "id": "parts",
+              "station": "wheel-check",
+              "source": "user",
+              "value": "Nothing added; checks four wheels per car; rejected cars go to a bin."
+            },
+            {
+              "id": "supply",
+              "station": "wheel-check",
+              "source": "assumed",
+              "value": "None; cars arrive on the belt. Bin beside the belt at the back of the station."
+            },
+            {
+              "id": "operations",
+              "station": "wheel-check",
+              "source": "accepted",
+              "value": "The car stops, the camera checks all four wheels, a car with all four passes on, and a car with a missing wheel is pushed off by a paddle into the bin."
+            },
+            {
+              "id": "handling",
+              "station": "wheel-check",
+              "source": "assumed",
+              "value": "One camera on a bracket above the belt, one pneumatic pusher paddle on the belt side; no robot."
+            },
+            {
+              "id": "tooling",
+              "station": "wheel-check",
+              "source": "assumed",
+              "value": "Camera with lighting, pneumatic pusher paddle, reject bin."
+            },
+            {
+              "id": "transport",
+              "station": "wheel-check",
+              "source": "assumed",
+              "value": "Belt in from the left, belt out to the right; rejects pushed off the belt side into the bin."
+            },
+            {
+              "id": "controls",
+              "station": "wheel-check",
+              "source": "assumed",
+              "value": "Control panel on the operator side, stack light, station sign on the back, side card showing state, current step, passed and rejected counts."
+            },
+            {
+              "id": "space",
+              "station": "wheel-check",
+              "source": "assumed",
+              "value": "About 3.5 m wide × 3.0 m deep, bin at the back beside the belt."
+            },
+            {
+              "id": "cycleTime",
+              "station": "wheel-check",
+              "source": "assumed",
+              "value": "Target 5 s per car (image and decide)."
+            },
+            {
+              "id": "outcomes",
+              "station": "wheel-check",
+              "source": "user",
+              "value": "Two paths: cars with all four wheels pass on; cars with a missing wheel are pushed off into the bin."
+            },
+            {
+              "id": "kpis",
+              "station": "wheel-check",
+              "source": "assumed",
+              "value": "Cars per hour, pass rate, rejects count."
+            },
+            {
+              "id": "mustShow",
+              "station": "wheel-check",
+              "source": "assumed",
+              "value": "Camera sees all four wheels; a rejected car is clearly pushed off the belt and into the bin."
+            },
+            {
+              "id": "variation",
+              "station": "wheel-check",
+              "source": "assumed",
+              "value": "Camera check varies ±0.5 s; reject rate about 5%; bin-full stop rare."
+            }
+          ],
+          "conflicts": [],
+          "notes": [
+            "The user said a car arrives about every 15 s; every station is planned to finish within 15 s per car.",
+            "Four wheels in total: two axle-and-wheel assemblies per car, each with two wheels.",
+            "Car size and wheel size were not given; the product default (accepted) sets them."
+          ]
+        }
+      },
+      "costUsd": 0.0051,
+      "ms": 16299
+    },
+    {
+      "user": "Operations, in order: your default is fine (The car stops, the robot picks an axle with two wheels from a tray, pushes it into hole 1, picks the second axle and pushes it into hole 2, then releases the car.).",
+      "turn": {
+        "kind": "questions",
+        "reply": "Thanks, I've taken the ST2 steps as you agreed. One step list is still missing: the drill.\n\n1. **ST1 steps:** What happens to one car at the drill, step by step? Default: the car stops and is clamped on the belt, the drill goes down for hole 1, moves and drills hole 2, comes back up, the clamp releases and the car moves on.",
+        "questions": [
+          {
+            "topic": "operations",
+            "station": "drill-holes",
+            "question": "What happens to one car at the drill, step by step?",
+            "default": "The car stops and is clamped on the belt, the drill goes down for hole 1, moves and drills hole 2, comes back up, the clamp releases and the car moves on."
+          }
+        ],
+        "brief": {
+          "station": "Wooden toy car line",
+          "stations": [
+            {
+              "id": "drill-holes",
+              "code": "ST1",
+              "name": "Drill axle holes"
+            },
+            {
+              "id": "axle-insert",
+              "code": "ST2",
+              "name": "Insert axles"
+            },
+            {
+              "id": "wheel-check",
+              "code": "ST3",
+              "name": "Check wheels"
+            }
+          ],
+          "topics": [
+            {
+              "id": "stations",
+              "station": "",
+              "source": "user",
+              "value": "Three stations in flow order: ST1 drill-holes (drills two axle holes through the car body), ST2 axle-insert (robot pushes two axles with wheels into the holes), ST3 wheel-check (camera checks all four wheels and pushes bad cars into a bin)."
+            },
+            {
+              "id": "product",
+              "station": "",
+              "source": "accepted",
+              "value": "Wooden toy car: body about 100 × 40 × 45 mm, wheels 30 mm across. Cars ride on the belt between stations, about one car every 15 s."
+            },
+            {
+              "id": "stages",
+              "station": "",
+              "source": "assumed",
+              "value": "Before ST1: plain wooden car body, no holes. After ST1: body with two through holes. After ST2: body with two axles and four wheels. After ST3: finished car (good cars only); bad cars go to the bin."
+            },
+            {
+              "id": "looks",
+              "station": "",
+              "source": "assumed",
+              "value": "Natural untreated light wood body, wooden wheels, 4 mm steel axle rods showing at the wheel ends."
+            },
+            {
+              "id": "layout",
+              "station": "",
+              "source": "assumed",
+              "value": "Straight line, flow left to right (+X): ST1, then ST2, then ST3."
+            },
+            {
+              "id": "floor",
+              "station": "",
+              "source": "assumed",
+              "value": "No floor limit."
+            },
+            {
+              "id": "transfer",
+              "station": "",
+              "source": "assumed",
+              "value": "Belt 0.9 m high, moves cars at 0.1 m/s; each station stops the car for its work; buffer gap of about 0.6 m between stations (holds one car). Cars enter the line at ST1 from the left and leave ST3 to the right."
+            },
+            {
+              "id": "runSize",
+              "station": "",
+              "source": "assumed",
+              "value": "20 cars per run."
+            },
+            {
+              "id": "purpose",
+              "station": "drill-holes",
+              "source": "user",
+              "value": "Drill two holes through the car body for the axles (ST1 Drill axle holes)."
+            },
+            {
+              "id": "parts",
+              "station": "drill-holes",
+              "source": "user",
+              "value": "One wooden car body in per car; two axle holes out, through the body. Hole size assumed 4.2 mm for a 4 mm axle."
+            },
+            {
+              "id": "supply",
+              "station": "drill-holes",
+              "source": "assumed",
+              "value": "Bodies arrive on the belt in a cradle; no tray needed."
+            },
+            {
+              "id": "operations",
+              "station": "drill-holes",
+              "source": "open",
+              "value": ""
+            },
+            {
+              "id": "handling",
+              "station": "drill-holes",
+              "source": "assumed",
+              "value": "One dedicated drilling unit: a drill head with a spindle on a short X slide over the belt, one machine, one operator position."
+            },
+            {
+              "id": "tooling",
+              "station": "drill-holes",
+              "source": "assumed",
+              "value": "4.2 mm drill bit, spindle motor, pneumatic clamp that holds the car in its cradle."
+            },
+            {
+              "id": "transport",
+              "station": "drill-holes",
+              "source": "assumed",
+              "value": "Belt in from the left, car stops at the drill, belt out to the right."
+            },
+            {
+              "id": "controls",
+              "station": "drill-holes",
+              "source": "assumed",
+              "value": "Control panel on the operator side, stack light, station sign on the back, side card showing state, current step and car count."
+            },
+            {
+              "id": "space",
+              "station": "drill-holes",
+              "source": "assumed",
+              "value": "About 3.5 m wide × 3.0 m deep, operator side at the front with walkway, fence and sign at the back."
+            },
+            {
+              "id": "cycleTime",
+              "station": "drill-holes",
+              "source": "assumed",
+              "value": "Target 12 s per car, under the 15 s belt rate."
+            },
+            {
+              "id": "outcomes",
+              "station": "drill-holes",
+              "source": "assumed",
+              "value": "Every car takes the same path."
+            },
+            {
+              "id": "kpis",
+              "station": "drill-holes",
+              "source": "assumed",
+              "value": "Cars per hour, drill utilisation, holes drilled count."
+            },
+            {
+              "id": "mustShow",
+              "station": "drill-holes",
+              "source": "assumed",
+              "value": "Both holes visible, straight through, same spacing; clamp holds the car while drilling."
+            },
+            {
+              "id": "variation",
+              "station": "drill-holes",
+              "source": "assumed",
+              "value": "Drill cycle varies ±5%; bit change every 500 holes taking 30 s; no scrap."
+            },
+            {
+              "id": "purpose",
+              "station": "axle-insert",
+              "source": "user",
+              "value": "A robot pushes the two axles with wheels into the two holes (ST2 Insert axles)."
+            },
+            {
+              "id": "parts",
+              "station": "axle-insert",
+              "source": "user",
+              "value": "Two axle-and-wheel assemblies per car (each axle carries two wheels, four wheels in total), pushed into the two holes. Axle 4 mm steel rod, wheels 30 mm wood (assumed sizes)."
+            },
+            {
+              "id": "supply",
+              "station": "axle-insert",
+              "source": "assumed",
+              "value": "Axle-and-wheel assemblies in a tray beside the belt (two per car), tray refilled by hand."
+            },
+            {
+              "id": "operations",
+              "station": "axle-insert",
+              "source": "accepted",
+              "value": "The car stops, the robot picks an axle with two wheels from a tray, pushes it into hole 1, picks the second axle and pushes it into hole 2, then releases the car."
+            },
+            {
+              "id": "handling",
+              "station": "axle-insert",
+              "source": "accepted",
+              "value": "One SCARA (four-axis arm on a table beside the belt), good for light parts; reach covers both holes."
+            },
+            {
+              "id": "tooling",
+              "station": "axle-insert",
+              "source": "assumed",
+              "value": "Parallel gripper to pick an axle assembly; push tool with force sensing to press the axle into the hole."
+            },
+            {
+              "id": "transport",
+              "station": "axle-insert",
+              "source": "assumed",
+              "value": "Belt in from the left, car stops in the robot's reach, belt out to the right."
+            },
+            {
+              "id": "controls",
+              "station": "axle-insert",
+              "source": "assumed",
+              "value": "Control panel on the operator side, stack light, station sign on the back, side card showing state, current step and car count."
+            },
+            {
+              "id": "space",
+              "station": "axle-insert",
+              "source": "assumed",
+              "value": "About 3.5 m wide × 3.0 m deep, operator side at the front with walkway, fence and sign at the back."
+            },
+            {
+              "id": "cycleTime",
+              "station": "axle-insert",
+              "source": "assumed",
+              "value": "Target 10 s per car, under the 15 s belt rate."
+            },
+            {
+              "id": "outcomes",
+              "station": "axle-insert",
+              "source": "assumed",
+              "value": "Every car takes the same path."
+            },
+            {
+              "id": "kpis",
+              "station": "axle-insert",
+              "source": "assumed",
+              "value": "Cars per hour, robot utilisation, insertions per car, first-time insertion rate."
+            },
+            {
+              "id": "mustShow",
+              "station": "axle-insert",
+              "source": "assumed",
+              "value": "Both axles pushed fully into their holes, wheels on both ends of each axle visible."
+            },
+            {
+              "id": "variation",
+              "station": "axle-insert",
+              "source": "assumed",
+              "value": "Robot cycle varies ±5%; a jammed insertion stops the station for 30 s; no scrap."
+            },
+            {
+              "id": "purpose",
+              "station": "wheel-check",
+              "source": "user",
+              "value": "A camera checks all four wheels are on and pushes bad cars off into a bin (ST3 Check wheels)."
+            },
+            {
+              "id": "parts",
+              "station": "wheel-check",
+              "source": "user",
+              "value": "Nothing added; checks four wheels per car; rejected cars go to a bin."
+            },
+            {
+              "id": "supply",
+              "station": "wheel-check",
+              "source": "assumed",
+              "value": "None; cars arrive on the belt. Bin beside the belt at the back of the station."
+            },
+            {
+              "id": "operations",
+              "station": "wheel-check",
+              "source": "accepted",
+              "value": "The car stops, the camera checks all four wheels, a car with all four passes on, and a car with a missing wheel is pushed off by a paddle into the bin."
+            },
+            {
+              "id": "handling",
+              "station": "wheel-check",
+              "source": "assumed",
+              "value": "One camera on a bracket above the belt, one pneumatic pusher paddle on the belt side; no robot."
+            },
+            {
+              "id": "tooling",
+              "station": "wheel-check",
+              "source": "assumed",
+              "value": "Camera with lighting, pneumatic pusher paddle, reject bin."
+            },
+            {
+              "id": "transport",
+              "station": "wheel-check",
+              "source": "assumed",
+              "value": "Belt in from the left, belt out to the right; rejects pushed off the belt side into the bin."
+            },
+            {
+              "id": "controls",
+              "station": "wheel-check",
+              "source": "assumed",
+              "value": "Control panel on the operator side, stack light, station sign on the back, side card showing state, current step, passed and rejected counts."
+            },
+            {
+              "id": "space",
+              "station": "wheel-check",
+              "source": "assumed",
+              "value": "About 3.5 m wide × 3.0 m deep, bin at the back beside the belt."
+            },
+            {
+              "id": "cycleTime",
+              "station": "wheel-check",
+              "source": "assumed",
+              "value": "Target 5 s per car (image and decide)."
+            },
+            {
+              "id": "outcomes",
+              "station": "wheel-check",
+              "source": "user",
+              "value": "Two paths: cars with all four wheels pass on; cars with a missing wheel are pushed off into the bin."
+            },
+            {
+              "id": "kpis",
+              "station": "wheel-check",
+              "source": "assumed",
+              "value": "Cars per hour, pass rate, rejects count."
+            },
+            {
+              "id": "mustShow",
+              "station": "wheel-check",
+              "source": "assumed",
+              "value": "Camera sees all four wheels; a rejected car is clearly pushed off the belt and into the bin."
+            },
+            {
+              "id": "variation",
+              "station": "wheel-check",
+              "source": "assumed",
+              "value": "Camera check varies ±0.5 s; reject rate about 5%; bin-full stop rare."
+            }
+          ],
+          "conflicts": [],
+          "notes": [
+            "The user said a car arrives about every 15 s; every station is planned to finish within 15 s per car.",
+            "Four wheels in total: two axle-and-wheel assemblies per car, each with two wheels.",
+            "Car size and wheel size were not given; the product default (accepted) sets them."
+          ]
+        }
+      },
+      "costUsd": 0.0032,
+      "ms": 12307
+    },
+    {
+      "user": "Operations, in order: your default is fine (The car stops and is clamped on the belt, the drill goes down for hole 1, moves and drills hole 2, comes back up, the clamp releases and the car moves on.).",
+      "turn": {
+        "kind": "summary",
+        "reply": "Here is the full line, in order:\n\n**Wooden toy car line** (three stations, straight, left to right)\n\n- **ST1 Drill axle holes:** a car body comes in on the belt in a cradle, the car is clamped, the drill makes two 4.2 mm holes through the body (one after the other), then the car moves on. Target 12 s per car.\n- **ST2 Insert axles:** a SCARA on a table beside the belt picks two axle-and-wheel assemblies from a tray and pushes one into each hole, then releases the car. Target 10 s per car.\n- **ST3 Check wheels:** a camera above the belt checks all four wheels. Good cars pass on; a car with a missing wheel is pushed off by a paddle into a bin at the back of the station. Target 5 s per car.\n\nThe line takes one car about every 15 s, and each station is planned to finish inside that. Runs are 20 cars.\n\n**Things I assumed, please check:**\n- Straight layout, no floor limit.\n- Belt 0.9 m high, 0.1 m/s, a 0.6 m buffer gap between stations (holds one car).\n- Each station about 3.5 m wide and 3.0 m deep, operator side at the front.\n- Natural untreated light wood body, wooden wheels, 4 mm steel axles; holes 4.2 mm.\n- Cars sit in a cradle on the belt and a pneumatic clamp holds them at ST1.\n- The drill is one dedicated unit on a short X slide; a bit change every 500 holes (30 s).\n- The SCARA uses a parallel gripper and a force-sensing push tool.\n- ST3 camera on a bracket over the belt, pneumatic paddle, bin at the back.\n- About 5% of cars fail the wheel check; no scrap at ST1 or ST2.\n- Each station has a control panel, stack light, sign and a side card with state, step and counters.\n\nPlease confirm, or tell me what to change.",
+        "questions": [],
+        "brief": {
+          "station": "Wooden toy car line",
+          "stations": [
+            {
+              "id": "drill-holes",
+              "code": "ST1",
+              "name": "Drill axle holes"
+            },
+            {
+              "id": "axle-insert",
+              "code": "ST2",
+              "name": "Insert axles"
+            },
+            {
+              "id": "wheel-check",
+              "code": "ST3",
+              "name": "Check wheels"
+            }
+          ],
+          "topics": [
+            {
+              "id": "stations",
+              "station": "",
+              "source": "user",
+              "value": "Three stations in flow order: ST1 drill-holes (drills two axle holes through the car body), ST2 axle-insert (robot pushes two axles with wheels into the holes), ST3 wheel-check (camera checks all four wheels and pushes bad cars into a bin)."
+            },
+            {
+              "id": "product",
+              "station": "",
+              "source": "accepted",
+              "value": "Wooden toy car: body about 100 × 40 × 45 mm, wheels 30 mm across. Cars ride on the belt between stations, about one car every 15 s."
+            },
+            {
+              "id": "stages",
+              "station": "",
+              "source": "assumed",
+              "value": "Before ST1: plain wooden car body, no holes. After ST1: body with two through holes. After ST2: body with two axles and four wheels. After ST3: finished car (good cars only); bad cars go to the bin."
+            },
+            {
+              "id": "looks",
+              "station": "",
+              "source": "assumed",
+              "value": "Natural untreated light wood body, wooden wheels, 4 mm steel axle rods showing at the wheel ends."
+            },
+            {
+              "id": "layout",
+              "station": "",
+              "source": "assumed",
+              "value": "Straight line, flow left to right (+X): ST1, then ST2, then ST3."
+            },
+            {
+              "id": "floor",
+              "station": "",
+              "source": "assumed",
+              "value": "No floor limit."
+            },
+            {
+              "id": "transfer",
+              "station": "",
+              "source": "assumed",
+              "value": "Belt 0.9 m high, moves cars at 0.1 m/s; each station stops the car for its work; buffer gap of about 0.6 m between stations (holds one car). Cars enter the line at ST1 from the left and leave ST3 to the right."
+            },
+            {
+              "id": "runSize",
+              "station": "",
+              "source": "assumed",
+              "value": "20 cars per run."
+            },
+            {
+              "id": "purpose",
+              "station": "drill-holes",
+              "source": "user",
+              "value": "Drill two holes through the car body for the axles (ST1 Drill axle holes)."
+            },
+            {
+              "id": "parts",
+              "station": "drill-holes",
+              "source": "user",
+              "value": "One wooden car body in per car; two axle holes out, through the body. Hole size assumed 4.2 mm for a 4 mm axle."
+            },
+            {
+              "id": "supply",
+              "station": "drill-holes",
+              "source": "assumed",
+              "value": "Bodies arrive on the belt in a cradle; no tray needed."
+            },
+            {
+              "id": "operations",
+              "station": "drill-holes",
+              "source": "accepted",
+              "value": "The car stops and is clamped on the belt, the drill goes down for hole 1, moves and drills hole 2, comes back up, the clamp releases and the car moves on."
+            },
+            {
+              "id": "handling",
+              "station": "drill-holes",
+              "source": "assumed",
+              "value": "One dedicated drilling unit: a drill head with a spindle on a short X slide over the belt, one machine, one operator position."
+            },
+            {
+              "id": "tooling",
+              "station": "drill-holes",
+              "source": "assumed",
+              "value": "4.2 mm drill bit, spindle motor, pneumatic clamp that holds the car in its cradle."
+            },
+            {
+              "id": "transport",
+              "station": "drill-holes",
+              "source": "assumed",
+              "value": "Belt in from the left, car stops at the drill, belt out to the right."
+            },
+            {
+              "id": "controls",
+              "station": "drill-holes",
+              "source": "assumed",
+              "value": "Control panel on the operator side, stack light, station sign on the back, side card showing state, current step and car count."
+            },
+            {
+              "id": "space",
+              "station": "drill-holes",
+              "source": "assumed",
+              "value": "About 3.5 m wide × 3.0 m deep, operator side at the front with walkway, fence and sign at the back."
+            },
+            {
+              "id": "cycleTime",
+              "station": "drill-holes",
+              "source": "assumed",
+              "value": "Target 12 s per car, under the 15 s belt rate."
+            },
+            {
+              "id": "outcomes",
+              "station": "drill-holes",
+              "source": "assumed",
+              "value": "Every car takes the same path."
+            },
+            {
+              "id": "kpis",
+              "station": "drill-holes",
+              "source": "assumed",
+              "value": "Cars per hour, drill utilisation, holes drilled count."
+            },
+            {
+              "id": "mustShow",
+              "station": "drill-holes",
+              "source": "assumed",
+              "value": "Both holes visible, straight through, same spacing; clamp holds the car while drilling."
+            },
+            {
+              "id": "variation",
+              "station": "drill-holes",
+              "source": "assumed",
+              "value": "Drill cycle varies ±5%; bit change every 500 holes taking 30 s; no scrap."
+            },
+            {
+              "id": "purpose",
+              "station": "axle-insert",
+              "source": "user",
+              "value": "A robot pushes the two axles with wheels into the two holes (ST2 Insert axles)."
+            },
+            {
+              "id": "parts",
+              "station": "axle-insert",
+              "source": "user",
+              "value": "Two axle-and-wheel assemblies per car (each axle carries two wheels, four wheels in total), pushed into the two holes. Axle 4 mm steel rod, wheels 30 mm wood (assumed sizes)."
+            },
+            {
+              "id": "supply",
+              "station": "axle-insert",
+              "source": "assumed",
+              "value": "Axle-and-wheel assemblies in a tray beside the belt (two per car), tray refilled by hand."
+            },
+            {
+              "id": "operations",
+              "station": "axle-insert",
+              "source": "accepted",
+              "value": "The car stops, the robot picks an axle with two wheels from a tray, pushes it into hole 1, picks the second axle and pushes it into hole 2, then releases the car."
+            },
+            {
+              "id": "handling",
+              "station": "axle-insert",
+              "source": "accepted",
+              "value": "One SCARA (four-axis arm on a table beside the belt), good for light parts; reach covers both holes."
+            },
+            {
+              "id": "tooling",
+              "station": "axle-insert",
+              "source": "assumed",
+              "value": "Parallel gripper to pick an axle assembly; push tool with force sensing to press the axle into the hole."
+            },
+            {
+              "id": "transport",
+              "station": "axle-insert",
+              "source": "assumed",
+              "value": "Belt in from the left, car stops in the robot's reach, belt out to the right."
+            },
+            {
+              "id": "controls",
+              "station": "axle-insert",
+              "source": "assumed",
+              "value": "Control panel on the operator side, stack light, station sign on the back, side card showing state, current step and car count."
+            },
+            {
+              "id": "space",
+              "station": "axle-insert",
+              "source": "assumed",
+              "value": "About 3.5 m wide × 3.0 m deep, operator side at the front with walkway, fence and sign at the back."
+            },
+            {
+              "id": "cycleTime",
+              "station": "axle-insert",
+              "source": "assumed",
+              "value": "Target 10 s per car, under the 15 s belt rate."
+            },
+            {
+              "id": "outcomes",
+              "station": "axle-insert",
+              "source": "assumed",
+              "value": "Every car takes the same path."
+            },
+            {
+              "id": "kpis",
+              "station": "axle-insert",
+              "source": "assumed",
+              "value": "Cars per hour, robot utilisation, insertions per car, first-time insertion rate."
+            },
+            {
+              "id": "mustShow",
+              "station": "axle-insert",
+              "source": "assumed",
+              "value": "Both axles pushed fully into their holes, wheels on both ends of each axle visible."
+            },
+            {
+              "id": "variation",
+              "station": "axle-insert",
+              "source": "assumed",
+              "value": "Robot cycle varies ±5%; a jammed insertion stops the station for 30 s; no scrap."
+            },
+            {
+              "id": "purpose",
+              "station": "wheel-check",
+              "source": "user",
+              "value": "A camera checks all four wheels are on and pushes bad cars off into a bin (ST3 Check wheels)."
+            },
+            {
+              "id": "parts",
+              "station": "wheel-check",
+              "source": "user",
+              "value": "Nothing added; checks four wheels per car; rejected cars go to a bin."
+            },
+            {
+              "id": "supply",
+              "station": "wheel-check",
+              "source": "assumed",
+              "value": "None; cars arrive on the belt. Bin beside the belt at the back of the station."
+            },
+            {
+              "id": "operations",
+              "station": "wheel-check",
+              "source": "accepted",
+              "value": "The car stops, the camera checks all four wheels, a car with all four passes on, and a car with a missing wheel is pushed off by a paddle into the bin."
+            },
+            {
+              "id": "handling",
+              "station": "wheel-check",
+              "source": "assumed",
+              "value": "One camera on a bracket above the belt, one pneumatic pusher paddle on the belt side; no robot."
+            },
+            {
+              "id": "tooling",
+              "station": "wheel-check",
+              "source": "assumed",
+              "value": "Camera with lighting, pneumatic pusher paddle, reject bin."
+            },
+            {
+              "id": "transport",
+              "station": "wheel-check",
+              "source": "assumed",
+              "value": "Belt in from the left, belt out to the right; rejects pushed off the belt side into the bin."
+            },
+            {
+              "id": "controls",
+              "station": "wheel-check",
+              "source": "assumed",
+              "value": "Control panel on the operator side, stack light, station sign on the back, side card showing state, current step, passed and rejected counts."
+            },
+            {
+              "id": "space",
+              "station": "wheel-check",
+              "source": "assumed",
+              "value": "About 3.5 m wide × 3.0 m deep, bin at the back beside the belt."
+            },
+            {
+              "id": "cycleTime",
+              "station": "wheel-check",
+              "source": "assumed",
+              "value": "Target 5 s per car (image and decide)."
+            },
+            {
+              "id": "outcomes",
+              "station": "wheel-check",
+              "source": "user",
+              "value": "Two paths: cars with all four wheels pass on; cars with a missing wheel are pushed off into the bin."
+            },
+            {
+              "id": "kpis",
+              "station": "wheel-check",
+              "source": "assumed",
+              "value": "Cars per hour, pass rate, rejects count."
+            },
+            {
+              "id": "mustShow",
+              "station": "wheel-check",
+              "source": "assumed",
+              "value": "Camera sees all four wheels; a rejected car is clearly pushed off the belt and into the bin."
+            },
+            {
+              "id": "variation",
+              "station": "wheel-check",
+              "source": "assumed",
+              "value": "Camera check varies ±0.5 s; reject rate about 5%; bin-full stop rare."
+            }
+          ],
+          "conflicts": [],
+          "notes": [
+            "The user said a car arrives about every 15 s; every station is planned to finish within 15 s per car.",
+            "Four wheels in total: two axle-and-wheel assemblies per car, each with two wheels.",
+            "Car size and wheel size were not given; the product default (accepted) sets them."
+          ]
+        }
+      },
+      "costUsd": 0.0034,
+      "ms": 15440
+    },
+    {
+      "user": "Yes, that is right. Go ahead.",
+      "turn": {
+        "kind": "done",
+        "reply": "Confirmed. The spec writer takes it from here.",
+        "questions": [],
+        "brief": {
+          "station": "Wooden toy car line",
+          "stations": [
+            {
+              "id": "drill-holes",
+              "code": "ST1",
+              "name": "Drill axle holes"
+            },
+            {
+              "id": "axle-insert",
+              "code": "ST2",
+              "name": "Insert axles"
+            },
+            {
+              "id": "wheel-check",
+              "code": "ST3",
+              "name": "Check wheels"
+            }
+          ],
+          "topics": [
+            {
+              "id": "stations",
+              "station": "",
+              "source": "user",
+              "value": "Three stations in flow order: ST1 drill-holes (drills two axle holes through the car body), ST2 axle-insert (robot pushes two axles with wheels into the holes), ST3 wheel-check (camera checks all four wheels and pushes bad cars into a bin)."
+            },
+            {
+              "id": "product",
+              "station": "",
+              "source": "accepted",
+              "value": "Wooden toy car: body about 100 × 40 × 45 mm, wheels 30 mm across. Cars ride on the belt between stations, about one car every 15 s."
+            },
+            {
+              "id": "stages",
+              "station": "",
+              "source": "assumed",
+              "value": "Before ST1: plain wooden car body, no holes. After ST1: body with two through holes. After ST2: body with two axles and four wheels. After ST3: finished car (good cars only); bad cars go to the bin."
+            },
+            {
+              "id": "looks",
+              "station": "",
+              "source": "assumed",
+              "value": "Natural untreated light wood body, wooden wheels, 4 mm steel axle rods showing at the wheel ends."
+            },
+            {
+              "id": "layout",
+              "station": "",
+              "source": "assumed",
+              "value": "Straight line, flow left to right (+X): ST1, then ST2, then ST3."
+            },
+            {
+              "id": "floor",
+              "station": "",
+              "source": "assumed",
+              "value": "No floor limit."
+            },
+            {
+              "id": "transfer",
+              "station": "",
+              "source": "assumed",
+              "value": "Belt 0.9 m high, moves cars at 0.1 m/s; each station stops the car for its work; buffer gap of about 0.6 m between stations (holds one car). Cars enter the line at ST1 from the left and leave ST3 to the right."
+            },
+            {
+              "id": "runSize",
+              "station": "",
+              "source": "assumed",
+              "value": "20 cars per run."
+            },
+            {
+              "id": "purpose",
+              "station": "drill-holes",
+              "source": "user",
+              "value": "Drill two holes through the car body for the axles (ST1 Drill axle holes)."
+            },
+            {
+              "id": "parts",
+              "station": "drill-holes",
+              "source": "user",
+              "value": "One wooden car body in per car; two axle holes out, through the body. Hole size assumed 4.2 mm for a 4 mm axle."
+            },
+            {
+              "id": "supply",
+              "station": "drill-holes",
+              "source": "assumed",
+              "value": "Bodies arrive on the belt in a cradle; no tray needed."
+            },
+            {
+              "id": "operations",
+              "station": "drill-holes",
+              "source": "accepted",
+              "value": "The car stops and is clamped on the belt, the drill goes down for hole 1, moves and drills hole 2, comes back up, the clamp releases and the car moves on."
+            },
+            {
+              "id": "handling",
+              "station": "drill-holes",
+              "source": "assumed",
+              "value": "One dedicated drilling unit: a drill head with a spindle on a short X slide over the belt, one machine, one operator position."
+            },
+            {
+              "id": "tooling",
+              "station": "drill-holes",
+              "source": "assumed",
+              "value": "4.2 mm drill bit, spindle motor, pneumatic clamp that holds the car in its cradle."
+            },
+            {
+              "id": "transport",
+              "station": "drill-holes",
+              "source": "assumed",
+              "value": "Belt in from the left, car stops at the drill, belt out to the right."
+            },
+            {
+              "id": "controls",
+              "station": "drill-holes",
+              "source": "assumed",
+              "value": "Control panel on the operator side, stack light, station sign on the back, side card showing state, current step and car count."
+            },
+            {
+              "id": "space",
+              "station": "drill-holes",
+              "source": "assumed",
+              "value": "About 3.5 m wide × 3.0 m deep, operator side at the front with walkway, fence and sign at the back."
+            },
+            {
+              "id": "cycleTime",
+              "station": "drill-holes",
+              "source": "assumed",
+              "value": "Target 12 s per car, under the 15 s belt rate."
+            },
+            {
+              "id": "outcomes",
+              "station": "drill-holes",
+              "source": "assumed",
+              "value": "Every car takes the same path."
+            },
+            {
+              "id": "kpis",
+              "station": "drill-holes",
+              "source": "assumed",
+              "value": "Cars per hour, drill utilisation, holes drilled count."
+            },
+            {
+              "id": "mustShow",
+              "station": "drill-holes",
+              "source": "assumed",
+              "value": "Both holes visible, straight through, same spacing; clamp holds the car while drilling."
+            },
+            {
+              "id": "variation",
+              "station": "drill-holes",
+              "source": "assumed",
+              "value": "Drill cycle varies ±5%; bit change every 500 holes taking 30 s; no scrap."
+            },
+            {
+              "id": "purpose",
+              "station": "axle-insert",
+              "source": "user",
+              "value": "A robot pushes the two axles with wheels into the two holes (ST2 Insert axles)."
+            },
+            {
+              "id": "parts",
+              "station": "axle-insert",
+              "source": "user",
+              "value": "Two axle-and-wheel assemblies per car (each axle carries two wheels, four wheels in total), pushed into the two holes. Axle 4 mm steel rod, wheels 30 mm wood (assumed sizes)."
+            },
+            {
+              "id": "supply",
+              "station": "axle-insert",
+              "source": "assumed",
+              "value": "Axle-and-wheel assemblies in a tray beside the belt (two per car), tray refilled by hand."
+            },
+            {
+              "id": "operations",
+              "station": "axle-insert",
+              "source": "accepted",
+              "value": "The car stops, the robot picks an axle with two wheels from a tray, pushes it into hole 1, picks the second axle and pushes it into hole 2, then releases the car."
+            },
+            {
+              "id": "handling",
+              "station": "axle-insert",
+              "source": "accepted",
+              "value": "One SCARA (four-axis arm on a table beside the belt), good for light parts; reach covers both holes."
+            },
+            {
+              "id": "tooling",
+              "station": "axle-insert",
+              "source": "assumed",
+              "value": "Parallel gripper to pick an axle assembly; push tool with force sensing to press the axle into the hole."
+            },
+            {
+              "id": "transport",
+              "station": "axle-insert",
+              "source": "assumed",
+              "value": "Belt in from the left, car stops in the robot's reach, belt out to the right."
+            },
+            {
+              "id": "controls",
+              "station": "axle-insert",
+              "source": "assumed",
+              "value": "Control panel on the operator side, stack light, station sign on the back, side card showing state, current step and car count."
+            },
+            {
+              "id": "space",
+              "station": "axle-insert",
+              "source": "assumed",
+              "value": "About 3.5 m wide × 3.0 m deep, operator side at the front with walkway, fence and sign at the back."
+            },
+            {
+              "id": "cycleTime",
+              "station": "axle-insert",
+              "source": "assumed",
+              "value": "Target 10 s per car, under the 15 s belt rate."
+            },
+            {
+              "id": "outcomes",
+              "station": "axle-insert",
+              "source": "assumed",
+              "value": "Every car takes the same path."
+            },
+            {
+              "id": "kpis",
+              "station": "axle-insert",
+              "source": "assumed",
+              "value": "Cars per hour, robot utilisation, insertions per car, first-time insertion rate."
+            },
+            {
+              "id": "mustShow",
+              "station": "axle-insert",
+              "source": "assumed",
+              "value": "Both axles pushed fully into their holes, wheels on both ends of each axle visible."
+            },
+            {
+              "id": "variation",
+              "station": "axle-insert",
+              "source": "assumed",
+              "value": "Robot cycle varies ±5%; a jammed insertion stops the station for 30 s; no scrap."
+            },
+            {
+              "id": "purpose",
+              "station": "wheel-check",
+              "source": "user",
+              "value": "A camera checks all four wheels are on and pushes bad cars off into a bin (ST3 Check wheels)."
+            },
+            {
+              "id": "parts",
+              "station": "wheel-check",
+              "source": "user",
+              "value": "Nothing added; checks four wheels per car; rejected cars go to a bin."
+            },
+            {
+              "id": "supply",
+              "station": "wheel-check",
+              "source": "assumed",
+              "value": "None; cars arrive on the belt. Bin beside the belt at the back of the station."
+            },
+            {
+              "id": "operations",
+              "station": "wheel-check",
+              "source": "accepted",
+              "value": "The car stops, the camera checks all four wheels, a car with all four passes on, and a car with a missing wheel is pushed off by a paddle into the bin."
+            },
+            {
+              "id": "handling",
+              "station": "wheel-check",
+              "source": "assumed",
+              "value": "One camera on a bracket above the belt, one pneumatic pusher paddle on the belt side; no robot."
+            },
+            {
+              "id": "tooling",
+              "station": "wheel-check",
+              "source": "assumed",
+              "value": "Camera with lighting, pneumatic pusher paddle, reject bin."
+            },
+            {
+              "id": "transport",
+              "station": "wheel-check",
+              "source": "assumed",
+              "value": "Belt in from the left, belt out to the right; rejects pushed off the belt side into the bin."
+            },
+            {
+              "id": "controls",
+              "station": "wheel-check",
+              "source": "assumed",
+              "value": "Control panel on the operator side, stack light, station sign on the back, side card showing state, current step, passed and rejected counts."
+            },
+            {
+              "id": "space",
+              "station": "wheel-check",
+              "source": "assumed",
+              "value": "About 3.5 m wide × 3.0 m deep, bin at the back beside the belt."
+            },
+            {
+              "id": "cycleTime",
+              "station": "wheel-check",
+              "source": "assumed",
+              "value": "Target 5 s per car (image and decide)."
+            },
+            {
+              "id": "outcomes",
+              "station": "wheel-check",
+              "source": "user",
+              "value": "Two paths: cars with all four wheels pass on; cars with a missing wheel are pushed off into the bin."
+            },
+            {
+              "id": "kpis",
+              "station": "wheel-check",
+              "source": "assumed",
+              "value": "Cars per hour, pass rate, rejects count."
+            },
+            {
+              "id": "mustShow",
+              "station": "wheel-check",
+              "source": "assumed",
+              "value": "Camera sees all four wheels; a rejected car is clearly pushed off the belt and into the bin."
+            },
+            {
+              "id": "variation",
+              "station": "wheel-check",
+              "source": "assumed",
+              "value": "Camera check varies ±0.5 s; reject rate about 5%; bin-full stop rare."
+            }
+          ],
+          "conflicts": [],
+          "notes": [
+            "The user said a car arrives about every 15 s; every station is planned to finish within 15 s per car.",
+            "Four wheels in total: two axle-and-wheel assemblies per car, each with two wheels.",
+            "Car size and wheel size were not given; the product default (accepted) sets them."
+          ]
+        }
+      },
+      "costUsd": 0.0031,
+      "ms": 11269
+    }
+  ]
+}

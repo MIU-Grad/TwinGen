@@ -15,7 +15,7 @@ const MODEL_NAME = { sonnet: 'Sonnet 5.5', opus: 'Opus 5.5', haiku: 'Haiku 5.5' 
 const elapsed = (from, to = null) => (Date.parse(to ?? new Date().toISOString()) - Date.parse(from)) / 1000;
 
 /** Where a role runs now, as a chip: its model, or the saved run it replays. */
-function roleChip(crew, id) {
+export function roleChip(crew, id) {
   const r = crew?.crew?.roles?.[id];
   if (!r) return null;
   if (r.runsOn === 'mock') return { mock: true, text: 'Mock' };
@@ -200,7 +200,7 @@ function buildingView(state, actions) {
 }
 
 /** A station taking shape: a moving belt, machines rising onto it one by one, a scan passing over. */
-function blueprint(n) {
+export function blueprint(n) {
   const count = Math.max(2, Math.min(n, 6));
   return h('div', { class: 'ag-blueprint', 'aria-hidden': 'true', style: { '--n': count } },
     h('div', { class: 'ag-bp-grid' }),

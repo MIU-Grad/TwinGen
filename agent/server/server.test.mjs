@@ -1,5 +1,8 @@
 // The agent server's plain-code parts: the crew rules (D17), the record readers, the transcript
 // reader, the mock replays (D18) through the real clarifier and spec checks, and the stages.
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { stationBrief } from '../clarifier/brief.mjs';
 import { Conversation } from '../clarifier/conversation.mjs';
@@ -7,7 +10,11 @@ import { existingStations } from '../spec-writer/prompt.mjs';
 import st2Loop from '../mock/review/st2-loop.json';
 import labellingClarifier from '../mock/clarifier/labelling.json';
 import { applyPreset, defaultCrew, MODEL_ROLES, PRESETS, presetOf, ROLES, validateCrew } from './crew.mjs';
-import { MockSpecWriter, mockClarifierEngine, mockSets } from './mock.mjs';
+import { MockSpecWriter, mockClarifierEngine, mockLineCalls, mockSets } from './mock.mjs';
+import { LineBuild, lineSteps } from './line-build.mjs';
+import { LineSpecWriter } from '../spec-writer/line-writer.mjs';
+import toyCarClarifier from '../mock/clarifier/toy-car-line.json';
+import toyCarSpecs from '../mock/spec-writer/toy-car-line.json';
 import { Pipeline, stageOf, summary, view } from './pipeline.mjs';
 import { readLoop, readLoopLine, readSummary, stampOf } from './records.mjs';
 import { spentByRole } from './spent.mjs';
@@ -183,8 +190,17 @@ describe('the brief the spec writer gets', () => {
     expect(() => pipeline.specBrief(buildWith(pizza))).toThrow(/line of 2 stations; the line spec writer writes it/);
   });
 
-  it('says plainly that a line has no Mock recording yet', () => {
-    expect(() => pipeline.writer(buildWith(pizza, { runsOn: 'mock' }))).toThrow(/no Mock recording of a line of several stations yet/);
+  it('writes a line on Mock from the saved line run, through the real checks (step 1.4)', async () => {
+    const brief = toyCarClarifier.log.at(-1).turn.brief;
+    const mock = mockLineCalls({ delayMs: 0 });
+    expect(mock.setId).toBe('toy-car-line');
+    const writer = new LineSpecWriter({ call: mock.call, callLine: mock.callLine, brief, stations: [] });
+    await writer.write();
+    expect(writer.documents().map((doc) => doc.code)).toEqual(['Line', 'ST1', 'ST2', 'ST3']);
+    expect(writer.problems).toEqual([]);
+    expect(writer.approvable).toBe(true);
+    // A change is declined: the saved run has none.
+    expect((await writer.propose('Make the belt faster.')).kind).toBe('noChange');
   });
 
   it('shows a line as its documents, approvable only when every station is written', () => {
@@ -200,5 +216,156 @@ describe('the brief the spec writer gets', () => {
     expect(shown.approvable).toBe(false);
     build.spec.stations.push({ id: 'pizza-oven', code: 'ST2', current: stationSpec('pizza-oven', 'ST2'), problems: [], warnings: [] });
     expect(view(build).spec.approvable).toBe(true);
+  });
+});
+
+// Step 1.4: a line is built station after station (line-build.mjs): the product, each station, the line.
+describe('a line build', () => {
+  const approvedLine = () => {
+    const line = structuredClone(toyCarSpecs.line);
+    line.meta.status = 'approved';
+    return {
+      kind: 'line',
+      current: line,
+      stations: toyCarSpecs.stations.map((station) => ({ id: station.id, code: station.code, current: { ...station.spec, meta: { ...station.spec.meta, status: 'approved' } } })),
+    };
+  };
+
+  it('plans the product, each station in line order with its folder and id, then the line', () => {
+    const steps = lineSteps(approvedLine(), 'toy-car-line-sonnet');
+    expect(steps.map((step) => step.code)).toEqual(['Product', 'ST1', 'ST2', 'ST3', 'Line']);
+    expect(steps[2]).toMatchObject({ key: 'toy-car-line-axle', name: 'Insert axles', folder: 'st2', id: 'toy-car-line-sonnet-st2', status: 'waiting' });
+    expect(steps[0].name).toBe('Wooden toy car');
+  });
+
+  it('replays on Mock: every step in order, the line step with the example line and its run to the end', async () => {
+    const build = newBuild('Wooden toy car line');
+    build.spec = approvedLine();
+    build.build = LineBuild.start(build, { runsOn: 'mock', model: 'sonnet', effort: null, mock: null });
+    const seen = [];
+    const ledger = [];
+    const pipeline = {
+      progress: (_, text) => seen.push(text),
+      publish: () => {},
+      pushEvent: (_, record, event) => record.events.push(event),
+      ledger: (_, entry) => ledger.push(entry),
+    };
+    await new LineBuild(pipeline, build, { pace: 0 }).replay();
+    const record = build.build;
+    expect(record.status).toBe('passed');
+    expect(record.steps.map((step) => step.status)).toEqual(['passed', 'passed', 'passed', 'passed', 'passed']);
+    expect(seen[0]).toBe('Building the product (1 of 5).');
+    expect(seen[2]).toBe('Building ST2 Insert axles (3 of 5).');
+    expect(record.steps[0].result.report.stages).toEqual(['body', 'drilled', 'axled', 'checked']);
+    expect(record.steps[1].result.replayOf).toBe('bearing-press');
+    const line = record.steps.at(-1).result;
+    expect(line.replayOf).toBe('line-demo');
+    expect(line.report.line).toMatchObject({ finished: true, completed: 6, runSize: 6 });
+    expect(line.data.belts).toHaveLength(2);
+    expect(record.station).toBe('line-demo');
+    expect(ledger).toEqual([expect.objectContaining({ role: 'builder', runsOn: 'mock', costUsd: 0 })]);
+    expect(stageOf({ ...build, clarifier: { done: true }, spec: { ...build.spec, current: { meta: { status: 'approved' } } } })).toBe('done');
+  });
+
+  it('stops where the user stopped it, and marks the rest', async () => {
+    const build = newBuild('Wooden toy car line');
+    build.spec = approvedLine();
+    build.build = LineBuild.start(build, { runsOn: 'mock', model: 'sonnet', effort: null, mock: null });
+    const pipeline = {
+      progress: () => {},
+      publish: () => {},
+      pushEvent: (_, record) => { if (record.now === 2) record.status = 'stopped'; },
+      ledger: () => {},
+    };
+    await new LineBuild(pipeline, build, { pace: 0 }).replay();
+    expect(build.build.status).toBe('stopped');
+    expect(build.build.steps.map((step) => step.status)).toEqual(['passed', 'passed', 'stopped', 'skipped', 'skipped']);
+  });
+
+  describe('the line step again ("Check the line again")', () => {
+    // A live build that ended with its line check failed (the first real toy-car line, D44): the
+    // product and stations passed, the line didn't. Its folders are made in a temporary place.
+    const ended = (overrides = {}) => {
+      const build = newBuild('Wooden toy car line');
+      build.spec = approvedLine();
+      build.build = LineBuild.start(build, { runsOn: 'local', model: 'sonnet', effort: null, mock: null });
+      build.build.line = 'toy-car-test';
+      build.build.steps.forEach((step) => Object.assign(step, { status: 'passed', costUsd: 1 }));
+      Object.assign(build.build.steps.at(-1), { status: 'failed', costUsd: 0, result: { why: 'lost 2 units' } });
+      Object.assign(build.build, { status: 'failed', finishedAt: new Date().toISOString(), costUsd: 4 }, overrides);
+      return build;
+    };
+    const temp = () => {
+      const root = mkdtempSync(path.join(os.tmpdir(), 'twingen-recheck-'));
+      const generated = path.join(root, 'generated');
+      // What writeLineFiles reads from each station folder: its <Name>Station.js class line.
+      toyCarSpecs.stations.forEach((station) => {
+        const folder = path.join(generated, 'toy-car-test', station.code.toLowerCase());
+        mkdirSync(folder, { recursive: true });
+        writeFileSync(path.join(folder, `${station.code}Station.js`), `export class ${station.code}Station extends StationController {}\n`);
+      });
+      return { root, generated, runs: path.join(root, 'runs') };
+    };
+    const pipelineFor = (passed, calls) => ({
+      progress: () => {},
+      publish: () => {},
+      ledger: () => {},
+      compactReport: (report) => ({ passed: report.passed, problems: report.problems }),
+      reportShots: () => [],
+      // npm run verify, standing in: writes the report it would write.
+      spawnScript: async (_, __, args) => {
+        calls.push(args);
+        const out = args[args.indexOf('--out') + 1];
+        mkdirSync(path.join(out, 'toy-car-test'), { recursive: true });
+        writeFileSync(path.join(out, 'toy-car-test', 'report.json'), JSON.stringify({ passed, problems: passed ? [] : [{ check: 'lineRun', message: 'still lost' }], line: { finished: passed } }));
+        return passed ? 0 : 1;
+      },
+    });
+
+    it('is refused on Mock, while running, without a product, and once the line passed', () => {
+      expect(LineBuild.recheckRefusal(ended())).toBeNull();
+      expect(LineBuild.recheckRefusal(ended({ runsOn: 'mock' }))).toMatch(/Mock/);
+      expect(LineBuild.recheckRefusal(ended({ status: 'running' }))).toMatch(/still running/);
+      const noProduct = ended();
+      noProduct.build.steps[0].status = 'failed';
+      expect(LineBuild.recheckRefusal(noProduct)).toMatch(/product never passed/);
+      const passed = ended();
+      passed.build.steps.at(-1).status = 'passed';
+      expect(LineBuild.recheckRefusal(passed)).toMatch(/already passed/);
+    });
+
+    it('runs the line step alone, keeps every other step, and passes the build when the line passes', async () => {
+      const { root, generated, runs } = temp();
+      try {
+        const build = ended();
+        const before = structuredClone(build.build.steps.slice(0, -1));
+        LineBuild.recheckStart(build);
+        expect(build.build).toMatchObject({ status: 'running', rechecks: 1 });
+        const calls = [];
+        await new LineBuild(pipelineFor(true, calls), build, { generated, runs }).recheck();
+        expect(calls).toHaveLength(1);
+        expect(calls[0]).toEqual(expect.arrayContaining(['toy-car-test', '--run', '--cam', 'iso,top']));
+        expect(build.build.steps.slice(0, -1)).toEqual(before);
+        expect(build.build.steps.at(-1)).toMatchObject({ status: 'passed', result: { report: { passed: true } } });
+        expect(build.build.status).toBe('passed');
+        expect(build.build.costUsd).toBe(4);
+        expect(existsSync(path.join(generated, 'toy-car-test/line/manifest.js'))).toBe(true);
+      } finally {
+        rmSync(root, { recursive: true, force: true });
+      }
+    });
+
+    it('leaves the build failed when the line fails again', async () => {
+      const { root, generated, runs } = temp();
+      try {
+        const build = ended();
+        LineBuild.recheckStart(build);
+        await new LineBuild(pipelineFor(false, []), build, { generated, runs }).recheck();
+        expect(build.build.steps.at(-1).status).toBe('failed');
+        expect(build.build.status).toBe('failed');
+      } finally {
+        rmSync(root, { recursive: true, force: true });
+      }
+    });
   });
 });

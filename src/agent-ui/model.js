@@ -140,17 +140,21 @@ export function mockScenarios(payload) {
   const roles = modelRoles(payload);
   return (payload.mockSets.clarifier ?? []).map((set) => {
     const own = roles.filter((role) => (payload.mockSets[role.id] ?? []).some((s) => s.id === set.id)).map((role) => role.id);
-    const other = roles.filter((role) => !own.includes(role.id) && (payload.mockSets[role.id] ?? []).length).map((role) => ({ role: role.id, name: role.name, set: payload.mockSets[role.id][0].name }));
-    return { id: set.id, name: set.name, own, other, complete: other.length === 0 };
+    const other = roles.filter((role) => !own.includes(role.id) && (payload.mockSets[role.id] ?? []).length).map((role) => ({ role: role.id, name: role.name, set: sameKind(payload.mockSets[role.id], set).name }));
+    return { id: set.id, name: set.name, kind: set.kind ?? 'station', own, other, complete: other.length === 0 };
   });
 }
 
-/** Every role on Mock, each replaying the saved run of `scenarioId` (or its only one). */
+/** A role's saved run for a scenario that has none of its own: one of the same kind (a line's for a line, step 1.4). */
+const sameKind = (sets, scenario) => sets.find((s) => (s.kind === 'line') === (scenario?.kind === 'line')) ?? sets[0];
+
+/** Every role on Mock, each replaying the saved run of `scenarioId` (or one of the same kind). */
 export function mockAllCrew(payload, scenarioId) {
   const crew = structuredClone(payload.crew);
+  const scenario = (payload.mockSets.clarifier ?? []).find((s) => s.id === scenarioId);
   for (const role of modelRoles(payload)) {
     const sets = payload.mockSets[role.id] ?? [];
-    crew.roles[role.id] = { ...crew.roles[role.id], runsOn: 'mock', mock: (sets.find((s) => s.id === scenarioId) ?? sets[0])?.id ?? null };
+    crew.roles[role.id] = { ...crew.roles[role.id], runsOn: 'mock', mock: (sets.find((s) => s.id === scenarioId) ?? (sets.length ? sameKind(sets, scenario) : null))?.id ?? null };
   }
   return crew;
 }
@@ -268,6 +272,60 @@ export function writingNow(progress) {
   const average = done.length ? done.reduce((sum, row) => sum + Date.parse(row.endedAt) - Date.parse(row.startedAt), 0) / done.length : null;
   const typical = average && stations.length > 1 ? `A station has taken about ${clockOf(average)} so far` : null;
   return { text, typical, active };
+}
+
+// ---------- a line build (step 1.4) ----------
+// A line is built one step at a time: the product, each station, then the line the program joins
+// (agent/server/line-build.mjs). The record's steps carry each one's status, times and result.
+
+/** What one finished (or skipped) step of a line build came to, in a line. */
+function stepOutcome(step) {
+  const result = step.result ?? {};
+  if (step.status === 'stopped') return 'Stopped';
+  if (step.status === 'skipped' || (result.why && !result.report)) return result.why ?? 'Not built';
+  if (step.key === 'product') {
+    const report = result.report;
+    if (!report) return 'No product check report';
+    return report.passed ? `Checked: ${report.stages.length} stages made, named and disposed` : `The product check found ${report.problems.length} problem${report.problems.length === 1 ? '' : 's'}`;
+  }
+  if (step.key === 'line') {
+    const run = result.report?.line;
+    if (result.report?.error) return `The line didn't open: ${result.report.error}`;
+    if (run?.finished) return `Ran the whole run: ${run.completed} of ${run.runSize} done${run.rejected ? `, ${run.rejected} rejected` : ''} within ${run.seconds} s`;
+    if (run) return `The run didn't finish in ${run.seconds} s: ${run.completed} of ${run.runSize} done`;
+    return result.report?.passed ? 'The line passed its checks' : 'The line check found problems';
+  }
+  const c = criteriaOf(result.report);
+  if (!result.report) return 'No verify report';
+  const problems = result.report.problems?.length ?? 0;
+  return `${c.passed} of ${c.code.length} code criteria pass${problems ? `, ${problems} check problem${problems === 1 ? '' : 's'}` : ''}`;
+}
+
+/** A line build's steps for the page: each with how long it took and what it came to. */
+export function lineBuildRows(record) {
+  return (record?.steps ?? []).map((step) => ({
+    ...step,
+    took: step.startedAt && step.finishedAt ? clockOf(Date.parse(step.finishedAt) - Date.parse(step.startedAt)) : null,
+    outcome: ['waiting', 'running'].includes(step.status) ? null : stepOutcome(step),
+  }));
+}
+
+/** The line build's status line, and the step at work. */
+export function lineBuildNow(record) {
+  const steps = record?.steps ?? [];
+  const index = steps.findIndex((step) => step.status === 'running');
+  const active = index >= 0 ? steps[index] : null;
+  const failed = steps.filter((step) => step.status === 'failed');
+  let text;
+  if (active) {
+    const what = active.key === 'product' ? `the product, ${active.name}` : active.key === 'line' ? 'the line: joining the stations and running it' : `${active.code} ${active.name}`;
+    text = `${active.key === 'line' ? 'Checking' : 'Building'} ${what} (${index + 1} of ${steps.length})`;
+  } else if (record?.status === 'passed') text = 'The line is built: every step passed';
+  else if (record?.status === 'stopped') text = 'The build was stopped';
+  else if (record?.status === 'failed') text = failed.length ? `Built with problems in ${failed.map((step) => step.code).join(', ')}` : 'The build stopped early';
+  else text = 'Starting';
+  const done = steps.filter((step) => step.status === 'passed' || step.status === 'failed').length;
+  return { text, active, index, done, total: steps.length };
 }
 
 // ---------- the brief (clarifier) ----------

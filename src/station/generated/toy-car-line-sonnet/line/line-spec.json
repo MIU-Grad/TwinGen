@@ -1,0 +1,150 @@
+{
+  "format": "twingen-line-spec",
+  "formatVersion": 1,
+  "meta": {
+    "id": "toy-car-line",
+    "name": "Wooden toy car line",
+    "summary": "Wooden toy cars get two axle holes drilled, axles with wheels pushed in, and a camera check that sends cars with missing wheels to a bin.",
+    "status": "approved",
+    "revision": 1,
+    "units": {
+      "length": "m",
+      "time": "s"
+    }
+  },
+  "product": {
+    "id": "ToyCar",
+    "name": "Wooden toy car",
+    "description": "A small wooden toy car with a light wood body, two steel axles and four wooden wheels. It rides loose on the belt in a cradle-shaped seat.",
+    "size": [
+      0.1,
+      0.045,
+      0.04
+    ],
+    "carrier": null,
+    "stages": [
+      {
+        "stage": "body",
+        "description": "Plain wooden car body, no holes."
+      },
+      {
+        "stage": "drilled",
+        "description": "Body with two axle holes drilled through."
+      },
+      {
+        "stage": "axled",
+        "description": "Body with two axles and four wheels fitted."
+      },
+      {
+        "stage": "checked",
+        "description": "Finished car with all four wheels checked and good."
+      }
+    ],
+    "looks": [
+      "Body: natural untreated light wood.",
+      "Wheels: wooden, 30 mm across.",
+      "Axles: 4 mm steel rods, showing at the wheel ends."
+    ]
+  },
+  "stations": [
+    {
+      "id": "toy-car-line-drill",
+      "code": "ST1",
+      "name": "Drill axle holes",
+      "does": "Clamps the car body and drills two axle holes through it.",
+      "takes": "body",
+      "gives": "drilled"
+    },
+    {
+      "id": "toy-car-line-axle",
+      "code": "ST2",
+      "name": "Insert axles",
+      "does": "A robot pushes two axles with wheels into the two holes.",
+      "takes": "drilled",
+      "gives": "axled"
+    },
+    {
+      "id": "toy-car-line-check",
+      "code": "ST3",
+      "name": "Check wheels",
+      "does": "A camera checks all four wheels and pushes cars with a missing wheel into a bin.",
+      "takes": "axled",
+      "gives": "checked"
+    }
+  ],
+  "layout": {
+    "template": "straight",
+    "gap": 0.6,
+    "radius": 0.8,
+    "aisle": 1.2,
+    "floor": null
+  },
+  "belt": {
+    "height": 0.9,
+    "width": 0.1,
+    "speed": 0.1,
+    "pitch": 0.16
+  },
+  "runSize": 20,
+  "assumptions": [
+    {
+      "id": "beltWidth",
+      "text": "The belt is 10 cm wide, a little wider than the 4.5 cm car, so it sits steady in its seat. Car size is a default since none was given.",
+      "refs": [
+        "/belt/width",
+        "/product/size"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "stagesAssumed",
+      "text": "The car goes through four stages: plain body, drilled, axled, and checked. Bad cars leave at the bin instead of continuing.",
+      "refs": [
+        "/product/stages"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "looksAssumed",
+      "text": "Light natural wood body, wooden wheels and visible steel axle ends.",
+      "refs": [
+        "/product/looks"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "layoutAssumed",
+      "text": "The line is straight, left to right, with no turn.",
+      "refs": [
+        "/layout/template"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "floorAssumed",
+      "text": "No floor limit was given, so none is set.",
+      "refs": [
+        "/layout/floor"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "transferAssumed",
+      "text": "The belt is 0.9 m high and moves at 0.1 m/s, with 0.6 m between stations, room for one car.",
+      "refs": [
+        "/belt/height",
+        "/belt/speed",
+        "/layout/gap"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "runAssumed",
+      "text": "One run is 20 cars.",
+      "refs": [
+        "/runSize"
+      ],
+      "confirmed": true
+    }
+  ]
+}

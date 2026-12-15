@@ -8,7 +8,9 @@
  *   spec:      agent/spec-writer (SpecWriter + the five check layers) on the sandbox or a mock;
  *              a line of several stations: LineSpecWriter (line-writer.mjs), a line spec plus one
  *              station spec per station, approved together (step 1.3, D43)
- *   build:     agent/pilot/run-pilot.sh --spec (the builder in its sandbox, D28) or a replay
+ *   build:     agent/pilot/run-pilot.sh --spec (the builder in its sandbox, D28) or a replay;
+ *              a line: the product, each station and the program-written line, one after
+ *              another (line-build.mjs, step 1.4, D44)
  *   review:    agent/review/run-loop.sh (screens, visual review, fixes; D32) or a replay
  *
  * Every agent call goes into the build's ledger (who, which model and effort, runs on, cost).
@@ -25,7 +27,8 @@ import { LineSpecWriter } from '../spec-writer/line-writer.mjs';
 import { existingStations, lineSpecWriterPrompt, specWriterPrompt } from '../spec-writer/prompt.mjs';
 import { SpecWriter, ownFields } from '../spec-writer/writer.mjs';
 import { MODEL_IDS } from './crew.mjs';
-import { MockSpecWriter, mockClarifierEngine, mockClarifierSuggestion, mockSet, mockSpecSuggestion, wait } from './mock.mjs';
+import { LineBuild } from './line-build.mjs';
+import { MockSpecWriter, mockClarifierEngine, mockClarifierSuggestion, mockLineCalls, mockSet, mockSpecSuggestion, wait } from './mock.mjs';
 import { readLoopLine, readSummary } from './records.mjs';
 import { REPO, sandboxCall, sandboxChatEngine } from './sandbox.mjs';
 import { readLine } from './transcript.mjs';
@@ -96,6 +99,10 @@ export class Pipeline {
             build[stage].finishedAt = new Date().toISOString();
           }
         }
+        // A line build: the step that was running failed with it.
+        build.build?.steps?.forEach((step) => {
+          if (step.status === 'running') Object.assign(step, { status: 'failed', finishedAt: new Date().toISOString(), result: step.result ?? { why: build.error } });
+        });
       } finally {
         build.busy = null;
         this.publish(build);
@@ -178,12 +185,14 @@ export class Pipeline {
   /** The line spec writer for a line of several stations, going on from the build record. */
   lineWriter(build) {
     const record = build.spec;
-    if (record.runsOn === 'mock') throw new Error(NO_MOCK_LINE);
     const brief = upgradeBrief(build.clarifier.state?.brief);
     const call = (system) => sandboxCall({ pool: this.pool, buildId: build.id, model: record.model, system, effort: record.effort, onPreparing: this.preparing(build) });
+    // On Mock: the saved line run answers the model's calls (mock.mjs mockLineCalls); the rest is real.
+    const mock = record.runsOn === 'mock' ? mockLineCalls({ setId: record.mock }) : null;
+    if (mock) record.mock = mock.setId;
     return LineSpecWriter.fromRecord(record.kind === 'line' ? record : null, {
-      call: call(specWriterPrompt()),
-      callLine: call(lineSpecWriterPrompt()),
+      call: mock?.call ?? call(specWriterPrompt()),
+      callLine: mock?.callLine ?? call(lineSpecWriterPrompt()),
       brief,
       stations: existingStations(),
       onEvent: (event) => {
@@ -247,7 +256,6 @@ export class Pipeline {
     this.assertIdle(build);
     if (!build.clarifier.done) throw new Error('Confirm the brief with the clarifier first.');
     if (build.spec?.current) throw new Error('The spec is already written.');
-    if (this.isLine(build) && this.config('specWriter').runsOn === 'mock') throw new Error(NO_MOCK_LINE);
     build.spec = { ...this.config('specWriter'), current: null, problems: [], warnings: [], history: [], proposal: null, thread: [], message: null, costUsd: 0, approvedAt: null, progress: writingPlan(build, this.isLine(build)), partial: null };
     return this.job(build, 'specWriter', 'The spec writer is writing the spec', async () => {
       const writer = this.writer(build);
@@ -398,16 +406,35 @@ export class Pipeline {
     this.assertIdle(build);
     const spec = build.spec?.current;
     if (spec?.meta?.status !== 'approved') throw new Error('Approve the spec first.');
-    if (build.spec.kind === 'line') throw new Error(`Building a line of ${build.spec.stations.length} stations comes with the next step of the line builder (step 1.4). The line spec and every station spec are approved and saved with this build.`);
     if (build.build?.status === 'running') throw new Error('The build is already running.');
     const config = this.config('builder');
     if (config.runsOn !== 'mock') {
       const busy = this.liveSandboxBusy();
       if (busy) throw new BusyError(busy);
     }
+    if (build.spec.kind === 'line') {
+      // A line: the product, then each station, then the line the program joins (line-build.mjs).
+      build.build = LineBuild.start(build, config);
+      build.review = null;
+      const line = new LineBuild(this, build);
+      return this.job(build, 'builder', 'The builder is building the line', () => (config.runsOn === 'mock' ? line.replay() : line.live()));
+    }
     build.build = { ...config, status: 'running', startedAt: new Date().toISOString(), finishedAt: null, events: [], lines: [], station: null, run: null, costUsd: 0, result: null };
     build.review = null;
     return this.job(build, 'builder', 'The builder is writing the station', () => (config.runsOn === 'mock' ? this.buildReplay(build) : this.buildLive(build)));
+  }
+
+  /**
+   * A line build's last step again (line-build.mjs recheck): the line's files written afresh and
+   * the whole line checked on this computer. Free; the product and the stations stay as built.
+   */
+  lineRecheck(build) {
+    this.assertIdle(build);
+    const refusal = LineBuild.recheckRefusal(build);
+    if (refusal) throw new Error(refusal);
+    LineBuild.recheckStart(build);
+    const line = new LineBuild(this, build);
+    return this.job(build, 'builder', 'Checking the line again', () => line.recheck());
   }
 
   pushEvent(build, record, event) {
@@ -418,7 +445,7 @@ export class Pipeline {
 
   async buildReplay(build) {
     const record = build.build;
-    const { entry, data } = mockSet('builder', record.mock);
+    const { entry, data } = mockSet('builder', record.mock, (set) => set.kind !== 'line');
     record.mock = entry.id;
     record.station = data.station;
     record.model = data.model;
@@ -457,7 +484,7 @@ export class Pipeline {
     const env = { ...process.env, PILOT_EFFORT: record.effort ?? '' };
     let tail = null;
     const code = await this.spawnScript(build, 'build', args, env, (line) => {
-      const match = line.match(/Record: (\S+)$/);
+      const match = line.match(/Record: (.+)$/); // the path may hold spaces
       if (match && !record.run) {
         record.run = rel(match[1]);
         tail = this.tailTranscript(build, record, path.join(match[1], 'transcript.jsonl'));
@@ -510,7 +537,16 @@ export class Pipeline {
     return { stop: () => { clearInterval(timer); read(); } };
   }
 
-  /** Runs a sandbox script from the repo root, its output lines into the record. */
+  /** The page's short form of a verify report, and its screenshots (for line-build.mjs too). */
+  compactReport(report) {
+    return compactReport(report);
+  }
+
+  reportShots(report, runDir, slug, verifyDir) {
+    return reportShots(report, runDir, slug, verifyDir);
+  }
+
+  /** Runs a script with bash from the repo root, its output lines into the record. */
   spawnScript(build, stage, args, env, onLine) {
     const record = build[stage];
     return new Promise((resolve) => {
@@ -539,7 +575,7 @@ export class Pipeline {
     const child = this.children.get(`${build.id}:${stage}`);
     if (child) {
       try { process.kill(-child.pid, 'SIGTERM'); } catch { /* already gone */ }
-      for (const name of stage === 'build' ? ['twingen-pilot'] : ['twingen-fix']) spawnSync('docker', ['stop', '-t', '20', name], { stdio: 'ignore' });
+      for (const name of stage === 'build' ? ['twingen-pilot', 'twingen-pilot-check'] : ['twingen-fix']) spawnSync('docker', ['stop', '-t', '20', name], { stdio: 'ignore' });
     }
     this.publish(build);
   }
@@ -549,6 +585,7 @@ export class Pipeline {
   reviewStart(build) {
     this.assertIdle(build);
     if (!['passed', 'failed'].includes(build.build?.status)) throw new Error('Build the station first.');
+    if (build.build.kind === 'line') throw new Error('The visual review of a line (each station, then the whole line) comes with the next step of the line builder. Open the line in the twin to look at it.');
     if (build.review?.status === 'running') throw new Error('The review is already running.');
     const reviewer = this.config('reviewer');
     const fixer = this.config('fixer');
@@ -648,11 +685,11 @@ function compactReport(report) {
 }
 
 /** The report's screenshots (the files in the run's verify-out), the plain views first. */
-function reportShots(report, runDir, slug) {
+function reportShots(report, runDir, slug, verifyDir = path.join(runDir, 'verify-out')) {
   const items = [...(report.screenshots ?? []), ...(report.review ?? []).flatMap((criterion) => criterion.screenshots.map((shot) => ({ ...shot, criterion: criterion.id })))];
   const seen = new Set();
   return items.map((item) => {
-    const file = path.join(runDir, 'verify-out', slug, path.basename(item.file));
+    const file = path.join(verifyDir, slug, path.basename(item.file));
     if (seen.has(file) || !existsSync(file)) return null;
     seen.add(file);
     return { file: rel(file), time: item.time, cam: item.cam, criterion: item.criterion ?? null };
@@ -683,9 +720,6 @@ function writingPlan(build, isLine) {
     : [entry('station', stations[0]?.code ?? 'ST1', stations[0]?.name ?? build.title, 'Its machines, its steps and their times, its size, and what the checks will test')];
   return { items, now: null, calls: 0, spentUsd: 0, startedAt: new Date().toISOString() };
 }
-
-/** Why a line of several stations can't be written on Mock (step 1.3: one live run records the set). */
-const NO_MOCK_LINE = 'There is no Mock recording of a line of several stations yet. Pick a live model for the Spec writer in the crew to write this line (one live run is then saved as the Mock line set).';
 
 /** A spec's guesses with the words of the fields they point at, for the page. */
 function withLabels(spec) {
@@ -719,6 +753,8 @@ export function stageOf(build) {
   if (!build.clarifier?.done) return 'describe';
   if (build.spec?.current?.meta?.status !== 'approved') return 'spec';
   if (!build.build || build.build.status === 'running' || build.build.status === 'stopped') return 'build';
+  // A line has no visual review yet (it comes after step 1.4): a finished line build is the end.
+  if (build.build.kind === 'line') return 'done';
   if (!build.review || build.review.status === 'running' || build.review.status === 'stopped') return 'review';
   return 'done';
 }

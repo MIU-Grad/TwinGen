@@ -11,6 +11,7 @@ import { writingView } from './spec-writing.js';
 import { renderLineDocs } from './line-docs.js';
 import { thread } from './thread.js';
 import { buildLaunch, renderRun } from './run-view.js';
+import { renderLineBuild } from './line-build-view.js';
 import { agentOrb, readingView, thinkingCard } from './reading.js';
 import { autopilotHeld, autopilotNext, autopilotOn, setApprovalsMode, setAutopilotHeld } from './autopilot.js';
 import { SOURCES, answersMessage, builtStation, clarifierThread, lastTurn, preparingNote, questionLimit, questionsOf, reachOf, replyIntro, briefSections, topicCells, topicCounts } from './model.js';
@@ -178,6 +179,7 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
     specApprove: () => post('spec/approve'),
     buildStart: () => post('build/start'),
     buildStop: () => post('build/stop'),
+    lineRecheck: () => post('build/line-check'),
     reviewStart: () => post('review/start'),
     reviewStop: () => post('review/stop'),
     repaint: () => paint(),
@@ -237,8 +239,9 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
           : writingView(state, actions);
       } else view = b.spec.kind === 'line' ? renderLineDocs(state, actions) : renderSpec(state, actions);
     } else if (b?.spec?.kind === 'line' && b.spec.current?.meta?.status === 'approved') {
-      // Step 1.3 writes and approves a line's specs; building a whole line is step 1.4.
-      view = stepEmpty('route', 'Line builds come next', `The line spec and its ${b.spec.documents?.length - 1} station specs are approved and saved with this build. Building a whole line, station after station, is the next step of the line builder.`, 'documents', 'Read the documents');
+      // A line: the product, each station, then the line the program joins (step 1.4).
+      view = renderLineBuild(state, actions);
+      if (!state.health) api('/health').then((r) => { state.health = r; paint(); }).catch(() => { state.health = {}; });
     } else if (b?.spec?.current?.meta?.status === 'approved') {
       view = b.build ? renderRun(state, actions) : buildLaunch(state, actions);
       if (!state.health) api('/health').then((r) => { state.health = r; paint(); }).catch(() => { state.health = {}; });

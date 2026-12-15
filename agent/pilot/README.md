@@ -26,6 +26,23 @@ agent/pilot/run-pilot.sh opus
 agent/pilot/run-pilot.sh sonnet --spec path/to/spec.json   # any approved spec (end-to-end test)
 ```
 
+A line (step 1.4 of the line builder, D44; the page's Build step runs these for you, in order):
+
+```bash
+agent/pilot/run-pilot.sh sonnet --line toy-car-line-sonnet --product                 # its product/
+agent/pilot/run-pilot.sh sonnet --line toy-car-line-sonnet --station spec.st1.json   # its st1/, …
+TWINGEN_PILOT_DRY_RUN=1 agent/pilot/run-pilot.sh sonnet --line … --product           # what would run
+```
+
+- `src/station/generated/<line>/line/line-spec.json` (and `line/stations/<code>.json`) must be there
+  first: the program writes them from the approved documents. They are mounted read-only.
+- `--product` writes `<line>/product/` (prompt `PROMPT_PRODUCT.md`); then the script itself checks it
+  (`npm run check:product`) in a second short run of the same container: `verify-out/product/report.json`.
+- `--station` writes `<line>/<code>/` with manifest id `<line>-<code>` (prompt `PROMPT_LINE_STATION.md`);
+  the line's `product/` is mounted read-only, so the station imports it and can't change it.
+- The line's own `line/manifest.js` and `line.json` are written by the program afterwards
+  (`agent/line-builder/line-files.mjs`), and `npm run verify -- <line>` runs the whole line to the end.
+
 - One run at a time. It refuses to start with less than 7 GB of free memory.
 - Caps: 4 cores, 6 GB (no swap), 512 processes, 45 minutes (D28).
 - Graphics card (D37): when the computer has an Intel or AMD GPU, `gpu.sh` lends the container its
