@@ -830,6 +830,8 @@ In a line, the product is written once, in the line's `product/` folder (`src/st
 - leaves each product at the stage it gives (the spec's `products[].arrives.stage` and `leaves.stage`);
 - works on the product's parts by their names, as the product file gives them.
 
+**`PRODUCT.md`** sits beside `index.js` and is what you read instead of the product's code: what the product is and its frame, the names of its parts, a `## Stages` list (one item per stage, in order, starting `` - `stage`: ``) and a `## Exports` list (one item per export of `index.js`, starting `` - `name` ``). A test keeps both lists equal to the code (`src/station/product.test.js`), and the stages equal to the line spec's. The example line's is `src/station/examples/line-demo/product/PRODUCT.md`.
+
 ### 14.3 The example line
 
 `src/station/examples/line-demo/` ("EX4 · Example Line (L)" in the app's menu, "EX3 · Puck Press (alone)" for one station) is a small line in this layout: `product/index.js` (a tray with three pockets), `press/` (one station, a puck press, used three times with different numbers), and `line/manifest.js`. Its product and its press's cycle, exactly as they are in the repository:

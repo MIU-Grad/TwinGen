@@ -3,6 +3,8 @@
 // (src/verify/StationChecks.js) and writes a report per station. A station with a spec
 // (a spec.json whose meta.id is the station id) is also checked against it: the spec is
 // validated and its code acceptance criteria judged on the running station (src/verify/SpecChecks.js).
+// The station's code is also held to the import rules of generated code (src/station/importRules.js,
+// the same check as npm run check:imports): a station that imports what it may not fails.
 //
 //   npm run verify -- <station-id> [more ids] [options]
 //
@@ -38,6 +40,8 @@ import { createServer } from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+import { checkFolders } from './check-imports.mjs';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CAP = { memory: '4G', cpu: '400%' };
@@ -211,6 +215,23 @@ function findSpec(id) {
   return null;
 }
 
+/**
+ * The folder whose code the import rules cover for this station: the folder of the manifest with
+ * this id; for a line's scene (…/<line>/line/manifest.js), the whole line folder, so its stations
+ * and product are checked with it. Null when no manifest has the id.
+ */
+function findStationFolder(id) {
+  const stations = path.join(REPO, 'src', 'station');
+  const pattern = new RegExp(`\\bid:\\s*['"]${id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}['"]`);
+  for (const file of readdirSync(stations, { recursive: true })) {
+    if (path.basename(file) !== 'manifest.js') continue;
+    if (!pattern.test(readFileSync(path.join(stations, file), 'utf8'))) continue;
+    const folder = path.dirname(path.join('src', 'station', file));
+    return path.basename(folder) === 'line' ? path.dirname(folder) : folder;
+  }
+  return null;
+}
+
 // ---- One station -------------------------------------------------------------------------------
 
 const seconds = (since) => `${((Date.now() - since) / 1000).toFixed(1)} s`;
@@ -276,7 +297,9 @@ async function verifyStation(chromium, baseUrl, id) {
       specPassed = checked.validation.valid && checked.results.every((entry) => entry.result !== 'fail');
       console.log(`  spec checks in ${seconds(specStarted)}`);
     }
-    result.passed = report.problems.length === 0 && result.consoleErrors.length === 0 && specPassed;
+    const codeFolder = findStationFolder(id);
+    result.imports = codeFolder ? checkFolders([codeFolder]) : [];
+    result.passed = report.problems.length === 0 && result.consoleErrors.length === 0 && specPassed && result.imports.length === 0;
   } catch (error) {
     result.error = error.message;
   } finally {
@@ -338,6 +361,7 @@ function printResult(result) {
   result.problems.forEach((problem) => console.log(`    ✗ ${problem.check}: ${problem.object ? `${problem.object}: ` : ''}${problem.message} (at ${problem.time} s${problem.count > 1 ? `, seen ${problem.count}×` : ''})`));
   result.consoleErrors.forEach((message) => console.log(`    ✗ console: ${message}`));
   result.warnings.forEach((warning) => console.log(`    ! ${warning.check}: ${warning.message} (at ${warning.time} s)`));
+  (result.imports ?? []).forEach(({ file, problem }) => console.log(`    ✗ imports: ${file} ${problem}`));
   if (result.spec) printSpec(result.spec);
 }
 

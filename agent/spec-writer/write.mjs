@@ -6,7 +6,8 @@
  *        --brief <brief.json> [--model sonnet|opus|haiku] [--effort …] [--out folder]
  *
  * The brief is the clarifier's brief.json (agent/clarifier/chat.sh writes one), or a test case
- * with a `brief` field. After the spec is written, type a change ("make it 10 s per carton") to
+ * with a `brief` field. A clarifier brief covers a line (D40); add --station <id> to pick one of
+ * its stations (a line of one needs none). After the spec is written, type a change ("make it 10 s per carton") to
  * see its before/after and accept it or not; `approve` approves it; an empty line ends. Every
  * revision is saved to --out (default agent/spec-writer/runs/write-<time>/). Usually started
  * through write.sh, inside the sandbox.
@@ -15,14 +16,24 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createInterface } from 'node:readline/promises';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { isLineBrief, stationBrief } from '../clarifier/brief.mjs';
 import { createClaudeCliEngine } from '../clarifier/engine-claude-cli.mjs';
 import { existingStations, specWriterPrompt } from './prompt.mjs';
 import { SpecWriter } from './writer.mjs';
 
-const { values } = parseArgs({ options: { brief: { type: 'string' }, model: { type: 'string', default: 'sonnet' }, effort: { type: 'string' }, out: { type: 'string' } } });
+const { values } = parseArgs({ options: { brief: { type: 'string' }, station: { type: 'string' }, model: { type: 'string', default: 'sonnet' }, effort: { type: 'string' }, out: { type: 'string' } } });
 if (!values.brief) throw new Error('--brief <brief.json> is required');
 const loaded = JSON.parse(readFileSync(values.brief, 'utf8'));
-const brief = loaded.brief ?? loaded;
+const brief = forOneStation(loaded.brief ?? loaded, values.station);
+
+/** The 17-topic station brief the spec writer reads, from a line brief (D40) or a station brief. */
+function forOneStation(given, stationId) {
+  if (!isLineBrief(given)) return given;
+  const ids = given.stations.map((station) => station.id);
+  const id = stationId ?? (ids.length === 1 ? ids[0] : null);
+  if (!id) throw new Error(`This brief is a line of ${ids.length} stations; pick one with --station <id> (${ids.join(', ')}).`);
+  return stationBrief(given, id);
+}
 const stamp = new Date().toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 13);
 const out = values.out ?? fileURLToPath(new URL(`./runs/write-${stamp}/`, import.meta.url));
 mkdirSync(out, { recursive: true });

@@ -15,7 +15,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { closeSync, existsSync, openSync, readdirSync, readFileSync, readSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { Conversation, clarifierPrompt, turnSchema } from '../clarifier/conversation.mjs';
-import { CHECKLIST } from '../clarifier/checklist.mjs';
+import { TOPIC_TITLES, stationBrief, upgradeBrief } from '../clarifier/brief.mjs';
 import { checkSpec } from '../spec-writer/checks.mjs';
 import { describeChanges, diffSpecs, labelFor, parsePointer } from '../spec-writer/patch.mjs';
 import { existingStations, specWriterPrompt } from '../spec-writer/prompt.mjs';
@@ -154,9 +154,24 @@ export class Pipeline {
 
   // ---- Spec writer (D35) -------------------------------------------------------------------
 
+  /**
+   * The brief the spec writer reads: one station's 17-topic brief (brief.mjs stationBrief). The
+   * clarifier's brief covers a whole line (D40). Until the line spec writer exists (section 26,
+   * step 3), only a line of one station can go on: a line of several stops here with a clear
+   * message, instead of quietly writing its first station alone.
+   */
+  specBrief(build) {
+    const brief = upgradeBrief(build.clarifier.state?.brief);
+    if (!brief) return null;
+    if (brief.stations.length !== 1) {
+      throw new Error(`This brief describes a line of ${brief.stations.length} stations (${brief.stations.map((station) => station.code).join(', ')}). Writing the specs of a line of several stations comes with the line spec writer, which isn't built yet; for now the spec writer takes one station.`);
+    }
+    return stationBrief(brief, brief.stations[0].id);
+  }
+
   writer(build) {
     const record = build.spec;
-    const brief = build.clarifier.state?.brief;
+    const brief = this.specBrief(build);
     const options = { brief, stations: existingStations(), onEvent: (event) => {
       if (event.type === 'repair') this.progress(build, `The checks found ${event.problems.length} problem${event.problems.length === 1 ? '' : 's'}; the spec writer is fixing ${event.problems.length === 1 ? 'it' : 'them'}.`);
     } };
@@ -258,7 +273,7 @@ export class Pipeline {
     const before = record.current;
     const next = ownFields(structuredClone(target.spec), { revision: before.meta.revision + 1, status: 'draft', before });
     next.meta.id = before.meta.id;
-    const checked = checkSpec(next, { brief: build.clarifier.state?.brief, mode: 'change', before, stations: existingStations() });
+    const checked = checkSpec(next, { brief: this.specBrief(build), mode: 'change', before, stations: existingStations() });
     const lines = describeChanges(diffSpecs(before, next), before, next);
     record.current = next;
     record.problems = checked.problems;
@@ -557,8 +572,6 @@ function roundShots(review, dir) {
   const names = [...review.criteria.flatMap((criterion) => criterion.problems), ...review.otherProblems].flatMap((problem) => problem.screenshots);
   return Object.fromEntries([...new Set(names)].map((name) => [name, path.join(dir, 'packet', name)]).filter(([, file]) => existsSync(file)).map(([name, file]) => [name, rel(file)]));
 }
-
-const TOPIC_TITLES = Object.fromEntries(CHECKLIST.map((topic) => [topic.id, topic.title]));
 
 /** Which stage the build is at, for the list and the spine. */
 export function stageOf(build) {

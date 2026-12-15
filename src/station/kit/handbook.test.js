@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { manifestProblems } from './StationManifest.js';
 import { StationRun } from '../../verify/StationChecks.js';
+import { importProblems } from '../importRules.js';
 
 // The kit handbook (HANDBOOK.md) is what the Station Builder Agent reads instead of the code, so
 // these tests keep it honest: every kit export is described, the example station's code in the
@@ -47,7 +48,8 @@ describe('kit handbook', () => {
 
 // The example line (section 14): the handbook's copies are the files, and its folders keep the
 // import rules of a generated line (D36): a station imports the kit, its own folder, three and
-// its line's product; the product imports the kit and three only.
+// its line's product; the product imports the kit and three only. The rules themselves are in
+// ../importRules.js, shared with npm run check:imports and npm run verify.
 describe('the example line', () => {
   const LINE = path.join(KIT, '..', 'examples', 'line-demo');
   it('is shown in the handbook exactly as it is in src/station/examples/line-demo/', () => {
@@ -57,14 +59,10 @@ describe('the example line', () => {
   });
 
   it('keeps the import rules of a line', () => {
-    const rules = {
-      product: (target) => target === 'three' || /^\.\.\/\.\.\/\.\.\/kit\/\w+\.js$/.test(target) || /^\.\/\w+\.js$/.test(target),
-      press: (target) => target === 'three' || /^\.\.\/\.\.\/\.\.\/kit\/\w+\.js$/.test(target) || /^\.\/\w+\.js$/.test(target) || target === '../product/index.js',
-    };
-    Object.entries(rules).forEach(([folder, allowed]) => {
+    ['product', 'press', 'line'].forEach((folder) => {
       readdirSync(path.join(LINE, folder)).filter((file) => file.endsWith('.js')).forEach((file) => {
         const source = readFileSync(path.join(LINE, folder, file), 'utf8');
-        [...source.matchAll(/(?:from|import\()\s*'([^']+)'/g)].forEach(([, target]) => expect(allowed(target), `${folder}/${file} imports ${target}`).toBe(true));
+        expect(importProblems(`src/station/examples/line-demo/${folder}/${file}`, source), `${folder}/${file}`).toEqual([]);
       });
     });
   });
@@ -84,10 +82,7 @@ describe.each(Object.keys(EXAMPLES))('example station %s follows the handbook ru
   it('imports only from the kit, its own folder and three', () => {
     files.forEach((file) => {
       const source = readFileSync(path.join(folder, file), 'utf8');
-      [...source.matchAll(/(?:from|import\()\s*'([^']+)'/g)].forEach(([, target]) => {
-        const allowed = target === 'three' || /^\.\.\/\.\.\/kit\/\w+\.js$/.test(target) || /^\.\/\w+\.js$/.test(target);
-        expect(allowed, `${file} imports ${target}`).toBe(true);
-      });
+      expect(importProblems(`src/station/examples/${slug}/${file}`, source), file).toEqual([]);
     });
   });
 

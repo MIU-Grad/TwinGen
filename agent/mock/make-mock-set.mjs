@@ -14,6 +14,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { upgradeTurn } from '../clarifier/brief.mjs';
 import { readTranscript } from '../server/transcript.mjs';
 import { readLoop, readSummary } from '../server/records.mjs';
 
@@ -71,7 +72,8 @@ for (const source of SOURCES.clarifier) {
   const log = record.log.map((entry) => {
     const cost = source.cumulative ? entry.costUsd - previous : entry.costUsd;
     previous = entry.costUsd;
-    return { user: entry.user, turn: entry.turn, costUsd: round(cost), ms: entry.ms };
+    // Recordings from before D40 hold a single-station brief: store it as a line of one.
+    return { user: entry.user, turn: upgradeTurn(entry.turn), costUsd: round(cost), ms: entry.ms };
   });
   const file = `clarifier/${source.id}.json`;
   write(path.join(HERE, file), { model: record.model, recorded: source.run.match(/(\d{8})/)[1], station: record.brief?.station, log });

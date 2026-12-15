@@ -1,0 +1,37 @@
+{
+  "format": "twingen-line-spec",
+  "formatVersion": 1,
+  "meta": {
+    "id": "line-demo",
+    "name": "Example line (L)",
+    "summary": "Trays pass through three puck presses in an L; each press drops one puck into its pocket.",
+    "status": "approved",
+    "revision": 1,
+    "units": { "length": "m", "time": "s" }
+  },
+  "product": {
+    "id": "Tray",
+    "name": "Puck tray",
+    "description": "A dark tray with three pockets in a row along the flow; it rides loose on the belt and leaves with a red, a yellow and a blue puck.",
+    "size": [0.3, 0.052, 0.2],
+    "carrier": null,
+    "stages": [
+      { "stage": "empty", "description": "All three pockets empty." },
+      { "stage": "one", "description": "A red puck in the first pocket." },
+      { "stage": "two", "description": "Red and yellow pucks in the first two pockets." },
+      { "stage": "three", "description": "All three pockets filled: red, yellow, blue." }
+    ],
+    "looks": ["Tray: dark grey plastic, matte.", "Pucks: red, yellow and blue, slightly glossy."]
+  },
+  "stations": [
+    { "id": "line-demo-p1", "code": "P1", "name": "Red puck press", "does": "Drops a red puck into the first pocket.", "takes": "empty", "gives": "one" },
+    { "id": "line-demo-p2", "code": "P2", "name": "Yellow puck press", "does": "Drops a yellow puck into the second pocket.", "takes": "one", "gives": "two" },
+    { "id": "line-demo-p3", "code": "P3", "name": "Blue puck press", "does": "Drops a blue puck into the third pocket.", "takes": "two", "gives": "three" }
+  ],
+  "layout": { "template": "L", "gap": 1.4, "radius": 0.8, "aisle": 1.5, "floor": [12, 10] },
+  "belt": { "height": 0.9, "width": 0.34, "speed": 0.3, "pitch": 0.42 },
+  "runSize": 6,
+  "assumptions": [
+    { "id": "floorSpace", "text": "No floor limit was given; 12 × 10 m is room enough for an L of three presses.", "refs": ["/layout/floor"], "confirmed": true }
+  ]
+}

@@ -2,7 +2,11 @@
  * The plain-code checks on every spec the spec writer returns (D27, D35). The model writes the
  * spec; this file decides whether it may go to the user. Same rules for every model and provider.
  *
- *   checkSpec(spec, { brief, mode, before, stations }) → { problems, warnings, validation }
+ *   checkSpec(spec, { brief, mode, before, stations, line }) → { problems, warnings, validation }
+ *
+ *   line       optional: the line spec (src/spec/line-spec.schema.json) when the station is written
+ *              as part of a line (D40). Its other stations are written in the same run, so they
+ *              don't exist yet; they still count as neighbours.
  *
  *   problems   must be fixed (sent back to the writer; a spec with problems can't be approved)
  *   warnings   the validator's warnings: shown, sent back once, never blocking
@@ -13,7 +17,8 @@
  *      unless an assumption points at the value and says why it differs;
  *   3. testable: the acceptance criteria the builder loop needs are there;
  *   4. honest guesses: every topic the clarifier assumed has an assumption in the spec;
- *   5. ownership: the station id is new and never changes; neighbours are stations that exist.
+ *   5. ownership: the station id is new and never changes; neighbours are stations that exist,
+ *      or stations of the same line.
  */
 import { validateSpec, resolvePointer } from '../../src/spec/validateSpec.js';
 import { CHECKLIST } from '../clarifier/checklist.mjs';
@@ -209,16 +214,24 @@ export function checkGuessesListed(spec, brief) {
   return problems;
 }
 
-/** Layer 5: ids and the fields the program owns. */
-export function checkOwnership(spec, { mode, before = null, stations = null }) {
+/**
+ * Layer 5: ids and the fields the program owns. A neighbour must be a station that exists or,
+ * when the station is written as part of a line, one of that line's stations (D40): those are
+ * written together, so none of them exists yet. Before this, every neighbour had to exist, so a
+ * line described in one brief could never be written as separate stations.
+ */
+export function checkOwnership(spec, { mode, before = null, stations = null, line = null }) {
   const problems = [];
   if (mode === 'write' && stations?.ids?.has(spec.meta.id)) problems.push(`/meta/id: '${spec.meta.id}' is taken; choose a new id.`);
   if (before && spec.meta.id !== before.meta.id) problems.push(`/meta/id: the station id is never changed (it was '${before.meta.id}').`);
-  if (stations) {
+  const lineIds = new Set((line?.stations ?? []).map((station) => station.id).filter((id) => id !== spec.meta.id));
+  if (stations || lineIds.size) {
     for (const side of ['upstream', 'downstream']) {
       const neighbour = spec.connections[side];
-      if (neighbour && !stations.withSpecs.some((station) => station.id === neighbour.station)) {
-        problems.push(`/connections/${side}/station: '${neighbour.station}' is not one of the existing stations listed; use one of them or null.`);
+      if (!neighbour || lineIds.has(neighbour.station)) continue;
+      if (!stations?.withSpecs?.some((station) => station.id === neighbour.station)) {
+        const known = lineIds.size ? `one of the existing stations listed or of this line (${[...lineIds].join(', ')})` : 'one of the existing stations listed';
+        problems.push(`/connections/${side}/station: '${neighbour.station}' is not ${known}; use one of them or null.`);
       }
     }
   }
@@ -229,7 +242,7 @@ export function checkOwnership(spec, { mode, before = null, stations = null }) {
  * All checks. `mode` is 'write' (a new spec from the brief: the brief must be kept) or 'change'
  * (a patch the user asked for: the user's change may override the brief).
  */
-export function checkSpec(spec, { brief = null, mode = 'write', before = null, stations = null } = {}) {
+export function checkSpec(spec, { brief = null, mode = 'write', before = null, stations = null, line = null } = {}) {
   const validation = validateSpec(spec);
   const problems = validation.errors.map((error) => `${error.path || '/'}: ${error.message}`);
   // The other layers read the spec's structure, so they wait for a spec of the right shape.
@@ -237,7 +250,7 @@ export function checkSpec(spec, { brief = null, mode = 'write', before = null, s
   if (shapeOk) {
     try {
       problems.push(...checkTestable(spec));
-      problems.push(...checkOwnership(spec, { mode, before, stations }));
+      problems.push(...checkOwnership(spec, { mode, before, stations, line }));
       if (mode === 'write' && brief) {
         problems.push(...checkBriefKept(spec, brief));
         problems.push(...checkGuessesListed(spec, brief));

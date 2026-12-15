@@ -106,9 +106,10 @@ describe('the brief', () => {
 
   it('counts the topics by where their value came from', () => {
     const counts = topicCounts(clarifierAt(1).brief);
-    expect(counts.total).toBe(17);
+    // A line of one station (D40): the 8 line topics and the station's 14.
+    expect(counts.total).toBe(22);
     expect(counts.open).toBe(2);
-    expect(counts.settled).toBe(15);
+    expect(counts.settled).toBe(20);
   });
 });
 

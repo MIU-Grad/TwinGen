@@ -1,17 +1,96 @@
 /*
- * The clarifier's checklist (D16, D33): what must be settled before the spec writer can write a
- * station spec. Built from the spec format (src/spec/station-spec.schema.json): every required
- * section of a spec has at least one topic, and every topic names the spec fields it fills
- * (`fills`, JSON Pointers into a spec; a test checks they exist in the schema).
+ * The clarifier's checklists (D16, D33, D40): what must be settled before the spec writer can
+ * write a line of stations. A brief covers a whole line (one conversation per line, D40 decision
+ * C), so there are two lists:
  *
- * The checklist is fixed, so every conversation covers the same ground. Plain code
- * (checkTurn.mjs) checks it after every turn; the model only decides how to ask, and which
- * topics it may settle itself as written assumptions.
+ *   LINE_CHECKLIST   asked once per line: the stations in order, the product and its stages,
+ *                    the layout, the floor, the belts between stations, the run size. Built from
+ *                    the line spec format (src/spec/line-spec.schema.json); `fills` are JSON
+ *                    Pointers into a line spec.
+ *   CHECKLIST        asked per station: the station spec's topics (src/spec/station-spec.schema.json);
+ *                    `fills` are JSON Pointers into a station spec. In a line brief every station
+ *                    gets these topics except FROM_LINE ones (product, looks, neighbours), which
+ *                    the line's topics settle for all its stations at once.
  *
- *   ask: 'always'     the station can't be built without the user's answer; never assumed.
+ * A single station is a line of one. CHECKLIST stays the shape the spec writer reads: brief.mjs
+ * turns one station of a line brief back into a 17-topic station brief (stationBrief).
+ *
+ * The checklists are fixed, so every conversation covers the same ground. Plain code (turn.mjs)
+ * checks them after every turn; the model only decides how to ask, and which topics it may settle
+ * itself as written assumptions.
+ *
+ *   ask: 'always'     can't be built without the user's answer; never assumed.
  *   ask: 'ifUnclear'  changes the build a lot; ask unless the user's words settle it.
  *   ask: 'rarely'     a sensible default is usually right; assume it and write it down.
  */
+
+/** Topics settled once for the whole line (D40). `fills` point into a line spec. */
+export const LINE_CHECKLIST = [
+  {
+    id: 'stations',
+    section: 'stations',
+    title: 'The stations, in order',
+    need: 'Every station of the line in flow order, each with a short name, what it does to the product, and a short code (ST1, ST2… unless the user has their own). Every station the user names is its own station: never merge two into one, never drop one.',
+    ask: 'always',
+    fills: ['/stations', '/stations/0/name', '/stations/0/code', '/stations/0/does'],
+  },
+  {
+    id: 'product',
+    section: 'product',
+    title: 'The product',
+    need: 'What moves down the line: what it is, its rough overall size when finished, and how it travels between stations (loose on the belt, or on a pallet or fixture).',
+    ask: 'always',
+    fills: ['/product/name', '/product/description', '/product/size', '/product/carrier'],
+  },
+  {
+    id: 'stages',
+    section: 'product',
+    title: 'The product after each station',
+    need: 'What the product is like before the first station and after each one (its stages, in order): each station takes the stage the one before it gives.',
+    ask: 'rarely',
+    fills: ['/product/stages', '/stations/0/takes', '/stations/0/gives'],
+  },
+  {
+    id: 'looks',
+    section: 'product',
+    title: 'Colours and materials',
+    need: 'What the product and its parts look like: colours, materials, finishes. Anything that would make the line look wrong if guessed.',
+    ask: 'rarely',
+    fills: ['/product/looks'],
+  },
+  {
+    id: 'layout',
+    section: 'layout',
+    title: 'Layout',
+    need: 'How the stations stand on the floor: straight (one after another), an L (one corner) or a U (two corners, the line comes back), and after which station it turns. One station is always straight.',
+    ask: 'ifUnclear',
+    fills: ['/layout/template', '/layout/turnAfter', '/layout/aisle'],
+  },
+  {
+    id: 'floor',
+    section: 'layout',
+    title: 'Floor space for the line',
+    need: 'The floor area the whole line must fit in (length × depth in metres), or no limit.',
+    ask: 'ifUnclear',
+    fills: ['/layout/floor'],
+  },
+  {
+    id: 'transfer',
+    section: 'belt',
+    title: 'Belts between stations',
+    need: 'How products move from one station to the next: belt height, belt speed, and the gap (belt length) between stations, which is the buffer that holds products when the next station is busy. If the line joins stations outside it (e.g. it follows an existing ST6), which ones and on which side.',
+    ask: 'rarely',
+    fills: ['/belt', '/layout/gap', '/layout/radius'],
+  },
+  {
+    id: 'runSize',
+    section: 'runSize',
+    title: 'Run size',
+    need: 'How many units one run of the line makes (for the 3D run and the simulation).',
+    ask: 'rarely',
+    fills: ['/runSize'],
+  },
+];
 
 export const CHECKLIST = [
   {
@@ -152,18 +231,47 @@ export const CHECKLIST = [
   },
 ];
 
+/** The station spec's topics, in order: the shape of a station brief, which the spec writer reads. */
 export const TOPIC_IDS = CHECKLIST.map((topic) => topic.id);
+
+/** Station topics a line brief settles once for the whole line, instead of per station. */
+export const FROM_LINE = Object.freeze(['product', 'looks', 'neighbours']);
+
+/** The topics every station of a line brief has, in checklist order. */
+export const STATION_CHECKLIST = CHECKLIST.filter((topic) => !FROM_LINE.includes(topic.id));
+export const STATION_TOPIC_IDS = STATION_CHECKLIST.map((topic) => topic.id);
+export const LINE_TOPIC_IDS = LINE_CHECKLIST.map((topic) => topic.id);
+
+/** Every topic id a line brief can hold (line ones first). No id is both a line and a station topic. */
+export const BRIEF_TOPIC_IDS = [...LINE_TOPIC_IDS, ...STATION_TOPIC_IDS];
+
+/** Any topic of either list, by id: { id, title, ask, need, fills, section }. */
+export const TOPIC_BY_ID = Object.freeze(Object.fromEntries([...LINE_CHECKLIST, ...CHECKLIST].map((topic) => [topic.id, topic])));
 
 /** Where a topic's answer came from. Only `open` is unsettled. */
 export const SOURCES = ['user', 'accepted', 'assumed', 'open'];
 
-/** Total questions a whole conversation may ask (D16: 5–10 at most). */
+/** Questions a whole conversation may ask for a line of one station (D16: 5–10 at most). */
 export const MAX_QUESTIONS = 10;
+/** Extra questions allowed for each station after the first (D40: only the key ones per station). */
+export const QUESTIONS_PER_EXTRA_STATION = 3;
 /** Questions in one reply. */
 export const MAX_QUESTIONS_PER_TURN = 5;
 
-/** The checklist as the clarifier's prompt shows it. */
+/** The question budget of a conversation about a line of `stationCount` stations. */
+export function maxQuestions(stationCount) {
+  return MAX_QUESTIONS + QUESTIONS_PER_EXTRA_STATION * Math.max(0, stationCount - 1);
+}
+
+const ASK_LABEL = { always: 'always ask (never assume)', ifUnclear: 'ask if the user’s words don’t settle it', rarely: 'usually assume and write it down' };
+const listText = (topics) => topics.map((topic) => `- \`${topic.id}\` · ${topic.title} (${ASK_LABEL[topic.ask]}): ${topic.need}`).join('\n');
+
+/** The line's topics as the clarifier's prompt shows them. */
+export function lineChecklistText() {
+  return listText(LINE_CHECKLIST);
+}
+
+/** Each station's topics as the clarifier's prompt shows them. */
 export function checklistText() {
-  const label = { always: 'always ask (never assume)', ifUnclear: 'ask if the user’s words don’t settle it', rarely: 'usually assume and write it down' };
-  return CHECKLIST.map((topic) => `- \`${topic.id}\` · ${topic.title} (${label[topic.ask]}): ${topic.need}`).join('\n');
+  return listText(STATION_CHECKLIST);
 }

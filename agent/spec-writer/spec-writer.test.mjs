@@ -183,6 +183,21 @@ describe('the checks', () => {
     neighbour.connections.upstream.station = 'nowhere';
     expect(checkSpec(neighbour, { brief: brief(), stations }).problems.join('\n')).toMatch(/'nowhere' is not one of the existing stations/);
   });
+
+  // D40: the stations of a line are written in one run, so a neighbour of the same line doesn't
+  // exist yet and must still be accepted; a neighbour outside the line must still exist.
+  it('accept a neighbour from the same line, and only from it', () => {
+    const line = { stations: [{ id: 'dough-press' }, { id: 'topping' }, { id: 'oven' }] };
+    const inLine = draft();
+    inLine.connections.upstream = { station: 'dough-press', stage: 'kitted' };
+    inLine.connections.downstream = { station: 'oven', stage: 'framed' };
+    const neighbourProblems = (spec, options) => checkSpec(spec, options).problems.filter((problem) => problem.startsWith('/connections/'));
+    expect(neighbourProblems(inLine, { brief: brief(), stations, line })).toEqual([]);
+    expect(neighbourProblems(inLine, { brief: brief(), stations }).join('\n')).toMatch(/'dough-press' is not one of the existing stations listed;/);
+    const outside = draft();
+    outside.connections.upstream = { station: 'nowhere', stage: 'kitted' };
+    expect(neighbourProblems(outside, { brief: brief(), stations, line }).join('\n')).toMatch(/'nowhere' is not one of the existing stations listed or of this line \(dough-press, topping, oven\)/);
+  });
 });
 
 describe('the writer loop', () => {

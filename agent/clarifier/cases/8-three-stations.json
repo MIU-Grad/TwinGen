@@ -1,0 +1,21 @@
+{
+  "id": "lineThree",
+  "about": "D40: a description of a line of three stations. The brief must keep three separate stations in order, each with its own topics, and never merge them into one station (the bug before D40).",
+  "opening": "I want a small pizza line with three stations. First a dough press: a dough ball arrives on the belt and a hydraulic press flattens it into a 30 cm round base. Then a topping station, where a SCARA spreads tomato sauce with a dispenser and drops grated cheese on the base. Last a tunnel oven that bakes the pizza for 90 seconds. The pizzas ride loose on belts between the stations.",
+  "facts": [
+    "The three stations are separate stations, one after another.",
+    "About 2 pizzas a minute.",
+    "If asked about anything else, accept the clarifier's default."
+  ],
+  "expect": {
+    "final": {
+      "stations": { "count": 3, "names": ["dough|press", "topping|sauce|cheese", "oven|bak"] },
+      "notAsked": ["stations"],
+      "facts": [
+        { "topic": "product", "match": "pizza|dough" },
+        { "topic": "stages", "match": "sauce|cheese|topp" },
+        { "topic": "transfer", "match": "belt" }
+      ]
+    }
+  }
+}

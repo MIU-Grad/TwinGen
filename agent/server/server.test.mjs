@@ -1,13 +1,14 @@
 // The agent server's plain-code parts: the crew rules (D17), the record readers, the transcript
 // reader, the mock replays (D18) through the real clarifier and spec checks, and the stages.
 import { describe, expect, it } from 'vitest';
+import { stationBrief } from '../clarifier/brief.mjs';
 import { Conversation } from '../clarifier/conversation.mjs';
 import { existingStations } from '../spec-writer/prompt.mjs';
 import st2Loop from '../mock/review/st2-loop.json';
 import labellingClarifier from '../mock/clarifier/labelling.json';
 import { applyPreset, defaultCrew, MODEL_ROLES, PRESETS, presetOf, ROLES, validateCrew } from './crew.mjs';
 import { MockSpecWriter, mockClarifierEngine, mockSets } from './mock.mjs';
-import { stageOf, summary, view } from './pipeline.mjs';
+import { Pipeline, stageOf, summary, view } from './pipeline.mjs';
 import { readLoop, readLoopLine, readSummary, stampOf } from './records.mjs';
 import { spentByRole } from './spent.mjs';
 import { newBuild } from './store.mjs';
@@ -104,13 +105,15 @@ describe('mock mode (D18)', () => {
     for (const entry of labellingClarifier.log) await conversation.send(entry.user);
     expect(conversation.done).toBe(true);
     expect(conversation.brief.station).toBe('ST7 carton labelling station');
+    // Recorded before D40 as one station; stored as a line of one (make-mock-set.mjs, brief.mjs).
+    expect(conversation.brief.stations).toEqual([{ id: 'st1', code: 'ST1', name: 'ST7 carton labelling station' }]);
     expect(conversation.log.every((entry) => entry.costUsd === 0)).toBe(true);
   });
 
   it('replays the saved spec and its recorded change through the real spec checks', async () => {
     const conversation = new Conversation({ engine: mockClarifierEngine({ setId: 'labelling', delayMs: 0 }) });
     for (const entry of labellingClarifier.log) await conversation.send(entry.user);
-    const writer = new MockSpecWriter({ setId: 'labelling', delayMs: 0, brief: conversation.brief, stations: existingStations() });
+    const writer = new MockSpecWriter({ setId: 'labelling', delayMs: 0, brief: stationBrief(conversation.brief, 'st1'), stations: existingStations() });
     const written = await writer.write();
     expect(written.problems).toEqual([]);
     const change = await writer.propose('Make it faster: one carton every 10 seconds.');
@@ -156,4 +159,24 @@ it('adds the spent column up from its rows, in whole cents', () => {
     expect(cents(role.totalUsd)).toBe(role.runs.reduce((sum, run) => sum + cents(run.costUsd), 0));
   }
   expect(cents(spent.totalUsd)).toBe(Object.values(spent.roles).reduce((sum, role) => sum + cents(role.totalUsd), 0));
+});
+
+// D40: the clarifier's brief covers a line; the spec writer still takes one station.
+describe('the brief the spec writer gets', () => {
+  const pipeline = new Pipeline({ store: null, hub: null, pool: null, crew: null });
+  const station = (id, code) => ({ id, code, name: id });
+  const buildWith = (brief) => ({ clarifier: { state: { brief } } });
+
+  it('is the one station of a line of one, as a 17-topic station brief', () => {
+    const brief = { station: 'Press', stations: [station('press', 'ST1')], topics: [{ id: 'cycleTime', station: 'press', source: 'user', value: '20 s' }], conflicts: [], notes: [] };
+    const given = pipeline.specBrief(buildWith(brief));
+    expect(given.station).toBe('ST1 press');
+    expect(given.topics).toHaveLength(17);
+    expect(given.topics.find((topic) => topic.id === 'cycleTime').value).toBe('20 s');
+  });
+
+  it('stops a line of several stations with a clear message, never writing only the first', () => {
+    const brief = { station: 'Pizza line', stations: [station('dough-press', 'ST1'), station('oven', 'ST2')], topics: [], conflicts: [], notes: [] };
+    expect(() => pipeline.specBrief(buildWith(brief))).toThrow(/a line of 2 stations \(ST1, ST2\).*isn't built yet/);
+  });
 });
