@@ -2,6 +2,7 @@
 // it is doing, from its transcript), then the automatic checks with the screenshots and the code
 // criteria, then the visual review loop (the Visual reviewer's rounds and the Fixer's fixes, D32).
 import { fileUrl, money } from './api.js';
+import { shotStrip } from './gallery.js';
 import { h, icon, prose } from './dom.js';
 import { botHead } from './crew-view.js';
 import { BUILD_STEPS, buildProgress, clock, criteriaOf, nodeIndex, nodeOf, roundProblems, sandboxProblem } from './model.js';
@@ -223,9 +224,11 @@ function checksCard(b) {
         h('h2', {}, ok ? `Built, and all ${c.code.length} code criteria pass` : c.failed ? `${c.failed} of ${c.code.length} code criteria fail` : 'Built; the automatic checks found problems'),
         h('p', {}, `${station} in src/station/generated/. ${report ? `${report.triangles?.toLocaleString() ?? '?'} triangles, ${report.meshes ?? '?'} meshes, ${report.consoleErrors} console errors.` : 'No verify report was found.'}`),
         station && h('a', { class: 'ag-link', href: `/?scene=${encodeURIComponent(station)}` }, 'Open this station in the twin', icon('arrow-right', 14)))),
-    result.shots?.length > 0 && h('div', { class: 'ag-shots' }, result.shots.map((shot) => h('a', { class: 'ag-shot', href: fileUrl(shot.file), target: '_blank', rel: 'noopener' },
-      h('img', { src: fileUrl(shot.file), alt: `${station} at ${shot.time} s, ${shot.cam} view`, loading: 'lazy' }),
-      h('small', {}, `${shot.time} s · ${shot.cam}${shot.criterion ? ` · ${shot.criterion}` : ''}`)))),
+    result.shots?.length > 0 && shotStrip(result.shots.map((shot) => ({
+      src: fileUrl(shot.file),
+      alt: `${station} at ${shot.time} s, ${shot.cam} view`,
+      caption: `${shot.time} s · ${shot.cam}${shot.criterion ? ` · ${shot.criterion}` : ''}`,
+    }))),
     report && h('details', { class: 'ag-station-notes', open: !ok },
       h('summary', {}, icon('list-checks', 14), `Acceptance criteria: ${c.passed} of ${c.code.length} code criteria pass, ${c.reviewer.length} for the visual review`),
       h('table', { class: 'ag-diff ag-criteria' },
@@ -299,6 +302,6 @@ function roundCard(round, review) {
         h('div', { class: 'ag-problem-top' }, h('span', { class: `ag-verdict is-${p.severity === 'major' ? 'fail' : 'unsure'}` }, p.severity), p.criterion && h('code', {}, p.criterion), p.where && h('code', {}, p.where)),
         h('p', {}, p.what),
         p.fix && h('p', { class: 'ag-muted' }, h('strong', {}, 'Fix: '), p.fix),
-        p.files.length > 0 && h('div', { class: 'ag-shots is-small' }, p.files.map((s) => h('a', { class: 'ag-shot', href: fileUrl(s.file), target: '_blank', rel: 'noopener' }, h('img', { src: fileUrl(s.file), alt: s.name, loading: 'lazy' })))))))),
+        p.files.length > 0 && shotStrip(p.files.map((s) => ({ src: fileUrl(s.file), alt: s.name })), { small: true }))))),
     round.fix && h('p', { class: 'ag-shell-line' }, icon('wrench', 14), h('span', {}, `Fixer, round ${round.fix.round}: ${round.fix.minutes ?? '?'} min${review.runsOn === 'mock' ? '' : `, ${money(round.fix.costUsd)}`}`)));
 }
