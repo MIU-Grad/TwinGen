@@ -917,7 +917,7 @@ kbd { display: inline-grid; place-items: center; min-width: 20px; height: 20px; 
 .ag-stage[class*="is-enter"] .ag-bay-body > :nth-child(5) { animation-delay: 0.4s; }
 .ag-stage[class*="is-enter"] .ag-bay-head .bot-face { animation: bot-boot 0.9s steps(1) both; animation-delay: 0.1s; }
 
-.ag-stage-flow { display: grid; grid-template-rows: auto auto; align-content: start; gap: 16px; overflow: auto; }
+.ag-stage-flow { display: grid; grid-template-rows: auto; align-content: start; gap: 16px; overflow: auto; }
 .ag-stage-flow .ag-flow, .ag-stage-flow .ag-totals { margin-top: 0; }
 .ag-flow-head p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
 .ag-flow-head { align-items: flex-start; flex-direction: column; gap: 0; }
@@ -1877,4 +1877,88 @@ body.agent-page {
   .ag-wm-gen, .ag-hub-ring, .ag-emblem-arc, .ag-working i, body.ag-is-working .ag-hub-disc::before, .ag-stepper-item.is-opened, .ag-main.is-entering { animation: none !important; }
   .ag-emblem-signal { display: none; }
   .ag-btn.is-primary:hover::before { animation: none; }
+}
+
+/* =====================================================================================
+ * Mock for the whole crew: the saved run every agent replays, and the red alert when the
+ * saved runs no longer go together (one changed by hand).
+ * ===================================================================================== */
+.ag-segment button.is-mock[aria-checked="true"] { background: rgba(240, 180, 41, 0.12); color: #ffe3a3; box-shadow: inset 0 0 0 1px rgba(240, 180, 41, 0.5); }
+.ag-segment button.is-mock[aria-checked="true"] .ag-icon { color: var(--warn); }
+.ag-mockbar { flex-basis: 100%; display: grid; gap: 8px; animation: ag-rise 0.35s var(--ease) both; }
+.ag-mockbar-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.ag-mockbar-label { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12.5px; }
+.ag-mockbar-label .ag-icon { color: var(--warn); }
+.ag-mockbar-sets { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.ag-mockbar-sets button {
+  height: 28px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--panel); color: var(--muted);
+  font-size: 12.5px; cursor: pointer; transition: border-color 0.2s var(--ease), color 0.2s var(--ease), background-color 0.2s var(--ease);
+}
+.ag-mockbar-sets button:hover { color: var(--text); border-color: var(--border-strong); }
+.ag-mockbar-sets button[aria-checked="true"] { color: #ffe3a3; border-color: rgba(240, 180, 41, 0.55); background: rgba(240, 180, 41, 0.1); }
+.ag-mockbar-note { color: var(--subtle); font-size: 12px; }
+.ag-mock-alert {
+  display: grid; grid-template-columns: auto 1fr; align-items: start; gap: 8px 10px; padding: 10px 12px; border-radius: var(--radius-control);
+  border: 1px solid rgba(255, 107, 107, 0.5); background: rgba(255, 107, 107, 0.09); color: #ffd0d0; font-size: 12.5px; line-height: 1.45;
+  animation: ag-alert-in 0.45s var(--ease) both;
+}
+.ag-mock-alert > .ag-icon { margin-top: 1px; color: var(--danger); }
+.ag-mock-alert strong { color: #ffe1e1; font-weight: 600; }
+.ag-mock-alert p { margin: 2px 0 0; }
+.ag-mock-alert .ag-btn { grid-column: 2; justify-self: start; border-color: rgba(255, 107, 107, 0.5); background: rgba(255, 107, 107, 0.12); color: #ffe1e1; }
+.ag-mock-alert .ag-btn:hover { background: rgba(255, 107, 107, 0.2); }
+@keyframes ag-alert-in { 0% { opacity: 0; transform: translateY(-4px); } 40% { box-shadow: 0 0 0 3px rgba(255, 107, 107, 0.25); } }
+.ag-bot-config.is-clash { position: relative; }
+.ag-clash { grid-column: 1 / -1; display: inline-flex; align-items: center; gap: 5px; justify-self: start; padding: 2px 8px; border-radius: 999px; border: 1px solid rgba(255, 107, 107, 0.45); background: rgba(255, 107, 107, 0.1); color: #ffb4b4; font-size: 11.5px; }
+.ag-bot-config.is-clash .ag-select select { border-color: rgba(255, 107, 107, 0.55); }
+
+/* =====================================================================================
+ * How the crew works: you approve each step, or Autopilot.
+ * ===================================================================================== */
+.ag-modes { padding: 20px 22px; border-radius: var(--radius-panel); border: 1px solid var(--border); background: linear-gradient(180deg, rgba(255, 255, 255, 0.018), transparent 120px), var(--panel); box-shadow: var(--shadow-panel); }
+.ag-modes-head h2 { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+.ag-modes-head p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+.ag-modes-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+.ag-mode {
+  position: relative; display: grid; grid-template-columns: auto 1fr; align-content: start; gap: 4px 14px; padding: 18px 20px; text-align: left; cursor: pointer;
+  border-radius: 14px; border: 1px solid var(--border); background: var(--raise); color: var(--text);
+  transition: border-color 0.25s var(--ease), background-color 0.25s var(--ease), box-shadow 0.25s var(--ease), transform 0.2s var(--ease);
+}
+.ag-mode:hover { border-color: var(--border-strong); transform: translateY(-1px); }
+.ag-mode-icon { grid-row: span 2; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; border: 1px solid var(--border); background: var(--panel); color: var(--muted); transition: all 0.25s var(--ease); }
+.ag-mode strong { align-self: end; font-size: 16px; font-weight: 600; letter-spacing: -0.015em; }
+.ag-mode-lede { color: var(--muted); font-size: 13px; }
+.ag-mode ul { grid-column: 1 / -1; display: grid; gap: 6px; margin: 12px 0 0; padding: 0; list-style: none; }
+.ag-mode li { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
+.ag-mode li .ag-icon { color: var(--subtle); }
+.ag-mode-foot { grid-column: 1 / -1; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border-soft); color: var(--subtle); font-size: 12px; }
+.ag-mode-check { position: absolute; top: 14px; right: 14px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--border-strong); color: transparent; transition: all 0.25s var(--ease); }
+.ag-mode[aria-checked="true"] { border-color: var(--accent-border); background: radial-gradient(120% 140% at 0% 0%, rgba(0, 193, 182, 0.12), transparent 60%), var(--raise); box-shadow: 0 0 0 1px var(--accent-border), 0 10px 30px rgba(0, 193, 182, 0.12); }
+.ag-mode[aria-checked="true"] .ag-mode-icon { border-color: var(--accent-border); background: var(--accent-soft); color: var(--accent); }
+.ag-mode[aria-checked="true"] .ag-mode-check { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+.ag-mode[aria-checked="true"] li .ag-icon { color: var(--accent); }
+.ag-mode.is-auto[aria-checked="true"] .ag-mode-icon { animation: ag-auto-glow 2.4s ease-in-out infinite; }
+@keyframes ag-auto-glow { 50% { box-shadow: 0 0 18px rgba(0, 193, 182, 0.55); } }
+
+/* The autopilot's strip over the Brief, Documents and Build steps. */
+.ag-autobar {
+  display: flex; align-items: center; gap: 12px; margin: 0 0 22px; padding: 10px 12px 10px 14px; border-radius: 12px;
+  border: 1px solid var(--accent-border); background: linear-gradient(90deg, rgba(0, 193, 182, 0.12), rgba(0, 193, 182, 0.03)); animation: ag-rise 0.4s var(--ease) both;
+}
+.ag-autobar-mark { display: grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 50%; background: var(--accent); color: var(--on-accent); }
+.ag-autobar.is-on .ag-autobar-mark { animation: ag-live 1.6s ease-out infinite; }
+.ag-autobar p { flex: 1; margin: 0; color: var(--muted); font-size: 13.5px; }
+.ag-autobar strong { color: var(--accent-text); font-weight: 600; }
+.ag-autobar-actions { display: flex; gap: 8px; flex: none; }
+.ag-autobar.is-paused { border-color: rgba(240, 180, 41, 0.5); background: linear-gradient(90deg, rgba(240, 180, 41, 0.12), rgba(240, 180, 41, 0.03)); }
+.ag-autobar.is-paused .ag-autobar-mark { background: var(--warn); color: #2a1d00; }
+.ag-autobar.is-paused strong { color: #ffe3a3; }
+.ag-start-gate.is-auto .ag-gate-mark { color: var(--accent); }
+
+@media (max-width: 720px) {
+  .ag-modes-grid { grid-template-columns: 1fr; }
+  .ag-autobar { flex-wrap: wrap; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ag-mockbar, .ag-mock-alert, .ag-autobar, .ag-autobar.is-on .ag-autobar-mark, .ag-mode.is-auto[aria-checked="true"] .ag-mode-icon { animation: none !important; }
 }

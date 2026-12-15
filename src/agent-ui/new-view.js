@@ -10,6 +10,7 @@ import { renderSpec, writingView } from './spec-cards.js';
 import { thread } from './thread.js';
 import { buildLaunch, renderRun } from './run-view.js';
 import { agentOrb, readingView, thinkingCard } from './reading.js';
+import { autopilotNext, autopilotOn, setApprovalsMode } from './autopilot.js';
 import { SOURCES, answersMessage, builtStation, clarifierThread, lastTurn, questionsOf, reachOf, replyIntro, topicCounts, topicGroups } from './model.js';
 
 const BUILD_KEY = 'twingen.agent.build';
@@ -29,7 +30,7 @@ export function leaveNew() {
 }
 
 export async function renderNew(root, { refreshSpend, step = 'brief', setReach = () => {}, goTo = () => {}, setBuiltLine = () => {} }) {
-  const state = { build: null, crew: null, health: null, answers: {}, sending: false, changing: false, autoWrite: null };
+  const state = { build: null, crew: null, health: null, answers: {}, sending: false, changing: false, autoWrite: null, autoDone: new Set(), autoStatus: null };
   let alive = true;
   let stopEvents = () => {};
   let poll = 0;
@@ -216,6 +217,7 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
       state.autoWrite = b.id;
       queueMicrotask(() => actions.specWrite());
     }
+    runAutopilot(b);
     let view;
     if (step === 'brief') {
       view = !b || !b.clarifier.log.length
@@ -236,7 +238,7 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
     }
     const active = document.activeElement;
     const keep = active && root.contains(active) && active.matches('textarea, input') ? { name: active.getAttribute('aria-label'), at: active.selectionStart } : null;
-    root.replaceChildren(view);
+    root.replaceChildren(...(autopilotOn() ? [autopilotBar(state, b, step, actions)] : []), view);
     // Typing goes on where it was after a repaint.
     const again = keep && [...root.querySelectorAll('textarea, input')].find((el) => el.getAttribute('aria-label') === keep.name);
     if (again) {
@@ -245,9 +247,55 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
     } else view.querySelector('[data-autofocus]')?.focus({ preventScroll: true });
   }
 
+  /** Autopilot (autopilot.js): take the next step once, through the same actions as the buttons. */
+  function runAutopilot(b) {
+    state.autoStatus = null;
+    if (!autopilotOn() || !b || state.sending) return;
+    if (b.error && !b.busy) {
+      state.autoStatus = { pause: b.error, retry: true };
+      return;
+    }
+    const next = autopilotNext(b);
+    if (!next) return;
+    if (next.pause) {
+      state.autoStatus = { pause: next.pause };
+      return;
+    }
+    state.autoStatus = { label: next.label };
+    if (state.autoDone.has(next.key)) return;
+    state.autoDone.add(next.key);
+    queueMicrotask(() => actions[next.action](next.arg));
+  }
+  actions.takeOver = () => {
+    setApprovalsMode('manual');
+    toast('Autopilot off: you approve each step');
+    paint();
+  };
+  actions.autoRetry = () => {
+    state.autoDone.clear();
+    paint();
+  };
+
   watch();
   schedulePoll();
   paint();
+}
+
+/** The autopilot's strip over every step: what it is doing, or why it waits for you. */
+function autopilotBar(state, b, step, actions) {
+  const s = state.autoStatus;
+  const working = state.busy || b?.build?.status === 'running' || b?.review?.status === 'running';
+  const idle = !b || !b.clarifier?.log?.length
+    ? 'Describe the station: the crew does the rest, from the questions to the visual review.'
+    : b.review?.status && b.review.status !== 'running' ? 'Done: the station is built and reviewed.'
+      : working ? 'The crew is working. Autopilot takes the next step when it finishes.' : 'Nothing to do right now.';
+  return h('div', { class: `ag-autobar${s?.pause ? ' is-paused' : working || s?.label ? ' is-on' : ''}`, role: 'status' },
+    h('span', { class: 'ag-autobar-mark' }, icon(s?.pause ? 'circle-alert' : 'zap', 15)),
+    h('p', {}, h('strong', {}, s?.pause ? 'Autopilot is waiting for you. ' : 'Autopilot. '), s?.pause ?? s?.label ?? idle),
+    h('div', { class: 'ag-autobar-actions' },
+      s?.pause && s.retry && h('button', { type: 'button', class: 'ag-btn is-small', onclick: actions.autoRetry }, icon('rotate-ccw', 14), 'Try again'),
+      s?.pause && step !== 'brief' && /saved run/.test(s.pause) && h('a', { class: 'ag-btn is-small', href: '#/crew' }, 'Meet the crew'),
+      h('button', { type: 'button', class: 'ag-btn is-small is-ghost', onclick: actions.takeOver, title: 'Switch to approving each step yourself' }, icon('user', 14), 'Take over')));
 }
 
 /** A step whose work is not there yet: say why, and link to the step that makes it. */
@@ -360,7 +408,9 @@ function composerView(state, actions) {
       h('h2', {}, 'Spec extraction crew'),
       crewCard('message-circle-question-mark', 'Clarifier', 'Goes through 17 topics with you. Asks at most 10 questions, each with a default, and marks what it assumed.'),
       crewCard('scroll-text', 'Spec writer', 'Writes the station spec from the brief, lists every guess, and shows each change you ask for as a before and after.'),
-      h('div', { class: 'ag-start-gate' }, h('span', { class: 'ag-gate-mark' }, icon('lock', 14)), h('p', {}, h('strong', {}, 'Nothing is built before you approve.'), ' The Builder then works from the approved spec, in its sandbox.')),
+      autopilotOn()
+        ? h('div', { class: 'ag-start-gate is-auto' }, h('span', { class: 'ag-gate-mark' }, icon('zap', 14)), h('p', {}, h('strong', {}, 'Autopilot is on.'), ' The crew takes its suggested answers, approves the spec once its checks pass, then builds and reviews the station.'))
+        : h('div', { class: 'ag-start-gate' }, h('span', { class: 'ag-gate-mark' }, icon('lock', 14)), h('p', {}, h('strong', {}, 'Nothing is built before you approve.'), ' The Builder then works from the approved spec, in its sandbox.')),
       h('a', { class: 'ag-link', href: '#/crew' }, 'Choose what they run on', icon('arrow-right', 14))));
 }
 

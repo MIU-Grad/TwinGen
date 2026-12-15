@@ -35,7 +35,7 @@ export const FLOW = [
   { node: 'fix', label: 'Fix', by: 'fixer', loopsTo: 'review' },
 ];
 
-export const PRESET_ICONS = { balanced: 'scale', quality: 'sparkles', budget: 'wallet', custom: 'settings-2' };
+export const PRESET_ICONS = { balanced: 'scale', quality: 'sparkles', budget: 'wallet', mock: 'flask-conical', custom: 'settings-2' };
 
 /** The crew members in page order, each with its group, icon and whether a model runs it. */
 export function crewMembers(roles) {
@@ -83,6 +83,84 @@ export function withRole(crew, id, patch) {
   const next = { ...current, ...patch };
   if (patch.runsOn && patch.runsOn !== current.runsOn && patch.runsOn !== 'mock') next.mock = current.mock ?? null;
   return { ...crew, roles: { ...crew.roles, [id]: next } };
+}
+
+// ---------- Mock for the whole crew ----------
+
+/** The roles a model runs (the ones with Runs on, a model and saved runs), from the crew payload. */
+const modelRoles = (payload) => payload.roles.filter((role) => role.built && !role.local);
+
+/** The saved run a role on Mock replays: its own choice, else the first saved run it has. */
+export const mockSetOf = (payload, roleId) => payload.crew.roles[roleId]?.mock ?? payload.mockSets[roleId]?.[0]?.id ?? null;
+
+/**
+ * The saved runs the whole crew can replay together, one per recorded station (the Clarifier's
+ * saved conversations name them). For each, which roles replay that same station and which fall
+ * back to another saved run (the builder and the review only have one each).
+ */
+export function mockScenarios(payload) {
+  const roles = modelRoles(payload);
+  return (payload.mockSets.clarifier ?? []).map((set) => {
+    const own = roles.filter((role) => (payload.mockSets[role.id] ?? []).some((s) => s.id === set.id)).map((role) => role.id);
+    const other = roles.filter((role) => !own.includes(role.id) && (payload.mockSets[role.id] ?? []).length).map((role) => ({ role: role.id, name: role.name, set: payload.mockSets[role.id][0].name }));
+    return { id: set.id, name: set.name, own, other, complete: other.length === 0 };
+  });
+}
+
+/** Every role on Mock, each replaying the saved run of `scenarioId` (or its only one). */
+export function mockAllCrew(payload, scenarioId) {
+  const crew = structuredClone(payload.crew);
+  for (const role of modelRoles(payload)) {
+    const sets = payload.mockSets[role.id] ?? [];
+    crew.roles[role.id] = { ...crew.roles[role.id], runsOn: 'mock', mock: (sets.find((s) => s.id === scenarioId) ?? sets[0])?.id ?? null };
+  }
+  return crew;
+}
+
+/** A preset's models for every role, all of them live again (Runs on: Subscription). */
+export function presetCrew(payload, presetId) {
+  const preset = payload.presets.find((p) => p.id === presetId);
+  const crew = structuredClone(payload.crew);
+  for (const role of modelRoles(payload)) {
+    crew.roles[role.id] = { ...crew.roles[role.id], runsOn: 'subscription', model: preset?.models[role.id] ?? crew.roles[role.id].model, effort: null };
+  }
+  return crew;
+}
+
+/**
+ * How the crew runs: 'mock' when every role replays a saved run, 'live' when none does, 'mixed'
+ * otherwise; with the saved run the Clarifier replays (the one the others should match).
+ */
+export function mockMode(payload) {
+  const roles = modelRoles(payload);
+  const onMock = roles.filter((role) => payload.crew.roles[role.id]?.runsOn === 'mock');
+  const mode = onMock.length === 0 ? 'live' : onMock.length === roles.length ? 'mock' : 'mixed';
+  return { mode, scenario: mode === 'live' ? null : mockSetOf(payload, 'clarifier'), onMock: onMock.map((role) => role.id) };
+}
+
+/**
+ * What goes wrong with the crew's saved runs as they are set: each { roles, text }. The case that
+ * fails for sure is a Spec writer replaying a spec for another station than the brief: its checks
+ * then find the brief's numbers missing (unit interval, footprint, product size) and it can't be
+ * approved.
+ */
+export function mockProblems(payload) {
+  const { mode, onMock } = mockMode(payload);
+  if (mode === 'live') return [];
+  const problems = [];
+  const name = (roleId, setId) => (payload.mockSets[roleId] ?? []).find((s) => s.id === setId)?.name ?? setId;
+  const clarifierMock = onMock.includes('clarifier');
+  const writerMock = onMock.includes('specWriter');
+  if (clarifierMock && writerMock && mockSetOf(payload, 'clarifier') !== mockSetOf(payload, 'specWriter')) {
+    problems.push({ roles: ['specWriter'], text: `The Clarifier replays “${name('clarifier', mockSetOf(payload, 'clarifier'))}” but the Spec writer replays “${name('specWriter', mockSetOf(payload, 'specWriter'))}”: the spec won’t match the brief, so its checks will fail and it can’t be approved.` });
+  } else if (writerMock && !clarifierMock) {
+    problems.push({ roles: ['specWriter'], text: 'The Spec writer is on Mock but the Clarifier is live: the saved spec won’t match your brief, so its checks will fail and it can’t be approved.' });
+  }
+  if (mode === 'mixed') {
+    const live = modelRoles(payload).filter((role) => !onMock.includes(role.id)).map((role) => role.name);
+    problems.push({ roles: modelRoles(payload).filter((role) => !onMock.includes(role.id)).map((role) => role.id), text: `Changed by hand: ${live.join(', ')} ${live.length === 1 ? 'runs' : 'run'} live while the rest replay saved runs.` });
+  }
+  return problems;
 }
 
 /** Why a role on the subscription could not run right now, or null. */

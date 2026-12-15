@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { ROLES, RUNS_ON, PRESETS, EFFORTS, defaultCrew } from '../../agent/server/crew.mjs';
 import {
   FLOW, GROUPS, answersMessage, buildProgress, builtStation, changeRow, clarifierThread, clock, criteriaOf, crewMembers,
-  guessSections, guessSubject, guessesOf, layoutPlan, nodeOf, phasesOf, previousRevision, questionsOf, replyIntro, topicGroups, reachOf, roleChoices, roundProblems, sandboxProblem, specNumbers, timelineOf, topicCounts, withRole,
+  guessSections, guessSubject, guessesOf, layoutPlan, mockAllCrew, mockMode, mockProblems, mockScenarios, nodeOf, presetCrew, phasesOf, previousRevision, questionsOf, replyIntro, topicGroups, reachOf, roleChoices, roundProblems, sandboxProblem, specNumbers, timelineOf, topicCounts, withRole,
 } from './model.js';
 
 const json = (file) => JSON.parse(readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8'));
@@ -228,5 +228,47 @@ describe('reading the brief and the spec', () => {
   it('groups the process by phase with each phase’s running time', () => {
     const groups = phasesOf({ rows: [{ phase: 'intake', duration: 1 }, { phase: 'work', duration: 2 }, { phase: 'work', duration: 3, branch: true }, { phase: 'work', duration: 1.5 }] });
     expect(groups.map((g) => [g.name, g.rows.length, g.seconds])).toEqual([['intake', 1, 1], ['work', 3, 3.5]]);
+  });
+});
+
+describe('Mock for the whole crew', () => {
+  // The saved runs as the server lists them (agent/mock/manifest.json).
+  const manifest = json('agent/mock/manifest.json');
+  const sets = { clarifier: manifest.clarifier, specWriter: manifest.specWriter, builder: manifest.builder, reviewer: manifest.review, fixer: manifest.review };
+  const full = (crew = defaultCrew()) => ({ ...payload(crew), mockSets: sets });
+
+  it('offers one scenario per saved conversation, saying which roles replay another station', () => {
+    const scenarios = mockScenarios(full());
+    expect(scenarios.map((x) => x.id)).toEqual(['bearing-press', 'labelling']);
+    const labelling = scenarios.find((x) => x.id === 'labelling');
+    expect(labelling.own).toEqual(['clarifier', 'specWriter']);
+    expect(labelling.other.map((o) => o.role)).toEqual(['builder', 'fixer', 'reviewer']);
+  });
+
+  it('puts every role on Mock on the same station in one step, and back live with a preset', () => {
+    const crew = mockAllCrew(full(), 'labelling');
+    expect(Object.values(crew.roles).every((r) => r.runsOn === 'mock')).toBe(true);
+    expect([crew.roles.clarifier.mock, crew.roles.specWriter.mock, crew.roles.builder.mock]).toEqual(['labelling', 'labelling', 'bearing-press']);
+    expect(mockMode(full(crew))).toMatchObject({ mode: 'mock', scenario: 'labelling' });
+    expect(mockProblems(full(crew))).toEqual([]);
+    const back = presetCrew(full(crew), 'quality');
+    expect(mockMode(full(back)).mode).toBe('live');
+    expect(back.roles.builder.model).toBe('opus');
+  });
+
+  it('flags a Spec writer replaying another station than the Clarifier (the spec checks fail)', () => {
+    const crew = withRole(mockAllCrew(full(), 'labelling'), 'specWriter', { mock: 'bearing-press' });
+    const problems = mockProblems(full(crew));
+    expect(problems).toHaveLength(1);
+    expect(problems[0].roles).toEqual(['specWriter']);
+    expect(problems[0].text).toMatch(/won’t match the brief/);
+  });
+
+  it('flags a role changed back to live by hand, and a mocked spec under a live Clarifier', () => {
+    const crew = withRole(mockAllCrew(full(), 'bearing-press'), 'clarifier', { runsOn: 'subscription' });
+    expect(mockMode(full(crew)).mode).toBe('mixed');
+    const problems = mockProblems(full(crew));
+    expect(problems.map((p) => p.roles)).toEqual([['specWriter'], ['clarifier']]);
+    expect(problems[1].text).toMatch(/Changed by hand: Clarifier runs live/);
   });
 });
