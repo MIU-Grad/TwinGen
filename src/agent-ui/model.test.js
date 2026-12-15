@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { ROLES, RUNS_ON, PRESETS, EFFORTS, defaultCrew } from '../../agent/server/crew.mjs';
 import {
   FLOW, GROUPS, answersMessage, crewMakeup, modelLineup, modelLook, buildProgress, builtStation, changeRow, clarifierThread, clock, criteriaOf, crewMembers,
-  guessSections, guessSubject, guessesOf, layoutPlan, mockAllCrew, mockMode, mockProblems, mockScenarios, nodeOf, presetCrew, phasesOf, preparingNote, previousRevision, questionsOf, replyIntro, topicGroups, briefSections, topicCells, questionLimit, reachOf, roleChoices, roundProblems, sandboxProblem, specNumbers, timelineOf, topicCounts, withRole,
+  guessSections, guessSubject, guessesOf, layoutPlan, mockAllCrew, mockMode, mockProblems, mockScenarios, nodeOf, presetCrew, phasesOf, preparingNote, previousRevision, questionsOf, replyIntro, topicGroups, briefSections, topicCells, questionLimit, reachOf, roleChoices, roundProblems, sandboxProblem, specNumbers, timelineOf, topicCounts, withRole, writingNow, writingRows,
 } from './model.js';
 
 const json = (file) => JSON.parse(readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8'));
@@ -343,5 +343,37 @@ describe('Mock for the whole crew', () => {
     const problems = mockProblems(full(crew));
     expect(problems.map((p) => p.roles)).toEqual([['specWriter'], ['clarifier']]);
     expect(problems[1].text).toMatch(/Changed by hand: Clarifier runs live/);
+  });
+});
+
+describe('the writing screen (Documents step, while the spec writer works)', () => {
+  const at = (s) => new Date(Date.UTC(2026, 11, 15, 21, 0, s)).toISOString();
+  const progress = {
+    items: [
+      { key: 'Line', code: 'Line', name: 'The line spec', status: 'done', startedAt: at(0), endedAt: at(8), rounds: 0, problems: 0 },
+      { key: 'st1', code: 'ST1', name: 'Drill axle holes', status: 'done', startedAt: at(8), endedAt: at(248), rounds: 1, problems: 0 },
+      { key: 'st2', code: 'ST2', name: 'Insert axles', status: 'repairing', startedAt: at(248), rounds: 1, problems: 2, found: ['a', 'b'] },
+      { key: 'st3', code: 'ST3', name: 'Check wheels', status: 'waiting' },
+      { key: 'Layout', code: 'Floor', name: 'The line on the floor', status: 'waiting' },
+    ],
+  };
+
+  it('gives each document the time it took and what is happening to it', () => {
+    const rows = writingRows(progress);
+    expect(rows.map((r) => r.took)).toEqual(['0:08', '4:00', null, null, null]);
+    expect(rows[2].label).toBe('The checks found 2 problems: the model is fixing them (round 1 of 3)');
+    expect(rows[2].found).toEqual(['a', 'b']);
+    expect(rows[3].found).toEqual([]);
+    expect(writingRows(null)).toEqual([]);
+  });
+
+  it('says which station is being worked on and how long a station takes', () => {
+    const now = writingNow(progress);
+    expect(now.text).toBe('Fixing 2 problems in ST2 Insert axles (2 of 3 stations)');
+    expect(now.typical).toBe('A station has taken about 4:00 so far');
+    expect(now.active.key).toBe('st2');
+    const done = { items: progress.items.map((i) => ({ ...i, status: 'done' })) };
+    expect(writingNow(done).text).toBe('Every document is written');
+    expect(writingNow({ items: [] }).text).toBe('Starting');
   });
 });

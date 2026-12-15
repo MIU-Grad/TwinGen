@@ -189,6 +189,7 @@ export class Pipeline {
       onEvent: (event) => {
         if (event.type === 'station') this.progress(build, `Writing ${event.code} ${event.name}'s spec (${event.index + 1} of ${brief.stations.length}).`);
         if (event.type === 'repair') this.progress(build, `The checks found ${event.problems.length} problem${event.problems.length === 1 ? '' : 's'} in ${event.doc === 'line' ? 'the line spec' : `${event.code}'s spec`}; fixing ${event.problems.length === 1 ? 'it' : 'them'}.`);
+        this.writingProgress(build, event);
       },
     });
   }
@@ -199,6 +200,7 @@ export class Pipeline {
     const brief = this.specBrief(build);
     const options = { brief, stations: existingStations(), onEvent: (event) => {
       if (event.type === 'repair') this.progress(build, `The checks found ${event.problems.length} problem${event.problems.length === 1 ? '' : 's'}; the spec writer is fixing ${event.problems.length === 1 ? 'it' : 'them'}.`);
+      this.writingProgress(build, { ...event, code: event.code ?? 'station' });
     } };
     const writer = record.runsOn === 'mock'
       ? new MockSpecWriter({ ...options, setId: record.mock, cursor: record.mockCursor ?? 0 })
@@ -246,15 +248,61 @@ export class Pipeline {
     if (!build.clarifier.done) throw new Error('Confirm the brief with the clarifier first.');
     if (build.spec?.current) throw new Error('The spec is already written.');
     if (this.isLine(build) && this.config('specWriter').runsOn === 'mock') throw new Error(NO_MOCK_LINE);
-    build.spec = { ...this.config('specWriter'), current: null, problems: [], warnings: [], history: [], proposal: null, thread: [], message: null, costUsd: 0, approvedAt: null };
+    build.spec = { ...this.config('specWriter'), current: null, problems: [], warnings: [], history: [], proposal: null, thread: [], message: null, costUsd: 0, approvedAt: null, progress: writingPlan(build, this.isLine(build)), partial: null };
     return this.job(build, 'specWriter', 'The spec writer is writing the spec', async () => {
       const writer = this.writer(build);
+      if (!this.isLine(build)) this.writingProgress(build, { type: 'doc', code: 'station', status: 'writing' });
       const written = await writer.write();
       this.saveWriter(build, writer);
+      this.writingProgress(build, { type: 'finished' });
       build.spec.message = written.message;
       build.spec.repairs = typeof written.repairs === 'number' ? written.repairs : written.repairs.length;
       this.ledgerCalls(build, writer, 0);
     });
+  }
+
+  /**
+   * The writing screen's progress (real, from the writers' events): which document is being
+   * written, checked or fixed, since when, with which problems, and the documents already done,
+   * which the page shows while the others are written. Each event publishes the build.
+   */
+  writingProgress(build, event) {
+    const record = build.spec;
+    const progress = record?.progress;
+    if (!progress || record.current) return;
+    const now = new Date().toISOString();
+    const item = progress.items.find((entry) => entry.key === (event.doc === 'layout' ? 'Layout' : event.doc === 'line' ? 'Line' : event.code));
+    const begin = (entry, status) => {
+      if (!entry.startedAt) entry.startedAt = now;
+      entry.status = status;
+      progress.now = entry.key;
+    };
+    if (event.type === 'call') {
+      progress.calls += 1;
+      progress.spentUsd += event.costUsd ?? 0;
+      const [code, purpose] = event.purpose.startsWith('line ') ? [progress.now === 'Layout' ? 'Layout' : 'Line', event.purpose.slice(5)] : event.purpose.includes(' ') ? event.purpose.split(' ') : ['station', event.purpose];
+      const called = progress.items.find((entry) => entry.key === code);
+      // The model's reply is in: plain code checks it now.
+      if (called && called.status !== 'done' && ['write', 'repair'].includes(purpose)) called.status = 'checking';
+    } else if (event.type === 'station' && item) {
+      begin(item, 'writing');
+    } else if (event.type === 'repair' && item) {
+      begin(item, 'repairing');
+      item.rounds += 1;
+      item.problems = event.problems.length;
+      item.found = event.problems.slice(0, 3);
+    } else if (event.type === 'doc' && item) {
+      if (event.status === 'writing') begin(item, 'writing');
+      if (event.status === 'done') {
+        Object.assign(item, { status: 'done', endedAt: now, problems: event.problems ?? 0, found: [] });
+        if (event.spec && event.doc === 'line') record.partial = { ...(record.partial ?? { stations: [] }), line: structuredClone(event.spec) };
+        else if (event.spec && event.doc !== 'layout') record.partial = { line: record.partial?.line ?? null, stations: [...(record.partial?.stations ?? []), { id: event.doc, code: event.code, spec: structuredClone(event.spec) }] };
+      }
+    } else if (event.type === 'finished') {
+      for (const entry of progress.items) if (entry.status !== 'done') Object.assign(entry, { status: 'done', startedAt: entry.startedAt ?? now, endedAt: now });
+      progress.now = null;
+    }
+    this.publish(build);
   }
 
   specChange(build, request) {
@@ -618,6 +666,24 @@ function roundShots(review, dir) {
 }
 
 /** Which stage the build is at, for the list and the spine. */
+/**
+ * What the writing screen lists before the first event: for a line, the line spec, each station
+ * (by its code from the brief) and the layout check; for one station, its spec.
+ */
+function writingPlan(build, isLine) {
+  const brief = upgradeBrief(build.clarifier.state?.brief);
+  const entry = (key, code, name, does) => ({ key, code, name, does, status: 'waiting', startedAt: null, endedAt: null, rounds: 0, problems: 0, found: [] });
+  const stations = brief?.stations ?? [];
+  const items = isLine
+    ? [
+      entry('Line', 'Line', 'The line spec', 'The product and its stages, the stations in order, the layout and the belt'),
+      ...stations.map((station) => entry(station.code, station.code, station.name, 'Its machines, its steps and their times, its size, and what the checks will test')),
+      entry('Layout', 'Floor', 'The line on the floor', 'Every station laid out as the line spec says, checked for overlaps and against the floor'),
+    ]
+    : [entry('station', stations[0]?.code ?? 'ST1', stations[0]?.name ?? build.title, 'Its machines, its steps and their times, its size, and what the checks will test')];
+  return { items, now: null, calls: 0, spentUsd: 0, startedAt: new Date().toISOString() };
+}
+
 /** Why a line of several stations can't be written on Mock (step 1.3: one live run records the set). */
 const NO_MOCK_LINE = 'There is no Mock recording of a line of several stations yet. Pick a live model for the Spec writer in the crew to write this line (one live run is then saved as the Mock line set).';
 
@@ -639,6 +705,13 @@ function lineDocuments(spec) {
   return [
     { doc: 'line', code: 'Line', name: spec.current.meta.name, current: spec.current, assumptions: withLabels(spec.current), problems: spec.lineProblems ?? [], warnings: spec.lineWarnings ?? [] },
     ...(spec.stations ?? []).map((station) => ({ doc: station.id, code: station.code, name: station.current?.meta?.name ?? station.code, current: station.current, assumptions: withLabels(station.current), problems: station.problems ?? [], warnings: station.warnings ?? [] })),
+  ];
+}
+
+function partialDocuments(partial) {
+  return [
+    ...(partial.line ? [{ doc: 'line', code: 'Line', name: partial.line.meta?.name ?? 'The line', current: partial.line, assumptions: withLabels(partial.line), problems: [], warnings: [] }] : []),
+    ...partial.stations.map((station) => ({ doc: station.id, code: station.code, name: station.spec?.meta?.name ?? station.code, current: station.spec, assumptions: withLabels(station.spec), problems: [], warnings: [] })),
   ];
 }
 
@@ -691,6 +764,9 @@ export function view(build) {
       approvable: Boolean(spec.current) && spec.problems.length === 0 && !spec.proposal && spec.current.meta.status !== 'approved'
         && (!isLine || (spec.stations?.length === spec.current.stations?.length && spec.stations.every((station) => station.current))),
       kind: isLine ? 'line' : 'station',
+      progress: spec.current ? null : spec.progress ?? null,
+      // The documents already written, while the others still are (a line, step 1.3).
+      partial: !spec.current && spec.partial ? partialDocuments(spec.partial) : null,
       documents: isLine ? lineDocuments(spec) : null,
       history: spec.history.map(({ revision, request, lines, at }) => ({ revision, request, lines, at })),
       proposal: spec.proposal && { request: spec.proposal.request, message: spec.proposal.message, problems: spec.proposal.problems, warnings: spec.proposal.warnings, lines: isLine ? spec.proposal.lines : describeChanges(spec.proposal.changes, spec.current, spec.proposal.spec) },

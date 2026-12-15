@@ -8,8 +8,7 @@
 // back one (D12, as a new revision).
 import { h, icon } from './dom.js';
 import { thread } from './thread.js';
-import { readingView } from './reading.js';
-import { changeRow, guessSections, guessesOf, layoutPlan, phasesOf, preparingNote, previousRevision, specNumbers, specThread, timelineOf } from './model.js';
+import { changeRow, guessSections, guessesOf, layoutPlan, phasesOf, previousRevision, specNumbers, specThread, timelineOf } from './model.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const svg = (tag, attrs = {}, ...children) => {
@@ -19,32 +18,6 @@ const svg = (tag, attrs = {}, ...children) => {
   return el;
 };
 const r2 = (v) => Math.round(v * 100) / 100;
-
-const WRITING_STEPS = [
-  ['scan-text', 'Reading the brief', 'Every topic, its value and where it came from'],
-  ['layout-grid', 'Placing the equipment', 'Kit parts first, sized to the product and the floor'],
-  ['workflow', 'Writing the process', 'Every step in order, with its time and states'],
-  ['shield-check', 'Checking the spec', 'Schema, cross-checks, reach and the acceptance criteria'],
-];
-
-/** How many stations the confirmed brief has (a line of several gets a line spec too, step 1.3). */
-const lineCount = (build) => build.clarifier?.brief?.stations?.length ?? 1;
-
-/** While the Spec writer writes the first spec. */
-export function writingView(build, since = null) {
-  return readingView('', {
-    title: 'Writing the documents',
-    lede: lineCount(build) > 1
-      ? `The Spec writer is turning the brief for ${build.title} into the line spec, then one station spec for each of its ${lineCount(build)} stations. A line takes a few minutes.`
-      : `The Spec writer is turning the brief for ${build.title} into the station spec. A spec takes a minute or two.`,
-    steps: WRITING_STEPS,
-    every: build.spec?.runsOn === 'mock' ? 400 : 9000,
-    since,
-    kind: 'spec',
-    status: ['Sizing the equipment to the product', 'Placing it on the floor', 'Timing every step', 'Writing the acceptance criteria', 'Running the spec checks'],
-    ...preparingNote(build),
-  });
-}
 
 const TABS = [
   { id: 'overview', label: 'Overview', icon: 'layout-grid' },

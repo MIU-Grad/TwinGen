@@ -227,6 +227,49 @@ export function preparingNote(build) {
   };
 }
 
+// ---------- the spec being written (the Documents step's writing screen) ----------
+
+const clockOf = (ms) => {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+};
+/** Repair rounds the writers allow (agent/spec-writer/writer.mjs MAX_REPAIRS). */
+const REPAIR_ROUNDS = 3;
+
+/**
+ * The server's writing progress (pipeline.mjs writingProgress) as checklist rows: each document
+ * with its status, what it is doing in words, how long it took, and the problems being fixed.
+ */
+export function writingRows(progress) {
+  return (progress?.items ?? []).map((item) => {
+    const took = item.startedAt && item.endedAt ? clockOf(Date.parse(item.endedAt) - Date.parse(item.startedAt)) : null;
+    const label = {
+      writing: 'The model is writing it',
+      checking: 'Plain code is checking it',
+      repairing: `The checks found ${item.problems} problem${item.problems === 1 ? '' : 's'}: the model is fixing ${item.problems === 1 ? 'it' : 'them'} (round ${item.rounds} of ${REPAIR_ROUNDS})`,
+    }[item.status] ?? null;
+    return { ...item, took, label, found: item.found ?? [] };
+  });
+}
+
+/** What the writing screen's status line says now, and how long a station has taken so far. */
+export function writingNow(progress) {
+  const rows = writingRows(progress);
+  const active = rows.find((row) => ['writing', 'checking', 'repairing'].includes(row.status));
+  const stations = rows.filter((row) => !['Line', 'Layout'].includes(row.key));
+  const place = stations.indexOf(active) >= 0 && stations.length > 1 ? ` (${stations.indexOf(active) + 1} of ${stations.length} stations)` : '';
+  const what = !active ? null : active.key === 'Line' ? 'the line spec' : active.key === 'Layout' ? 'the line on the floor' : `${active.code} ${active.name}`;
+  const text = !active
+    ? (rows.length && rows.every((row) => row.status === 'done') ? 'Every document is written' : 'Starting')
+    : active.status === 'writing' ? `Writing ${what}${place}`
+      : active.status === 'checking' ? `Checking ${what}${place}`
+        : `Fixing ${active.problems} problem${active.problems === 1 ? '' : 's'} in ${what}${place}`;
+  const done = stations.filter((row) => row.status === 'done' && row.startedAt && row.endedAt);
+  const average = done.length ? done.reduce((sum, row) => sum + Date.parse(row.endedAt) - Date.parse(row.startedAt), 0) / done.length : null;
+  const typical = average && stations.length > 1 ? `A station has taken about ${clockOf(average)} so far` : null;
+  return { text, typical, active };
+}
+
 // ---------- the brief (clarifier) ----------
 
 /** The conversation for the thread: what you wrote and what the clarifier replied. */

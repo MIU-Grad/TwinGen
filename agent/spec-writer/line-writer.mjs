@@ -19,6 +19,12 @@
  *   writer.approve();                     every document approved at once (one approval, D41)
  *   writer.toRecord() / LineSpecWriter.fromRecord(record, options)   for the build record
  *
+ * While it writes, onEvent tells the page where it is (the Documents step's writing screen):
+ *   { type: 'doc', doc: 'line' | <station id> | 'layout', code, status: 'writing' | 'done', spec?, problems? }
+ *   { type: 'station', index, code, name }          a station's spec is started
+ *   { type: 'call', purpose ('line write', 'ST2 repair', …), costUsd, ms }   a model call came back
+ *   { type: 'repair', doc, code?, problems, warnings }   the checks sent a document back
+ *
  * Every document of the line shares one revision number: a change to one of them is a new revision
  * of the line. Problems are listed per document ("Line: …", "ST2: …"); while any document has one,
  * nothing can be approved.
@@ -319,7 +325,7 @@ export class LineSpecWriter {
   }
 
   /** Like SpecWriter.repair, for the line spec. */
-  async repairLine(line, { mode, before = null }) {
+  async repairLine(line, { mode, before = null, doc = 'line' }) {
     let current = line;
     let checked = this.checkLineSpec(current, { mode, before });
     const repairs = [];
@@ -328,7 +334,7 @@ export class LineSpecWriter {
       const warnings = warningsSent ? [] : checked.warnings;
       warningsSent = true;
       repairs.push({ problems: checked.problems, warnings });
-      this.onEvent({ type: 'repair', doc: 'line', problems: checked.problems, warnings });
+      this.onEvent({ type: 'repair', doc, problems: checked.problems, warnings });
       const reply = await this.sendLine('repair', `${this.lineHead()}\n\n${wrap('current_spec', current)}\n\n${checkerMessage(checked.problems, warnings)}`);
       const patch = Array.isArray(reply?.patch) ? reply.patch : null;
       if (!patch) {
@@ -368,6 +374,7 @@ export class LineSpecWriter {
   async write() {
     let line = null;
     let message = '';
+    this.onEvent({ type: 'doc', doc: 'line', code: 'Line', status: 'writing' });
     for (let attempt = 0; attempt <= 1 && !line; attempt += 1) {
       const retry = attempt ? ` Your last reply was not one valid JSON object of the form {"message": "…", "spec": {…}} (${this.lastParseError ?? 'it had no "spec"'}): send it again in exactly that form, strict JSON.` : '';
       const reply = await this.sendLine('write', `${wrap('brief', this.brief)}\n\nWrite the line spec for this brief: one entry in "stations" for each of the brief's ${this.brief.stations.length} station${this.brief.stations.length === 1 ? '' : 's'}, in its order.${retry}`);
@@ -382,6 +389,7 @@ export class LineSpecWriter {
     this.line = repaired.spec;
     this.lineProblems = repaired.problems;
     this.lineWarnings = repaired.warnings;
+    this.onEvent({ type: 'doc', doc: 'line', code: 'Line', status: 'done', spec: this.line, problems: this.lineProblems.length });
 
     // The stations need a line spec with all of them, in order; without it there is nothing to join.
     const messages = [message];
@@ -395,9 +403,11 @@ export class LineSpecWriter {
         const written = await writer.write();
         repairs += written.repairs.length;
         if (written.message) messages.push(`${this.line.stations[i].code}: ${written.message}`);
+        this.onEvent({ type: 'doc', doc: this.line.stations[i].id, code: this.line.stations[i].code, status: 'done', spec: writer.spec, problems: writer.problems.length });
       }
       // With every footprint known, the layout is checked; what doesn't fit is the line spec's to fix.
-      const laidOut = await this.repairLine(this.line, { mode: 'write' });
+      this.onEvent({ type: 'doc', doc: 'layout', code: 'Layout', status: 'writing' });
+      const laidOut = await this.repairLine(this.line, { mode: 'write', doc: 'layout' });
       repairs += laidOut.repairs.length;
       this.setLine(laidOut.spec);
       this.lineProblems = laidOut.problems;
@@ -411,6 +421,7 @@ export class LineSpecWriter {
           repairs += again.repairs.length;
         }
       }
+      this.onEvent({ type: 'doc', doc: 'layout', code: 'Layout', status: 'done', spec: this.line, problems: this.problems.length });
     }
     this.history = [{ revision: 1, ...this.snapshot(), request: null, lines: [] }];
     return { message: messages.filter(Boolean).join('\n\n'), problems: this.problems, warnings: this.warnings, repairs };

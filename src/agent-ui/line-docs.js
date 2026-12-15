@@ -65,7 +65,7 @@ export function renderLineDocs(state, actions) {
 }
 
 /** The line spec at a glance. */
-function lineOverview(doc, docs, pick) {
+export function lineOverview(doc, docs, pick) {
   const line = doc.current;
   const stations = line.stations ?? [];
   const stages = line.product?.stages ?? [];

@@ -6,7 +6,8 @@
 // page follows them through its events (and asks again every few seconds while one runs).
 import { api, ApiUnavailable, follow } from './api.js';
 import { h, icon, notice, prose, toast } from './dom.js';
-import { renderSpec, writingView } from './spec-cards.js';
+import { renderSpec } from './spec-cards.js';
+import { writingView } from './spec-writing.js';
 import { renderLineDocs } from './line-docs.js';
 import { thread } from './thread.js';
 import { buildLaunch, renderRun } from './run-view.js';
@@ -233,7 +234,7 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
       else if (!b.spec?.current) {
         view = b.error && !b.busy
           ? notice({ iconName: 'circle-alert', title: 'The Spec writer stopped', body: b.error, action: h('button', { type: 'button', class: 'ag-btn is-primary is-small ag-notice-action', disabled: state.busy, onclick: () => actions.specWrite() }, icon('refresh-ccw', 14), 'Try again') })
-          : writingView(b, state.busySince);
+          : writingView(state, actions);
       } else view = b.spec.kind === 'line' ? renderLineDocs(state, actions) : renderSpec(state, actions);
     } else if (b?.spec?.kind === 'line' && b.spec.current?.meta?.status === 'approved') {
       // Step 1.3 writes and approves a line's specs; building a whole line is step 1.4.
