@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { ROLES, RUNS_ON, PRESETS, EFFORTS, defaultCrew } from '../../agent/server/crew.mjs';
 import {
   FLOW, GROUPS, answersMessage, buildProgress, builtStation, changeRow, clarifierThread, clock, criteriaOf, crewMembers,
-  guessSections, guessSubject, guessesOf, layoutPlan, mockAllCrew, mockMode, mockProblems, mockScenarios, nodeOf, presetCrew, phasesOf, previousRevision, questionsOf, replyIntro, topicGroups, reachOf, roleChoices, roundProblems, sandboxProblem, specNumbers, timelineOf, topicCounts, withRole,
+  guessSections, guessSubject, guessesOf, layoutPlan, mockAllCrew, mockMode, mockProblems, mockScenarios, nodeOf, presetCrew, phasesOf, preparingNote, previousRevision, questionsOf, replyIntro, topicGroups, reachOf, roleChoices, roundProblems, sandboxProblem, specNumbers, timelineOf, topicCounts, withRole,
 } from './model.js';
 
 const json = (file) => JSON.parse(readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8'));
@@ -48,6 +48,16 @@ describe('the crew', () => {
     expect(sandboxProblem({ docker: false })).toMatch(/Docker/);
     expect(sandboxProblem({ docker: true, image: true, token: false })).toBe('Not signed in');
     expect(sandboxProblem({ docker: true, image: true, token: true })).toBeNull();
+    expect(sandboxProblem({ docker: true, image: false, imageBuilding: true, token: true })).toMatch(/being built/);
+  });
+
+  it('says when a step waits for the sandbox image, naming who waits', () => {
+    expect(preparingNote({ busy: { role: 'clarifier', label: 'The clarifier is replying' } })).toBeNull();
+    expect(preparingNote(null)).toBeNull();
+    const note = preparingNote({ busy: { role: 'specWriter', preparing: true } });
+    expect(note.title).toBe('Preparing the sandbox');
+    expect(note.lede).toMatch(/Spec writer/);
+    expect(note.lines).toHaveLength(3);
   });
 });
 

@@ -11,7 +11,7 @@ import { thread } from './thread.js';
 import { buildLaunch, renderRun } from './run-view.js';
 import { agentOrb, readingView, thinkingCard } from './reading.js';
 import { autopilotHeld, autopilotNext, autopilotOn, setApprovalsMode, setAutopilotHeld } from './autopilot.js';
-import { SOURCES, answersMessage, builtStation, clarifierThread, lastTurn, questionsOf, reachOf, replyIntro, topicCounts, topicGroups } from './model.js';
+import { SOURCES, answersMessage, builtStation, clarifierThread, lastTurn, preparingNote, questionsOf, reachOf, replyIntro, topicCounts, topicGroups } from './model.js';
 
 const BUILD_KEY = 'twingen.agent.build';
 const CONFIRM = 'Yes, that is right. Go ahead.';
@@ -81,7 +81,7 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
   }
 
   /** What changes the screen (anything else, such as a new builder event, updates in place). */
-  const shape = (b) => JSON.stringify(b && [b.stage, b.busy?.label, b.error, b.title, b.clarifier.log.length, b.clarifier.done,
+  const shape = (b) => JSON.stringify(b && [b.stage, b.busy?.label, Boolean(b.busy?.preparing), b.error, b.title, b.clarifier.log.length, b.clarifier.done,
     b.spec?.current?.meta?.revision, b.spec?.current?.meta?.status, Boolean(b.spec?.proposal), b.spec?.thread?.length, b.spec?.history?.length,
     b.build?.status, b.build?.station, b.review?.status, b.review?.rounds?.length, b.review?.rounds?.map((r) => Boolean(r.fix)).join()]);
 
@@ -225,7 +225,7 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
     let view;
     if (step === 'brief') {
       view = !b || !b.clarifier.log.length
-        ? (state.busy && (state.pending || b) ? readingView(state.pending ?? b?.clarifier?.log?.[0]?.user ?? '', { since: state.busySince, who: clarifierWho(b, state.crew) }) : composerView(state, actions))
+        ? (state.busy && (state.pending || b) ? readingView(state.pending ?? b?.clarifier?.log?.[0]?.user ?? '', { since: state.busySince, who: clarifierWho(b, state.crew), ...preparingNote(b) }) : composerView(state, actions))
         : b.clarifier.done ? briefDoneView(state, actions) : clarifyView(state, actions);
     } else if (step === 'documents') {
       if (!b?.clarifier.done) view = stepEmpty('scroll-text', 'No documents yet', 'The Spec writer writes them once the brief is confirmed.', 'brief', 'Back to the brief');
@@ -460,7 +460,8 @@ function clarifyView(state, actions) {
   const turnKey = `${state.build.id}:${c.log.length}`;
   const fresh = state.lastTurn !== turnKey;
   state.lastTurn = turnKey;
-  const thinking = state.busy && thinkingCard({ since: state.busySince, title: summary ? 'The Clarifier is reading your change' : 'The Clarifier is reading your answers' });
+  const waiting = preparingNote(state.build);
+  const thinking = state.busy && thinkingCard({ since: state.busySince, title: waiting?.title ?? (summary ? 'The Clarifier is reading your change' : 'The Clarifier is reading your answers'), lines: waiting?.lines });
   return h('section', { class: `ag-clarify${state.busy ? ' is-busy' : ''}` },
     h('header', { class: 'ag-clarify-head' },
       h('div', {},

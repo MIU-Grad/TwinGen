@@ -62,6 +62,15 @@ export class Pipeline {
     return { runsOn: choice.runsOn, model: choice.model, effort: choice.effort, mock: choice.mock };
   }
 
+  /** For the sandbox: marks the step as waiting for the sandbox image (busy.preparing), so the page can say so. */
+  preparing(build) {
+    return (on) => {
+      if (!build.busy) return;
+      build.busy.preparing = on || undefined;
+      this.publish(build);
+    };
+  }
+
   ledger(build, entry) {
     build.ledger.push({ at: new Date().toISOString(), ...entry, costUsd: Math.round((entry.costUsd ?? 0) * 1e6) / 1e6 });
   }
@@ -99,7 +108,7 @@ export class Pipeline {
     const onSnapshot = (snapshot) => { record.engine = snapshot; };
     const engine = record.runsOn === 'mock'
       ? mockClarifierEngine({ setId: record.mock, cursor: record.engine?.cursor ?? 0, onSnapshot })
-      : sandboxChatEngine({ pool: this.pool, buildId: build.id, key: `clarifier-${record.generation}`, model: record.model, system: clarifierPrompt(), schema: turnSchema(), effort: record.effort, resume: record.engine, onSnapshot });
+      : sandboxChatEngine({ pool: this.pool, buildId: build.id, key: `clarifier-${record.generation}`, model: record.model, system: clarifierPrompt(), schema: turnSchema(), effort: record.effort, resume: record.engine, onSnapshot, onPreparing: this.preparing(build) });
     if (record.runsOn === 'mock') record.mock = engine.setId;
     const conversation = new Conversation({
       engine,
@@ -153,7 +162,7 @@ export class Pipeline {
     } };
     const writer = record.runsOn === 'mock'
       ? new MockSpecWriter({ ...options, setId: record.mock, cursor: record.mockCursor ?? 0 })
-      : new SpecWriter({ ...options, call: sandboxCall({ pool: this.pool, buildId: build.id, model: record.model, system: specWriterPrompt(), effort: record.effort }) });
+      : new SpecWriter({ ...options, call: sandboxCall({ pool: this.pool, buildId: build.id, model: record.model, system: specWriterPrompt(), effort: record.effort, onPreparing: this.preparing(build) }) });
     if (record.runsOn === 'mock') record.mock = writer.setId;
     if (record.current) {
       writer.spec = record.current;

@@ -9,7 +9,7 @@
 import { h, icon } from './dom.js';
 import { thread } from './thread.js';
 import { readingView } from './reading.js';
-import { changeRow, guessSections, guessesOf, layoutPlan, phasesOf, previousRevision, specNumbers, specThread, timelineOf } from './model.js';
+import { changeRow, guessSections, guessesOf, layoutPlan, phasesOf, preparingNote, previousRevision, specNumbers, specThread, timelineOf } from './model.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const svg = (tag, attrs = {}, ...children) => {
@@ -37,6 +37,7 @@ export function writingView(build, since = null) {
     since,
     kind: 'spec',
     status: ['Sizing the equipment to the product', 'Placing it on the floor', 'Timing every step', 'Writing the acceptance criteria', 'Running the spec checks'],
+    ...preparingNote(build),
   });
 }
 

@@ -28,6 +28,12 @@ Only one live build or review runs at a time. Every container is the pilot's san
 offline except for api.anthropic.com, signed in with the subscription token in
 `~/.config/twingen-pilot/token.env` (agent/pilot/README.md has the one-time setup).
 
+The server brings that image up to date as it starts, in the background (`docker build`, from
+Docker's cache in seconds). After a change to `package.json` or `package-lock.json` the build
+reinstalls the packages and Chromium, which takes several minutes. The server keeps answering
+meanwhile; a chat that arrives before the image is ready waits for the same build, and the page
+says "Preparing the sandbox" until it is done.
+
 ## Mock mode (D18)
 
 Any role can be put on **Mock** in Crew: it replays a saved run from `agent/mock/` instead of
