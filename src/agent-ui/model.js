@@ -77,6 +77,44 @@ export function roleChoices(role, payload) {
   };
 }
 
+/**
+ * How each model looks on the crew page: its tier (1 to 3, drawn as signal bars) and its hue, so a
+ * role's model reads at a glance. A model the page doesn't know gets tier 2 and the accent.
+ */
+const MODEL_LOOKS = {
+  haiku: { tier: 1, hue: '#7cc8ff' },
+  sonnet: { tier: 2, hue: '#2ee0d4' },
+  opus: { tier: 3, hue: '#c3a4ff' },
+};
+export const REPLAY_HUE = '#a9b6c6';
+
+/** A model's look: { id, tier, hue, short, version, name } from its price entry ("Opus 5.5"). */
+export function modelLook(id, prices = {}) {
+  const name = prices[id]?.name ?? id ?? '';
+  const [short, ...rest] = String(name).split(' ');
+  return { id, tier: 2, hue: '#2ee0d4', ...MODEL_LOOKS[id], short: short || String(id), version: rest.join(' '), name };
+}
+
+/**
+ * Every model the page knows for one role, cheapest tier first, each marked tested (choosable) or
+ * not, as the model picker shows them: untested models stay visible but locked (D17).
+ */
+export function modelLineup(role, payload) {
+  const prices = payload.prices?.models ?? {};
+  const ids = [...new Set([...Object.keys(prices), ...Object.keys(role.tested ?? {})])];
+  return ids.map((id) => ({ ...modelLook(id, prices), tested: Boolean(role.tested?.[id]), proof: role.tested?.[id] ?? null }))
+    .sort((a, b) => a.tier - b.tier);
+}
+
+/** A crew's members split the way the page draws them: AI agents, plain-code steps, and roles still to come. */
+export function crewMakeup(list) {
+  return {
+    agents: list.filter((m) => m.llm),
+    steps: list.filter((m) => m.built && !m.llm),
+    later: list.filter((m) => !m.built),
+  };
+}
+
 /** The crew settings with one role changed, as PUT /crew takes them. */
 export function withRole(crew, id, patch) {
   const current = crew.roles[id];

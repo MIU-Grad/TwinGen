@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ROLES, RUNS_ON, PRESETS, EFFORTS, defaultCrew } from '../../agent/server/crew.mjs';
 import {
-  FLOW, GROUPS, answersMessage, buildProgress, builtStation, changeRow, clarifierThread, clock, criteriaOf, crewMembers,
+  FLOW, GROUPS, answersMessage, crewMakeup, modelLineup, modelLook, buildProgress, builtStation, changeRow, clarifierThread, clock, criteriaOf, crewMembers,
   guessSections, guessSubject, guessesOf, layoutPlan, mockAllCrew, mockMode, mockProblems, mockScenarios, nodeOf, presetCrew, phasesOf, preparingNote, previousRevision, questionsOf, replyIntro, topicGroups, reachOf, roleChoices, roundProblems, sandboxProblem, specNumbers, timelineOf, topicCounts, withRole,
 } from './model.js';
 
@@ -37,6 +37,27 @@ describe('the crew', () => {
     const onMock = roleChoices(builder, payload(withRole(defaultCrew(), 'builder', { runsOn: 'mock' })));
     expect(onMock.modelLabel).toBe('Saved run');
     expect(onMock.modelValue).toBe('bearing-press');
+  });
+
+  it('tells the AI agents apart from plain-code steps and roles still to come', () => {
+    const scene = crewMembers(ROLES).filter((m) => m.group === 'scene');
+    const { agents, steps, later } = crewMakeup(scene);
+    expect(agents.map((m) => m.id)).toEqual(['builder', 'reviewer', 'fixer']);
+    expect(steps.map((m) => m.id)).toEqual(['checks']);
+    expect(later.map((m) => m.id).sort()).toEqual(['partEditor', 'planner']);
+    const running = crewMakeup(crewMembers(ROLES).filter((m) => m.group === 'running'));
+    expect(running.agents).toHaveLength(0);
+    expect(running.steps.map((m) => m.id)).toEqual(['orchestrator']);
+  });
+
+  it('lines up every known model by tier, locking the ones not benchmarked in the role', () => {
+    const builder = ROLES.find((r) => r.id === 'builder');
+    const lineup = modelLineup(builder, payload());
+    expect(lineup.map((x) => x.id)).toEqual(['haiku', 'sonnet', 'opus']);
+    expect(lineup.map((x) => x.tested)).toEqual([false, true, true]);
+    expect(lineup.find((x) => x.id === 'opus').proof.perStation).toBe(3.45);
+    expect(modelLook('opus', prices.models)).toMatchObject({ tier: 3, short: 'Opus', version: '5.5' });
+    expect(modelLook('mystery', {})).toMatchObject({ tier: 2, short: 'mystery' });
   });
 
   it('flows from the clarifier to the review, with the fix looping back to the review', () => {
