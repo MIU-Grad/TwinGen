@@ -11,13 +11,15 @@
  *
  * 1. The lint (sim/twinsim/lint.py), before anything runs: only simpy, twinsim and math, no file
  *    or code access, a build(env, params, rec), no time or capacity typed in. An error stops here.
- * 2. Four runs of the model on params.json: seed A twice, seed B, and seed A nominal (no
- *    variability, breakdowns or scrap). In the sandbox for an agent's model (`mode: 'sandbox'`).
+ * 2. Five runs of the model on params.json: seed A twice, seed B, seed A nominal (no
+ *    variability, breakdowns or scrap), and one shift with seed A (`options.shift`). In the
+ *    sandbox for an agent's model (`mode: 'sandbox'`).
  * 3. Each run's log: (1) twinlog v1, in time order; (2) every unit accounted for, never in two
  *    places; (3) no belt or station over its capacity; (4) every unit through the stations in line
  *    order, each station's phases in order; (5) every phase within the spec's min..max (exactly
  *    typical in the nominal run); (8) breakdowns and rejects only where params has them, each
- *    down repaired; (9) the run finishes; every station and belt used.
+ *    down repaired; (9) the run finishes; every station and belt used. The shift run also:
+ *    (11) no station starts a new unit during a break, and nothing happens after the shift ends.
  * 4. (6) Determinism: seed A twice gives the same events, seed B other events when anything is
  *    random. (7) The bottleneck bound: steady throughput never above what the slowest station
  *    could do.
@@ -188,9 +190,21 @@ export function checkLog(log, params, { run = 'run' } = {}) {
     }
   });
 
+  // (11) A shift: no new unit started in a break, nothing after the shift's end.
+  const { shift } = log;
+  if (shift) {
+    const late = log.events.find((event) => event.t > shift.end + EPS);
+    if (late) add('shift', `${late.kind} at ${late.t} s, after the shift ended at ${shift.end} s`);
+    const firstPhase = new Map(params.stations.map((station) => [station.id, PHASES.find((phase) => station.phases[phase])]));
+    shift.breaks.forEach((pause) => {
+      const early = log.events.find((event) => event.kind === 'start' && event.phase === firstPhase.get(event.station) && event.t > pause.start + EPS && event.t < pause.end - EPS);
+      if (early) add('shift', `${stationOf.get(early.station)?.label ?? early.station} starts unit ${early.unit} at ${early.t} s, during the break '${pause.name}' (${pause.start}–${pause.end} s): a station finishes its unit, then waits for the break to end (params.calendar.hold)`);
+    });
+  }
+
   // (9) The run finished, and everything was used.
   const summary = log.summary ?? {};
-  if (released.size !== params.runSize) add('units', `${released.size} units were released; the run is ${params.runSize}`);
+  if (!shift && released.size !== params.runSize) add('units', `${released.size} units were released; the run is ${params.runSize}`);
   if (!summary.finished) add('finish', `the run did not finish: ${summary.exited ?? 0} out, ${summary.rejected ?? 0} rejected and ${summary.inProcess ?? '?'} still in the line at ${summary.makespan} s (something blocks, or a unit never leaves)`);
   order.forEach((id) => {
     if (!log.events.some((event) => event.kind === 'arrive' && event.station === id)) add('stations', `${stationOf.get(id).label ?? id} never takes a unit`);
@@ -225,6 +239,7 @@ export async function validateModel({ modelPath, params, twinLog = null, seeds =
     ['seed A again', { seed: a }],
     ['seed B', { seed: b }],
     ['nominal', { seed: a, options: NOMINAL, scenario: 'nominal' }],
+    ['shift', { seed: a, options: { shift: true }, scenario: 'shift' }],
   ];
   const logs = {};
   for (const [name, settings] of plan) {
@@ -238,7 +253,7 @@ export async function validateModel({ modelPath, params, twinLog = null, seeds =
   }
 
   // 3. Each run's log (seed A again is checked by comparing it).
-  ['seed A', 'seed B', 'nominal'].forEach((name) => problems.push(...checkLog(logs[name], params, { run: name })));
+  ['seed A', 'seed B', 'nominal', 'shift'].forEach((name) => problems.push(...checkLog(logs[name], params, { run: name })));
 
   // 4. Determinism.
   if (!sameEvents(logs['seed A'], logs['seed A again'])) problems.push(problem('determinism', 'seed A', `two runs with seed ${a} give different events: draw randomness only from params.rng(name)`));

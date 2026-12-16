@@ -10,6 +10,9 @@ size comes from here, so a what-if or the optimizer changes params.json, never m
     params.belts                    the belts between the stations, in line order
     params.belt_between(a, b)       the belt from station a to station b
     params.run_size, params.horizon, params.options
+    params.shift                    True in shift mode (options.shift): the run lasts one shift
+    params.calendar                 the shift calendar (twinsim.shift.Calendar): breaks, windows
+    params.operations, params.economics   the shift settings and money rates, defaults filled in
     params.rng('toy-car-line-drill/times')   a random stream of its own, the same for a seed
     params.sample(phase, rng)       one duration of a phase (fixed, triangular, uniform)
 """
@@ -18,11 +21,17 @@ import hashlib
 import json
 import random
 
+from .shift import Calendar, CalendarError, operations_of
+
 FORMAT = 'twinsim-params'
 FORMAT_VERSION = 1
 PHASES = ('intake', 'work', 'output')
 DISTRIBUTIONS = ('fixed', 'triangular', 'uniform')
 DEFAULT_OPTIONS = {'variability': True, 'breakdowns': True, 'scrap': True}
+DEFAULT_ECONOMICS = {
+    'currency': 'EUR', 'marginPerUnit': 5, 'scrapCostPerUnit': 2, 'downtimeCostPerHour': 200,
+    'investments': [], 'assumed': True,
+}
 
 
 class ParamsError(ValueError):
@@ -63,6 +72,13 @@ class Params:
         self.seed = int(seed)
         self._check()
         self.options = {**DEFAULT_OPTIONS, **data.get('options', {})}
+        self.shift = bool(self.options.get('shift'))
+        self.operations = operations_of(data)
+        self.economics = {**DEFAULT_ECONOMICS, **(data.get('economics') or {})}
+        try:
+            self._calendar = Calendar(self.operations)
+        except CalendarError as error:
+            raise ParamsError(str(error)) from error
         self.hash = sha256(canonical(data))
 
     @classmethod
@@ -127,7 +143,12 @@ class Params:
 
     @property
     def horizon(self):
-        return float(self.data['horizon'])
+        """When the run stops: the shift's end in shift mode, else params.json's horizon."""
+        return self._calendar.end if self.shift else float(self.data['horizon'])
+
+    @property
+    def calendar(self):
+        return self._calendar
 
     @property
     def stations(self):

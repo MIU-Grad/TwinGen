@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { checkTwinlog } from '../../src/sim/twinlog.js';
-import { REPO, applyOverrides, buildParams, lineParams, loadLine } from './params.mjs';
+import { REPO, TARGET_SHARE, applyOverrides, buildParams, idealCycle, lineParams, loadLine, plannedSeconds } from './params.mjs';
 
 const TOY = 'toy-car-line-sonnet';
 const MODEL_DIR = path.join(REPO, 'sim/models', TOY);
@@ -43,6 +43,34 @@ describe('params.json for a line (agent/sim/params.mjs)', () => {
     expect(() => buildParams({ ...line, stationSpecs: broken })).toThrow(/no simulation section/);
   });
 
+  it('gives the line one 8-hour shift with a break, and a target of 85 % of what its bottleneck could make', () => {
+    expect(params.operations).toEqual({
+      shift: { lengthHours: 8, breaks: [{ name: 'Break', afterHours: 4, minutes: 30 }] },
+      shiftsPerWeek: 10,
+      start: 'empty',
+      warmupHours: 1,
+      target: { perShift: 1530, assumed: true },
+      assumed: true,
+    });
+    // 27 000 s planned ÷ ST3's 15 s = 1 800; × 0.85 = 1 530.
+    expect(plannedSeconds(params.operations.shift)).toBe(27000);
+    expect(params.stations.map(idealCycle)).toEqual([12, 10, 15]);
+    expect(Math.floor((27000 / 15) * TARGET_SHARE)).toBe(params.operations.target.perShift);
+  });
+
+  it('prices a second machine at the bottleneck, with every rate marked assumed', () => {
+    expect(params.economics).toEqual({
+      currency: 'EUR',
+      marginPerUnit: 5,
+      scrapCostPerUnit: 2,
+      downtimeCostPerHour: 200,
+      investments: [{ id: 'second-st3', name: 'Second ST3 Check wheels machine', price: 20000, set: { '/stations/2/resources/cell/capacity': 2 } }],
+      assumed: true,
+    });
+    const doubled = applyOverrides(params, params.economics.investments[0].set);
+    expect(idealCycle(doubled.stations[2])).toBe(7.5);
+  });
+
   it('applies overrides by JSON pointer to a copy', () => {
     const changed = applyOverrides(params, { '/belts/1/capacity': 1, '/stations/2/scrapRate': 0 });
     expect(changed.belts[1].capacity).toBe(1);
@@ -69,6 +97,16 @@ describe('the reference model\'s sample log', () => {
 
   it('was made from the params beside the model', () => {
     expect(log.events.filter((event) => event.kind === 'release')).toHaveLength(readJson(path.join(MODEL_DIR, 'params.json')).runSize);
+  });
+
+  it('accepts the shift header of a shift run, and refuses a malformed one', () => {
+    const shift = structuredClone(log);
+    shift.options.shift = true;
+    shift.shift = { start: 0, end: 28800, plannedSeconds: 27000, breaks: [{ name: 'Break', start: 14400, end: 16200 }] };
+    expect(checkTwinlog(shift)).toEqual([]);
+    shift.shift.breaks[0].when = 'lunch';
+    delete shift.shift.plannedSeconds;
+    expect(checkTwinlog(shift).length).toBe(2);
   });
 
   it('fails the shape check for events that are not twinlog', () => {

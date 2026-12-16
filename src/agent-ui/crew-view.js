@@ -93,7 +93,9 @@ export async function renderCrew(root, { refreshSpend, setNav = () => {} }) {
   // A guided walkthrough: first how a station gets built, then each crew in turn. Back and Next in
   // the step footer move between stages; past the last crew, Next goes on to the brief. The lineup at
   // the top shows which crew is on screen. The stage is kept for the session.
-  const stages = [{ id: 'flow', label: 'How a station gets built', short: 'Overview' }, ...GROUPS.map((g) => ({ id: g.id, label: g.name, short: g.name, group: g }))];
+  // A crew with no members on this server (an agent server older than the page) isn't shown.
+  const shown = GROUPS.filter((g) => g.id === 'running' || members.some((m) => m.group === g.id));
+  const stages = [{ id: 'flow', label: 'How a station gets built', short: 'Overview' }, ...shown.map((g) => ({ id: g.id, label: g.name, short: g.name, group: g }))];
   const kept = Number(sessionStorage.getItem(STAGE_KEY));
   state.stage = Number.isInteger(kept) && kept >= 0 && kept < stages.length ? kept : 0;
   let enter = 'is-enter-first';
@@ -125,7 +127,7 @@ export async function renderCrew(root, { refreshSpend, setNav = () => {} }) {
       h('header', { class: 'ag-crew-hero' },
         h('div', { class: 'ag-crew-hero-text' },
           h('h1', {}, 'Meet the crew'),
-          h('p', { class: 'ag-lede' }, 'Three crews of bots turn your request into a working station.'),
+          h('p', { class: 'ag-lede' }, members.some((m) => m.group === 'simulation') ? 'Three crews of bots turn your request into a working station or line; the simulation crew then models the line in SimPy.' : 'Three crews of bots turn your request into a working station.'),
           presetBar()),
         roster()),
       h('div', { class: `ag-stage is-${stage.id} ${enter ?? ''}`.trim(), 'aria-live': 'polite' },

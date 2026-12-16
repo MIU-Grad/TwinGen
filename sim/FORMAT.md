@@ -1,13 +1,16 @@
 # Simulation formats: params.json and twinlog v1
 
-Two JSON documents connect the simulation to the rest of TwinGen:
+Three JSON documents connect the simulation to the rest of TwinGen:
 
 - **`params.json`** (`twinsim-params` v1): the numbers a line's model reads. Written by plain
   code (`agent/sim/params.mjs`) from the line builder's files; never by hand, never by an agent.
 - **twinlog** (`twinlog` v1): what happened, unit by unit, in time order. Written by a SimPy model
   through twinsim's `Recorder`, and recorded from the 3D line in the same format
   (`src/sim/TwinRecorder.js`), so the two can be compared and the 3D line can play a SimPy run
-  (`src/sim/SimLineDriver.js`; README, "Playing a run in 3D"). Schema:
+  (`src/sim/SimLineDriver.js`; README, "Playing a run in 3D").
+- **`results.json`** (`twinsim-results` v1): an experiment's KPIs over many shifts with their 95 %
+  ranges, per scenario. Written by `twinsim/experiment.py`; what the KPIs mean is in
+  `sim/KPIS.md`. Schema:
   `src/sim/twinlog.schema.json`, checked by `checkTwinlog()` in `src/sim/twinlog.js`.
 
 ---
@@ -23,6 +26,18 @@ Two JSON documents connect the simulation to the rest of TwinGen:
   "runSize": 20,
   "horizon": 6300,
   "options": { "variability": true, "breakdowns": true, "scrap": true },
+  "operations": {
+    "shift": { "lengthHours": 8, "breaks": [{ "name": "Break", "afterHours": 4, "minutes": 30 }] },
+    "shiftsPerWeek": 10, "start": "empty", "warmupHours": 1,
+    "target": { "perShift": 1530, "assumed": true },
+    "assumed": true
+  },
+  "economics": {
+    "currency": "EUR", "marginPerUnit": 5, "scrapCostPerUnit": 2, "downtimeCostPerHour": 200,
+    "investments": [{ "id": "second-st3", "name": "Second ST3 Check wheels machine", "price": 20000,
+                      "set": { "/stations/2/resources/cell/capacity": 2 } }],
+    "assumed": true
+  },
   "product": { "id": "ToyCar", "stages": ["body", "drilled", "axled", "checked"] },
   "belt": { "speed": 0.1, "pitch": 0.16, "width": 0.1, "height": 0.9 },
   "stations": [
@@ -55,7 +70,9 @@ Two JSON documents connect the simulation to the rest of TwinGen:
 |---|---|---|
 | `line`, `name`, `runSize`, `product`, `belt` | `line.json` | the line's id and name, units per run, the product's stages, the belt |
 | `horizon` | 10 × `line.json` `expectedRunSeconds` | the run stops here even if units are stuck (`summary.finished` is then false) |
-| `options` | default all `true` | `variability` false: every phase takes its `typical` time; `breakdowns` false: nothing breaks; `scrap` false: nothing is rejected. The run command's `--no-…` flags set them |
+| `options` | default all `true` | `variability` false: every phase takes its `typical` time; `breakdowns` false: nothing breaks; `scrap` false: nothing is rejected. The run command's `--no-…` flags set them. `shift` true (`--shift`): the run lasts one shift of `operations` instead of `runSize` units, with an unlimited supply |
+| `operations` | defaults, marked `assumed` until the user sets them | the shift (KPIS.md, section 1): `shift.lengthHours`, `shift.breaks[]` (`name`, `afterHours` from the shift's start, `minutes`); `shiftsPerWeek` (for the per-week figures); `start` `empty` or `running` (a warm-up of `warmupHours` first); `target.perShift` (default: 85 % of planned time ÷ the bottleneck's ideal cycle). twinsim's `Calendar` (`twinsim/shift.py`) checks it: breaks inside the shift, not overlapping |
+| `economics` | defaults, marked `assumed` | the money rates: `currency`, `marginPerUnit` (what a good unit contributes), `scrapCostPerUnit`, `downtimeCostPerHour`; `investments[]`: `id`, `name`, `price`, and `set` (JSON pointer → value, the change the investment makes). By default one: one more machine at the bottleneck (its resources' capacity + 1) |
 | `stations[]` | `line.json` order + each station's approved spec (`line/stations/<st>.json`) | `id` is the line's station id; `label` is what the 3D line shows (`ST1 Drill axle holes`) |
 | `stations[].resources` | `spec.simulation.resources` | by resource id: how many units it works on at once, and the equipment it stands for |
 | `stations[].phases` | `spec.simulation.phases` | by phase (`intake`, `work`, `output`): the resource and the duration's distribution (`fixed`: always `typical`; `triangular`: min, max, mode `typical`; `uniform`: min..max). `validateSpec` keeps `min` at least the 3D cycle's own steps |
@@ -107,6 +124,7 @@ same. A pointer must name something that exists.
 | `scenario`, `seed`, `options` | what was run |
 | `paramsHash` | SHA-256 of the params as run (keys sorted), so a log can be matched to its params |
 | `modelHash` | SHA-256 of `model.py` |
+| `shift` | only in shift mode: `start`, `end` (run seconds; a warm-up comes before `start`), `plannedSeconds`, `breaks[]` (`name`, `start`, `end`). The KPIs are measured over it (KPIS.md) |
 | `stations`, `belts` | the line, in order. Each station also carries `label` (what the 3D line shows, `ST1 Drill axle holes`) and `stateToPhase` (from params), so the 3D player needs nothing but the log |
 
 ### Events
@@ -154,3 +172,57 @@ summary and every number can be traced to events.
 | `belts.<id>` | `maxUnits` at once; `fullSeconds`: time it had no room |
 | `stations.<id>` | `units` handed on or rejected; `busy`, `starved`, `blocked`, `down` seconds; `breakdowns` (count); `utilisation` = busy / makespan. **Starved counts only until the station's last unit**: after it, the run is over for that station, not waiting |
 | `bottleneck`, `bottleneckKind` | what limits the line longest: a station's active time (busy + down) or a belt's full time; `bottleneckKind` is `station` or `belt` |
+
+In a shift log the summary covers the whole run up to the shift's end (`finished` is true when
+the shift ran to its end; `makespan` is the end). The shift's own KPIs come from `twinsim/kpis.py`
+(KPIS.md).
+
+---
+
+## results.json (twinsim-results v1)
+
+What `npm run sim -- <line> --runs 30 [--compare …] [--what-if …]` writes to
+`sim/out/<line>/results.json` (`python sim/experiment.py`). Every number in it is computed by code
+from the runs' events; the Analyst (batch 6) may only quote numbers found here.
+
+```json
+{
+  "format": "twinsim-results", "formatVersion": 1,
+  "line": "toy-car-line-sonnet", "name": "Wooden toy car line",
+  "modelHash": "…", "paramsHash": "…",
+  "runs": 30, "seeds": [1, 2, "…", 30],
+  "shift": { "start": 0, "end": 28800, "plannedSeconds": 27000, "breaks": ["…"], "lengthHours": 8, "startState": "empty" },
+  "shiftsPerWeek": 10,
+  "target": { "perShift": 1530, "assumed": true },
+  "operationsAssumed": true,
+  "economics": { "currency": "EUR", "marginPerUnit": 5, "scrapCostPerUnit": 2, "downtimeCostPerHour": 200, "assumed": true },
+  "bottleneck": "toy-car-line-check",
+  "week": { "output": { "mean": 16660, "low": 16580, "high": 16740, "…": "…" } },
+  "breakdownCost": { "unitsPerShift": { "mean": 18.8, "low": 12.3, "high": 25.3 }, "moneyPerShift": 181, "moneyPerWeek": 1812, "…": "…" },
+  "scenarios": [
+    { "id": "base", "name": "Base case", "kind": "base",
+      "kpis": { "output": { "n": 30, "mean": 1666, "sd": 21, "low": 1658, "high": 1674, "min": 1620, "max": 1702 }, "oee": { "…": "…" } },
+      "stations": { "toy-car-line-axle": { "oee": { "…": "…" }, "observed": { "stops": 1104, "mtbf": 490, "mttr": 30 } } },
+      "downtime": [{ "station": "toy-car-line-axle", "cause": "Jammed insertion", "minutes": { "…": "…" }, "stops": { "…": "…" } }],
+      "perRun": [{ "seed": 1, "output": 1664, "oee": 0.92, "contribution": 8120 }] },
+    { "id": "second-st3", "kind": "investment", "price": 20000, "set": { "/stations/2/resources/cell/capacity": 2 },
+      "kpis": { "…": "…" }, "vsBase": { "output": { "mean": 427.6, "low": 419.5, "high": 435.8 }, "…": "…" },
+      "payback": { "shifts": 9.5, "weeks": 1 } },
+    { "id": "no-breakdowns", "kind": "reference", "options": { "breakdowns": false }, "…": "…" }
+  ]
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `shift` | the shift's calendar as in a shift log (`start`, `end`, `plannedSeconds`, `breaks`), plus `lengthHours` and `startState` (`empty` or `running`) |
+| a *range* | `{ n, mean, sd, low, high, min, max }`: `low`..`high` is the 95 % confidence interval of the mean (`twinsim/stats.py`) |
+| `scenarios[].kind` | `base`; `investment` (from `economics.investments`, `--compare`); `custom` (`--what-if`); `reference` (without breakdowns, for `breakdownCost`) |
+| `scenarios[].kpis` | a range for each line KPI: `output`, `scrap`, `attainment`, `hit` (its mean is the share of shifts that reached the target), `throughputPerHour`, `oee`, `availability`, `performance`, `quality`, `contribution`, `downtimeCost`, `downtimeMinutes`, `stops`, `wipMean`, `leadTimeMean`, `leadTimeP95`, and the losses `lossBreakdowns`, `lossStarved`, `lossBlocked`, `lossSpeed`, `lossAfterBottleneck` |
+| `scenarios[].stations.<id>` | ranges of `units`, `oee`, `availability`, `utilisation`, `starvedShare`, `blockedShare`, `downMinutes`, `stops`, `bottleneckShare`; `observed`: stops, MTBF (working seconds per failure) and MTTR (seconds per repair), pooled over the runs |
+| `scenarios[].downtime` | per station and cause, minutes and stops per shift, longest first |
+| `scenarios[].perRun` | seed, output, OEE and contribution of each run (for a chart, or to play a run again: the seed and the params give the same log) |
+| `scenarios[].vsBase` | paired differences to the base case, run by run on the same seeds: `output`, `oee`, `throughputPerHour`, `contribution`, `downtimeMinutes`, `leadTimeMean` |
+| `scenarios[].payback` | for an investment with a price: `shifts` and `weeks` until its gain in contribution pays the price (null: it gains nothing) |
+| `breakdownCost` | against the reference without breakdowns: `unitsPerShift` and `unitsPerWeek` lost, `lostContributionPerShift`, `downtimeCostPerShift`, `moneyPerShift`, `moneyPerWeek` |
+| `week` | the base case per week (`shiftsPerWeek` × per shift): `output`, `scrap`, `contribution`, `downtimeMinutes` |

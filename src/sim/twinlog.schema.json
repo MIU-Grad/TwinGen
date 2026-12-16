@@ -21,7 +21,8 @@
       "properties": {
         "variability": { "type": "boolean" },
         "breakdowns": { "type": "boolean" },
-        "scrap": { "type": "boolean" }
+        "scrap": { "type": "boolean" },
+        "shift": { "description": "True in shift mode: the run lasts one shift (header `shift`) instead of runSize units.", "type": "boolean" }
       }
     },
     "paramsHash": { "type": ["string", "null"] },
@@ -70,6 +71,26 @@
     "summary": {
       "description": "Worked out from the events alone by twinsim/summary.py (null only while a log is being written).",
       "type": ["object", "null"]
+    },
+    "shift": {
+      "description": "In shift mode only: the measured shift and its breaks, in run seconds (twinsim/shift.py). A warm-up before `start` is not measured.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["start", "end", "plannedSeconds", "breaks"],
+      "properties": {
+        "start": { "type": "number", "minimum": 0 },
+        "end": { "type": "number", "exclusiveMinimum": 0 },
+        "plannedSeconds": { "type": "number", "minimum": 0 },
+        "breaks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "start", "end"],
+            "properties": { "name": { "type": "string" }, "start": { "type": "number", "minimum": 0 }, "end": { "type": "number", "minimum": 0 } }
+          }
+        }
+      }
     }
   },
   "$defs": {

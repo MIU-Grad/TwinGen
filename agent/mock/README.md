@@ -16,6 +16,19 @@ the Clarifier's suggested messages: the documents and the build are then the sav
 carton-labelling conversation and the patched-together `line-demo` build were dropped on
 2026-12-16.)
 
+The **simulation crew** (Sim modeller and Sim fixer, batch 5) has its own sets in `sim/`
+(`sim/manifest.json`), with the `toy-car-line` scenario. They are **team-made, not recorded Claude
+runs**: each answer is a model file of the repo plus saved notes, so the replay stays in step with
+the files; the Sim validator, its five runs and the comparison with the 3D line run for real
+(`sim/.venv`).
+
+| Set | Sim modeller answers | Sim fixer answers |
+| --- | --- | --- |
+| `toy-car-reference` | the reference model `sim/models/toy-car-line-sonnet/model.py`: accepted first time | (not asked) |
+| `toy-car-one-fix` | `agent/sim/fixtures/planted/ignores-breaks.py`, whose ST3 starts cars in the break: the shift check finds it | the reference model: accepted after 1 fix round |
+
+The page and the record say which set was replayed. `make-mock-set.mjs` doesn't touch `sim/`.
+
 ## Remaking it
 
 ```bash

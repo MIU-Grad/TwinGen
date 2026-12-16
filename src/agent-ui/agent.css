@@ -2679,3 +2679,19 @@ body.agent-page {
 @media (prefers-reduced-motion: reduce) {
   .ag-core-ring, .ag-core-dot, .ag-link-wire i, .ag-tape-reels i, .ag-ledger li { animation: none !important; }
 }
+
+/* ---- The line's simulation (simulation crew, batch 5; line-build-view.js): its row, live card and result ---- */
+.ag-lb-simrow .ag-wstep-code { background: rgba(124, 140, 255, 0.14); color: #a9b4ff; }
+.ag-lb-simrow.is-waiting { opacity: 0.6; }
+.ag-lb-plan-sim .ag-launch-num { display: grid; place-items: center; }
+.ag-lb-plan-sim .ag-wstep-code { background: rgba(124, 140, 255, 0.14); color: #a9b4ff; }
+.ag-lb-sim .ag-facts { padding-top: 8px; }
+.ag-lb-sim .ag-findings { margin: 0 20px 12px; }
+.ag-lb-simmore { display: grid; gap: 0; padding: 0 20px 16px; }
+.ag-lb-simmore table { width: 100%; }
+.ag-lb-simmore .ag-diff tr.is-fail td { color: var(--warn); }
+.ag-lb-simround > summary { flex-wrap: wrap; }
+.ag-lb-simround .ag-findings { margin: 0 18px 12px; }
+.ag-lb-simnotes { margin: 0 18px 14px; padding-left: 18px; color: var(--muted); font-size: 13px; display: grid; gap: 4px; }
+.ag-lb-simlive .ag-building-body { grid-template-columns: minmax(0, 1fr); }
+.ag-lb-simfacts { grid-template-columns: minmax(0, 190px) minmax(0, 1fr); gap: 10px 18px; }

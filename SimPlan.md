@@ -4,6 +4,10 @@
 `docs/STATION_BUILDER_AGENT.md` section 27): batches 1–3 are done and kept; the rest of the
 first plan is kept, with **shifts and industrial KPIs** added.*
 
+*Status 2026-12-16, late night: **batches 4 and 5 built** (shifts and industrial KPIs; the Sim
+modeller and Sim fixer in the Station Builder), waiting for the user's live test and commit.
+Where the build differs from this plan, section 5 and section 6 say so ("As built").*
+
 ---
 
 ## 1. What the twin is for
@@ -36,7 +40,9 @@ supervisors provide one later, it is a separate plan) and the RL optimizer (Anto
 |---|---|---|
 | 1 | twinlog v1 (`sim/FORMAT.md`, `src/sim/twinlog.schema.json`); the `sim/twinsim/` library (Params, Recorder, Source, Belt, Station, Sink, breakdowns, scrap, `summarize`, run command); `agent/sim/params.mjs`; the hand-written toy-car model; `npm run sim`; CI `sim` job | Done, committed (`06d9c55`) |
 | 2 | SimPy → 3D: `SimLineDriver` plays a log through the ports and `StepSequencer.stretch`, kit DOWN state, `product.data.reject`, `?simlog=`, `--play`. 3D → SimPy: `TwinRecorder`, headless line runs (`--record-3d`), `compareRuns`; SimPy nominal = 3D (394.5 s) | Done; live test and commit pending |
-| 3 | The Sim validator (lint, 4 runs, 10 checks, conformance with 3D; 6 planted bad models caught); Python runner local or in the no-network sandbox | Done; live test and commit pending (sandbox untested) |
+| 3 | The Sim validator (lint, 4 runs, 10 checks, conformance with 3D; 6 planted bad models caught); Python runner local or in the no-network sandbox | Done; live test and commit pending (sandbox tried with batch 5: works) |
+| 4 | Shifts (calendar, breaks, unlimited supply, empty or running start), `kpis.py` (OEE, losses, downtime, bottleneck share, money), `stats.py`, `experiment.py` and `results.json`, `operations` and `economics` in params, the validator's 5th run and shift check, `sim/KPIS.md` | Done 2026-12-16; live test and commit pending |
+| 5 | The Sim modeller and Sim fixer (`agent/sim/modeller.mjs`, `prompt.mjs`, `sim/twinsim/HANDBOOK.md`), crew roles and the Simulation crew bay, the simulation after the line in the Build step (live and Mock), "Model again", two Mock sets | Done 2026-12-16; live test and commit pending |
 
 ---
 
@@ -159,6 +165,29 @@ Every money figure says when a rate is still an assumption.
 This is the runner and statistics the first plan had in the Analyst batch, moved earlier because
 every KPI needs it.
 
+### 5.4 As built (batch 4), where it differs from the above
+
+- **twinlog stays version 1.** Instead of new `shift-start` / `break-*` events, a shift log has an
+  optional `shift` header (`start`, `end`, `plannedSeconds`, `breaks`) and `options.shift`; old
+  logs stay valid, and the 3D player needs nothing new. The breaks are in the header, so any
+  reader knows them.
+- **No `supply` key:** the supply is unlimited whenever `options.shift` is on (`Source.run_size`
+  is `None`); `runSize` stays for the 3D demo and the conformance check.
+- **The default target is 85 %** of working time ÷ bottleneck cycle (the usual world-class OEE),
+  not 95 %: with 5 % scrap at ST3 the toy line never reached 95 % (0 of 30 shifts). Toy line:
+  27 000 s ÷ 15 s × 0.85 = 1 530 a shift, `assumed: true`.
+- **Breaks:** a station finishes its unit, then holds before taking the next one and before
+  starting it (`calendar.hold(env)`); belts keep moving. Breakdown clocks count working seconds,
+  so they pause on their own in a break.
+- **Cost of downtime** is downtime hours × the rate. The units breakdowns cost come from a paired
+  run of the same seeds with breakdowns off (`breakdownCost` in `results.json`), not from a
+  formula.
+- **`start` is `startState` in `results.json`** (the calendar header's `start` is a time).
+- **No `--week` option:** `results.json` always has `week` (per-shift figures × `shiftsPerWeek`).
+- Terminal: `npm run sim -- <line> --shift`, `--runs 30`, `--compare second-st3|all`,
+  `--what-if 'name={"/pointer": value}'`. Full definitions and the toy line's numbers:
+  `sim/KPIS.md`.
+
 ---
 
 ## 6. The rest of the first plan, kept
@@ -173,6 +202,18 @@ every KPI needs it.
 - **Pipeline:** after the whole-line review → params → modeller → validator ⇄ fixer → accepted.
   Crew roles in `agent/server/crew.mjs`; the `simulation` group in `src/agent-ui/model.js`
   `GROUPS`; Mock answers in `agent/mock/sim/`.
+- **As built (batch 5):** the modeller and the fixer answer with text (one ```python block, then
+  `Notes:`), no tools; the program saves the model and runs the validator (5 runs: seed 7 twice,
+  seed 8, nominal, one shift). The simulation is `record.sim` of the line build, not a step: it runs
+  after the line step passes (and its review), live and on Mock, before the build finishes, and
+  its outcome doesn't change whether the line passed. Each round's model is kept
+  (`round-<n>.model.py`); an answer without a model counts as a problem for the fixer. "Model
+  again" (`build/sim-again`) runs it once more. The 3D line records its run for the comparison
+  each time (`npm run sim -- <line> --record-3d --twin-out …`, about 0.6 s). The Mock sets are
+  team-made (the reference model; and a model that ignores the breaks, fixed in one round), said so
+  on the page. The Sim modeller and fixer are **provisional** on Sonnet until the simulation
+  benchmark runs them live. The crew page shows the Simulation crew bay; the Build step shows the
+  simulation's row, live card and result card (section 27 of the design notes).
 - **Analyst** (agent): a chat with a checklist checked by code (question type: capacity,
   bottleneck, breakdown cost, investment; KPIs; scenarios; runs; shift or week; assumptions
   accepted) → `scenarios.json` → the experiment runner → `results.json` → a report. **A number
@@ -192,6 +233,7 @@ every KPI needs it.
 | Batch | What | Live test by the user |
 |---|---|---|
 | 1–3 | Done (section 2) | 2–3: test and commit |
+| | **4 and 5: built 2026-12-16** (section 2) | Test and commit |
 | **4. Shifts and industrial KPIs** | `operations` and `economics` in params; shifts, breaks, unlimited supply, empty or running start; twinlog v2; `kpis.py`, `experiment.py`, `stats.py`, `results.json`; validator shift checks; the CLI options; `sim/KPIS.md` | In the terminal: a shift's KPIs with ranges; add the second-ST3 scenario or change an MTBF and see output, OEE, losses and money change; check one number by hand |
 | **5. Sim modeller and fixer** | Agents, handbook, crew roles, pipeline step, Mock; the planted models repaired | In the Station Builder, on Mock then live |
 | **6. Analyst** | Chat, checklist, scenarios → runner → results → report, number check | Ask "should we buy a second ST3?"; every number is in `results.json` |
@@ -204,7 +246,7 @@ commits (no git actions by Claude).
 
 ## 8. Decision to record
 
-**D47** in `docs/STATION_BUILDER_AGENT.md` when batch 4 starts, building on D46: (1) the twin is a
+**Recorded as D47** in `docs/STATION_BUILDER_AGENT.md` (2026-12-16), building on D46: (1) the twin is a
 design-phase twin; a live plant connection is not planned; (2) a run is a **shift** with breaks,
 and every answer comes from **30 runs with 95 % ranges**, scenarios on common random numbers;
 (3) **industrial KPIs** (OEE, losses, downtime, bottleneck share, output against target) and

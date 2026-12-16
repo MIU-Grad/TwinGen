@@ -4,7 +4,8 @@ Each block mirrors what the kit does in the 3D scene (src/station/kit/Line.js, P
 same params give the same timing in SimPy and in 3D:
 
     Source(env, rec, params)                 the line's supply: hands out units 1..runSize to the
-                                             first station (kit: the line's first input port)
+                                             first station (kit: the line's first input port); in
+                                             shift mode a unit is always ready (unlimited supply)
     Belt(env, rec, belt)                     the belt between two stations: holds `capacity` units,
                                              each rides `travelSeconds`, one enters every
                                              `spacingSeconds` (kit: ProductionLine's belts)
@@ -17,6 +18,9 @@ same params give the same timing in SimPy and in 3D:
 
 An inlet has can_take(), take() and waiting; an outlet has can_put(unit) and put(station, unit).
 A model may write its own blocks with the same methods (sim/README.md, "Writing your own block").
+
+In shift mode (params.shift) a Station takes no new unit during a break (params.calendar): it
+finishes the unit it is on, then waits for the break to end.
 """
 from collections import deque
 
@@ -47,19 +51,20 @@ class _Signal:
 
 
 class Source:
-    """Units 1..runSize, released one at a time to the first station."""
+    """Units 1..runSize, released one at a time to the first station; in shift mode as many as
+    the first station takes (the supply never runs out during a shift)."""
 
     id = 'source'
 
     def __init__(self, env, rec, params, waiting='Run complete: every unit released'):
         self.env = env
         self.rec = rec
-        self.run_size = params.run_size
+        self.run_size = None if params.shift else params.run_size
         self.released = 0
         self.waiting = waiting
 
     def can_take(self):
-        return self.released < self.run_size
+        return self.run_size is None or self.released < self.run_size
 
     def take(self, station_id):
         if not self.can_take():
@@ -197,16 +202,22 @@ class Station:
         self.breakdowns = [_Breakdown(entry, params, params.rng(f"{self.id}/breakdown/{entry['name']}"))
                            for entry in station.get('breakdowns', [])]
         self.repaired = None  # an event while the station is down
+        self.calendar = params.calendar if params.shift else None
         self.process = env.process(self.run())
 
     def run(self):
-        """Takes the next unit whenever the machine has room, and works on it."""
+        """Takes the next unit whenever the machine has room (and, in a shift, no break is on),
+        and works on it."""
         while True:
             request = self.machine.request()
             yield request
+            if self.calendar:
+                yield from self.calendar.hold(self.env)
             if not self.inlet.can_take():
                 self.rec.wait(self.id, self.inlet.waiting)
             unit = yield from self.inlet.take(self.id)
+            if self.calendar:  # the unit came during a break: it is started after it
+                yield from self.calendar.hold(self.env)
             self.env.process(self.serve(unit, request))
 
     def serve(self, unit, request):

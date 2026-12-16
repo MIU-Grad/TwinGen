@@ -6,13 +6,15 @@
     --no-variability         every phase takes its typical time
     --no-breakdowns          nothing breaks down
     --no-scrap               nothing is scrapped
+    --shift                  run one shift (params.json's operations) instead of runSize units,
+                             and print the shift's KPIs (twinsim/kpis.py)
     --out log.json           where the twinlog goes (default: nowhere)
     --json                   prints the summary as JSON instead of a table
 
 A model is a Python file with `build(env, params, rec)`: it creates the line's blocks and processes
 on `env` (a simpy.Environment), reading every number from `params` (twinsim.Params) and writing
 every event through `rec` (twinsim.Recorder). The run ends when every unit has left the line, or
-at params.horizon.
+at params.horizon; in shift mode at the shift's end.
 """
 import argparse
 import importlib.util
@@ -24,6 +26,7 @@ import simpy
 
 from .params import Params, sha256
 from .recorder import Recorder, write_log
+from .kpis import kpis, kpi_table
 from .summary import summarize
 
 
@@ -43,7 +46,10 @@ def simulate(model_path, params, scenario='base'):
     env = simpy.Environment()
     rec = Recorder(env, params, scenario=scenario, model_hash=model_hash)
     module.build(env, params, rec)
-    env.run(until=env.any_of([rec.done, env.timeout(params.horizon)]))
+    if params.shift:
+        env.run(until=params.calendar.end)
+    else:
+        env.run(until=env.any_of([rec.done, env.timeout(params.horizon)]))
     log = rec.log()
     log['summary'] = summarize(log)
     return log
@@ -90,6 +96,7 @@ def main(argv=None):
     parser.add_argument('--no-variability', action='store_true')
     parser.add_argument('--no-breakdowns', action='store_true')
     parser.add_argument('--no-scrap', action='store_true')
+    parser.add_argument('--shift', action='store_true')
     parser.add_argument('--out')
     parser.add_argument('--json', action='store_true')
     args = parser.parse_args(argv)
@@ -101,12 +108,18 @@ def main(argv=None):
         options['breakdowns'] = False
     if args.no_scrap:
         options['scrap'] = False
+    if args.shift:
+        options['shift'] = True
     params = Params.load(args.params, seed=args.seed, overrides=parse_set(args.overrides), options=options)
     log = simulate(args.model, params, scenario=args.scenario)
     if args.out:
         Path(args.out).parent.mkdir(parents=True, exist_ok=True)
         write_log(log, args.out)
-    print(json.dumps(log['summary'], indent=1) if args.json else table(log))
+    if params.shift:
+        shift = kpis(log, params)
+        print(json.dumps({'summary': log['summary'], 'kpis': shift}, indent=1) if args.json else kpi_table(log, shift))
+    else:
+        print(json.dumps(log['summary'], indent=1) if args.json else table(log))
     if args.out:
         print(f'log: {args.out}', file=sys.stderr)
     return 0

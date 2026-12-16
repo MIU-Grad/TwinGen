@@ -16,6 +16,9 @@ analyst can't read. Times are the SimPy clock (env.now), rounded to the microsec
     rec.down(station, name, resource)     a breakdown starts
     rec.up(station, name, resource)       ...and is repaired
     rec.done                              a SimPy event: every unit of the run has left the line
+                                          (never in shift mode: a shift ends by the clock)
+
+In shift mode the log's header also carries `shift` (the measured shift and its breaks).
 """
 import json
 
@@ -81,6 +84,8 @@ class Recorder:
         self.events.append({'t': round(self.env.now, 6), 'kind': kind, **fields})
 
     def _left(self):
+        if self.params.shift:
+            return
         if self.exited + self.rejected >= self.params.run_size and not self.done.triggered:
             self.done.succeed()
 
@@ -135,7 +140,7 @@ class Recorder:
     def log(self, summary=None):
         """The whole twinlog v1 document."""
         params = self.params
-        return {
+        log = {
             'format': FORMAT,
             'formatVersion': FORMAT_VERSION,
             'line': params.line,
@@ -153,6 +158,9 @@ class Recorder:
             'events': self.events,
             'summary': summary,
         }
+        if params.shift:
+            log['shift'] = params.calendar.header()
+        return log
 
     def events_hash(self):
         """A hash of the events alone: the same seed must give the same hash (validator)."""

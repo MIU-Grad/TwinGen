@@ -89,7 +89,8 @@ export function errorLine(stderr) {
 
 /**
  * Runs a model on these params once and returns its twinlog, or { error } (the run failed, timed
- * out or wrote no log). options: { variability, breakdowns, scrap } (false switches one off).
+ * out or wrote no log). options: { variability, breakdowns, scrap } (false switches one off), and
+ * { shift: true } for one shift instead of runSize units (the log then carries `shift`).
  */
 export async function runModel({ modelPath, params, seed = 7, options = {}, overrides = {}, scenario = 'base', mode = 'local', timeoutMs = TIMEOUT_MS }) {
   const work = workFolder(modelPath);
@@ -99,7 +100,9 @@ export async function runModel({ modelPath, params, seed = 7, options = {}, over
     writeFileSync(paramsFile, JSON.stringify(params));
     chmodSync(work, 0o777);
     const args = [path.join(work, 'model.py'), paramsFile, '--seed', String(seed), '--scenario', scenario, '--out', logFile, '--json'];
-    Object.entries(options).forEach(([name, on]) => { if (on === false) args.push(`--no-${name}`); });
+    Object.entries(options).forEach(([name, on]) => {
+      if (name === 'shift') { if (on) args.push('--shift'); } else if (on === false) args.push(`--no-${name}`);
+    });
     Object.entries(overrides).forEach(([pointer, value]) => args.push('--set', `${pointer}=${JSON.stringify(value)}`));
     const result = await runPython('run.py', args, { mode, work, timeoutMs });
     if (result.timedOut) return { error: `the run took longer than ${Math.round(timeoutMs / 1000)} s (a process that never ends?)` };

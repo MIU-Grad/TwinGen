@@ -10,6 +10,43 @@
     "breakdowns": true,
     "scrap": true
   },
+  "operations": {
+    "shift": {
+      "lengthHours": 8,
+      "breaks": [
+        {
+          "name": "Break",
+          "afterHours": 4,
+          "minutes": 30
+        }
+      ]
+    },
+    "shiftsPerWeek": 10,
+    "start": "empty",
+    "warmupHours": 1,
+    "target": {
+      "perShift": 1530,
+      "assumed": true
+    },
+    "assumed": true
+  },
+  "economics": {
+    "currency": "EUR",
+    "marginPerUnit": 5,
+    "scrapCostPerUnit": 2,
+    "downtimeCostPerHour": 200,
+    "investments": [
+      {
+        "id": "second-st3",
+        "name": "Second ST3 Check wheels machine",
+        "price": 20000,
+        "set": {
+          "/stations/2/resources/cell/capacity": 2
+        }
+      }
+    ],
+    "assumed": true
+  },
   "product": {
     "id": "ToyCar",
     "stages": [

@@ -180,6 +180,7 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
     buildStart: () => post('build/start'),
     buildStop: () => post('build/stop'),
     stepRetry: (step, { review = false } = {}) => post('build/retry', { step, review }),
+    simAgain: () => post('build/sim-again'),
     reviewStart: () => post('review/start'),
     reviewStop: () => post('review/stop'),
     repaint: () => paint(),

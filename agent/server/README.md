@@ -2,7 +2,8 @@
 
 The local process behind the **Station Builder** page (`agent.html`, `src/agent-ui/`: the
 four-step wizard from Yehia's `Agentic-Workflow` branch, D38). It runs the pipeline built so far (clarifier,
-spec writer, builder, automatic checks, review loop) and keeps the crew settings (D17). The page
+spec writer, builder, automatic checks, review loop, and for a line the simulation crew) and keeps
+the crew settings (D17). The page
 only shows the work and sends what you decide: it never holds a key or calls a model itself. See
 `docs/STATION_BUILDER_AGENT.md`, sections 13 and 23, and D38.
 
@@ -23,6 +24,8 @@ The page keeps the build it is on in the browser; the builds themselves stay on 
 | Builder | `agent/pilot/run-pilot.sh` (4 cores, 6 GB, 45 min) | needs 7 GB of free memory; the transcript is followed live |
 | Fixer and visual reviewer | `agent/review/run-loop.sh` | at most 2 fix rounds (D32) |
 | Automatic checks | inside the build (`npm run verify`) | local, free |
+| Sim modeller and Sim fixer (batch 5) | the build's chat container, one call at a time, text only | after a line passes: `agent/sim/modeller.mjs`, at most 2 fix rounds; provisional on Sonnet (not benchmarked yet) |
+| Sim validator | plain code in the server; the model itself in the sandbox image with **no network** (1 core, 512 MB, 60 s) | a Mock's team-made model runs in `sim/.venv` instead; the 3D line's own run is recorded on this computer (`npm run sim -- <line> --record-3d --twin-out`) |
 
 Only one live build or review runs at a time. Every container is the pilot's sandbox image:
 offline except for api.anthropic.com, signed in with the subscription token in
@@ -38,7 +41,8 @@ says "Preparing the sandbox" until it is done.
 
 Any role can be put on **Mock** in Crew: it replays a saved run from `agent/mock/` instead of
 calling Claude, for free, and the real checks still run on what it replays. Mock needs no Docker
-and no token, so the whole flow can be tried (and demonstrated) on any machine. The saved runs are
+and no token, so the whole flow can be tried (and demonstrated) on any machine. (The simulation
+crew on Mock needs `sim/.venv`, since its saved model is run and checked for real.) The saved runs are
 listed and remade in `agent/mock/README.md`.
 
 ## Files
@@ -49,12 +53,14 @@ listed and remade in `agent/mock/README.md`.
 | `agent/config/prices.json` | API prices used for every cost shown | yes |
 | `agent/builds/<id>/build.json` | one build: conversation, spec revisions, build and review records, a ledger of every call with its model, effort and cost | no |
 | `agent/builds/<id>/spec.approved.json` | the spec as approved, what the builder gets | no |
+| `agent/builds/<id>/sim/` | a line's simulation: `round-<n>.model.py`, `model.py`, `params.json`, `twin-nominal.log.json`, `MODEL-NOTES.md`, `validation.json` | no |
+| `src/station/generated/<line>/sim/` | an accepted model from a live run, beside its line (`npm run sim -- <line>` finds it) | with the line |
 
 ## The API
 
 `server.mjs` lists every route at the top. In short: `GET /health`, `GET|PUT /crew`,
 `GET /stations`, `GET|POST /builds`, `GET|DELETE /builds/:id`, `POST /builds/:id/<action>`
-(clarifier, spec, build and review actions), `GET /events?build=<id>` (server-sent events) and
+(clarifier, spec, build and review actions; `build/sim-again` models a built line again), `GET /events?build=<id>` (server-sent events) and
 `GET /file?path=` (screenshots and notes from run records, image and text files in the run folders only).
 An action that would collide with work already running answers 409.
 
@@ -75,4 +81,6 @@ subscription.
 ## Tests
 
 `server.test.mjs` (in `npm test`): the crew rules, the record and transcript readers, the mock
-replays through the real clarifier and spec checks, and the build stages.
+replays through the real clarifier and spec checks, and the build stages; the line build's
+simulation (its settings, the Mock answers, and with `sim/.venv` a whole replay with the real Sim
+validator and "Model again").

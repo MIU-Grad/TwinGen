@@ -1,5 +1,6 @@
 // The agent server's plain-code parts: the crew rules (D17), the record readers, the transcript
 // reader, the mock replays (D18) through the real clarifier and spec checks, and the stages.
+import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -10,8 +11,9 @@ import { existingStations } from '../spec-writer/prompt.mjs';
 import st2Loop from '../mock/review/st2-loop.json';
 import bearingClarifier from '../mock/clarifier/bearing-press.json';
 import { applyPreset, defaultCrew, MODEL_ROLES, PRESETS, presetOf, ROLES, validateCrew } from './crew.mjs';
-import { MockSpecWriter, mockClarifierEngine, mockLineCalls, mockSets } from './mock.mjs';
-import { LineBuild, lineSteps, reviewSettings } from './line-build.mjs';
+import { MockSpecWriter, mockClarifierEngine, mockLineCalls, mockSets, mockSimCalls } from './mock.mjs';
+import { LineBuild, lineSteps, reviewSettings, simSettings } from './line-build.mjs';
+import { hasLocalPython } from '../sim/python.mjs';
 import { LineSpecWriter } from '../spec-writer/line-writer.mjs';
 import toyCarClarifier from '../mock/clarifier/toy-car-line.json';
 import toyCarSpecs from '../mock/spec-writer/toy-car-line.json';
@@ -68,6 +70,29 @@ describe('the crew (D17)', () => {
 
   it('lists every agent of the plan, built or not', () => {
     expect(ROLES.map((role) => role.id)).toEqual(expect.arrayContaining(['clarifier', 'specWriter', 'planner', 'builder', 'fixer', 'partEditor', 'reviewer', 'checks']));
+  });
+
+  it('has the simulation crew: the Sim modeller and fixer (provisional, on Sonnet), the Sim validator (code), the Analyst to come', () => {
+    const sim = ROLES.filter((role) => role.group === 'simulation');
+    expect(sim.map((role) => role.id)).toEqual(['simModeller', 'simValidator', 'simFixer', 'analyst']);
+    expect(sim.find((role) => role.id === 'simValidator')).toMatchObject({ built: true, local: true });
+    expect(sim.find((role) => role.id === 'analyst')).toMatchObject({ built: false, notBuilt: expect.stringMatching(/batch 6/) });
+    for (const id of ['simModeller', 'simFixer']) {
+      expect(sim.find((role) => role.id === id)).toMatchObject({ provisional: true, default: 'sonnet', tested: { sonnet: { result: expect.stringMatching(/not benchmarked yet/) } } });
+      for (const preset of PRESETS) expect(preset.models[id]).toBe('sonnet');
+    }
+    expect(mockSets().simModeller.map((set) => set.id)).toEqual(['toy-car-reference', 'toy-car-one-fix']);
+    expect(validateCrew({ roles: { simFixer: { runsOn: 'mock', mock: 'toy-car-one-fix' } } }, { mockSets: mockSets() }).problems).toEqual([]);
+  });
+
+  it('puts the simulation crew on Mock when a whole crew saved before it was all on Mock', () => {
+    const older = Object.fromEntries(MODEL_ROLES.filter((role) => !['simModeller', 'simFixer'].includes(role.id)).map((role) => [role.id, { runsOn: 'mock' }]));
+    const { crew } = validateCrew({ roles: older });
+    expect(crew.roles.simModeller.runsOn).toBe('mock');
+    expect(crew.roles.simFixer.runsOn).toBe('mock');
+    // Not when only some roles are on Mock, or the crew names the simulation crew itself.
+    expect(validateCrew({ roles: { ...older, builder: { runsOn: 'subscription' } } }).crew.roles.simModeller.runsOn).toBe('subscription');
+    expect(validateCrew({ roles: { ...older, simModeller: { runsOn: 'subscription' }, simFixer: { runsOn: 'subscription' } } }).crew.roles.simModeller.runsOn).toBe('subscription');
   });
 });
 
@@ -290,6 +315,99 @@ describe('a line build', () => {
     await new LineBuild(pipeline, build, { pace: 0 }).replay();
     expect(build.build.status).toBe('stopped');
     expect(build.build.steps.map((step) => step.status)).toEqual(['passed', 'passed', 'stopped', 'skipped', 'skipped']);
+  });
+
+  describe('the simulation of a line (simulation crew, batch 5)', () => {
+    const onMock = (mock) => ({ runsOn: 'mock', model: 'sonnet', effort: null, mock });
+    const live = { runsOn: 'subscription', model: 'sonnet', effort: null, mock: null };
+    const readJson = (file) => JSON.parse(readFileSync(file, 'utf8'));
+    /** The pipeline of a replay, with the real script runner (npm run sim -- --record-3d runs for real). */
+    const simPipeline = (folder, seen = [], ledger = []) => ({
+      progress: (_, text) => seen.push(text),
+      publish: () => {},
+      pushEvent: (_, record, event) => record.events.push(event),
+      ledger: (_, entry) => ledger.push(entry),
+      preparing: () => () => {},
+      store: { folder: () => folder },
+      spawnScript: (build, _, args, env) => new Promise((resolve) => {
+        const child = spawn('bash', args, { cwd: REPO_ROOT, env, stdio: ['ignore', 'pipe', 'pipe'] });
+        const take = (chunk) => build.build.lines.push(...String(chunk).split('\n').filter(Boolean));
+        child.stdout.on('data', take);
+        child.stderr.on('data', take);
+        child.on('close', resolve);
+      }),
+    });
+
+    it('runs on the Sim modeller and fixer: both on Mock, or both on a model', () => {
+      expect(simSettings(onMock('toy-car-one-fix'), onMock('toy-car-one-fix'))).toMatchObject({ on: true, runsOn: 'mock', mock: 'toy-car-one-fix' });
+      expect(simSettings(live, live)).toMatchObject({ on: true, runsOn: 'subscription', modeller: 'sonnet', fixer: 'sonnet', mock: null });
+      expect(simSettings(live, onMock(null))).toMatchObject({ on: false, why: expect.stringMatching(/both be on Mock, or both on a model/) });
+      expect(simSettings(null, null)).toMatchObject({ on: false, why: expect.stringMatching(/no Sim modeller/) });
+    });
+
+    it('replays a saved set\'s answers, built from the repo\'s model files', async () => {
+      const calls = mockSimCalls({ setId: 'toy-car-one-fix', line: 'toy-car-line-sonnet', pace: 0 });
+      const first = await calls.write();
+      expect(first.output).toMatch(/^```python\n"""Planted defect/);
+      expect(first.output).toMatch(/Notes:\n- ST3 is a station of its own/);
+      expect((await calls.fix()).output).toContain(readFileSync(path.join(REPO_ROOT, 'sim/models/toy-car-line-sonnet/model.py'), 'utf8'));
+      expect((await calls.fix()).output).toMatch(/no more fixes/);
+    });
+
+    it('is skipped, saying why, when no simulation crew is chosen or the line didn\'t pass', async () => {
+      const build = newBuild('Wooden toy car line');
+      build.spec = approvedLine();
+      build.build = LineBuild.start(build, { runsOn: 'mock', model: 'sonnet', effort: null, mock: null });
+      expect(build.build.sim).toMatchObject({ status: 'waiting', on: false });
+      await new LineBuild(simPipeline(os.tmpdir()), build, { pace: 0 }).replay();
+      expect(build.build.sim).toMatchObject({ status: 'skipped', why: expect.stringMatching(/No Sim modeller/) });
+      build.build.steps.at(-1).status = 'failed';
+      expect(LineBuild.simRefusal(build, simSettings(live, live))).toMatch(/hasn't passed its check/);
+    });
+
+    describe.skipIf(!hasLocalPython())('on Mock, with the Sim validator for real', () => {
+      it('models the replayed toy car line after its steps: the validator finds the break problem, the fixer mends it', async () => {
+        const folder = mkdtempSync(path.join(os.tmpdir(), 'sim-build-'));
+        const generated = path.join(REPO_ROOT, 'src/station/generated/toy-car-line-sonnet/sim');
+        const before = existsSync(generated);
+        try {
+          const build = newBuild('Wooden toy car line');
+          build.spec = approvedLine();
+          build.build = LineBuild.start(build, { runsOn: 'mock', model: 'sonnet', effort: null, mock: null }, { simModeller: onMock('toy-car-one-fix'), simFixer: onMock('toy-car-one-fix') });
+          const seen = [];
+          const ledger = [];
+          await new LineBuild(simPipeline(folder, seen, ledger), build, { pace: 0 }).replay();
+          const { sim } = build.build;
+          expect(build.build.status).toBe('passed');
+          expect(sim).toMatchObject({ status: 'accepted', runsOn: 'mock', mock: 'toy-car-one-fix', tries: 1, saved: null });
+          expect(sim.twin).toMatchObject({ recorded: true, exited: 20 });
+          expect(sim.params.stations.map((station) => station.idealCycle)).toEqual([12, 10, 15]);
+          expect(sim.params.target.perShift).toBe(1530);
+          expect(sim.rounds.map((round) => [round.role, round.ok])).toEqual([['simModeller', false], ['simFixer', true]]);
+          expect(sim.rounds[0].problems.map((item) => item.check)).toContain('shift');
+          expect(sim.validation.runs.shift.exited).toBeGreaterThan(1500);
+          expect(sim.validation.conformance.every((row) => row.ok)).toBe(true);
+          expect(sim.model).toContain('Station(env, rec, params, check');
+          expect(readJson(path.join(folder, 'sim/validation.json')).ok).toBe(true);
+          expect(seen).toContain('Simulation: the 3D line runs once headless and records what it did.');
+          expect(ledger.map((entry) => entry.role)).toEqual(['builder', 'simModeller', 'simFixer']);
+          expect(ledger[1]).toMatchObject({ model: 'mock:toy-car-one-fix', runsOn: 'mock', costUsd: 0 });
+          // Mock writes nothing beside the line.
+          expect(existsSync(generated)).toBe(before);
+          // Model again: refused while it runs, then once more on its own.
+          expect(LineBuild.simRefusal({ ...build, build: { ...build.build, status: 'running' } }, simSettings(live, live))).toMatch(/still running/);
+          expect(LineBuild.simRefusal(build, simSettings(onMock('toy-car-reference'), onMock('toy-car-reference')))).toBeNull();
+          LineBuild.simStart(build, simSettings(onMock('toy-car-reference'), onMock('toy-car-reference')));
+          expect(build.build).toMatchObject({ status: 'running', sim: { status: 'waiting', tries: 1 } });
+          await new LineBuild(simPipeline(folder), build, { pace: 0 }).simAgain();
+          expect(build.build.status).toBe('passed');
+          expect(build.build.sim).toMatchObject({ status: 'accepted', mock: 'toy-car-reference', tries: 2 });
+          expect(build.build.sim.rounds).toHaveLength(1);
+        } finally {
+          rmSync(folder, { recursive: true, force: true });
+        }
+      }, 120_000);
+    });
   });
 
   describe('a failed step, again ("Try again" on its row)', () => {

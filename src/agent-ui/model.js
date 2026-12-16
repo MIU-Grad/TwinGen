@@ -8,12 +8,20 @@
 export const GROUPS = [
   { id: 'spec', name: 'Spec extraction crew', summary: 'Talks the station through with you and writes the spec you approve.' },
   { id: 'scene', name: 'Scene crew', summary: 'Builds the 3D station from the approved spec, checks it, and fixes what the review finds.' },
+  { id: 'simulation', name: 'Simulation crew', summary: 'Once a line is built, writes its SimPy model, proves it matches the specs and the 3D line, and fixes it: the twin’s engine for shifts and KPIs.' },
   { id: 'running', name: 'Running everything', summary: 'Moves the work from one crew member to the next, and keeps the record of every call.' },
 ];
-const GROUP_OF = { clarifier: 'spec', specWriter: 'spec', planner: 'scene', builder: 'scene', checks: 'scene', reviewer: 'scene', fixer: 'scene', partEditor: 'scene' };
-const ICON_OF = { clarifier: 'message-circle-question-mark', specWriter: 'scroll-text', planner: 'layers', builder: 'hammer', checks: 'shield-check', reviewer: 'scan-eye', fixer: 'wrench', partEditor: 'pencil-ruler', orchestrator: 'workflow' };
-/** The order inside the Scene crew: the builder leads, the rest follow the work. */
+const GROUP_OF = {
+  clarifier: 'spec', specWriter: 'spec', planner: 'scene', builder: 'scene', checks: 'scene', reviewer: 'scene', fixer: 'scene', partEditor: 'scene',
+  simModeller: 'simulation', simValidator: 'simulation', simFixer: 'simulation', analyst: 'simulation',
+};
+const ICON_OF = {
+  clarifier: 'message-circle-question-mark', specWriter: 'scroll-text', planner: 'layers', builder: 'hammer', checks: 'shield-check', reviewer: 'scan-eye', fixer: 'wrench', partEditor: 'pencil-ruler', orchestrator: 'workflow',
+  simModeller: 'chart-network', simValidator: 'shield-check', simFixer: 'bandage', analyst: 'chart-column',
+};
+/** The order inside a crew: the one who makes leads, the rest follow the work. */
 const SCENE_ORDER = ['builder', 'checks', 'reviewer', 'fixer', 'planner', 'partEditor'];
+const SIM_ORDER = ['simModeller', 'simValidator', 'simFixer', 'analyst'];
 
 const PIPELINE = {
   id: 'orchestrator',
@@ -45,7 +53,7 @@ export function crewMembers(roles) {
     icon: ICON_OF[role.id] ?? 'bot',
     llm: Boolean(role.built && !role.local),
   }));
-  const rank = (m) => (m.group === 'scene' ? SCENE_ORDER.indexOf(m.id) : 0);
+  const rank = (m) => (m.group === 'scene' ? SCENE_ORDER.indexOf(m.id) : m.group === 'simulation' ? SIM_ORDER.indexOf(m.id) : 0);
   return members.sort((a, b) => GROUPS.findIndex((g) => g.id === a.group) - GROUPS.findIndex((g) => g.id === b.group) || rank(a) - rank(b));
 }
 
@@ -128,6 +136,9 @@ export function withRole(crew, id, patch) {
 /** The roles a model runs (the ones with Runs on, a model and saved runs), from the crew payload. */
 const modelRoles = (payload) => payload.roles.filter((role) => role.built && !role.local);
 
+/** Whether a saved run is of this scenario: its own id, or (the simulation crew's) `scenario`. */
+const ofScenario = (set, scenarioId) => set.id === scenarioId || set.scenario === scenarioId;
+
 /** The saved run a role on Mock replays: its own choice, else the first saved run it has. */
 export const mockSetOf = (payload, roleId) => payload.crew.roles[roleId]?.mock ?? payload.mockSets[roleId]?.[0]?.id ?? null;
 
@@ -139,7 +150,7 @@ export const mockSetOf = (payload, roleId) => payload.crew.roles[roleId]?.mock ?
 export function mockScenarios(payload) {
   const roles = modelRoles(payload);
   return (payload.mockSets.clarifier ?? []).map((set) => {
-    const own = roles.filter((role) => (payload.mockSets[role.id] ?? []).some((s) => s.id === set.id)).map((role) => role.id);
+    const own = roles.filter((role) => (payload.mockSets[role.id] ?? []).some((s) => ofScenario(s, set.id))).map((role) => role.id);
     const rest = roles.filter((role) => !own.includes(role.id));
     // Another saved run of the same kind stands in; a role with none of this kind has no part in it
     // (the review of a line isn't offered yet: the Visual reviewer and Fixer sit a line out).
@@ -187,7 +198,7 @@ export function mockAllCrew(payload, scenarioId) {
     const sets = payload.mockSets[role.id] ?? [];
     // A role with no saved run of this kind still goes on Mock (on its first saved run): it has no
     // part in this scenario (the review of a line), so nothing of it is replayed.
-    crew.roles[role.id] = { ...crew.roles[role.id], runsOn: 'mock', mock: (sets.find((s) => s.id === scenarioId) ?? sameKind(sets, scenario) ?? sets[0] ?? null)?.id ?? null };
+    crew.roles[role.id] = { ...crew.roles[role.id], runsOn: 'mock', mock: (sets.find((s) => ofScenario(s, scenarioId)) ?? sameKind(sets, scenario) ?? sets[0] ?? null)?.id ?? null };
   }
   return crew;
 }
@@ -363,9 +374,63 @@ export function lineBuildRows(record) {
   }));
 }
 
+// ---------- the line's simulation (simulation crew, batch 5) ----------
+// After the line passes, the build models it: params.json, the 3D line's own run, then the Sim
+// modeller → Sim validator → Sim fixer loop (record.sim; agent/server/line-build.mjs simulate).
+
+const SIM_PHASES = {
+  params: 'writing params.json from the specs',
+  recording: 'the 3D line records its own run',
+  modelling: 'the Sim modeller is writing model.py',
+  validating: 'the Sim validator is running the model five times',
+  fixing: 'the Sim fixer is correcting model.py',
+};
+
+/**
+ * What a line's simulation came to, in the page's words, or null before the build has one:
+ * { status, text, rounds, fixRounds, shift, problems, warnings, conformance }.
+ * `shift`: the shift run's output, units out and rejected, when it ran.
+ */
+export function simOutcome(sim) {
+  if (!sim) return null;
+  const rounds = sim.rounds?.length ?? 0;
+  const fixRounds = Math.max(0, rounds - 1);
+  const fixes = `${fixRounds} fix round${fixRounds === 1 ? '' : 's'}`;
+  const validation = sim.validation;
+  const shiftRun = validation?.runs?.shift ?? null;
+  const text = {
+    waiting: 'Waits for the line to pass',
+    running: sim.phase ? `Modelling: ${SIM_PHASES[sim.phase] ?? sim.phase}${sim.phase === 'fixing' || (sim.phase === 'validating' && sim.round) ? ` (round ${sim.round} of 2)` : ''}` : 'Modelling',
+    accepted: fixRounds ? `Model accepted after ${fixes}` : 'Model accepted first time',
+    needsAttention: `Needs attention: ${validation?.problems?.length ?? 0} problem${validation?.problems?.length === 1 ? '' : 's'} left after ${fixes}`,
+    failed: sim.why ?? 'The simulation stopped early',
+    stopped: 'Simulation stopped',
+    skipped: `Not modelled: ${sim.why ?? 'no Sim modeller'}`,
+  }[sim.status] ?? sim.status;
+  return {
+    status: sim.status,
+    text,
+    rounds,
+    fixRounds,
+    shift: shiftRun ? { out: shiftRun.exited, rejected: shiftRun.rejected, hours: sim.params?.shift?.lengthHours ?? null, target: sim.params?.target?.perShift ?? null } : null,
+    problems: validation?.problems ?? [],
+    warnings: validation?.warnings ?? [],
+    conformance: validation?.conformance ?? null,
+  };
+}
+
+/** Whether the line can be modelled again (LineBuild.simRefusal, but for the crew, which the server checks). */
+export function lineSimAgain(record) {
+  if (record?.kind !== 'line' || record.status === 'running' || !record.sim) return false;
+  return record.steps?.at(-1)?.status === 'passed';
+}
+
 /** The line build's status line, and the step at work. */
 export function lineBuildNow(record) {
   const steps = record?.steps ?? [];
+  if (record?.sim?.status === 'running') {
+    return { text: `Simulation: ${SIM_PHASES[record.sim.phase] ?? 'modelling the line'}`, active: null, index: steps.length, done: steps.length, total: steps.length, reviewing: false, simulating: true };
+  }
   // At work: a step being built, or a built one being reviewed (its review running).
   const index = steps.findIndex((step) => step.status === 'running' || step.review?.status === 'running');
   const active = index >= 0 ? steps[index] : null;
@@ -381,7 +446,7 @@ export function lineBuildNow(record) {
   else if (record?.status === 'failed') text = failed.length ? `Built with problems in ${failed.map((step) => step.code).join(', ')}` : 'The build stopped early';
   else text = 'Starting';
   const done = steps.filter((step) => step.status === 'passed' || step.status === 'failed').length;
-  return { text, active, index, done, total: steps.length, reviewing };
+  return { text, active, index, done, total: steps.length, reviewing, simulating: false };
 }
 
 /**

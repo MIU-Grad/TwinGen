@@ -11,9 +11,14 @@ sim/
 │   ├── params.py            Params: reads params.json, random streams, phase durations
 │   ├── recorder.py          Recorder: the only way a model writes events (twinlog v1)
 │   ├── blocks.py            Source, Belt, Station, Sink: SimPy blocks that behave like the 3D kit
-│   ├── summary.py           summarize(log): every KPI, from the events alone
+│   ├── summary.py           summarize(log): a run's basic figures, from the events alone
+│   ├── shift.py             Calendar: a shift, its breaks and working windows (operations)
+│   ├── kpis.py              kpis(log, params): one shift's industrial KPIs (KPIS.md)
+│   ├── stats.py             means and 95 % ranges over runs, paired differences
+│   ├── experiment.py        scenarios × shifts → results.json (python -m twinsim.experiment)
 │   ├── lint.py              static checks of a model before it runs (the validator's first part)
-│   └── run.py               the run command (python -m twinsim.run)
+│   ├── run.py               the run command (python -m twinsim.run)
+│   └── HANDBOOK.md          what the Sim modeller and the Sim fixer read: rules, API, the example
 ├── models/<line>/           one folder per line
 │   ├── model.py             the line's SimPy model: build(env, params, rec)
 │   ├── params.json          the numbers it reads (written by agent/sim/params.mjs, not by hand)
@@ -22,16 +27,20 @@ sim/
 │   └── twin-nominal.log.json  the 3D line's own run, recorded (source 'twin'): what SimPy must match
 ├── tests/                   pytest: params, blocks, recorder, the reference model, the lint
 ├── run.py                   python sim/run.py ... (the run command from anywhere)
+├── experiment.py            python sim/experiment.py ...: an experiment from anywhere
 ├── lint.py                  python sim/lint.py <model.py>: the lint as JSON
 ├── summarize.py             python sim/summarize.py <log.json>: fills in a log's summary
 ├── requirements.txt         simpy 4.1.2, pytest
-├── FORMAT.md                params.json and the twinlog event log, field by field
+├── FORMAT.md                params.json, the twinlog event log and results.json, field by field
+├── KPIS.md                  shifts, the industrial KPIs, ranges and money: definitions and examples
 └── out/                     what runs write (git-ignored)
 ```
 
-The only model today is the hand-written reference model of the wooden toy car line
-(`models/toy-car-line-sonnet/`). The Sim modeller agent (batch 4) writes the same kind of file for
-every other line.
+The team's only model is the hand-written reference model of the wooden toy car line
+(`models/toy-car-line-sonnet/`). For every other line the simulation crew writes the same kind of
+file (batch 5, "The simulation crew" below): the Sim modeller writes it from
+`twinsim/HANDBOOK.md`, the Sim validator checks it, the Sim fixer corrects it. An accepted model
+is kept beside its line in `src/station/generated/<line>/sim/`.
 
 ## Setting up
 
@@ -57,7 +66,8 @@ npm run test:sim                                   # the pytest suite
 ```
 
 `npm run sim` builds the line's `params.json` fresh from its `line.json` and approved station
-specs, writes it to `sim/out/<line>/params.json`, runs `sim/models/<line>/model.py`, prints the
+specs, writes it to `sim/out/<line>/params.json`, runs the line's `model.py` (`sim/models/<line>/`,
+the team's, else `src/station/generated/<line>/sim/`, the simulation crew's), prints the
 KPI table and keeps the log in `sim/out/<line>/<scenario>-seed<seed>.log.json`. It warns when the
 `params.json` kept beside the model no longer matches the specs; `--write-params` updates that copy,
 `--keep <name>` saves the run beside the model as `<name>.log.json` (`--sample` is `--keep sample`).
@@ -70,10 +80,15 @@ All the options of `npm run sim -- <line>`:
 | `--set /json/pointer=value` | a what-if (repeatable; FORMAT.md, "What-ifs") |
 | `--no-variability`, `--no-breakdowns`, `--no-scrap` | the nominal line, piece by piece |
 | `--json` | the summary as JSON instead of the table |
+| `--shift` | run one shift (params.json's `operations`) instead of 20 units, and print its industrial KPIs (KPIS.md) |
+| `--runs 30` | instead of one run, an experiment: the base case over 30 shifts with every KPI's 95 % range, the cost of breakdowns, and the scenarios below; kept in `sim/out/<line>/results.json` |
+| `--compare <id>` | in an experiment, also an investment from `economics.investments` (repeatable; `all`) |
+| `--what-if 'name={"/pointer": value}'` | in an experiment, also a scenario of your own (repeatable) |
 | `--write-params` | update the `params.json` kept beside the model |
 | `--keep <name>`, `--sample` | keep the run beside the model |
 | `--play` | after the run, play its log on the 3D line in Node and report how closely it kept to it ("Playing a run in 3D") |
 | `--record-3d` | instead of a SimPy run: run the 3D line in Node and keep its own log as `twin-nominal.log.json` ("Recording the 3D line") |
+| `--twin-out <file>` | with `--record-3d`: write the 3D run to that file instead; the line needs no model yet (what the agent server uses before the Sim modeller writes one) |
 | `--validate` | instead of a run: the Sim validator ("The Sim validator") |
 | `--sandbox` | run Python in the no-network sandbox image instead of `sim/.venv` ("The sandbox") |
 | `--pytest` | the pytest suite (what `npm run test:sim` runs) |
@@ -99,6 +114,34 @@ belts: belt-1 at most 4 units, full 0 s, belt-2 at most 7 units, full 0 s
 Checked by hand (and by `tests/test_toy_car_model.py`): the first car needs ST1 12 s + belt 37 s +
 ST2 10 s + belt 35.5 s + ST3 15 s = 109.5 s; ST3 is the slowest station, so the other 19 follow
 every 15 s: 109.5 + 19 × 15 = 394.5 s, and 3600 / 15 = 240 cars an hour.
+
+## Shifts and industrial KPIs
+
+The 20-unit run above is what the 3D line plays and what the validator compares with it. The
+questions a production engineer asks need **shifts**: `--shift` runs one shift (8 h with a
+30-minute break by default, an unlimited supply of units), and `--runs 30` runs 30 of them, on the
+same seeds for every scenario:
+
+```bash
+npm run sim -- toy-car-line-sonnet --shift
+npm run sim -- toy-car-line-sonnet --runs 30 --compare all
+```
+
+```
+Wooden toy car line · base case · 30 shifts of 8 h (7.5 h working) · 95 % ranges
+output      1,666 (1,658 – 1,674) good/shift · target 1530 (assumed): reached in 100 % of shifts
+OEE         92.6 % (92.1 % – 93.0 %) = availability 98.9 % × performance 98.5 % × quality 95.0 %
+losses      breakdowns 19.3 · starved 6.9 · blocked 0.0 · speed 19.6 · after bottleneck 88.0 units/shift
+breakdowns cost 18.8 (12.3 – 25.3) units/shift ≈ EUR 181/shift ≈ EUR 1,812/week
+…
+Second ST3 Check wheels machine      2,094 (2,089 – 2,099)   +427.6 (419.5 – 435.8)   payback 9.5 shifts
+```
+
+What every KPI means, how the losses add up, why the ranges and the common random numbers, and
+the worked example: **sim/KPIS.md**. The shift settings and money rates are `operations` and
+`economics` in params.json (FORMAT.md), defaults marked `assumed` until someone sets them. 30
+shifts of the toy line with two scenarios and the reference take about 4 s (the runs are spread
+over the machine's cores).
 
 ## Writing a model
 
@@ -135,13 +178,14 @@ The rules (the Sim validator checks them: "The Sim validator" below):
 
 | | |
 |---|---|
-| `Params` | `stations`, `station(id)`, `belts`, `belt(id)`, `belt_between(a, b)`, `run_size`, `horizon`, `options` (`variability`, `breakdowns`, `scrap`), `rng(name)`, `sample(phase, rng)`, `expovariate(mean, rng)`, `hash`, `seed` |
-| `Source(env, rec, params)` | hands units 1..runSize to the first station, logging `release` |
+| `Params` | `stations`, `station(id)`, `belts`, `belt(id)`, `belt_between(a, b)`, `run_size`, `horizon`, `options` (`variability`, `breakdowns`, `scrap`, `shift`), `shift` (true in shift mode), `calendar` (the shift: `start`, `end`, `breaks`, `windows()`, `planned`, `break_at(t)`, `hold(env)`), `operations`, `economics`, `rng(name)`, `sample(phase, rng)`, `expovariate(mean, rng)`, `hash`, `seed` |
+| `Source(env, rec, params)` | hands units 1..runSize to the first station, logging `release`; in shift mode as many as it takes |
 | `Belt(env, rec, belt)` | a SimPy-driven conveyor: first in first out, `capacity` units, each rides `travelSeconds`, one goes on every `spacingSeconds` and queues one pitch behind the one in front |
 | `Station(env, rec, params, station, inlet, outlet)` | a `simpy.Resource` (the machine, with its resource's capacity) and a process: request the machine, take a unit from the inlet (`wait` while there is none), run each phase (`start`/`finish`, the duration drawn from its distribution), check breakdowns before each phase (`down`/`up`), scrap the unit with chance `scrapRate` (`reject`), else put it on the outlet (`block` while it is full, then `leave`), then free the machine |
 | `Sink(env, rec)` | the end of the line: `exit` |
 | `Recorder` | `release`, `wait`, `arrive`, `start`, `finish`, `block`, `leave`, `reject`, `exit`, `down`, `up`; `done` (an event: every unit has left) |
-| `summarize(log)` | the KPIs (FORMAT.md, "summary") |
+| `summarize(log)` | a run's basic figures (FORMAT.md, "summary") |
+| `kpis(log, params)` | one shift's industrial KPIs (`twinsim.kpis`, KPIS.md) |
 
 ### How the blocks match the 3D line
 
@@ -160,6 +204,10 @@ same numbers give the same timing in both:
 | the kit-standard DOWN state, shown only while the 3D line plays a SimPy log (a self-timed 3D line never breaks down) | `down` / `up` from `spec.simulation.breakdowns` |
 
 ### Writing your own block
+
+In shift mode a `Station` takes no new unit during a break (`params.calendar.hold(env)` before
+it takes one and before it starts one it took). A block of a model's own that takes units must do
+the same; the validator's shift run checks it (planted defect `ignores-breaks`).
 
 For behaviour the blocks don't cover (batching, an assembly that joins two flows, a robot shared by
 two stations, rework loops), a model writes its own SimPy processes, `Resource`s, `Store`s or
@@ -236,7 +284,7 @@ units out, and for each station when it took its first unit and the mean of each
 
 ## The Sim validator
 
-`agent/sim/validator.mjs`, plain code: is a line's `model.py` right? The Sim fixer (batch 4) gets
+`agent/sim/validator.mjs`, plain code: is a line's `model.py` right? The Sim fixer (batch 5) gets
 its problems; nothing here asks a model.
 
 ```bash
@@ -249,6 +297,7 @@ Sim validator · toy-car-line-sonnet · local · PASSED
   run seed A again  finished true, makespan 398.5073 s, 17 out, 3 rejected
   run seed B        finished true, makespan 469.5116 s, 19 out, 1 rejected
   run nominal       finished true, makespan 394.5 s, 20 out, 0 rejected
+  run shift         finished true, makespan 28800 s, 1668 out, 77 rejected
   SimPy (nominal) vs 3D:
     ok  makespan (s)                                     394.5     394.5
     …   (every station: first unit taken, each phase's mean)
@@ -264,7 +313,8 @@ Sim validator · toy-car-line-sonnet · local · PASSED
    - `numbers`: a number typed into `env.timeout(...)` or a resource's capacity.
 
    Any other number typed in is a warning (0, 1, -1 and list indexes are fine).
-2. **Four runs** on `params.json`: seed A (7) twice, seed B (8), and seed A nominal.
+2. **Five runs** on `params.json`: seed A (7) twice, seed B (8), seed A nominal, and one shift
+   with seed A.
 3. **Each log is checked:**
    - (1) twinlog v1, in time order;
    - (2) every unit accounted for, never in two places;
@@ -272,7 +322,9 @@ Sim validator · toy-car-line-sonnet · local · PASSED
    - (4) every unit through the stations in line order, each station's phases in order;
    - (5) every phase within the spec's min..max, and exactly `typical` in the nominal run;
    - (8) breakdowns and rejects only where params has them, and every `down` gets its `up`;
-   - (9) the run finishes, and every station and belt is used.
+   - (9) the run finishes, and every station and belt is used;
+   - (11) in the shift run: no station starts a unit during a break, and nothing happens after the
+     shift's end.
 4. **Across the runs:**
    - (6) the same seed gives the same events, and another seed other events when anything is random;
    - (7) the steady throughput is never above the slowest station's (240 an hour for the toy car).
@@ -281,14 +333,45 @@ Sim validator · toy-car-line-sonnet · local · PASSED
 
 Each problem is `{ check, where, message }`, the shape the spec checks use. `agent/sim/fixtures/planted/`
 holds the reference model with one planted mistake each (README there). The validator catches all
-six:
+seven:
 
 - a time typed in;
 - `import random`;
 - a station skipped;
 - a belt that never fills;
 - every phase at half its time;
-- cars that never leave.
+- cars that never leave;
+- a station that keeps starting cars during the break.
+
+## The simulation crew (batch 5)
+
+In the Station Builder, once a line's Build step has passed its line check (and its review), the
+build models the line before it finishes (`agent/server/line-build.mjs` `simulate`; design notes
+section 27):
+
+1. **params.json**, by plain code (`agent/sim/params.mjs`).
+2. **The 3D line's own run**: `npm run sim -- <line> --record-3d --twin-out
+   agent/builds/<id>/sim/twin-nominal.log.json` (about 0.6 s), for the comparison.
+3. **The Sim modeller** writes `model.py` (`agent/sim/modeller.mjs`, `prompt.mjs`). Its system
+   prompt is `twinsim/HANDBOOK.md`; its message is the line spec, each station's process, states,
+   connections and simulation, and `params.json`. It answers with one ```python block and `Notes:`.
+4. **The Sim validator** checks it (five runs, one a shift; "The Sim validator" above). A model
+   the agents wrote runs in the sandbox; a Mock's team-made one in `sim/.venv`.
+5. **The Sim fixer** gets the problems, the model and `params.json`, and answers with the whole
+   corrected model; at most 2 rounds. An answer without a model is a problem too.
+
+Everything goes to `agent/builds/<id>/sim/` (`round-<n>.model.py` for each round, `model.py`,
+`params.json`, `twin-nominal.log.json`, `MODEL-NOTES.md`, `validation.json`); an accepted model
+from a live run also to `src/station/generated/<line>/sim/`, where `npm run sim -- <line>` finds
+it. The outcome is `accepted`, `needsAttention` (problems left after 2 fix rounds), `failed`,
+`stopped` or `skipped` (no line, no crew, or no saved Mock set for that line). "Model again" on
+the page runs it once more.
+
+**Mock** (`agent/mock/sim/`): two team-made sets of the toy car line, labelled as such, not
+recorded Claude runs. `toy-car-reference` answers with the reference model (accepted first time);
+`toy-car-one-fix` first answers with `agent/sim/fixtures/planted/ignores-breaks.py` (the shift
+check finds ST3 starting cars in the break), then the fixer answers with the reference model. The
+validator, the runs and the 3D comparison are real.
 
 ## The sandbox
 
@@ -303,7 +386,7 @@ runs it with:
 - 60 s at most.
 
 ```bash
-docker build -t twingen-pilot agent/pilot        # once, and after the Dockerfile changes
+docker build -t twingen-pilot -f agent/pilot/Dockerfile .   # once, and after the Dockerfile changes (npm run agent does it at start)
 npm run sim -- toy-car-line-sonnet --validate --sandbox
 ```
 
@@ -311,7 +394,7 @@ The team's own models and the tests use `sim/.venv` (`mode: 'local'`).
 
 ## Tests
 
-`npm run test:sim` (or `cd sim && .venv/bin/python -m pytest`): 34 tests.
+`npm run test:sim` (or `cd sim && .venv/bin/python -m pytest`): 52 tests.
 
 - `tests/test_params.py`: loading, the shape checks, overrides by JSON pointer, options, random
   streams fixed by seed and name, sampling inside min..max.
@@ -321,12 +404,18 @@ The team's own models and the tests use `sim/.venv` (`mode: 'local'`).
 - `tests/test_toy_car_model.py`: the reference model against the hand calculation, same seed →
   same log, every car accounted for, route order and phase times within min..max, belts within
   capacity, the log's shape.
+- `tests/test_shift.py`: the calendar (working windows, warm-up, shifts it refuses), the toy
+  line's nominal shift against the hand calculation (1 793 cars, KPIS.md), the losses adding up
+  and OEE equal to its three factors, no unit started in a break, the unlimited supply, the
+  statistics on known samples, a scenario that changes nothing differing by exactly 0, an
+  investment's payback and the cost of breakdowns.
 - `tests/test_lint.py`: the reference model is clean, and each lint rule catches its mistake;
   list indexes are not counted as numbers.
 
 The JS side (`npm test`):
 
-- `agent/sim/params.test.mjs`: `params.mjs`, and that `sample.log.json` is twinlog v1.
+- `agent/sim/params.test.mjs`: `params.mjs` (with the default shift, target, money rates and
+  investment), and that `sample.log.json` is twinlog v1 (and a shift header passes the schema).
 - `src/sim/sim.test.js`, the 3D side, in Node:
   - the sequencer's `now` and `stretch`;
   - `LogTimeline`;
@@ -338,6 +427,14 @@ The JS side (`npm test`):
   - the log checks on hand-made logs, without Python;
   - the reference model passing, and each planted mistake caught. This part needs `sim/.venv`, so
     it is skipped without it.
+- `agent/sim/modeller.test.mjs` (batch 5): reading an answer (the model, the notes, what is wrong
+  with an answer it can't use); what the modeller and the fixer are told (the handbook, the
+  stations in line order, `params.json`, the problems); and, with `sim/.venv`, the loop: the
+  reference model accepted first time with its files written, the planted break model fixed in one
+  round, and a loop that ends as "needs attention" after 2 fix rounds.
+- `agent/server/server.test.mjs` ("the simulation of a line"): the settings, the Mock answers, a
+  skipped simulation, and with `sim/.venv` the whole replay of the toy line with the one-fix set
+  (the 3D line recorded for real), then "Model again".
 
 CI runs all of it. The `sim` job sets up a venv, runs pytest, then runs
 `npx vitest run agent/sim src/sim` with that venv, so the planted-model tests run there too.

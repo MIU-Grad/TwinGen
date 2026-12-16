@@ -11,6 +11,12 @@
  * A model never types a number of its own, so a what-if (the analyst) or the optimizer (#49)
  * changes params.json, never model.py.
  *
+ * It also writes the line's shift settings (`operations`) and money rates (`economics`), with
+ * defaults marked `assumed: true` until the user sets them (sim/FORMAT.md, sim/KPIS.md): an
+ * 8-hour shift with a 30-minute break, a target of 85 % of what the bottleneck could make (the
+ * usual world-class OEE), and
+ * one investment, a second machine at the bottleneck.
+ *
  *   loadLine(lineFolder)                  → { lineJson, lineSpec, stationSpecs } read from disk
  *   buildParams({ lineJson, stationSpecs }) → params.json (an object)
  *   lineParams(slug)                      → params.json for src/station/generated/<slug>/
@@ -72,6 +78,52 @@ export function stateToPhase(spec) {
   return Object.fromEntries([...seen].filter(([, phase]) => phase));
 }
 
+/** The shift settings a line starts with (operations in params.json). */
+export const DEFAULT_SHIFT = Object.freeze({ lengthHours: 8, breaks: [{ name: 'Break', afterHours: 4, minutes: 30 }] });
+export const DEFAULT_RATES = Object.freeze({ currency: 'EUR', marginPerUnit: 5, scrapCostPerUnit: 2, downtimeCostPerHour: 200, machinePrice: 20000 });
+/** The default target: world-class OEE (85 %) of what the bottleneck could make in the planned time. */
+export const TARGET_SHARE = 0.85;
+
+/** A station's ideal seconds per unit: its typical phases ÷ the capacity of its machine (sim/KPIS.md). */
+export function idealCycle(station) {
+  const phases = PHASES.map((phase) => station.phases[phase]).filter(Boolean);
+  if (!phases.length) return 0;
+  const capacity = station.resources[phases[0].resource]?.capacity ?? 1;
+  return round(phases.reduce((sum, phase) => sum + phase.typical, 0) / Math.max(1, capacity));
+}
+
+/** Planned production seconds of a shift: its length without its breaks. */
+export function plannedSeconds(shift) {
+  return shift.lengthHours * 3600 - (shift.breaks ?? []).reduce((sum, item) => sum + item.minutes * 60, 0);
+}
+
+/** The shift settings: one shift, its breaks, the target (assumed until the user sets them). */
+function operationsFor(stations) {
+  const shift = structuredClone(DEFAULT_SHIFT);
+  const slowest = Math.max(...stations.map(idealCycle));
+  const perShift = slowest > 0 ? Math.floor((plannedSeconds(shift) / slowest) * TARGET_SHARE) : null;
+  return { shift, shiftsPerWeek: 10, start: 'empty', warmupHours: 1, target: { perShift, assumed: true }, assumed: true };
+}
+
+/** The money rates and the investments the what-ifs can price (assumed until the user sets them). */
+function economicsFor(stations) {
+  const index = stations.reduce((best, station, i) => (idealCycle(station) > idealCycle(stations[best]) ? i : best), 0);
+  const bottleneck = stations[index];
+  const set = Object.fromEntries(Object.entries(bottleneck.resources).map(([id, resource]) => [`/stations/${index}/resources/${id}/capacity`, resource.capacity + 1]));
+  const capacity = Math.max(...Object.values(bottleneck.resources).map((resource) => resource.capacity));
+  const { machinePrice, ...rates } = DEFAULT_RATES;
+  return {
+    ...rates,
+    investments: [{
+      id: `${capacity === 1 ? 'second' : 'extra'}-${bottleneck.code.toLowerCase()}`,
+      name: `${capacity === 1 ? 'Second' : 'Extra'} ${bottleneck.label} machine`,
+      price: machinePrice,
+      set,
+    }],
+    assumed: true,
+  };
+}
+
 /** One station of params.json, from its line.json entry and its approved spec. */
 function stationParams(entry, spec) {
   const simulation = spec?.simulation;
@@ -112,6 +164,8 @@ export function buildParams({ lineJson, stationSpecs }) {
     runSize: lineJson.runSize,
     horizon: expected > 0 ? expected * HORIZON_FACTOR : 36000,
     options: { variability: true, breakdowns: true, scrap: true },
+    operations: operationsFor(stations),
+    economics: economicsFor(stations),
     product: lineJson.product,
     belt: { speed: belt.speed, pitch: belt.pitch, width: belt.width, height: belt.height },
     stations,

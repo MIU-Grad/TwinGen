@@ -1,0 +1,26 @@
+{
+  "$comment": "Saved answers of the Sim modeller and the Sim fixer, replayed by agent/server/mock.mjs (D18). Made by the team, not recorded from a Claude run: each answer is a model file of the repo, so the replay stays in step with it. Every check around them is the real code.",
+  "made": "2026-12-16",
+  "sets": [
+    {
+      "id": "toy-car-reference",
+      "kind": "line",
+      "line": "toy-car-line-sonnet",
+      "scenario": "toy-car-line",
+      "name": "Toy car line: the reference model, accepted first time (team-made)",
+      "madeBy": "team",
+      "rounds": 1,
+      "file": "agent/mock/sim/toy-car-reference.json"
+    },
+    {
+      "id": "toy-car-one-fix",
+      "kind": "line",
+      "line": "toy-car-line-sonnet",
+      "scenario": "toy-car-line",
+      "name": "Toy car line: a model that ignores the breaks, fixed in one round (team-made)",
+      "madeBy": "team",
+      "rounds": 2,
+      "file": "agent/mock/sim/toy-car-one-fix.json"
+    }
+  ]
+}

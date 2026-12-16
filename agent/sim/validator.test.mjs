@@ -73,7 +73,8 @@ describe.skipIf(!hasLocalPython())('the Sim validator on real models (Python wit
     expect(result.problems).toEqual([]);
     expect(result.warnings).toEqual([]);
     expect(result.ok).toBe(true);
-    expect(Object.keys(result.runs)).toEqual(['seed A', 'seed A again', 'seed B', 'nominal']);
+    expect(Object.keys(result.runs)).toEqual(['seed A', 'seed A again', 'seed B', 'nominal', 'shift']);
+    expect(result.runs.shift).toMatchObject({ finished: true, makespan: 28800 });
     expect(result.conformance.every((row) => row.ok)).toBe(true);
   }, 60_000);
 
@@ -90,6 +91,7 @@ describe.skipIf(!hasLocalPython())('the Sim validator on real models (Python wit
     ['ignores-belt-capacity', applyOverrides(params, { '/belts/1/capacity': 1 }), ['capacity']],
     ['too-fast', params, ['bound', 'conformance', 'times']],
     ['never-finishes', params, ['conformance', 'finish', 'route']],
+    ['ignores-breaks', params, ['shift']],
   ])('catches the planted defect %s', async (name, withParams, expected) => {
     const result = await validateModel({ modelPath: path.join(PLANTED, `${name}.py`), params: withParams, twinLog });
     expect(result.ok).toBe(false);

@@ -5,6 +5,9 @@ show comes from one piece of code and can be traced back to the events. A 3D-rec
 (source 'twin') gets the same summary as a SimPy one, which is what makes them comparable.
 
     summarize(log) -> dict
+
+A shift log (header `shift`) is summarised over the whole run up to the shift's end; its
+industrial KPIs over the shift itself come from twinsim/kpis.py.
 """
 
 
@@ -88,10 +91,15 @@ def summarize(log):
             if downs[station] and downs[station][-1][1] is None:
                 downs[station][-1][1] = t
 
-    finished = len(exits) + len(rejects) >= run_size
     leaving = [t for t, _ in exits] + [t for t, _, _ in rejects]
     last_event = events[-1]['t'] if events else 0.0
-    makespan = max(leaving) if finished and leaving else last_event
+    if log.get('shift'):
+        # A shift ends by the clock: it ran to its end, with units still in the line.
+        finished = True
+        makespan = float(log['shift']['end'])
+    else:
+        finished = len(exits) + len(rejects) >= run_size
+        makespan = max(leaving) if finished and leaving else last_event
 
     # Throughput: good units over the whole run, and once the line is full (takt between exits).
     exit_times = sorted(t for t, _ in exits)
