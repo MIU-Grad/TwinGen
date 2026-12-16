@@ -1,0 +1,3733 @@
+{
+ "format": "twinlog",
+ "formatVersion": 1,
+ "line": "toy-car-line-sonnet",
+ "name": "Wooden toy car line",
+ "source": "simpy",
+ "scenario": "base",
+ "seed": 8,
+ "options": {
+  "variability": true,
+  "breakdowns": true,
+  "scrap": true
+ },
+ "paramsHash": "e00e9244ed2b67306f0ebbfa6c06626f6769b6331ba89aa5cfd16cfb0f625442",
+ "modelHash": "1af3e7a0c8219cbf5e36b3389f6ad6ce01f36fee46720347cbc7a0ec82c965d4",
+ "runSize": 20,
+ "horizon": 6300.0,
+ "stations": [
+  {
+   "id": "toy-car-line-drill",
+   "code": "ST1",
+   "name": "Drill axle holes"
+  },
+  {
+   "id": "toy-car-line-axle",
+   "code": "ST2",
+   "name": "Insert axles"
+  },
+  {
+   "id": "toy-car-line-check",
+   "code": "ST3",
+   "name": "Check wheels"
+  }
+ ],
+ "belts": [
+  {
+   "id": "belt-1",
+   "from": "toy-car-line-drill",
+   "to": "toy-car-line-axle",
+   "capacity": 23
+  },
+  {
+   "id": "belt-2",
+   "from": "toy-car-line-axle",
+   "to": "toy-car-line-check",
+   "capacity": 22
+  }
+ ],
+ "events": [
+  {
+   "t": 0,
+   "kind": "release",
+   "station": "toy-car-line-drill",
+   "unit": 1
+  },
+  {
+   "t": 0,
+   "kind": "arrive",
+   "station": "toy-car-line-drill",
+   "unit": 1,
+   "source": "source"
+  },
+  {
+   "t": 0,
+   "kind": "start",
+   "station": "toy-car-line-drill",
+   "unit": 1,
+   "phase": "intake"
+  },
+  {
+   "t": 0,
+   "kind": "wait",
+   "station": "toy-car-line-axle",
+   "reason": "Waiting for ST1 Drill axle holes"
+  },
+  {
+   "t": 0,
+   "kind": "wait",
+   "station": "toy-car-line-check",
+   "reason": "Waiting for ST2 Insert axles"
+  },
+  {
+   "t": 3.6,
+   "kind": "finish",
+   "station": "toy-car-line-drill",
+   "unit": 1,
+   "phase": "intake"
+  },
+  {
+   "t": 3.6,
+   "kind": "start",
+   "station": "toy-car-line-drill",
+   "unit": 1,
+   "phase": "work"
+  },
+  {
+   "t": 8.909514,
+   "kind": "finish",
+   "station": "toy-car-line-drill",
+   "unit": 1,
+   "phase": "work"
+  },
+  {
+   "t": 8.909514,
+   "kind": "start",
+   "station": "toy-car-line-drill",
+   "unit": 1,
+   "phase": "output"
+  },
+  {
+   "t": 12.109514,
+   "kind": "finish",
+   "station": "toy-car-line-drill",
+   "unit": 1,
+   "phase": "output"
+  },
+  {
+   "t": 12.109514,
+   "kind": "leave",
+   "station": "toy-car-line-drill",
+   "unit": 1,
+   "belt": "belt-1"
+  },
+  {
+   "t": 12.109514,
+   "kind": "release",
+   "station": "toy-car-line-drill",
+   "unit": 2
+  },
+  {
+   "t": 12.109514,
+   "kind": "arrive",
+   "station": "toy-car-line-drill",
+   "unit": 2,
+   "source": "source"
+  },
+  {
+   "t": 12.109514,
+   "kind": "start",
+   "station": "toy-car-line-drill",
+   "unit": 2,
+   "phase": "intake"
+  },
+  {
+   "t": 15.709514,
+   "kind": "finish",
+   "station": "toy-car-line-drill",
+   "unit": 2,
+   "phase": "intake"
+  },
+  {
+   "t": 15.709514,
+   "kind": "start",
+   "station": "toy-car-line-drill",
+   "unit": 2,
+   "phase": "work"
+  },
+  {
+   "t": 21.037479,
+   "kind": "finish",
+   "station": "toy-car-line-drill",
+   "unit": 2,
+   "phase": "work"
+  },
+  {
+   "t": 21.037479,
+   "kind": "start",
+   "station": "toy-car-line-drill",
+   "unit": 2,
+   "phase": "output"
+  },
+  {
+   "t": 24.237479,
+   "kind": "finish",
+   "station": "toy-car-line-drill",
+   "unit": 2,
+   "phase": "output"
+  },
+  {
+   "t": 24.237479,
+   "kind": "leave",
+   "station": "toy-car-line-drill",
+   "unit": 2,
+   "belt": "belt-1"
+  },
+  {
+   "t": 24.237479,
+   "kind": "release",
+   "station": "toy-car-line-drill",
+   "unit": 3
+  },
+  {
+   "t": 24.237479,
+   "kind": "arrive",
+   "station": "toy-car-line-drill",
+   "unit": 3,
+   "source": "source"
+  },
+  {
+   "t": 24.237479,
+   "kind": "start",
+   "station": "toy-car-line-drill",
+   "unit": 3,
+   "phase": "intake"
+  },
+  {
+   "t": 27.837479,
+   "kind": "finish",
+   "station": "toy-car-line-drill",
+   "unit": 3,
+   "phase": "intake"
+  },
+  {
+   "t": 27.837479,
+   "kind": "start",
+   "station": "toy-car-line-drill",
+   "unit": 3,
+   "phase": "work"
+  },
+  {
+   "t": 33.089081,
+   "kind": "finish",
+   "station": "toy-car-line-drill",
+   "unit": 3,
+   "phase": "work"
+  },
+  {
+   "t": 33.089081,
+   "kind": "start",
+   "station": "toy-car-line-drill",
+   "unit": 3,
+   "phase": "output"
+  },
+  {
+   "t": 36.289081,
+   "kind": "finish",
+   "station": "toy-car-line-drill",
+   "unit": 3,
+   "phase": "output"
+  },
+  {
+   "t": 36.289081,
+   "kind": "leave",
+   "station": "toy-car-line-drill",
+   "unit": 3,
+   "belt": "belt-1"
+  },
+  {
+   "t": 36.289081,
+   "kind": "release",
+   "station": "toy-car-line-drill",
+   "unit": 4
+  },
+  {
+   "t": 36.289081,
+   "kind": "arrive",
+   "station": "toy-car-line-drill",
+   "unit": 4,
+   "source": "source"
+  },
+  {
+   "t": 36.289081,
+   "kind": "start",
+   "station": "toy-car-line-drill",
+   "unit": 4,
+   "phase": "intake"
+  },
+  {
+   "t": 39.889081,
+   "kind": "finish",
+   "station": "toy-car-line-drill",
+   "unit": 4,
+   "phase": "intake"
+  },
+  {
+   "t": 39.889081,
+   "kind": "start",
+   "station": "toy-car-line-drill",
+   "unit": 4,
+   "phase": "work"
+  },
+  {
+   "t": 45.125768,
+   "kind": "finish",
+   "station": "toy-car-line-drill",
+   "unit": 4,
+   "phase": "work"
+  },
+  {
+   "t": 45.125768,
+   "kind": "start",
+   "station": "toy-car-line-drill",
+   "unit": 4,
+   "phase": "output"
+  },
+  {
+   "t": 48.325768,
+   "kind": "finish",
+   "station": "toy-car-line-drill",
+   "unit": 4,
+   "phase": "output"
+  },
+  {
+   "t": 48.325768,
+   "kind": "leave",
+   "station": "toy-car-line-drill",
+   "unit": 4,
+   "belt": "belt-1"
+  },
+  {
+   "t": 48.325768,
+   "kind": "release",
+   "station": "toy-car-line-drill",
+   "unit": 5
+  },
+  {
+   "t": 48.325768,
+   "kind": "arrive",
+   "station": "toy-car-line-drill",
+   "unit": 5,
+   "source": "source"
+  },
+  {
+   "t": 48.325768,
+   "kind": "start",
+   "station": "toy-car-line-drill",
+   "unit": 5,
+   "phase": "intake"
+  },
+  {
+   "t": 49.109514,
+   "kind": "arrive",
+   "station": "toy-car-line-axle",
+   "unit": 1,
+   "source": "belt-1"
+  },
+  {
+   "t": 49.109514,
+   "kind": "start",
+   "station": "toy-car-line-axle",
+   "unit": 1,
+   "phase": "intake"
+  },
+  {
+   "t": 50.309514,
+   "kind": "finish",
+   "station": "toy-car-line-axle",
+   "unit": 1,
+   "phase": "intake"
+  },
+  {
+   "t": 50.309514,
+   "kind": "start",
+   "station": "toy-car-line-axle",
+   "unit": 1,
+   "phase": "work"
+  },
+  {
+   "t": 51.925768,
+   "kind": "finish",
+   "station": "toy-car-line-drill",
+   "unit": 5,
+   "phase": "intake"
+  },
+  {
+   "t": 51.925768,
+   "kind": "start",
+   "station": "toy-car-line-drill",
+   "unit": 5,
+   "phase": "work"
+  },
+  {
+   "t": 57.141864,
+   "kind": "finish",
+   "station": "toy-car-line-drill",
+   "unit": 5,
+   "phase": "work"
+  },
+  {
+   "t": 57.141864,
+   "kind": "start",
+   "station": "toy-car-line-drill",
+   "unit": 5,
+   "phase": "output"
+  },
+  {
+   "t": 57.922698,
+   "kind": "finish",
+   "station": "toy-car-line-axle",
+   "unit": 1,
+   "phase": "work"
+  },
+  {
+   "t": 57.922698,
+   "kind": "start",
+   "station": "toy-car-line-axle",
+   "unit": 1,
+   "phase": "output"
+  },
+  {
+   "t": 59.122698,
+   "kind": "finish",
+   "station": "toy-car-line-axle",
+   "unit": 1,
+   "phase": "output"
+  },
+  {
+   "t": 59.122698,
+   "kind": "leave",
+   "station": "toy-car-line-axle",
+   "unit": 1,
+   "belt": "belt-2"
+  },
+  {
+   "t": 59.122698,
+   "kind": "wait",
+   "station": "toy-car-line-axle",
+   "reason": "Waiting for ST1 Drill axle holes"
+  },
+  {
+   "t": 60.341864,
+   "kind": "finish",
+   "station": "toy-car-line-drill",
+   "unit": 5,
+   "phase": "output"
+  },
+  {
+   "t": 60.341864,
+   "kind": "leave",
+   "station": "toy-car-line-drill",
+   "unit": 5,
+   "belt": "belt-1"
+  },
+  {
+   "t": 60.341864,
+   "kind": "release",
+   "station": "toy-car-line-drill",
+   "unit": 6
+  },
+  {
+   "t": 60.341864,
+   "kind": "arrive",
+   "station": "toy-car-line-drill",
+   "unit": 6,
+   "source": "source"
+  },
+  {
+   "t": 60.341864,
+   "kind": "start",
+   "station": "toy-car-line-drill",
+   "unit": 6,
+   "phase": "intake"
+  },
+  {
+   "t": 61.237479,
+   "kind": "arrive",
+   "station": "toy-car-line-axle",
+   "unit": 2,
+   "source": "belt-1"
+  },
+  {
+   "t": 61.237479,
+   "kind": "start",
+   "station": "toy-car-line-axle",
+   "unit": 2,
+   "phase": "intake"
+  },
+  {
+   "t": 62.437479,
+   "kind": "finish",
+   "station": "toy-car-line-axle",
+   "unit": 2,
+   "phase": "intake"
+  },
+  {
+   "t": 62.437479,
+   "kind": "start",
+   "station": "toy-car-line-axle",
+   "unit": 2,
+   "phase": "work"
+  },
+  {
+   "t": 63.941864,
+   "kind": "finish",
+   "station": "toy-car-line-drill",
+   "unit": 6,
+   "phase": "intake"
+  },
+  {
+   "t": 63.941864,
+   "kind": "start",
+   "station": "toy-car-line-drill",
+   "unit": 6,
+   "phase": "work"
+  },
+  {
+   "t": 69.333304,
+   "kind": "finish",
+   "station": "toy-car-line-drill",
+   "unit": 6,
+   "phase": "work"
+  },
+  {
+   "t": 69.333304,
+   "kind": "start",
+   "station": "toy-car-line-drill",
+   "unit": 6,
+   "phase": "output"
+  },
+  {
+   "t": 70.098391,
+   "kind": "finish",
+   "station": "toy-car-line-axle",
+   "unit": 2,
+   "phase": "work"
+  },
+  {
+   "t": 70.098391,
+   "kind": "start",
+   "station": "toy-car-line-axle",
+   "unit": 2,
+   "phase": "output"
+  },
+  {
+   "t": 71.298391,
+   "kind": "finish",
+   "station": "toy-car-line-axle",
+   "unit": 2,
+   "phase": "output"
+  },
+  {
+   "t": 71.298391,
+   "kind": "leave",
+   "station": "toy-car-line-axle",
+   "unit": 2,
+   "belt": "belt-2"
+  },
+  {
+   "t": 71.298391,
+   "kind": "wait",
+   "station": "toy-car-line-axle",
+   "reason": "Waiting for ST1 Drill axle holes"
+  },
+  {
+   "t": 72.533304,
+   "kind": "finish",
+   "station": "toy-car-line-drill",
+   "unit": 6,
+   "phase": "output"
+  },
+  {
+   "t": 72.533304,
+   "kind": "leave",
+   "station": "toy-car-line-drill",
+   "unit": 6,
+   "belt": "belt-1"
+  },
+  {
+   "t": 72.533304,
+   "kind": "release",
+   "station": "toy-car-line-drill",
+   "unit": 7
+  },
+  {
+   "t": 72.533304,
+   "kind": "arrive",
+   "station": "toy-car-line-drill",
+   "unit": 7,
+   "source": "source"
+  },
+  {
+   "t": 72.533304,
+   "kind": "start",
+   "station": "toy-car-line-drill",
+   "unit": 7,
+   "phase": "intake"
+  },
+  {
+   "t": 73.289081,
+   "kind": "arrive",
+   "station": "toy-car-line-axle",
+   "unit": 3,
+   "source": "belt-1"
+  },
+  {
+   "t": 73.289081,
+   "kind": "start",
+   "station": "toy-car-line-axle",
+   "unit": 3,
+   "phase": "intake"
+  },
+  {
+   "t": 74.489081,
+   "kind": "finish",
+   "station": "toy-car-line-axle",
+   "unit": 3,
+   "phase": "intake"
+  },
+  {
+   "t": 74.489081,
+   "kind": "start",
+   "station": "toy-car-line-axle",
+   "unit": 3,
+   "phase": "work"
+  },
+  {
+   "t": 76.133304,
+   "kind": "finish",
+   "station": "toy-car-line-drill",
+   "unit": 7,
+   "phase": "intake"
+  },
+  {
+   "t": 76.133304,
+   "kind": "start",
+   "station": "toy-car-line-drill",
+   "unit": 7,
+   "phase": "work"
+  },
+  {
+   "t": 81.370355,
+   "kind": "finish",
+   "station": "toy-car-line-drill",
+   "unit": 7,
+   "phase": "work"
+  },
+  {
+   "t": 81.370355,
+   "kind": "start",
+   "station": "toy-car-line-drill",
+   "unit": 7,
+   "phase": "output"
+  },
+  {
+   "t": 82.24305,
+   "kind": "finish",
+   "station": "toy-car-line-axle",
+   "unit": 3,
+   "phase": "work"
+  },
+  {
+   "t": 82.24305,
+   "kind": "start",
+   "station": "toy-car-line-axle",
+   "unit": 3,
+   "phase": "output"
+  },
+  {
+   "t": 83.44305,
+   "kind": "finish",
+   "station": "toy-car-line-axle",
+   "unit": 3,
+   "phase": "output"
+  },
+  {
+   "t": 83.44305,
+   "kind": "leave",
+   "station": "toy-car-line-axle",
+   "unit": 3,
+   "belt": "belt-2"
+  },
+  {
+   "t": 83.44305,
+   "kind": "wait",
+   "station": "toy-car-line-axle",
+   "reason": "Waiting for ST1 Drill axle holes"
+  },
+  {
+   "t": 84.570355,
+   "kind": "finish",
+   "station": "toy-car-line-drill",
+   "unit": 7,
+   "phase": "output"
+  },
+  {
+   "t": 84.570355,
+   "kind": "leave",
+   "station": "toy-car-line-drill",
+   "unit": 7,
+   "belt": "belt-1"
+  },
+  {
+   "t": 84.570355,
+   "kind": "release",
+   "station": "toy-car-line-drill",
+   "unit": 8
+  },
+  {
+   "t": 84.570355,
+   "kind": "arrive",
+   "station": "toy-car-line-drill",
+   "unit": 8,
+   "source": "source"
+  },
+  {
+   "t": 84.570355,
+   "kind": "start",
+   "station": "toy-car-line-drill",
+   "unit": 8,
+   "phase": "intake"
+  },
+  {
+   "t": 85.325768,
+   "kind": "arrive",
+   "station": "toy-car-line-axle",
+   "unit": 4,
+   "source": "belt-1"
+  },
+  {
+   "t": 85.325768,
+   "kind": "start",
+   "station": "toy-car-line-axle",
+   "unit": 4,
+   "phase": "intake"
+  },
+  {
+   "t": 86.525768,
+   "kind": "finish",
+   "station": "toy-car-line-axle",
+   "unit": 4,
+   "phase": "intake"
+  },
+  {
+   "t": 86.525768,
+   "kind": "start",
+   "station": "toy-car-line-axle",
+   "unit": 4,
+   "phase": "work"
+  },
+  {
+   "t": 88.170355,
+   "kind": "finish",
+   "station": "toy-car-line-drill",
+   "unit": 8,
+   "phase": "intake"
+  },
+  {
+   "t": 88.170355,
+   "kind": "start",
+   "station": "toy-car-line-drill",
+   "unit": 8,
+   "phase": "work"
+  },
+  {
+   "t": 93.547011,
+   "kind": "finish",
+   "station": "toy-car-line-drill",
+   "unit": 8,
+   "phase": "work"
+  },
+  {
+   "t": 93.547011,
+   "kind": "start",
+   "station": "toy-car-line-drill",
+   "unit": 8,
+   "phase": "output"
+  },
+  {
+   "t": 94.192526,
+   "kind": "finish",
+   "station": "toy-car-line-axle",
+   "unit": 4,
+   "phase": "work"
+  },
+  {
+   "t": 94.192526,
+   "kind": "start",
+   "station": "toy-car-line-axle",
+   "unit": 4,
+   "phase": "output"
+  },
+  {
+   "t": 94.622698,
+   "kind": "arrive",
+   "station": "toy-car-line-check",
+   "unit": 1,
+   "source": "belt-2"
+  },
+  {
+   "t": 94.622698,
+   "kind": "start",
+   "station": "toy-car-line-check",
+   "unit": 1,
+   "phase": "intake"
+  },
+  {
+   "t": 95.392526,
+   "kind": "finish",
+   "station": "toy-car-line-axle",
+   "unit": 4,
+   "phase": "output"
+  },
+  {
+   "t": 95.392526,
+   "kind": "leave",
+   "station": "toy-car-line-axle",
+   "unit": 4,
+   "belt": "belt-2"
+  },
+  {
+   "t": 95.392526,
+   "kind": "wait",
+   "station": "toy-car-line-axle",
+   "reason": "Waiting for ST1 Drill axle holes"
+  },
+  {
+   "t": 96.747011,
+   "kind": "finish",
+   "station": "toy-car-line-drill",
+   "unit": 8,
+   "phase": "output"
+  },
+  {
+   "t": 96.747011,
+   "kind": "leave",
+   "station": "toy-car-line-drill",
+   "unit": 8,
+   "belt": "belt-1"
+  },
+  {
+   "t": 96.747011,
+   "kind": "release",
+   "station": "toy-car-line-drill",
+   "unit": 9
+  },
+  {
+   "t": 96.747011,
+   "kind": "arrive",
+   "station": "toy-car-line-drill",
+   "unit": 9,
+   "source": "source"
+  },
+  {
+   "t": 96.747011,
+   "kind": "down",
+   "station": "toy-car-line-drill",
+   "name": "Bit change",
+   "resource": "drill"
+  },
+  {
+   "t": 97.341864,
+   "kind": "arrive",
+   "station": "toy-car-line-axle",
+   "unit": 5,
+   "source": "belt-1"
+  },
+  {
+   "t": 97.341864,
+   "kind": "start",
+   "station": "toy-car-line-axle",
+   "unit": 5,
+   "phase": "intake"
+  },
+  {
+   "t": 98.541864,
+   "kind": "finish",
+   "station": "toy-car-line-axle",
+   "unit": 5,
+   "phase": "intake"
+  },
+  {
+   "t": 98.541864,
+   "kind": "start",
+   "station": "toy-car-line-axle",
+   "unit": 5,
+   "phase": "work"
+  },
+  {
+   "t": 99.622698,
+   "kind": "finish",
+   "station": "toy-car-line-check",
+   "unit": 1,
+   "phase": "intake"
+  },
+  {
+   "t": 99.622698,
+   "kind": "start",
+   "station": "toy-car-line-check",
+   "unit": 1,
+   "phase": "work"
+  },
+  {
+   "t": 104.771575,
+   "kind": "finish",
+   "station": "toy-car-line-check",
+   "unit": 1,
+   "phase": "work"
+  },
+  {
+   "t": 104.771575,
+   "kind": "start",
+   "station": "toy-car-line-check",
+   "unit": 1,
+   "phase": "output"
+  },
+  {
+   "t": 106.175337,
+   "kind": "finish",
+   "station": "toy-car-line-axle",
+   "unit": 5,
+   "phase": "work"
+  },
+  {
+   "t": 106.175337,
+   "kind": "down",
+   "station": "toy-car-line-axle",
+   "name": "Jammed insertion",
+   "resource": "cell"
+  },
+  {
+   "t": 109.771575,
+   "kind": "finish",
+   "station": "toy-car-line-check",
+   "unit": 1,
+   "phase": "output"
+  },
+  {
+   "t": 109.771575,
+   "kind": "exit",
+   "station": "toy-car-line-check",
+   "unit": 1
+  },
+  {
+   "t": 109.771575,
+   "kind": "arrive",
+   "station": "toy-car-line-check",
+   "unit": 2,
+   "source": "belt-2"
+  },
+  {
+   "t": 109.771575,
+   "kind": "start",
+   "station": "toy-car-line-check",
+   "unit": 2,
+   "phase": "intake"
+  },
+  {
+   "t": 110.616848,
+   "kind": "up",
+   "station": "toy-car-line-axle",
+   "name": "Jammed insertion",
+   "resource": "cell"
+  },
+  {
+   "t": 110.616848,
+   "kind": "start",
+   "station": "toy-car-line-axle",
+   "unit": 5,
+   "phase": "output"
+  },
+  {
+   "t": 111.816848,
+   "kind": "finish",
+   "station": "toy-car-line-axle",
+   "unit": 5,
+   "phase": "output"
+  },
+  {
+   "t": 111.816848,
+   "kind": "leave",
+   "station": "toy-car-line-axle",
+   "unit": 5,
+   "belt": "belt-2"
+  },
+  {
+   "t": 111.816848,
+   "kind": "arrive",
+   "station": "toy-car-line-axle",
+   "unit": 6,
+   "source": "belt-1"
+  },
+  {
+   "t": 111.816848,
+   "kind": "start",
+   "station": "toy-car-line-axle",
+   "unit": 6,
+   "phase": "intake"
+  },
+  {
+   "t": 113.016848,
+   "kind": "finish",
+   "station": "toy-car-line-axle",
+   "unit": 6,
+   "phase": "intake"
+  },
+  {
+   "t": 113.016848,
+   "kind": "start",
+   "station": "toy-car-line-axle",
+   "unit": 6,
+   "phase": "work"
+  },
+  {
+   "t": 114.771575,
+   "kind": "finish",
+   "station": "toy-car-line-check",
+   "unit": 2,
+   "phase": "intake"
+  },
+  {
+   "t": 114.771575,
+   "kind": "start",
+   "station": "toy-car-line-check",
+   "unit": 2,
+   "phase": "work"
+  },
+  {
+   "t": 119.780158,
+   "kind": "finish",
+   "station": "toy-car-line-check",
+   "unit": 2,
+   "phase": "work"
+  },
+  {
+   "t": 119.780158,
+   "kind": "start",
+   "station": "toy-car-line-check",
+   "unit": 2,
+   "phase": "output"
+  },
+  {
+   "t": 120.621593,
+   "kind": "finish",
+   "station": "toy-car-line-axle",
+   "unit": 6,
+   "phase": "work"
+  },
+  {
+   "t": 120.621593,
+   "kind": "start",
+   "station": "toy-car-line-axle",
+   "unit": 6,
+   "phase": "output"
+  },
+  {
+   "t": 121.821593,
+   "kind": "finish",
+   "station": "toy-car-line-axle",
+   "unit": 6,
+   "phase": "output"
+  },
+  {
+   "t": 121.821593,
+   "kind": "leave",
+   "station": "toy-car-line-axle",
+   "unit": 6,
+   "belt": "belt-2"
+  },
+  {
+   "t": 121.821593,
+   "kind": "arrive",
+   "station": "toy-car-line-axle",
+   "unit": 7,
+   "source": "belt-1"
+  },
+  {
+   "t": 121.821593,
+   "kind": "start",
+   "station": "toy-car-line-axle",
+   "unit": 7,
+   "phase": "intake"
+  },
+  {
+   "t": 123.021593,
+   "kind": "finish",
+   "station": "toy-car-line-axle",
+   "unit": 7,
+   "phase": "intake"
+  },
+  {
+   "t": 123.021593,
+   "kind": "start",
+   "station": "toy-car-line-axle",
+   "unit": 7,
+   "phase": "work"
+  },
+  {
+   "t": 124.780158,
+   "kind": "finish",
+   "station": "toy-car-line-check",
+   "unit": 2,
+   "phase": "output"
+  },
+  {
+   "t": 124.780158,
+   "kind": "exit",
+   "station": "toy-car-line-check",
+   "unit": 2
+  },
+  {
+   "t": 124.780158,
+   "kind": "arrive",
+   "station": "toy-car-line-check",
+   "unit": 3,
+   "source": "belt-2"
+  },
+  {
+   "t": 124.780158,
+   "kind": "start",
+   "station": "toy-car-line-check",
+   "unit": 3,
+   "phase": "intake"
+  },
+  {
+   "t": 129.780158,
+   "kind": "finish",
+   "station": "toy-car-line-check",
+   "unit": 3,
+   "phase": "intake"
+  },
+  {
+   "t": 129.780158,
+   "kind": "start",
+   "station": "toy-car-line-check",
+   "unit": 3,
+   "phase": "work"
+  },
+  {
+   "t": 130.799844,
+   "kind": "finish",
+   "station": "toy-car-line-axle",
+   "unit": 7,
+   "phase": "work"
+  },
+  {
+   "t": 130.799844,
+   "kind": "start",
+   "station": "toy-car-line-axle",
+   "unit": 7,
+   "phase": "output"
+  },
+  {
+   "t": 131.999844,
+   "kind": "finish",
+   "station": "toy-car-line-axle",
+   "unit": 7,
+   "phase": "output"
+  },
+  {
+   "t": 131.999844,
+   "kind": "leave",
+   "station": "toy-car-line-axle",
+   "unit": 7,
+   "belt": "belt-2"
+  },
+  {
+   "t": 131.999844,
+   "kind": "wait",
+   "station": "toy-car-line-axle",
+   "reason": "Waiting for ST1 Drill axle holes"
+  },
+  {
+   "t": 133.747011,
+   "kind": "arrive",
+   "station": "toy-car-line-axle",
+   "unit": 8,
+   "source": "belt-1"
+  },
+  {
+   "t": 133.747011,
+   "kind": "start",
+   "station": "toy-car-line-axle",
+   "unit": 8,
+   "phase": "intake"
+  },
+  {
+   "t": 134.815065,
+   "kind": "finish",
+   "station": "toy-car-line-check",
+   "unit": 3,
+   "phase": "work"
+  },
+  {
+   "t": 134.815065,
+   "kind": "start",
+   "station": "toy-car-line-check",
+   "unit": 3,
+   "phase": "output"
+  },
+  {
+   "t": 134.947011,
+   "kind": "finish",
+   "station": "toy-car-line-axle",
+   "unit": 8,
+   "phase": "intake"
+  },
+  {
+   "t": 134.947011,
+   "kind": "start",
+   "station": "toy-car-line-axle",
+   "unit": 8,
+   "phase": "work"
+  },
+  {
+   "t": 139.815065,
+   "kind": "finish",
+   "station": "toy-car-line-check",
+   "unit": 3,
+   "phase": "output"
+  },
+  {
+   "t": 139.815065,
+   "kind": "exit",
+   "station": "toy-car-line-check",
+   "unit": 3
+  },
+  {
+   "t": 139.815065,
+   "kind": "arrive",
+   "station": "toy-car-line-check",
+   "unit": 4,
+   "source": "belt-2"
+  },
+  {
+   "t": 139.815065,
+   "kind": "start",
+   "station": "toy-car-line-check",
+   "unit": 4,
+   "phase": "intake"
+  },
+  {
+   "t": 142.848592,
+   "kind": "finish",
+   "station": "toy-car-line-axle",
+   "unit": 8,
+   "phase": "work"
+  },
+  {
+   "t": 142.848592,
+   "kind": "start",
+   "station": "toy-car-line-axle",
+   "unit": 8,
+   "phase": "output"
+  },
+  {
+   "t": 144.048592,
+   "kind": "finish",
+   "station": "toy-car-line-axle",
+   "unit": 8,
+   "phase": "output"
+  },
+  {
+   "t": 144.048592,
+   "kind": "leave",
+   "station": "toy-car-line-axle",
+   "unit": 8,
+   "belt": "belt-2"
+  },
+  {
+   "t": 144.048592,
+   "kind": "wait",
+   "station": "toy-car-line-axle",
+   "reason": "Waiting for ST1 Drill axle holes"
+  },
+  {
+   "t": 144.815065,
+   "kind": "finish",
+   "station": "toy-car-line-check",
+   "unit": 4,
+   "phase": "intake"
+  },
+  {
+   "t": 144.815065,
+   "kind": "start",
+   "station": "toy-car-line-check",
+   "unit": 4,
+   "phase": "work"
+  },
+  {
+   "t": 149.826983,
+   "kind": "finish",
+   "station": "toy-car-line-check",
+   "unit": 4,
+   "phase": "work"
+  },
+  {
+   "t": 149.826983,
+   "kind": "start",
+   "station": "toy-car-line-check",
+   "unit": 4,
+   "phase": "output"
+  },
+  {
+   "t": 154.826983,
+   "kind": "finish",
+   "station": "toy-car-line-check",
+   "unit": 4,
+   "phase": "output"
+  },
+  {
+   "t": 154.826983,
+   "kind": "exit",
+   "station": "toy-car-line-check",
+   "unit": 4
+  },
+  {
+   "t": 154.826983,
+   "kind": "arrive",
+   "station": "toy-car-line-check",
+   "unit": 5,
+   "source": "belt-2"
+  },
+  {
+   "t": 154.826983,
+   "kind": "start",
+   "station": "toy-car-line-check",
+   "unit": 5,
+   "phase": "intake"
+  },
+  {
+   "t": 159.826983,
+   "kind": "finish",
+   "station": "toy-car-line-check",
+   "unit": 5,
+   "phase": "intake"
+  },
+  {
+   "t": 159.826983,
+   "kind": "start",
+   "station": "toy-car-line-check",
+   "unit": 5,
+   "phase": "work"
+  },
+  {
+   "t": 165.214267,
+   "kind": "finish",
+   "station": "toy-car-line-check",
+   "unit": 5,
+   "phase": "work"
+  },
+  {
+   "t": 165.214267,
+   "kind": "start",
+   "station": "toy-car-line-check",
+   "unit": 5,
+   "phase": "output"
+  },
+  {
+   "t": 170.214267,
+   "kind": "finish",
+   "station": "toy-car-line-check",
+   "unit": 5,
+   "phase": "output"
+  },
+  {
+   "t": 170.214267,
+   "kind": "exit",
+   "station": "toy-car-line-check",
+   "unit": 5
+  },
+  {
+   "t": 170.214267,
+   "kind": "arrive",
+   "station": "toy-car-line-check",
+   "unit": 6,
+   "source": "belt-2"
+  },
+  {
+   "t": 170.214267,
+   "kind": "start",
+   "station": "toy-car-line-check",
+   "unit": 6,
+   "phase": "intake"
+  },
+  {
+   "t": 175.214267,
+   "kind": "finish",
+   "station": "toy-car-line-check",
+   "unit": 6,
+   "phase": "intake"
+  },
+  {
+   "t": 175.214267,
+   "kind": "start",
+   "station": "toy-car-line-check",
+   "unit": 6,
+   "phase": "work"
+  },
+  {
+   "t": 180.433951,
+   "kind": "finish",
+   "station": "toy-car-line-check",
+   "unit": 6,
+   "phase": "work"
+  },
+  {
+   "t": 180.433951,
+   "kind": "start",
+   "station": "toy-car-line-check",
+   "unit": 6,
+   "phase": "output"
+  },
+  {
+   "t": 185.433951,
+   "kind": "finish",
+   "station": "toy-car-line-check",
+   "unit": 6,
+   "phase": "output"
+  },
+  {
+   "t": 185.433951,
+   "kind": "exit",
+   "station": "toy-car-line-check",
+   "unit": 6
+  },
+  {
+   "t": 185.433951,
+   "kind": "arrive",
+   "station": "toy-car-line-check",
+   "unit": 7,
+   "source": "belt-2"
+  },
+  {
+   "t": 185.433951,
+   "kind": "start",
+   "station": "toy-car-line-check",
+   "unit": 7,
+   "phase": "intake"
+  },
+  {
+   "t": 190.433951,
+   "kind": "finish",
+   "station": "toy-car-line-check",
+   "unit": 7,
+   "phase": "intake"
+  },
+  {
+   "t": 190.433951,
+   "kind": "start",
+   "station": "toy-car-line-check",
+   "unit": 7,
+   "phase": "work"
+  },
+  {
+   "t": 192.762662,
+   "kind": "up",
+   "station": "toy-car-line-drill",
+   "name": "Bit change",
+   "resource": "drill"
+  },
+  {
+   "t": 192.762662,
+   "kind": "start",
+   "station": "toy-car-line-drill",
+   "unit": 9,
+   "phase": "intake"
+  },
+  {
+   "t": 195.6477,
+   "kind": "finish",
+   "station": "toy-car-line-check",
+   "unit": 7,
+   "phase": "work"
+  },
+  {
+   "t": 195.6477,
+   "kind": "start",
+   "station": "toy-car-line-check",
+   "unit": 7,
+   "phase": "output"
+  },
+  {
+   "t": 196.362662,
+   "kind": "finish",
+   "station": "toy-car-line-drill",
+   "unit": 9,
+   "phase": "intake"
+  },
+  {
+   "t": 196.362662,
+   "kind": "start",
+   "station": "toy-car-line-drill",
+   "unit": 9,
+   "phase": "work"
+  },
+  {
+   "t": 200.6477,
+   "kind": "finish",
+   "station": "toy-car-line-check",
+   "unit": 7,
+   "phase": "output"
+  },
+  {
+   "t": 200.6477,
+   "kind": "exit",
+   "station": "toy-car-line-check",
+   "unit": 7
+  },
+  {
+   "t": 200.6477,
+   "kind": "arrive",
+   "station": "toy-car-line-check",
+   "unit": 8,
+   "source": "belt-2"
+  },
+  {
+   "t": 200.6477,
+   "kind": "start",
+   "station": "toy-car-line-check",
+   "unit": 8,
+   "phase": "intake"
+  },
+  {
+   "t": 201.740108,
+   "kind": "finish",
+   "station": "toy-car-line-drill",
+   "unit": 9,
+   "phase": "work"
+  },
+  {
+   "t": 201.740108,
+   "kind": "start",
+   "station": "toy-car-line-drill",
+   "unit": 9,
+   "phase": "output"
+  },
+  {
+   "t": 204.940108,
+   "kind": "finish",
+   "station": "toy-car-line-drill",
+   "unit": 9,
+   "phase": "output"
+  },
+  {
+   "t": 204.940108,
+   "kind": "leave",
+   "station": "toy-car-line-drill",
+   "unit": 9,
+   "belt": "belt-1"
+  },
+  {
+   "t": 204.940108,
+   "kind": "release",
+   "station": "toy-car-line-drill",
+   "unit": 10
+  },
+  {
+   "t": 204.940108,
+   "kind": "arrive",
+   "station": "toy-car-line-drill",
+   "unit": 10,
+   "source": "source"
+  },
+  {
+   "t": 204.940108,
+   "kind": "start",
+   "station": "toy-car-line-drill",
+   "unit": 10,
+   "phase": "intake"
+  },
+  {
+   "t": 205.6477,
+   "kind": "finish",
+   "station": "toy-car-line-check",
+   "unit": 8,
+   "phase": "intake"
+  },
+  {
+   "t": 205.6477,
+   "kind": "start",
+   "station": "toy-car-line-check",
+   "unit": 8,
+   "phase": "work"
+  },
+  {
+   "t": 208.540108,
+   "kind": "finish",
+   "station": "toy-car-line-drill",
+   "unit": 10,
+   "phase": "intake"
+  },
+  {
+   "t": 208.540108,
+   "kind": "start",
+   "station": "toy-car-line-drill",
+   "unit": 10,
+   "phase": "work"
+  },
+  {
+   "t": 210.835712,
+   "kind": "finish",
+   "station": "toy-car-line-check",
+   "unit": 8,
+   "phase": "work"
+  },
+  {
+   "t": 210.835712,
+   "kind": "start",
+   "station": "toy-car-line-check",
+   "unit": 8,
+   "phase": "output"
+  },
+  {
+   "t": 213.759687,
+   "kind": "finish",
+   "station": "toy-car-line-drill",
+   "unit": 10,
+   "phase": "work"
+  },
+  {
+   "t": 213.759687,
+   "kind": "start",
+   "station": "toy-car-line-drill",
+   "unit": 10,
+   "phase": "output"
+  },
+  {
+   "t": 215.835712,
+   "kind": "finish",
+   "station": "toy-car-line-check",
+   "unit": 8,
+   "phase": "output"
+  },
+  {
+   "t": 215.835712,
+   "kind": "exit",
+   "station": "toy-car-line-check",
+   "unit": 8
+  },
+  {
+   "t": 215.835712,
+   "kind": "wait",
+   "station": "toy-car-line-check",
+   "reason": "Waiting for ST2 Insert axles"
+  },
+  {
+   "t": 216.959687,
+   "kind": "finish",
+   "station": "toy-car-line-drill",
+   "unit": 10,
+   "phase": "output"
+  },
+  {
+   "t": 216.959687,
+   "kind": "leave",
+   "station": "toy-car-line-drill",
+   "unit": 10,
+   "belt": "belt-1"
+  },
+  {
+   "t": 216.959687,
+   "kind": "release",
+   "station": "toy-car-line-drill",
+   "unit": 11
+  },
+  {
+   "t": 216.959687,
+   "kind": "arrive",
+   "station": "toy-car-line-drill",
+   "unit": 11,
+   "source": "source"
+  },
+  {
+   "t": 216.959687,
+   "kind": "start",
+   "station": "toy-car-line-drill",
+   "unit": 11,
+   "phase": "intake"
+  },
+  {
+   "t": 220.559687,
+   "kind": "finish",
+   "station": "toy-car-line-drill",
+   "unit": 11,
+   "phase": "intake"
+  },
+  {
+   "t": 220.559687,
+   "kind": "start",
+   "station": "toy-car-line-drill",
+   "unit": 11,
+   "phase": "work"
+  },
+  {
+   "t": 225.766707,
+   "kind": "finish",
+   "station": "toy-car-line-drill",
+   "unit": 11,
+   "phase": "work"
+  },
+  {
+   "t": 225.766707,
+   "kind": "start",
+   "station": "toy-car-line-drill",
+   "unit": 11,
+   "phase": "output"
+  },
+  {
+   "t": 228.966707,
+   "kind": "finish",
+   "station": "toy-car-line-drill",
+   "unit": 11,
+   "phase": "output"
+  },
+  {
+   "t": 228.966707,
+   "kind": "leave",
+   "station": "toy-car-line-drill",
+   "unit": 11,
+   "belt": "belt-1"
+  },
+  {
+   "t": 228.966707,
+   "kind": "release",
+   "station": "toy-car-line-drill",
+   "unit": 12
+  },
+  {
+   "t": 228.966707,
+   "kind": "arrive",
+   "station": "toy-car-line-drill",
+   "unit": 12,
+   "source": "source"
+  },
+  {
+   "t": 228.966707,
+   "kind": "start",
+   "station": "toy-car-line-drill",
+   "unit": 12,
+   "phase": "intake"
+  },
+  {
+   "t": 232.566707,
+   "kind": "finish",
+   "station": "toy-car-line-drill",
+   "unit": 12,
+   "phase": "intake"
+  },
+  {
+   "t": 232.566707,
+   "kind": "start",
+   "station": "toy-car-line-drill",
+   "unit": 12,
+   "phase": "work"
+  },
+  {
+   "t": 237.804575,
+   "kind": "finish",
+   "station": "toy-car-line-drill",
+   "unit": 12,
+   "phase": "work"
+  },
+  {
+   "t": 237.804575,
+   "kind": "start",
+   "station": "toy-car-line-drill",
+   "unit": 12,
+   "phase": "output"
+  },
+  {
+   "t": 241.004575,
+   "kind": "finish",
+   "station": "toy-car-line-drill",
+   "unit": 12,
+   "phase": "output"
+  },
+  {
+   "t": 241.004575,
+   "kind": "leave",
+   "station": "toy-car-line-drill",
+   "unit": 12,
+   "belt": "belt-1"
+  },
+  {
+   "t": 241.004575,
+   "kind": "release",
+   "station": "toy-car-line-drill",
+   "unit": 13
+  },
+  {
+   "t": 241.004575,
+   "kind": "arrive",
+   "station": "toy-car-line-drill",
+   "unit": 13,
+   "source": "source"
+  },
+  {
+   "t": 241.004575,
+   "kind": "start",
+   "station": "toy-car-line-drill",
+   "unit": 13,
+   "phase": "intake"
+  },
+  {
+   "t": 241.940108,
+   "kind": "arrive",
+   "station": "toy-car-line-axle",
+   "unit": 9,
+   "source": "belt-1"
+  },
+  {
+   "t": 241.940108,
+   "kind": "start",
+   "station": "toy-car-line-axle",
+   "unit": 9,
+   "phase": "intake"
+  },
+  {
+   "t": 243.140108,
+   "kind": "finish",
+   "station": "toy-car-line-axle",
+   "unit": 9,
+   "phase": "intake"
+  },
+  {
+   "t": 243.140108,
+   "kind": "start",
+   "station": "toy-car-line-axle",
+   "unit": 9,
+   "phase": "work"
+  },
+  {
+   "t": 244.604575,
+   "kind": "finish",
+   "station": "toy-car-line-drill",
+   "unit": 13,
+   "phase": "intake"
+  },
+  {
+   "t": 244.604575,
+   "kind": "start",
+   "station": "toy-car-line-drill",
+   "unit": 13,
+   "phase": "work"
+  },
+  {
+   "t": 250.030857,
+   "kind": "finish",
+   "station": "toy-car-line-drill",
+   "unit": 13,
+   "phase": "work"
+  },
+  {
+   "t": 250.030857,
+   "kind": "start",
+   "station": "toy-car-line-drill",
+   "unit": 13,
+   "phase": "output"
+  },
+  {
+   "t": 250.870083,
+   "kind": "finish",
+   "station": "toy-car-line-axle",
+   "unit": 9,
+   "phase": "work"
+  },
+  {
+   "t": 250.870083,
+   "kind": "start",
+   "station": "toy-car-line-axle",
+   "unit": 9,
+   "phase": "output"
+  },
+  {
+   "t": 252.070083,
+   "kind": "finish",
+   "station": "toy-car-line-axle",
+   "unit": 9,
+   "phase": "output"
+  },
+  {
+   "t": 252.070083,
+   "kind": "leave",
+   "station": "toy-car-line-axle",
+   "unit": 9,
+   "belt": "belt-2"
+  },
+  {
+   "t": 252.070083,
+   "kind": "wait",
+   "station": "toy-car-line-axle",
+   "reason": "Waiting for ST1 Drill axle holes"
+  },
+  {
+   "t": 253.230857,
+   "kind": "finish",
+   "station": "toy-car-line-drill",
+   "unit": 13,
+   "phase": "output"
+  },
+  {
+   "t": 253.230857,
+   "kind": "leave",
+   "station": "toy-car-line-drill",
+   "unit": 13,
+   "belt": "belt-1"
+  },
+  {
+   "t": 253.230857,
+   "kind": "release",
+   "station": "toy-car-line-drill",
+   "unit": 14
+  },
+  {
+   "t": 253.230857,
+   "kind": "arrive",
+   "station": "toy-car-line-drill",
+   "unit": 14,
+   "source": "source"
+  },
+  {
+   "t": 253.230857,
+   "kind": "start",
+   "station": "toy-car-line-drill",
+   "unit": 14,
+   "phase": "intake"
+  },
+  {
+   "t": 253.959687,
+   "kind": "arrive",
+   "station": "toy-car-line-axle",
+   "unit": 10,
+   "source": "belt-1"
+  },
+  {
+   "t": 253.959687,
+   "kind": "start",
+   "station": "toy-car-line-axle",
+   "unit": 10,
+   "phase": "intake"
+  },
+  {
+   "t": 255.159687,
+   "kind": "finish",
+   "station": "toy-car-line-axle",
+   "unit": 10,
+   "phase": "intake"
+  },
+  {
+   "t": 255.159687,
+   "kind": "start",
+   "station": "toy-car-line-axle",
+   "unit": 10,
+   "phase": "work"
+  },
+  {
+   "t": 256.830857,
+   "kind": "finish",
+   "station": "toy-car-line-drill",
+   "unit": 14,
+   "phase": "intake"
+  },
+  {
+   "t": 256.830857,
+   "kind": "start",
+   "station": "toy-car-line-drill",
+   "unit": 14,
+   "phase": "work"
+  },
+  {
+   "t": 262.034809,
+   "kind": "finish",
+   "station": "toy-car-line-drill",
+   "unit": 14,
+   "phase": "work"
+  },
+  {
+   "t": 262.034809,
+   "kind": "start",
+   "station": "toy-car-line-drill",
+   "unit": 14,
+   "phase": "output"
+  },
+  {
+   "t": 262.818343,
+   "kind": "finish",
+   "station": "toy-car-line-axle",
+   "unit": 10,
+   "phase": "work"
+  },
+  {
+   "t": 262.818343,
+   "kind": "start",
+   "station": "toy-car-line-axle",
+   "unit": 10,
+   "phase": "output"
+  },
+  {
+   "t": 264.018343,
+   "kind": "finish",
+   "station": "toy-car-line-axle",
+   "unit": 10,
+   "phase": "output"
+  },
+  {
+   "t": 264.018343,
+   "kind": "leave",
+   "station": "toy-car-line-axle",
+   "unit": 10,
+   "belt": "belt-2"
+  },
+  {
+   "t": 264.018343,
+   "kind": "wait",
+   "station": "toy-car-line-axle",
+   "reason": "Waiting for ST1 Drill axle holes"
+  },
+  {
+   "t": 265.234809,
+   "kind": "finish",
+   "station": "toy-car-line-drill",
+   "unit": 14,
+   "phase": "output"
+  },
+  {
+   "t": 265.234809,
+   "kind": "leave",
+   "station": "toy-car-line-drill",
+   "unit": 14,
+   "belt": "belt-1"
+  },
+  {
+   "t": 265.234809,
+   "kind": "release",
+   "station": "toy-car-line-drill",
+   "unit": 15
+  },
+  {
+   "t": 265.234809,
+   "kind": "arrive",
+   "station": "toy-car-line-drill",
+   "unit": 15,
+   "source": "source"
+  },
+  {
+   "t": 265.234809,
+   "kind": "start",
+   "station": "toy-car-line-drill",
+   "unit": 15,
+   "phase": "intake"
+  },
+  {
+   "t": 265.966707,
+   "kind": "arrive",
+   "station": "toy-car-line-axle",
+   "unit": 11,
+   "source": "belt-1"
+  },
+  {
+   "t": 265.966707,
+   "kind": "start",
+   "station": "toy-car-line-axle",
+   "unit": 11,
+   "phase": "intake"
+  },
+  {
+   "t": 267.166707,
+   "kind": "finish",
+   "station": "toy-car-line-axle",
+   "unit": 11,
+   "phase": "intake"
+  },
+  {
+   "t": 267.166707,
+   "kind": "start",
+   "station": "toy-car-line-axle",
+   "unit": 11,
+   "phase": "work"
+  },
+  {
+   "t": 268.834809,
+   "kind": "finish",
+   "station": "toy-car-line-drill",
+   "unit": 15,
+   "phase": "intake"
+  },
+  {
+   "t": 268.834809,
+   "kind": "start",
+   "station": "toy-car-line-drill",
+   "unit": 15,
+   "phase": "work"
+  },
+  {
+   "t": 274.110026,
+   "kind": "finish",
+   "station": "toy-car-line-drill",
+   "unit": 15,
+   "phase": "work"
+  },
+  {
+   "t": 274.110026,
+   "kind": "start",
+   "station": "toy-car-line-drill",
+   "unit": 15,
+   "phase": "output"
+  },
+  {
+   "t": 274.925474,
+   "kind": "finish",
+   "station": "toy-car-line-axle",
+   "unit": 11,
+   "phase": "work"
+  },
+  {
+   "t": 274.925474,
+   "kind": "start",
+   "station": "toy-car-line-axle",
+   "unit": 11,
+   "phase": "output"
+  },
+  {
+   "t": 276.125474,
+   "kind": "finish",
+   "station": "toy-car-line-axle",
+   "unit": 11,
+   "phase": "output"
+  },
+  {
+   "t": 276.125474,
+   "kind": "leave",
+   "station": "toy-car-line-axle",
+   "unit": 11,
+   "belt": "belt-2"
+  },
+  {
+   "t": 276.125474,
+   "kind": "wait",
+   "station": "toy-car-line-axle",
+   "reason": "Waiting for ST1 Drill axle holes"
+  },
+  {
+   "t": 277.310026,
+   "kind": "finish",
+   "station": "toy-car-line-drill",
+   "unit": 15,
+   "phase": "output"
+  },
+  {
+   "t": 277.310026,
+   "kind": "leave",
+   "station": "toy-car-line-drill",
+   "unit": 15,
+   "belt": "belt-1"
+  },
+  {
+   "t": 277.310026,
+   "kind": "release",
+   "station": "toy-car-line-drill",
+   "unit": 16
+  },
+  {
+   "t": 277.310026,
+   "kind": "arrive",
+   "station": "toy-car-line-drill",
+   "unit": 16,
+   "source": "source"
+  },
+  {
+   "t": 277.310026,
+   "kind": "start",
+   "station": "toy-car-line-drill",
+   "unit": 16,
+   "phase": "intake"
+  },
+  {
+   "t": 278.004575,
+   "kind": "arrive",
+   "station": "toy-car-line-axle",
+   "unit": 12,
+   "source": "belt-1"
+  },
+  {
+   "t": 278.004575,
+   "kind": "start",
+   "station": "toy-car-line-axle",
+   "unit": 12,
+   "phase": "intake"
+  },
+  {
+   "t": 279.204575,
+   "kind": "finish",
+   "station": "toy-car-line-axle",
+   "unit": 12,
+   "phase": "intake"
+  },
+  {
+   "t": 279.204575,
+   "kind": "start",
+   "station": "toy-car-line-axle",
+   "unit": 12,
+   "phase": "work"
+  },
+  {
+   "t": 280.910026,
+   "kind": "finish",
+   "station": "toy-car-line-drill",
+   "unit": 16,
+   "phase": "intake"
+  },
+  {
+   "t": 280.910026,
+   "kind": "start",
+   "station": "toy-car-line-drill",
+   "unit": 16,
+   "phase": "work"
+  },
+  {
+   "t": 286.215636,
+   "kind": "finish",
+   "station": "toy-car-line-drill",
+   "unit": 16,
+   "phase": "work"
+  },
+  {
+   "t": 286.215636,
+   "kind": "start",
+   "station": "toy-car-line-drill",
+   "unit": 16,
+   "phase": "output"
+  },
+  {
+   "t": 286.843398,
+   "kind": "finish",
+   "station": "toy-car-line-axle",
+   "unit": 12,
+   "phase": "work"
+  },
+  {
+   "t": 286.843398,
+   "kind": "start",
+   "station": "toy-car-line-axle",
+   "unit": 12,
+   "phase": "output"
+  },
+  {
+   "t": 287.570083,
+   "kind": "arrive",
+   "station": "toy-car-line-check",
+   "unit": 9,
+   "source": "belt-2"
+  },
+  {
+   "t": 287.570083,
+   "kind": "start",
+   "station": "toy-car-line-check",
+   "unit": 9,
+   "phase": "intake"
+  },
+  {
+   "t": 288.043398,
+   "kind": "finish",
+   "station": "toy-car-line-axle",
+   "unit": 12,
+   "phase": "output"
+  },
+  {
+   "t": 288.043398,
+   "kind": "leave",
+   "station": "toy-car-line-axle",
+   "unit": 12,
+   "belt": "belt-2"
+  },
+  {
+   "t": 288.043398,
+   "kind": "wait",
+   "station": "toy-car-line-axle",
+   "reason": "Waiting for ST1 Drill axle holes"
+  },
+  {
+   "t": 289.415636,
+   "kind": "finish",
+   "station": "toy-car-line-drill",
+   "unit": 16,
+   "phase": "output"
+  },
+  {
+   "t": 289.415636,
+   "kind": "leave",
+   "station": "toy-car-line-drill",
+   "unit": 16,
+   "belt": "belt-1"
+  },
+  {
+   "t": 289.415636,
+   "kind": "release",
+   "station": "toy-car-line-drill",
+   "unit": 17
+  },
+  {
+   "t": 289.415636,
+   "kind": "arrive",
+   "station": "toy-car-line-drill",
+   "unit": 17,
+   "source": "source"
+  },
+  {
+   "t": 289.415636,
+   "kind": "start",
+   "station": "toy-car-line-drill",
+   "unit": 17,
+   "phase": "intake"
+  },
+  {
+   "t": 290.230857,
+   "kind": "arrive",
+   "station": "toy-car-line-axle",
+   "unit": 13,
+   "source": "belt-1"
+  },
+  {
+   "t": 290.230857,
+   "kind": "start",
+   "station": "toy-car-line-axle",
+   "unit": 13,
+   "phase": "intake"
+  },
+  {
+   "t": 291.430857,
+   "kind": "finish",
+   "station": "toy-car-line-axle",
+   "unit": 13,
+   "phase": "intake"
+  },
+  {
+   "t": 291.430857,
+   "kind": "start",
+   "station": "toy-car-line-axle",
+   "unit": 13,
+   "phase": "work"
+  },
+  {
+   "t": 292.570083,
+   "kind": "finish",
+   "station": "toy-car-line-check",
+   "unit": 9,
+   "phase": "intake"
+  },
+  {
+   "t": 292.570083,
+   "kind": "start",
+   "station": "toy-car-line-check",
+   "unit": 9,
+   "phase": "work"
+  },
+  {
+   "t": 293.015636,
+   "kind": "finish",
+   "station": "toy-car-line-drill",
+   "unit": 17,
+   "phase": "intake"
+  },
+  {
+   "t": 293.015636,
+   "kind": "start",
+   "station": "toy-car-line-drill",
+   "unit": 17,
+   "phase": "work"
+  },
+  {
+   "t": 297.586973,
+   "kind": "finish",
+   "station": "toy-car-line-check",
+   "unit": 9,
+   "phase": "work"
+  },
+  {
+   "t": 297.586973,
+   "kind": "start",
+   "station": "toy-car-line-check",
+   "unit": 9,
+   "phase": "output"
+  },
+  {
+   "t": 298.28038,
+   "kind": "finish",
+   "station": "toy-car-line-drill",
+   "unit": 17,
+   "phase": "work"
+  },
+  {
+   "t": 298.28038,
+   "kind": "start",
+   "station": "toy-car-line-drill",
+   "unit": 17,
+   "phase": "output"
+  },
+  {
+   "t": 299.136115,
+   "kind": "finish",
+   "station": "toy-car-line-axle",
+   "unit": 13,
+   "phase": "work"
+  },
+  {
+   "t": 299.136115,
+   "kind": "start",
+   "station": "toy-car-line-axle",
+   "unit": 13,
+   "phase": "output"
+  },
+  {
+   "t": 300.336115,
+   "kind": "finish",
+   "station": "toy-car-line-axle",
+   "unit": 13,
+   "phase": "output"
+  },
+  {
+   "t": 300.336115,
+   "kind": "leave",
+   "station": "toy-car-line-axle",
+   "unit": 13,
+   "belt": "belt-2"
+  },
+  {
+   "t": 300.336115,
+   "kind": "wait",
+   "station": "toy-car-line-axle",
+   "reason": "Waiting for ST1 Drill axle holes"
+  },
+  {
+   "t": 301.48038,
+   "kind": "finish",
+   "station": "toy-car-line-drill",
+   "unit": 17,
+   "phase": "output"
+  },
+  {
+   "t": 301.48038,
+   "kind": "leave",
+   "station": "toy-car-line-drill",
+   "unit": 17,
+   "belt": "belt-1"
+  },
+  {
+   "t": 301.48038,
+   "kind": "release",
+   "station": "toy-car-line-drill",
+   "unit": 18
+  },
+  {
+   "t": 301.48038,
+   "kind": "arrive",
+   "station": "toy-car-line-drill",
+   "unit": 18,
+   "source": "source"
+  },
+  {
+   "t": 301.48038,
+   "kind": "start",
+   "station": "toy-car-line-drill",
+   "unit": 18,
+   "phase": "intake"
+  },
+  {
+   "t": 302.234809,
+   "kind": "arrive",
+   "station": "toy-car-line-axle",
+   "unit": 14,
+   "source": "belt-1"
+  },
+  {
+   "t": 302.234809,
+   "kind": "start",
+   "station": "toy-car-line-axle",
+   "unit": 14,
+   "phase": "intake"
+  },
+  {
+   "t": 302.586973,
+   "kind": "finish",
+   "station": "toy-car-line-check",
+   "unit": 9,
+   "phase": "output"
+  },
+  {
+   "t": 302.586973,
+   "kind": "exit",
+   "station": "toy-car-line-check",
+   "unit": 9
+  },
+  {
+   "t": 302.586973,
+   "kind": "arrive",
+   "station": "toy-car-line-check",
+   "unit": 10,
+   "source": "belt-2"
+  },
+  {
+   "t": 302.586973,
+   "kind": "start",
+   "station": "toy-car-line-check",
+   "unit": 10,
+   "phase": "intake"
+  },
+  {
+   "t": 303.434809,
+   "kind": "finish",
+   "station": "toy-car-line-axle",
+   "unit": 14,
+   "phase": "intake"
+  },
+  {
+   "t": 303.434809,
+   "kind": "start",
+   "station": "toy-car-line-axle",
+   "unit": 14,
+   "phase": "work"
+  },
+  {
+   "t": 305.08038,
+   "kind": "finish",
+   "station": "toy-car-line-drill",
+   "unit": 18,
+   "phase": "intake"
+  },
+  {
+   "t": 305.08038,
+   "kind": "start",
+   "station": "toy-car-line-drill",
+   "unit": 18,
+   "phase": "work"
+  },
+  {
+   "t": 307.586973,
+   "kind": "finish",
+   "station": "toy-car-line-check",
+   "unit": 10,
+   "phase": "intake"
+  },
+  {
+   "t": 307.586973,
+   "kind": "start",
+   "station": "toy-car-line-check",
+   "unit": 10,
+   "phase": "work"
+  },
+  {
+   "t": 310.372956,
+   "kind": "finish",
+   "station": "toy-car-line-drill",
+   "unit": 18,
+   "phase": "work"
+  },
+  {
+   "t": 310.372956,
+   "kind": "start",
+   "station": "toy-car-line-drill",
+   "unit": 18,
+   "phase": "output"
+  },
+  {
+   "t": 311.21413,
+   "kind": "finish",
+   "station": "toy-car-line-axle",
+   "unit": 14,
+   "phase": "work"
+  },
+  {
+   "t": 311.21413,
+   "kind": "start",
+   "station": "toy-car-line-axle",
+   "unit": 14,
+   "phase": "output"
+  },
+  {
+   "t": 312.41413,
+   "kind": "finish",
+   "station": "toy-car-line-axle",
+   "unit": 14,
+   "phase": "output"
+  },
+  {
+   "t": 312.41413,
+   "kind": "leave",
+   "station": "toy-car-line-axle",
+   "unit": 14,
+   "belt": "belt-2"
+  },
+  {
+   "t": 312.41413,
+   "kind": "wait",
+   "station": "toy-car-line-axle",
+   "reason": "Waiting for ST1 Drill axle holes"
+  },
+  {
+   "t": 312.595488,
+   "kind": "finish",
+   "station": "toy-car-line-check",
+   "unit": 10,
+   "phase": "work"
+  },
+  {
+   "t": 312.595488,
+   "kind": "start",
+   "station": "toy-car-line-check",
+   "unit": 10,
+   "phase": "output"
+  },
+  {
+   "t": 313.572956,
+   "kind": "finish",
+   "station": "toy-car-line-drill",
+   "unit": 18,
+   "phase": "output"
+  },
+  {
+   "t": 313.572956,
+   "kind": "leave",
+   "station": "toy-car-line-drill",
+   "unit": 18,
+   "belt": "belt-1"
+  },
+  {
+   "t": 313.572956,
+   "kind": "release",
+   "station": "toy-car-line-drill",
+   "unit": 19
+  },
+  {
+   "t": 313.572956,
+   "kind": "arrive",
+   "station": "toy-car-line-drill",
+   "unit": 19,
+   "source": "source"
+  },
+  {
+   "t": 313.572956,
+   "kind": "start",
+   "station": "toy-car-line-drill",
+   "unit": 19,
+   "phase": "intake"
+  },
+  {
+   "t": 314.310026,
+   "kind": "arrive",
+   "station": "toy-car-line-axle",
+   "unit": 15,
+   "source": "belt-1"
+  },
+  {
+   "t": 314.310026,
+   "kind": "start",
+   "station": "toy-car-line-axle",
+   "unit": 15,
+   "phase": "intake"
+  },
+  {
+   "t": 315.510026,
+   "kind": "finish",
+   "station": "toy-car-line-axle",
+   "unit": 15,
+   "phase": "intake"
+  },
+  {
+   "t": 315.510026,
+   "kind": "start",
+   "station": "toy-car-line-axle",
+   "unit": 15,
+   "phase": "work"
+  },
+  {
+   "t": 317.172956,
+   "kind": "finish",
+   "station": "toy-car-line-drill",
+   "unit": 19,
+   "phase": "intake"
+  },
+  {
+   "t": 317.172956,
+   "kind": "start",
+   "station": "toy-car-line-drill",
+   "unit": 19,
+   "phase": "work"
+  },
+  {
+   "t": 317.595488,
+   "kind": "finish",
+   "station": "toy-car-line-check",
+   "unit": 10,
+   "phase": "output"
+  },
+  {
+   "t": 317.595488,
+   "kind": "exit",
+   "station": "toy-car-line-check",
+   "unit": 10
+  },
+  {
+   "t": 317.595488,
+   "kind": "arrive",
+   "station": "toy-car-line-check",
+   "unit": 11,
+   "source": "belt-2"
+  },
+  {
+   "t": 317.595488,
+   "kind": "start",
+   "station": "toy-car-line-check",
+   "unit": 11,
+   "phase": "intake"
+  },
+  {
+   "t": 322.435435,
+   "kind": "finish",
+   "station": "toy-car-line-drill",
+   "unit": 19,
+   "phase": "work"
+  },
+  {
+   "t": 322.435435,
+   "kind": "start",
+   "station": "toy-car-line-drill",
+   "unit": 19,
+   "phase": "output"
+  },
+  {
+   "t": 322.595488,
+   "kind": "finish",
+   "station": "toy-car-line-check",
+   "unit": 11,
+   "phase": "intake"
+  },
+  {
+   "t": 322.595488,
+   "kind": "start",
+   "station": "toy-car-line-check",
+   "unit": 11,
+   "phase": "work"
+  },
+  {
+   "t": 323.174736,
+   "kind": "finish",
+   "station": "toy-car-line-axle",
+   "unit": 15,
+   "phase": "work"
+  },
+  {
+   "t": 323.174736,
+   "kind": "start",
+   "station": "toy-car-line-axle",
+   "unit": 15,
+   "phase": "output"
+  },
+  {
+   "t": 324.374736,
+   "kind": "finish",
+   "station": "toy-car-line-axle",
+   "unit": 15,
+   "phase": "output"
+  },
+  {
+   "t": 324.374736,
+   "kind": "leave",
+   "station": "toy-car-line-axle",
+   "unit": 15,
+   "belt": "belt-2"
+  },
+  {
+   "t": 324.374736,
+   "kind": "wait",
+   "station": "toy-car-line-axle",
+   "reason": "Waiting for ST1 Drill axle holes"
+  },
+  {
+   "t": 325.635435,
+   "kind": "finish",
+   "station": "toy-car-line-drill",
+   "unit": 19,
+   "phase": "output"
+  },
+  {
+   "t": 325.635435,
+   "kind": "leave",
+   "station": "toy-car-line-drill",
+   "unit": 19,
+   "belt": "belt-1"
+  },
+  {
+   "t": 325.635435,
+   "kind": "release",
+   "station": "toy-car-line-drill",
+   "unit": 20
+  },
+  {
+   "t": 325.635435,
+   "kind": "arrive",
+   "station": "toy-car-line-drill",
+   "unit": 20,
+   "source": "source"
+  },
+  {
+   "t": 325.635435,
+   "kind": "start",
+   "station": "toy-car-line-drill",
+   "unit": 20,
+   "phase": "intake"
+  },
+  {
+   "t": 326.415636,
+   "kind": "arrive",
+   "station": "toy-car-line-axle",
+   "unit": 16,
+   "source": "belt-1"
+  },
+  {
+   "t": 326.415636,
+   "kind": "start",
+   "station": "toy-car-line-axle",
+   "unit": 16,
+   "phase": "intake"
+  },
+  {
+   "t": 327.615636,
+   "kind": "finish",
+   "station": "toy-car-line-axle",
+   "unit": 16,
+   "phase": "intake"
+  },
+  {
+   "t": 327.615636,
+   "kind": "start",
+   "station": "toy-car-line-axle",
+   "unit": 16,
+   "phase": "work"
+  },
+  {
+   "t": 327.893572,
+   "kind": "finish",
+   "station": "toy-car-line-check",
+   "unit": 11,
+   "phase": "work"
+  },
+  {
+   "t": 327.893572,
+   "kind": "start",
+   "station": "toy-car-line-check",
+   "unit": 11,
+   "phase": "output"
+  },
+  {
+   "t": 329.235435,
+   "kind": "finish",
+   "station": "toy-car-line-drill",
+   "unit": 20,
+   "phase": "intake"
+  },
+  {
+   "t": 329.235435,
+   "kind": "start",
+   "station": "toy-car-line-drill",
+   "unit": 20,
+   "phase": "work"
+  },
+  {
+   "t": 332.893572,
+   "kind": "finish",
+   "station": "toy-car-line-check",
+   "unit": 11,
+   "phase": "output"
+  },
+  {
+   "t": 332.893572,
+   "kind": "exit",
+   "station": "toy-car-line-check",
+   "unit": 11
+  },
+  {
+   "t": 332.893572,
+   "kind": "arrive",
+   "station": "toy-car-line-check",
+   "unit": 12,
+   "source": "belt-2"
+  },
+  {
+   "t": 332.893572,
+   "kind": "start",
+   "station": "toy-car-line-check",
+   "unit": 12,
+   "phase": "intake"
+  },
+  {
+   "t": 334.65498,
+   "kind": "finish",
+   "station": "toy-car-line-drill",
+   "unit": 20,
+   "phase": "work"
+  },
+  {
+   "t": 334.65498,
+   "kind": "start",
+   "station": "toy-car-line-drill",
+   "unit": 20,
+   "phase": "output"
+  },
+  {
+   "t": 335.327368,
+   "kind": "finish",
+   "station": "toy-car-line-axle",
+   "unit": 16,
+   "phase": "work"
+  },
+  {
+   "t": 335.327368,
+   "kind": "start",
+   "station": "toy-car-line-axle",
+   "unit": 16,
+   "phase": "output"
+  },
+  {
+   "t": 336.527368,
+   "kind": "finish",
+   "station": "toy-car-line-axle",
+   "unit": 16,
+   "phase": "output"
+  },
+  {
+   "t": 336.527368,
+   "kind": "leave",
+   "station": "toy-car-line-axle",
+   "unit": 16,
+   "belt": "belt-2"
+  },
+  {
+   "t": 336.527368,
+   "kind": "wait",
+   "station": "toy-car-line-axle",
+   "reason": "Waiting for ST1 Drill axle holes"
+  },
+  {
+   "t": 337.85498,
+   "kind": "finish",
+   "station": "toy-car-line-drill",
+   "unit": 20,
+   "phase": "output"
+  },
+  {
+   "t": 337.85498,
+   "kind": "leave",
+   "station": "toy-car-line-drill",
+   "unit": 20,
+   "belt": "belt-1"
+  },
+  {
+   "t": 337.85498,
+   "kind": "wait",
+   "station": "toy-car-line-drill",
+   "reason": "Run complete: every unit released"
+  },
+  {
+   "t": 337.893572,
+   "kind": "finish",
+   "station": "toy-car-line-check",
+   "unit": 12,
+   "phase": "intake"
+  },
+  {
+   "t": 337.893572,
+   "kind": "start",
+   "station": "toy-car-line-check",
+   "unit": 12,
+   "phase": "work"
+  },
+  {
+   "t": 338.48038,
+   "kind": "arrive",
+   "station": "toy-car-line-axle",
+   "unit": 17,
+   "source": "belt-1"
+  },
+  {
+   "t": 338.48038,
+   "kind": "start",
+   "station": "toy-car-line-axle",
+   "unit": 17,
+   "phase": "intake"
+  },
+  {
+   "t": 339.68038,
+   "kind": "finish",
+   "station": "toy-car-line-axle",
+   "unit": 17,
+   "phase": "intake"
+  },
+  {
+   "t": 339.68038,
+   "kind": "start",
+   "station": "toy-car-line-axle",
+   "unit": 17,
+   "phase": "work"
+  },
+  {
+   "t": 343.028321,
+   "kind": "finish",
+   "station": "toy-car-line-check",
+   "unit": 12,
+   "phase": "work"
+  },
+  {
+   "t": 343.028321,
+   "kind": "start",
+   "station": "toy-car-line-check",
+   "unit": 12,
+   "phase": "output"
+  },
+  {
+   "t": 347.281538,
+   "kind": "finish",
+   "station": "toy-car-line-axle",
+   "unit": 17,
+   "phase": "work"
+  },
+  {
+   "t": 347.281538,
+   "kind": "start",
+   "station": "toy-car-line-axle",
+   "unit": 17,
+   "phase": "output"
+  },
+  {
+   "t": 348.028321,
+   "kind": "finish",
+   "station": "toy-car-line-check",
+   "unit": 12,
+   "phase": "output"
+  },
+  {
+   "t": 348.028321,
+   "kind": "exit",
+   "station": "toy-car-line-check",
+   "unit": 12
+  },
+  {
+   "t": 348.028321,
+   "kind": "arrive",
+   "station": "toy-car-line-check",
+   "unit": 13,
+   "source": "belt-2"
+  },
+  {
+   "t": 348.028321,
+   "kind": "start",
+   "station": "toy-car-line-check",
+   "unit": 13,
+   "phase": "intake"
+  },
+  {
+   "t": 348.481538,
+   "kind": "finish",
+   "station": "toy-car-line-axle",
+   "unit": 17,
+   "phase": "output"
+  },
+  {
+   "t": 348.481538,
+   "kind": "leave",
+   "station": "toy-car-line-axle",
+   "unit": 17,
+   "belt": "belt-2"
+  },
+  {
+   "t": 348.481538,
+   "kind": "wait",
+   "station": "toy-car-line-axle",
+   "reason": "Waiting for ST1 Drill axle holes"
+  },
+  {
+   "t": 350.572956,
+   "kind": "arrive",
+   "station": "toy-car-line-axle",
+   "unit": 18,
+   "source": "belt-1"
+  },
+  {
+   "t": 350.572956,
+   "kind": "start",
+   "station": "toy-car-line-axle",
+   "unit": 18,
+   "phase": "intake"
+  },
+  {
+   "t": 351.772956,
+   "kind": "finish",
+   "station": "toy-car-line-axle",
+   "unit": 18,
+   "phase": "intake"
+  },
+  {
+   "t": 351.772956,
+   "kind": "start",
+   "station": "toy-car-line-axle",
+   "unit": 18,
+   "phase": "work"
+  },
+  {
+   "t": 353.028321,
+   "kind": "finish",
+   "station": "toy-car-line-check",
+   "unit": 13,
+   "phase": "intake"
+  },
+  {
+   "t": 353.028321,
+   "kind": "start",
+   "station": "toy-car-line-check",
+   "unit": 13,
+   "phase": "work"
+  },
+  {
+   "t": 358.315178,
+   "kind": "finish",
+   "station": "toy-car-line-check",
+   "unit": 13,
+   "phase": "work"
+  },
+  {
+   "t": 358.315178,
+   "kind": "start",
+   "station": "toy-car-line-check",
+   "unit": 13,
+   "phase": "output"
+  },
+  {
+   "t": 359.628123,
+   "kind": "finish",
+   "station": "toy-car-line-axle",
+   "unit": 18,
+   "phase": "work"
+  },
+  {
+   "t": 359.628123,
+   "kind": "start",
+   "station": "toy-car-line-axle",
+   "unit": 18,
+   "phase": "output"
+  },
+  {
+   "t": 360.828123,
+   "kind": "finish",
+   "station": "toy-car-line-axle",
+   "unit": 18,
+   "phase": "output"
+  },
+  {
+   "t": 360.828123,
+   "kind": "leave",
+   "station": "toy-car-line-axle",
+   "unit": 18,
+   "belt": "belt-2"
+  },
+  {
+   "t": 360.828123,
+   "kind": "wait",
+   "station": "toy-car-line-axle",
+   "reason": "Waiting for ST1 Drill axle holes"
+  },
+  {
+   "t": 362.635435,
+   "kind": "arrive",
+   "station": "toy-car-line-axle",
+   "unit": 19,
+   "source": "belt-1"
+  },
+  {
+   "t": 362.635435,
+   "kind": "start",
+   "station": "toy-car-line-axle",
+   "unit": 19,
+   "phase": "intake"
+  },
+  {
+   "t": 363.315178,
+   "kind": "finish",
+   "station": "toy-car-line-check",
+   "unit": 13,
+   "phase": "output"
+  },
+  {
+   "t": 363.315178,
+   "kind": "exit",
+   "station": "toy-car-line-check",
+   "unit": 13
+  },
+  {
+   "t": 363.315178,
+   "kind": "arrive",
+   "station": "toy-car-line-check",
+   "unit": 14,
+   "source": "belt-2"
+  },
+  {
+   "t": 363.315178,
+   "kind": "start",
+   "station": "toy-car-line-check",
+   "unit": 14,
+   "phase": "intake"
+  },
+  {
+   "t": 363.835435,
+   "kind": "finish",
+   "station": "toy-car-line-axle",
+   "unit": 19,
+   "phase": "intake"
+  },
+  {
+   "t": 363.835435,
+   "kind": "start",
+   "station": "toy-car-line-axle",
+   "unit": 19,
+   "phase": "work"
+  },
+  {
+   "t": 368.315178,
+   "kind": "finish",
+   "station": "toy-car-line-check",
+   "unit": 14,
+   "phase": "intake"
+  },
+  {
+   "t": 368.315178,
+   "kind": "start",
+   "station": "toy-car-line-check",
+   "unit": 14,
+   "phase": "work"
+  },
+  {
+   "t": 371.644391,
+   "kind": "finish",
+   "station": "toy-car-line-axle",
+   "unit": 19,
+   "phase": "work"
+  },
+  {
+   "t": 371.644391,
+   "kind": "start",
+   "station": "toy-car-line-axle",
+   "unit": 19,
+   "phase": "output"
+  },
+  {
+   "t": 372.844391,
+   "kind": "finish",
+   "station": "toy-car-line-axle",
+   "unit": 19,
+   "phase": "output"
+  },
+  {
+   "t": 372.844391,
+   "kind": "leave",
+   "station": "toy-car-line-axle",
+   "unit": 19,
+   "belt": "belt-2"
+  },
+  {
+   "t": 372.844391,
+   "kind": "wait",
+   "station": "toy-car-line-axle",
+   "reason": "Waiting for ST1 Drill axle holes"
+  },
+  {
+   "t": 373.356739,
+   "kind": "finish",
+   "station": "toy-car-line-check",
+   "unit": 14,
+   "phase": "work"
+  },
+  {
+   "t": 373.356739,
+   "kind": "start",
+   "station": "toy-car-line-check",
+   "unit": 14,
+   "phase": "output"
+  },
+  {
+   "t": 374.85498,
+   "kind": "arrive",
+   "station": "toy-car-line-axle",
+   "unit": 20,
+   "source": "belt-1"
+  },
+  {
+   "t": 374.85498,
+   "kind": "start",
+   "station": "toy-car-line-axle",
+   "unit": 20,
+   "phase": "intake"
+  },
+  {
+   "t": 376.05498,
+   "kind": "finish",
+   "station": "toy-car-line-axle",
+   "unit": 20,
+   "phase": "intake"
+  },
+  {
+   "t": 376.05498,
+   "kind": "start",
+   "station": "toy-car-line-axle",
+   "unit": 20,
+   "phase": "work"
+  },
+  {
+   "t": 378.356739,
+   "kind": "finish",
+   "station": "toy-car-line-check",
+   "unit": 14,
+   "phase": "output"
+  },
+  {
+   "t": 378.356739,
+   "kind": "exit",
+   "station": "toy-car-line-check",
+   "unit": 14
+  },
+  {
+   "t": 378.356739,
+   "kind": "arrive",
+   "station": "toy-car-line-check",
+   "unit": 15,
+   "source": "belt-2"
+  },
+  {
+   "t": 378.356739,
+   "kind": "start",
+   "station": "toy-car-line-check",
+   "unit": 15,
+   "phase": "intake"
+  },
+  {
+   "t": 383.356739,
+   "kind": "finish",
+   "station": "toy-car-line-check",
+   "unit": 15,
+   "phase": "intake"
+  },
+  {
+   "t": 383.356739,
+   "kind": "start",
+   "station": "toy-car-line-check",
+   "unit": 15,
+   "phase": "work"
+  },
+  {
+   "t": 384.002333,
+   "kind": "finish",
+   "station": "toy-car-line-axle",
+   "unit": 20,
+   "phase": "work"
+  },
+  {
+   "t": 384.002333,
+   "kind": "start",
+   "station": "toy-car-line-axle",
+   "unit": 20,
+   "phase": "output"
+  },
+  {
+   "t": 385.202333,
+   "kind": "finish",
+   "station": "toy-car-line-axle",
+   "unit": 20,
+   "phase": "output"
+  },
+  {
+   "t": 385.202333,
+   "kind": "leave",
+   "station": "toy-car-line-axle",
+   "unit": 20,
+   "belt": "belt-2"
+  },
+  {
+   "t": 385.202333,
+   "kind": "wait",
+   "station": "toy-car-line-axle",
+   "reason": "Waiting for ST1 Drill axle holes"
+  },
+  {
+   "t": 388.55661,
+   "kind": "finish",
+   "station": "toy-car-line-check",
+   "unit": 15,
+   "phase": "work"
+  },
+  {
+   "t": 388.55661,
+   "kind": "start",
+   "station": "toy-car-line-check",
+   "unit": 15,
+   "phase": "output"
+  },
+  {
+   "t": 393.55661,
+   "kind": "finish",
+   "station": "toy-car-line-check",
+   "unit": 15,
+   "phase": "output"
+  },
+  {
+   "t": 393.55661,
+   "kind": "exit",
+   "station": "toy-car-line-check",
+   "unit": 15
+  },
+  {
+   "t": 393.55661,
+   "kind": "arrive",
+   "station": "toy-car-line-check",
+   "unit": 16,
+   "source": "belt-2"
+  },
+  {
+   "t": 393.55661,
+   "kind": "start",
+   "station": "toy-car-line-check",
+   "unit": 16,
+   "phase": "intake"
+  },
+  {
+   "t": 398.55661,
+   "kind": "finish",
+   "station": "toy-car-line-check",
+   "unit": 16,
+   "phase": "intake"
+  },
+  {
+   "t": 398.55661,
+   "kind": "start",
+   "station": "toy-car-line-check",
+   "unit": 16,
+   "phase": "work"
+  },
+  {
+   "t": 403.706694,
+   "kind": "finish",
+   "station": "toy-car-line-check",
+   "unit": 16,
+   "phase": "work"
+  },
+  {
+   "t": 403.706694,
+   "kind": "start",
+   "station": "toy-car-line-check",
+   "unit": 16,
+   "phase": "output"
+  },
+  {
+   "t": 408.706694,
+   "kind": "finish",
+   "station": "toy-car-line-check",
+   "unit": 16,
+   "phase": "output"
+  },
+  {
+   "t": 408.706694,
+   "kind": "exit",
+   "station": "toy-car-line-check",
+   "unit": 16
+  },
+  {
+   "t": 408.706694,
+   "kind": "arrive",
+   "station": "toy-car-line-check",
+   "unit": 17,
+   "source": "belt-2"
+  },
+  {
+   "t": 408.706694,
+   "kind": "start",
+   "station": "toy-car-line-check",
+   "unit": 17,
+   "phase": "intake"
+  },
+  {
+   "t": 413.706694,
+   "kind": "finish",
+   "station": "toy-car-line-check",
+   "unit": 17,
+   "phase": "intake"
+  },
+  {
+   "t": 413.706694,
+   "kind": "start",
+   "station": "toy-car-line-check",
+   "unit": 17,
+   "phase": "work"
+  },
+  {
+   "t": 418.923363,
+   "kind": "finish",
+   "station": "toy-car-line-check",
+   "unit": 17,
+   "phase": "work"
+  },
+  {
+   "t": 418.923363,
+   "kind": "start",
+   "station": "toy-car-line-check",
+   "unit": 17,
+   "phase": "output"
+  },
+  {
+   "t": 423.923363,
+   "kind": "finish",
+   "station": "toy-car-line-check",
+   "unit": 17,
+   "phase": "output"
+  },
+  {
+   "t": 423.923363,
+   "kind": "exit",
+   "station": "toy-car-line-check",
+   "unit": 17
+  },
+  {
+   "t": 423.923363,
+   "kind": "arrive",
+   "station": "toy-car-line-check",
+   "unit": 18,
+   "source": "belt-2"
+  },
+  {
+   "t": 423.923363,
+   "kind": "start",
+   "station": "toy-car-line-check",
+   "unit": 18,
+   "phase": "intake"
+  },
+  {
+   "t": 428.923363,
+   "kind": "finish",
+   "station": "toy-car-line-check",
+   "unit": 18,
+   "phase": "intake"
+  },
+  {
+   "t": 428.923363,
+   "kind": "start",
+   "station": "toy-car-line-check",
+   "unit": 18,
+   "phase": "work"
+  },
+  {
+   "t": 433.984062,
+   "kind": "finish",
+   "station": "toy-car-line-check",
+   "unit": 18,
+   "phase": "work"
+  },
+  {
+   "t": 433.984062,
+   "kind": "start",
+   "station": "toy-car-line-check",
+   "unit": 18,
+   "phase": "output"
+  },
+  {
+   "t": 438.984062,
+   "kind": "finish",
+   "station": "toy-car-line-check",
+   "unit": 18,
+   "phase": "output"
+  },
+  {
+   "t": 438.984062,
+   "kind": "exit",
+   "station": "toy-car-line-check",
+   "unit": 18
+  },
+  {
+   "t": 438.984062,
+   "kind": "arrive",
+   "station": "toy-car-line-check",
+   "unit": 19,
+   "source": "belt-2"
+  },
+  {
+   "t": 438.984062,
+   "kind": "start",
+   "station": "toy-car-line-check",
+   "unit": 19,
+   "phase": "intake"
+  },
+  {
+   "t": 443.984062,
+   "kind": "finish",
+   "station": "toy-car-line-check",
+   "unit": 19,
+   "phase": "intake"
+  },
+  {
+   "t": 443.984062,
+   "kind": "start",
+   "station": "toy-car-line-check",
+   "unit": 19,
+   "phase": "work"
+  },
+  {
+   "t": 449.243426,
+   "kind": "finish",
+   "station": "toy-car-line-check",
+   "unit": 19,
+   "phase": "work"
+  },
+  {
+   "t": 449.243426,
+   "kind": "start",
+   "station": "toy-car-line-check",
+   "unit": 19,
+   "phase": "output"
+  },
+  {
+   "t": 454.243426,
+   "kind": "finish",
+   "station": "toy-car-line-check",
+   "unit": 19,
+   "phase": "output"
+  },
+  {
+   "t": 454.243426,
+   "kind": "reject",
+   "station": "toy-car-line-check",
+   "unit": 19,
+   "reason": "scrap"
+  },
+  {
+   "t": 454.243426,
+   "kind": "arrive",
+   "station": "toy-car-line-check",
+   "unit": 20,
+   "source": "belt-2"
+  },
+  {
+   "t": 454.243426,
+   "kind": "start",
+   "station": "toy-car-line-check",
+   "unit": 20,
+   "phase": "intake"
+  },
+  {
+   "t": 459.243426,
+   "kind": "finish",
+   "station": "toy-car-line-check",
+   "unit": 20,
+   "phase": "intake"
+  },
+  {
+   "t": 459.243426,
+   "kind": "start",
+   "station": "toy-car-line-check",
+   "unit": 20,
+   "phase": "work"
+  },
+  {
+   "t": 464.511622,
+   "kind": "finish",
+   "station": "toy-car-line-check",
+   "unit": 20,
+   "phase": "work"
+  },
+  {
+   "t": 464.511622,
+   "kind": "start",
+   "station": "toy-car-line-check",
+   "unit": 20,
+   "phase": "output"
+  },
+  {
+   "t": 469.511622,
+   "kind": "finish",
+   "station": "toy-car-line-check",
+   "unit": 20,
+   "phase": "output"
+  },
+  {
+   "t": 469.511622,
+   "kind": "exit",
+   "station": "toy-car-line-check",
+   "unit": 20
+  }
+ ],
+ "summary": {
+  "finished": true,
+  "makespan": 469.5116,
+  "released": 20,
+  "exited": 19,
+  "rejected": 1,
+  "inProcess": 0,
+  "throughputPerHour": 145.6833,
+  "taktSeconds": 19.9856,
+  "steadyPerHour": 180.1301,
+  "leadTime": {
+   "mean": 128.3922,
+   "min": 109.7716,
+   "max": 205.84
+  },
+  "wip": {
+   "mean": 5.4953,
+   "max": 10
+  },
+  "belts": {
+   "belt-1": {
+    "maxUnits": 4,
+    "fullSeconds": 0
+   },
+   "belt-2": {
+    "maxUnits": 5,
+    "fullSeconds": 0
+   }
+  },
+  "stations": {
+   "toy-car-line-drill": {
+    "units": 20,
+    "busy": 241.8393,
+    "starved": 0.0,
+    "blocked": 0,
+    "down": 96.0157,
+    "breakdowns": 1,
+    "utilisation": 0.5151
+   },
+   "toy-car-line-axle": {
+    "units": 20,
+    "busy": 202.4727,
+    "starved": 178.2881,
+    "blocked": 0,
+    "down": 4.4415,
+    "breakdowns": 1,
+    "utilisation": 0.4312
+   },
+   "toy-car-line-check": {
+    "units": 20,
+    "busy": 303.1546,
+    "starved": 166.3571,
+    "blocked": 0,
+    "down": 0,
+    "breakdowns": 0,
+    "utilisation": 0.6457
+   }
+  },
+  "bottleneck": "toy-car-line-drill",
+  "bottleneckKind": "station"
+ }
+}
