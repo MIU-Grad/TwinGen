@@ -1,8 +1,11 @@
 import * as THREE from 'three';
-import { Pause, Play, X, createElement } from 'lucide';
+import { Pause, Play, Save, Undo2, X, createElement } from 'lucide';
 import { SelectionHighlight } from '../studio/SelectionHighlight.js';
+import { rememberLastScene } from '../studio/SceneStore.js';
+import { LinePreview } from './LinePreview.js';
+import { act, lineState, listed, openLine } from './editorApi.js';
 import { loadLineSpecs } from './lineSpecs.js';
-import { partPath } from './partPath.js';
+import { objectAt, partPath, stepsTo } from './partPath.js';
 import './partEditor.css';
 
 /*
@@ -11,6 +14,11 @@ import './partEditor.css';
  * names a part; clicking selects it and opens a panel beside it with its path (each level can be
  * chosen instead), its spec entry and a box for the change in words.
  *
+ * The change is made by the agent server (editorApi.js, agent/editor/): it answers with a version
+ * of the line that passed its checks, which is shown in place of the line (LinePreview.js) until
+ * the user keeps it, asks again or discards it. Kept edits can be undone, and Save line writes
+ * them as a line of its own. Without the server a part can still be looked at.
+ *
  *   const editor = new PartEditor({ view, builtIn });   the shared view, and BuiltInScenes
  *   editor.enter() / exit()     the open scene must be a generated line
  *   editor.update()             every frame: the panel follows its part
@@ -18,6 +26,15 @@ import './partEditor.css';
 const OWNER = 'part-editor';
 const PANEL_GAP = 18; // px between the part and its panel
 const EDGE = 12; // px kept free at the edges of the view
+
+const POLL_MS = 600;
+const MAX_MESHES = 24; // described to the model
+
+const STAGES = {
+  asking: 'Working out the change',
+  checking: 'Building the line with it and running it to the end, to check that nothing else changed',
+  repairing: 'The check found a problem. Correcting it',
+};
 
 const KINDS = { station: 'Station', equipment: 'Machine', tool: 'Tool', product: 'Product', part: 'Part' };
 
@@ -43,6 +60,9 @@ function isShown(object) {
   return true;
 }
 
+const list = (items) => el('ul', '', ...items.map((item) => el('li', '', item)));
+const plural = (count, noun) => `${count} ${noun}${count === 1 ? '' : 's'}`;
+
 const metres = (size) => `${size.map((value) => Number(value.toFixed(3))).join(' × ')} m`;
 
 export class PartEditor {
@@ -65,12 +85,22 @@ export class PartEditor {
     const { active } = this.builtIn;
     if (this.active || !active) return;
     const ticket = ++this.ticket;
-    const specs = await loadLineSpecs(active.entry.id);
-    // Another scene was opened, or editing ended, while the specs loaded.
+    let state;
+    try {
+      state = await openLine(active.entry.id);
+      if (state.offline) state = { ...state, ...(await loadLineSpecs(active.entry.id)) };
+    } catch (error) {
+      this.view.status.error(`This line can't be edited: ${error.message}`);
+      return;
+    }
+    // Another scene was opened, or editing ended, while the line loaded.
     if (ticket !== this.ticket || this.builtIn.active !== active) return;
     this.active = true;
+    this.line = active.entry.id;
+    this.preview = new LinePreview({ builtIn: this.builtIn });
     this.runtime = active.runtime;
-    this.stations = specs.stations.map((station, index) => ({ ...station, root: this.runtime.stationRoots[index] }));
+    this.take(state);
+    if (!['running', 'ready'].includes(this.job?.status)) this.job = null;
     this.setRunning(false);
     this.title.textContent = active.entry.name;
     this.bar.hidden = false;
@@ -83,6 +113,12 @@ export class PartEditor {
       hover: (hit, event) => this.hover(hit?.object ?? null, event),
       onRelease: () => this.exit(),
     });
+    // Edits kept earlier and not saved yet, and an edit still being made.
+    await this.task(async () => {
+      if (this.job) this.choose(this.job.choice);
+      await this.showVersion(this.shownFolder);
+      if (this.job?.status === 'running') await this.followJob();
+    });
   }
 
   exit() {
@@ -92,6 +128,8 @@ export class PartEditor {
     this.select(null);
     this.hover(null);
     this.bar.hidden = true;
+    this.job = null;
+    this.preview.close();
     this.builtIn.held = false;
     delete document.body.dataset.partEditing;
     document.removeEventListener('keydown', this.onKey);
@@ -106,14 +144,198 @@ export class PartEditor {
     this.builtIn.held = !running;
     if (running && !this.runtime.latest?.running) this.runtime.start();
     this.runButton.replaceChildren(createElement(running ? Pause : Play, { width: 15, height: 15, 'stroke-width': 1.75, 'aria-hidden': 'true' }), running ? 'Pause' : 'Run');
-    this.state.textContent = running ? 'Running' : 'Paused';
+    this.stateText.textContent = running ? 'Running' : 'Paused';
   }
 
   key(event) {
     if (event.key !== 'Escape') return;
     event.preventDefault();
+    if (this.locked) return;
     if (this.path) this.select(null);
     else this.exit();
+  }
+
+  // ---- The line's versions -------------------------------------------------------------------
+
+  /** An edit is being made, or waits for an answer: the choice of part stays as it is. */
+  get locked() {
+    return this.working || this.job?.status === 'running' || this.job?.status === 'ready';
+  }
+
+  /** The folder to show: the candidate, else the edits kept so far, else (null) the line as built. */
+  get shownFolder() {
+    return (this.job?.status === 'ready' && this.job.folder) || this.state.folder || null;
+  }
+
+  /** Chooses the part an edit was asked for before the page was left. */
+  choose({ station, path, all }) {
+    const top = station ? this.stations.find((item) => item.folder === station)?.root : this.runtime.root;
+    const object = this.find(top, path) ?? top;
+    this.path = this.describe(object) ?? { object, place: 'station', product: !station, levels: [{ object, id: object.name, name: path.at(-1)?.name ?? object.name, kind: 'station', alike: [object] }] };
+    this.level = Math.max(0, this.path.levels.findIndex((level) => level.object === object));
+    this.all = all;
+  }
+
+  /**
+   * The same part in the version shown now; the nearest part above it when an edit removed it. A
+   * product may have moved on to another station, so then any one of its name will do.
+   */
+  find(top, path) {
+    for (let length = path.length; length > 0; length -= 1) {
+      const object = objectAt(top, path.slice(0, length));
+      if (object) return object;
+    }
+    let found = null;
+    this.runtime.root.traverse((object) => { if (path.length && object.name === path.at(-1).name) found ??= object; });
+    return found;
+  }
+
+  /** The line as the server has it now. */
+  take(state) {
+    this.state = state;
+    this.job = state.job ?? null;
+    this.bindStations();
+    this.renderBar();
+  }
+
+  bindStations() {
+    this.stations = this.state.stations.map((station, index) => ({ ...station, root: this.runtime.stationRoots[index] }));
+  }
+
+  /** Shows a version, with the same part chosen in it. */
+  async showVersion(folder) {
+    const { ticket } = this;
+    const level = this.path?.levels[this.level];
+    const chosen = level && { ...stepsTo(level.object, this), all: this.all };
+    const at = this.stations.indexOf(chosen?.station);
+    this.hover(null);
+    this.selectTint.clear();
+    const runtime = await this.preview.show(folder ?? null);
+    if (!runtime || ticket !== this.ticket) return;
+    this.runtime = runtime;
+    this.bindStations();
+    if (chosen) {
+      const top = chosen.station ? this.stations[at].root : runtime.root;
+      const object = chosen.path.length ? this.find(top, chosen.path) : top;
+      const path = object && this.describe(object);
+      // Not there at this moment (a finished car): the panel keeps what was chosen.
+      if (path) {
+        this.path = path;
+        this.level = Math.max(0, path.levels.findIndex((item) => item.object === object));
+        this.all = chosen.all;
+      }
+    }
+    this.setRunning(this.running);
+    this.renderPanel();
+    this.tint();
+  }
+
+  /** Runs one action with the buttons off; what goes wrong is said in the panel. */
+  async task(work) {
+    if (this.working) return;
+    const { ticket } = this;
+    this.working = true;
+    this.renderPanel();
+    this.renderBar();
+    try {
+      await work();
+    } catch (error) {
+      if (ticket === this.ticket) this.say(error.message, 'bad');
+    } finally {
+      this.working = false;
+      if (ticket === this.ticket && this.active) {
+        this.renderPanel();
+        this.renderBar();
+      }
+    }
+  }
+
+  /** A line of text for the user, in the panel when a part is chosen and in the bar otherwise. */
+  say(text, tone = '') {
+    this.message = text && { text, tone };
+    this.renderPanel();
+    this.renderBar();
+  }
+
+  send() {
+    const request = this.request.value.trim();
+    if (!request || this.job?.status === 'running') return undefined;
+    const body = { ...this.describeChoice(), request };
+    return this.task(async () => {
+      this.message = null;
+      this.take(await act(this.line, 'edit', body));
+      await this.followJob();
+    });
+  }
+
+  async followJob() {
+    const { ticket, line } = this;
+    while (this.job?.status === 'running') {
+      this.renderPanel();
+      await new Promise((resolve) => { setTimeout(resolve, POLL_MS); });
+      const state = await lineState(line);
+      if (ticket !== this.ticket) return;
+      this.take(state);
+    }
+    const { job } = this;
+    const last = this.preview.folder;
+    await this.showVersion(this.shownFolder);
+    if (last !== this.preview.folder && last !== this.state.folder) this.preview.forget(last);
+    if (ticket !== this.ticket) return;
+    if (job?.status === 'ready') this.request.value = '';
+  }
+
+  /** Keep, discard or undo: the server answers with the line as it then is. */
+  answer(action, body) {
+    return this.task(async () => {
+      const { ticket } = this;
+      const candidate = this.job?.folder;
+      const state = await act(this.line, action, body);
+      if (ticket !== this.ticket) return;
+      this.message = null;
+      this.take(state);
+      await this.showVersion(this.shownFolder);
+      if (action === 'discard') this.preview.forget(candidate);
+    });
+  }
+
+  stop() {
+    // The job ends as 'stopped'; followJob sees it.
+    act(this.line, 'stop').catch((error) => this.say(error.message, 'bad'));
+  }
+
+  save() {
+    return this.task(async () => {
+      const { saved } = await act(this.line, 'save');
+      // New files make the dev server reload the page by itself, so this comes first.
+      rememberLastScene(`builtin:${saved}`);
+      this.say(`Saved as ${saved}. Opening it…`);
+      if (await listed(saved)) window.location.assign(`${window.location.pathname}?scene=${saved}`);
+      else this.say(`Saved as ${saved}. Reload the page to open it.`);
+    });
+  }
+
+  /** The chosen part as the server and the model need it. */
+  describeChoice() {
+    const level = this.path.levels[this.level];
+    const { station, path } = stepsTo(level.object, this);
+    const meshes = [];
+    const size = (object) => this.box.setFromObject(object).getSize(this.corner).toArray();
+    level.object.traverse((object) => {
+      if (!object.isMesh || object.userData.helper || meshes.length >= MAX_MESHES) return;
+      const material = [object.material].flat()[0];
+      meshes.push({ name: object.name, size: size(object), color: material.color && `#${material.color.getHexString()}`, metalness: material.metalness, roughness: material.roughness });
+    });
+    return {
+      station: this.path.product ? null : station?.folder ?? null,
+      product: this.path.product,
+      path,
+      name: level.name,
+      all: this.all,
+      count: level.alike.length,
+      size: size(level.object),
+      meshes,
+    };
   }
 
   // ---- Pointing and choosing -----------------------------------------------------------------
@@ -123,9 +345,10 @@ export class PartEditor {
   }
 
   hover(object, event) {
-    const path = this.describe(object);
-    if (this.hovered !== object) {
-      this.hovered = object;
+    const path = this.locked ? null : this.describe(object);
+    const tinted = path ? object : null;
+    if (this.hovered !== tinted) {
+      this.hovered = tinted;
       this.hoverTint.set(path ? [object] : []);
     }
     this.label.hidden = !path;
@@ -138,6 +361,9 @@ export class PartEditor {
   }
 
   select(object) {
+    if (this.active && this.locked) return;
+    if (this.job) this.job = null; // a refusal or an error of the part chosen before
+    this.message = null;
     this.path = this.describe(object);
     this.panel.hidden = !this.path;
     if (!this.path) {
@@ -165,17 +391,22 @@ export class PartEditor {
     return this.all ? level.alike : [level.object];
   }
 
+  /** The tint marks what is chosen, but would hide the very colour a preview is about. */
   tint() {
-    this.selectTint.set(this.targets);
+    this.selectTint.set(this.job?.status === 'ready' ? [] : this.targets);
   }
 
   // ---- The panel -----------------------------------------------------------------------------
 
   buildDom() {
     this.title = el('strong', '');
-    this.state = el('span', 'pe-state');
+    this.stateText = el('span', 'pe-state');
     this.runButton = button('pe-button', '', () => this.setRunning(!this.running));
-    this.bar = el('div', 'pe-bar', el('span', 'pe-bar-label', 'Editing'), this.title, this.state, this.runButton, button('pe-button', 'Done', () => this.exit()));
+    this.undoButton = button('pe-button', 'Undo', () => this.answer('undo'), Undo2);
+    this.saveButton = button('pe-button is-primary', 'Save line', () => this.save(), Save);
+    this.barNote = el('span', 'pe-bar-label');
+    this.barNote.setAttribute('role', 'status');
+    this.bar = el('div', 'pe-bar', el('span', 'pe-bar-label', 'Editing'), this.title, this.barNote, this.stateText, this.runButton, this.undoButton, this.saveButton, button('pe-button', 'Done', () => this.exit()));
     this.bar.hidden = true;
 
     this.label = el('div', 'scene-hover-label pe-label');
@@ -198,37 +429,135 @@ export class PartEditor {
     this.request.rows = 3;
     this.request.maxLength = 1000;
     this.request.setAttribute('aria-label', 'What should change');
-    this.request.placeholder = 'How should it look? e.g. make it dark red and 10 cm taller';
-    this.send = button('pe-button is-primary', 'Preview change', () => {});
-    this.send.disabled = true;
-    const close = button('pe-close', '', () => this.select(null), X);
-    close.setAttribute('aria-label', 'Close');
-    this.panel = el('section', 'pe-panel', el('div', 'pe-head', this.crumbs, close), this.facts, this.allRow, this.request, this.note, el('div', 'pe-actions', this.send));
+    this.request.addEventListener('input', () => this.renderActions());
+    this.request.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
+      event.preventDefault();
+      this.send();
+    });
+    this.sendButton = button('pe-button is-primary', 'Preview change', () => this.send());
+    this.stopButton = button('pe-button', 'Stop', () => this.stop());
+    this.discardButton = button('pe-button', 'Discard', () => this.answer('discard', { n: this.job.n }));
+    this.keepButton = button('pe-button is-primary', 'Keep', () => this.answer('keep', { n: this.job.n }));
+    // What an edit did, or why there is none.
+    this.result = el('div', 'pe-result');
+    this.result.setAttribute('role', 'status');
+    this.beforeButton = button('pe-toggle', 'Before', () => this.compare(this.state.folder));
+    this.afterButton = button('pe-toggle', 'After', () => this.compare(this.job.folder));
+    this.toggle = el('div', 'pe-compare', this.beforeButton, this.afterButton);
+    this.toggle.setAttribute('role', 'group');
+    this.toggle.setAttribute('aria-label', 'Compare');
+    this.closeButton = button('pe-close', '', () => this.select(null), X);
+    this.closeButton.setAttribute('aria-label', 'Close');
+    this.panel = el('section', 'pe-panel', el('div', 'pe-head', this.crumbs, this.closeButton), this.facts, this.allRow, this.result, this.toggle, this.request, this.note, el('div', 'pe-actions', this.stopButton, this.discardButton, this.sendButton, this.keepButton));
     this.panel.setAttribute('aria-label', 'Change this part');
     this.panel.hidden = true;
     this.stage = el('div', 'pe-stage');
     this.view.container.append(this.stage, this.bar, this.label, this.panel);
   }
 
+  /** The same line before and after the edit. */
+  compare(folder) {
+    return this.task(() => this.showVersion(folder));
+  }
+
+  renderBar() {
+    if (!this.active) return;
+    const { edits = [] } = this.state;
+    const busy = Boolean(this.locked);
+    this.barNote.textContent = this.message && !this.path ? this.message.text : edits.length ? plural(edits.length, 'edit') : '';
+    this.barNote.title = edits.map((edit) => edit.request).reverse().join('\n');
+    this.undoButton.hidden = !edits.length;
+    this.saveButton.hidden = !edits.length;
+    this.undoButton.disabled = busy;
+    this.saveButton.disabled = busy;
+  }
+
+  renderActions() {
+    const { status } = this.job ?? {};
+    const ready = status === 'ready';
+    const running = status === 'running';
+    const cannot = Boolean(this.state.offline) || this.path.place === 'line' || this.working;
+    this.request.disabled = cannot || running;
+    this.sendButton.hidden = running;
+    this.sendButton.disabled = cannot || !this.request.value.trim();
+    this.sendButton.lastChild.textContent = ready ? 'Try again' : 'Preview change';
+    this.sendButton.classList.toggle('is-primary', !ready);
+    this.stopButton.hidden = !running;
+    this.discardButton.hidden = !ready;
+    this.keepButton.hidden = !ready;
+    this.discardButton.disabled = this.working;
+    this.keepButton.disabled = this.working;
+    this.closeButton.hidden = Boolean(this.locked);
+    this.toggle.hidden = !ready;
+    this.beforeButton.disabled = this.working;
+    this.afterButton.disabled = this.working;
+  }
+
+  /** What the last edit did, is doing, or why it didn't happen. */
+  renderResult() {
+    const { job, message } = this;
+    const parts = [];
+    let tone = '';
+    if (message) {
+      parts.push(el('p', '', message.text));
+      tone = message.tone;
+    } else if (job?.status === 'running') {
+      const seconds = Math.max(0, Math.round((Date.now() - new Date(job.startedAt)) / 1000));
+      parts.push(el('p', '', `“${job.request}”`), el('p', 'pe-progress', `${STAGES[job.stage] ?? 'Starting'}… ${seconds} s`));
+    } else if (job?.status === 'ready') {
+      tone = 'good';
+      parts.push(el('p', '', job.message));
+      if (job.also.length) parts.push(el('p', 'pe-also', `Changed with it: ${job.also.slice(0, 5).join(', ')}${job.also.length > 5 ? ` and ${job.also.length - 5} more` : ''}.`));
+      if (job.lines.length) parts.push(el('details', '', el('summary', '', `${plural(job.lines.length, 'line')} of the spec`), list(job.lines)));
+    } else if (job?.status === 'refused') {
+      tone = 'warn';
+      parts.push(el('p', '', job.message));
+    } else if (job?.status === 'failed') {
+      tone = 'bad';
+      parts.push(el('p', '', job.error));
+    } else if (job?.status === 'stopped') parts.push(el('p', '', 'Stopped. Nothing was changed.'));
+    this.result.hidden = !parts.length;
+    this.result.className = `pe-result${tone && ` is-${tone}`}`;
+    // The details stay open while the panel is drawn again.
+    const open = this.result.querySelector('details')?.open;
+    this.result.replaceChildren(...parts);
+    if (open && this.result.querySelector('details')) this.result.querySelector('details').open = true;
+  }
+
+  noteText() {
+    if (this.path.place === 'line') return 'This belt joins two stations. The program builds it from the line spec, so it can’t be edited here yet.';
+    if (this.state.offline) return this.state.offline;
+    if (this.job?.status === 'ready') return 'Keep it, or say what is not right yet.';
+    const { runsOn, model } = this.state.crew;
+    const by = runsOn === 'mock' ? 'On Mock: only the saved edits can be replayed (Crew page).' : `Claude ${model[0].toUpperCase()}${model.slice(1)}, on your plan. Looks only: what the line does stays the same.`;
+    return this.path.product ? `This is the product: every station will show the change. ${by}` : by;
+  }
+
   renderPanel() {
-    const { levels, place, product } = this.path;
+    this.panel.hidden = !this.path;
+    if (!this.path) return;
+    const { levels } = this.path;
     const level = levels[this.level];
     this.crumbs.replaceChildren(...levels.map((item, index) => {
       const crumb = button('pe-crumb', item.name, () => this.chooseLevel(index));
+      crumb.disabled = Boolean(this.locked);
       crumb.title = `${KINDS[item.kind]}: ${item.id}`;
       if (index === this.level) crumb.setAttribute('aria-current', 'true');
       return crumb;
     }));
     const size = this.box.setFromObject(level.object).getSize(this.corner).toArray();
     this.facts.textContent = `${KINDS[level.kind]} · ${metres(size)}`;
-    this.allInput.checked = false;
+    this.allInput.checked = this.all;
+    this.allInput.disabled = Boolean(this.locked);
     this.allRow.hidden = level.alike.length < 2;
     this.allText.textContent = `All ${level.alike.length} “${level.name}” here`;
-    const note = place === 'line'
-      ? 'This belt joins two stations. The program builds it from the line spec, so it can’t be edited here yet.'
-      : product ? 'This is the product: every station of the line will show the change.' : 'The editor agent isn’t connected yet. This step is for trying the selection.';
-    this.note.textContent = note;
-    this.request.disabled = place === 'line';
+    this.renderResult();
+    this.note.textContent = this.noteText();
+    const shown = this.preview.folder;
+    this.beforeButton.setAttribute('aria-pressed', String(shown === (this.state.folder ?? null)));
+    this.afterButton.setAttribute('aria-pressed', String(shown === this.job?.folder));
+    this.renderActions();
   }
 
   // ---- Every frame ---------------------------------------------------------------------------
@@ -236,9 +565,10 @@ export class PartEditor {
   update() {
     if (!this.active || !this.path) return;
     const { object } = this.path.levels[this.level];
-    // A car that was finished, or a part a station took away, is no longer in the scene.
+    // A car that was finished, or a part a station took away, is no longer in the scene. The panel
+    // of an edit stays where it is until it is answered.
     if (!this.describe(object)) {
-      this.select(null);
+      if (!this.locked) this.select(null);
       return;
     }
     const { clientWidth: width, clientHeight: height } = this.view.container;

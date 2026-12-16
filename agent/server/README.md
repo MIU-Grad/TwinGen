@@ -60,9 +60,23 @@ An action that would collide with work already running answers 409.
 
 ## Under docker compose
 
-The app container can't reach a server that listens on the host's 127.0.0.1. Either run
-`npm run dev` on the host for the Station Builder, or start the server on the Docker bridge address and
-point the dev server at it:
+With Docker Desktop (Windows, macOS) `docker compose up` and `npm run agent` are all that is needed,
+once the app container knows where the server is. Put this in `docker-compose.override.yml` beside
+`docker-compose.yml` (compose reads it by itself; the polling is for Windows, where file changes don't
+reach the container):
+
+```yaml
+services:
+  app:
+    environment:
+      TWINGEN_AGENT_URL: "http://host.docker.internal:5175"
+      CHOKIDAR_USEPOLLING: "true"
+      CHOKIDAR_INTERVAL: "1000"
+```
+
+On Linux the container can't reach a server that listens on the host's 127.0.0.1. Either run
+`npm run dev` on the host, or start the server on the Docker bridge address and point the dev server
+at it:
 
 ```bash
 TWINGEN_AGENT_HOST=172.17.0.1 npm run agent
@@ -71,6 +85,15 @@ TWINGEN_AGENT_HOST=172.17.0.1 npm run agent
 
 Never set `TWINGEN_AGENT_HOST=0.0.0.0`: anyone on the network could then start runs on your
 subscription.
+
+## The part editor
+
+*Edit line* in the 3D view (D45, section 27 of docs/STATION_BUILDER_AGENT.md) works on any generated
+line through `/agent-api/lines/<line>` (`agent/editor/`). It doesn't use the sandbox: it runs Claude
+Code of this computer, with your own sign-in and without any tools. It looks for `claude` on the PATH,
+in `~/.local/bin` and in the VS Code extension; `TWINGEN_CLAUDE=<path>` names another. Versions being
+edited are in `src/station/drafts/`, the list of them and the log of every edit with its cost in
+`agent/edits/` (both git-ignored).
 
 ## Tests
 

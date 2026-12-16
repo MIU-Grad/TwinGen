@@ -7,7 +7,7 @@ import { VIEWS } from '../verify/TestAddress.js';
 import st2 from '../station/printer-line/st2-frame/spec.json';
 
 const STATIONS = fileURLToPath(new URL('../station/', import.meta.url));
-const specFiles = readdirSync(STATIONS, { recursive: true }).filter((file) => path.basename(file) === 'spec.json');
+const specFiles = readdirSync(STATIONS, { recursive: true }).filter((file) => path.basename(file) === 'spec.json' && !file.startsWith('drafts')); // drafts: lines being edited, git-ignored
 
 /** ST2's spec with one change made by `edit`. */
 function changed(edit) {

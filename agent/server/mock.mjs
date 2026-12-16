@@ -24,7 +24,7 @@ export function mockManifest() {
 /** The saved runs each role can replay; the fixer replays as part of the review loop. */
 export function mockSets() {
   const manifest = mockManifest();
-  return { clarifier: manifest.clarifier, specWriter: manifest.specWriter, builder: manifest.builder, reviewer: manifest.review, fixer: manifest.review };
+  return { clarifier: manifest.clarifier, specWriter: manifest.specWriter, builder: manifest.builder, reviewer: manifest.review, fixer: manifest.review, partEditor: manifest.partEditor };
 }
 
 /** A saved run of a role: the one with this id, else the first one `fits` (e.g. a line's, or a station's). */

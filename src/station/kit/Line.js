@@ -54,6 +54,7 @@ export class ProductionLine {
     this.state = LINE_STATES.IDLE;
     this.released = 0;
     this.completed = 0;
+    this.time = 0; // seconds of line time since this run started
     this.onUpdate = null;
   }
 
@@ -229,6 +230,7 @@ export class ProductionLine {
     this.stations.forEach((station) => station.resetCycle());
     this.released = 0;
     this.completed = 0;
+    this.time = 0;
     this.state = LINE_STATES.IDLE;
     this.step = 'Ready';
     this.lastSteps = this.stations.map((station) => station.cycle.status.step);
@@ -252,6 +254,7 @@ export class ProductionLine {
       }
     });
     if (this.state === LINE_STATES.RUNNING) {
+      this.time += delta * this.speed;
       this.belts.forEach((belt) => this.advanceBelt(belt, delta * this.speed));
       if (this.released >= this.runSize && this.completed + this.rejected >= this.runSize) {
         this.state = LINE_STATES.FINISHED;
@@ -331,6 +334,8 @@ export function lineRuntime(line, { cameraManager = null, controls = null } = {}
     stationCount: line.specs.length,
     // Each station's object in the scene, in line order (the part editor finds a part's station by it).
     get stationRoots() { return (line.stations ?? []).map((station) => station.root); },
+    // Where its run is, so another version of the line can be shown at the same moment.
+    get time() { return line.time; },
     async show() {
       await line.show();
       cameraManager?.frameObject(line.root, controls);

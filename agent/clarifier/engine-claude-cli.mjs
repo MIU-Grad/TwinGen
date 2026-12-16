@@ -11,6 +11,9 @@
  *
  * `resume` (from an earlier engine's snapshot()) continues that session, e.g. after the agent
  * server restarted: the same session id, and the running totals it had reached.
+ *
+ * `command` and `env` run another copy of Claude Code than the one on the PATH (the part editor
+ * runs outside the sandbox); stop() ends the call that is running.
  */
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -20,7 +23,7 @@ import path from 'node:path';
 
 export const MODELS = { sonnet: 'claude-sonnet-5-5', opus: 'claude-opus-5-5', haiku: 'claude-haiku-5-5' };
 
-export function createClaudeCliEngine({ model, system, schema = null, effort = null, budgetUsd = 2, timeoutMs = 180_000, cwd = null, resume = null }) {
+export function createClaudeCliEngine({ model, system, schema = null, effort = null, budgetUsd = 2, timeoutMs = 180_000, cwd = null, resume = null, command = 'claude', env = process.env }) {
   const sessionId = resume?.sessionId ?? randomUUID();
   // An empty working folder: no CLAUDE.md or project settings to pick up.
   const folder = cwd ?? mkdtempSync(path.join(tmpdir(), 'clarifier-'));
@@ -31,6 +34,7 @@ export function createClaudeCliEngine({ model, system, schema = null, effort = n
   // each call returns the difference from the previous one.
   let totalCost = resume?.totalCost ?? 0;
   let totalUsage = resume?.totalUsage ?? {};
+  let child = null;
 
   async function send(text) {
     const args = [
@@ -45,7 +49,7 @@ export function createClaudeCliEngine({ model, system, schema = null, effort = n
       ...(schema ? ['--json-schema', JSON.stringify(schema)] : []),
       ...(effort ? ['--effort', effort] : []),
     ];
-    const raw = await run('claude', args, text, folder, timeoutMs);
+    const raw = await run(command, args, text, { cwd: folder, env, timeoutMs, onStart: (spawned) => { child = spawned; } });
     let result;
     try {
       result = JSON.parse(raw);
@@ -64,7 +68,7 @@ export function createClaudeCliEngine({ model, system, schema = null, effort = n
   }
 
   const snapshot = () => ({ sessionId, started, totalCost, totalUsage });
-  return { send, sessionId, snapshot, model: MODELS[model] ?? model };
+  return { send, stop: () => child?.kill('SIGTERM'), sessionId, snapshot, model: MODELS[model] ?? model };
 }
 
 /** Per model, the numeric fields of `now` minus those of `before` (token counts, cost). */
@@ -75,9 +79,10 @@ function difference(now, before) {
 }
 
 /** Runs a command with `input` on its stdin; resolves with its stdout. */
-function run(command, args, input, cwd, timeoutMs) {
+function run(command, args, input, { cwd, env, timeoutMs, onStart }) {
   return new Promise((resolve, reject) => {
-    const child = spawn(command, args, { cwd, stdio: ['pipe', 'pipe', 'pipe'] });
+    const child = spawn(command, args, { cwd, env, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
+    onStart(child);
     let stdout = '';
     let stderr = '';
     const timer = setTimeout(() => { child.kill('SIGTERM'); reject(new Error(`${command} timed out after ${timeoutMs / 1000} s`)); }, timeoutMs);
@@ -89,6 +94,8 @@ function run(command, args, input, cwd, timeoutMs) {
       if (code !== 0 && !stdout.trim()) reject(new Error(`${command} exited ${code}: ${stderr.slice(0, 500)}`));
       else resolve(stdout);
     });
+    // Stopped or not started: 'close' or 'error' above says so.
+    child.stdin.on('error', () => {});
     child.stdin.end(input);
   });
 }

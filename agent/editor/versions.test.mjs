@@ -20,7 +20,7 @@ const snapshot = (folder) => Object.fromEntries(readdirSync(folder, { recursive:
 
 beforeEach(() => {
   root = mkdtempSync(path.join(os.tmpdir(), 'twingen-versions-'));
-  options = { station: path.join(root, 'station'), records: path.join(root, 'edits') };
+  options = { station: path.join(root, 'station'), records: path.join(root, 'edits'), series: 's' };
   mkdirSync(at('generated'), { recursive: true });
   cpSync(path.join(REPO, 'src/station/generated', LINE), at('generated', LINE), { recursive: true });
 });
@@ -36,16 +36,16 @@ describe('the versions of an edited line', () => {
     const first = versions.propose({ files: { [FILE]: '// one\n' }, request: 'first' });
     expect(versions.folder()).toBe(at('generated', LINE)); // a candidate isn't the line yet
     versions.keep(first.n);
-    expect(read('drafts', `${LINE}-r1`, FILE)).toBe('// one\n');
+    expect(read('drafts', `${LINE}-s-r1`, FILE)).toBe('// one\n');
 
     const second = versions.propose({ files: { 'st1/spec.json': '{}' }, request: 'second' });
-    expect(read('drafts', `${LINE}-r2`, FILE)).toBe('// one\n'); // it builds on the kept one
+    expect(read('drafts', `${LINE}-s-r2`, FILE)).toBe('// one\n'); // it builds on the kept one
     versions.keep(second.n);
     expect(versions.undo()).toBe(1);
 
     const third = versions.propose({ files: { [FILE]: '// three\n' }, request: 'third' });
     versions.discard(third.n);
-    expect(existsSync(at('drafts', `${LINE}-r3`))).toBe(false);
+    expect(existsSync(at('drafts', `${LINE}-s-r3`))).toBe(false);
     expect(versions.undo()).toBe(null);
     expect(() => versions.undo()).toThrow('nothing to undo');
     expect(snapshot(at('generated', LINE))).toEqual(before);
@@ -85,7 +85,12 @@ describe('the versions of an edited line', () => {
     });
     expect(saved[path.normalize('line/manifest.js')]).toContain('  name: "Wooden toy car line (edited)",');
     expect(JSON.parse(saved[path.normalize('st1/spec.json')]).meta.id).toBe(`${LINE}-edited-st1`);
-    versions.save(); // again: writes over its own line only
-    expect(editedName(`${LINE}-edited`)).toBe(`${LINE}-edited`);
+    // Its versions are gone, and another edit of the original never writes over the saved line.
+    expect(versions.state).toMatchObject({ current: null, next: 2, versions: [] });
+    versions.keep(versions.propose({ files: { [FILE]: '// other\n' }, request: 'y' }).n);
+    expect(versions.save()).toBe(`${LINE}-edited-2`);
+    expect(read('generated', `${LINE}-edited`, FILE)).toBe('// saved\n');
+    expect(read('generated', `${LINE}-edited-2`, 'line/manifest.js')).toContain('  name: "Wooden toy car line (edited 2)",');
+    expect(editedName(`${LINE}-edited`, () => true)).toBe(`${LINE}-edited`);
   });
 });

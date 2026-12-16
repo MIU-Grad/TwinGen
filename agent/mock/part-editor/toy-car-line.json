@@ -1,0 +1,138 @@
+{
+  "$comment": "Recorded from live edits of the part editor on 2026-12-16; replayed by agent/editor/mock.mjs (D18).",
+  "line": "toy-car-line-sonnet",
+  "edits": [
+    {
+      "station": "st2",
+      "machine": "AxleTable",
+      "request": "make it 15 cm taller",
+      "reply": {
+        "kind": "change",
+        "message": "The parts table is now 0.95 m high (15 cm taller). The axle tray and its axles moved up with it, so the robot now picks 15 cm higher.",
+        "edits": [
+          {
+            "file": "st2/AxleInsertDefinition.js",
+            "old": "length: 0.5, width: 0.3, height: 0.8 }),",
+            "new": "length: 0.5, width: 0.3, height: 0.95 }),"
+          },
+          {
+            "file": "st2/AxleInsertDefinition.js",
+            "old": "tray: Object.freeze({ position: [-0.55, 0.8, -0.45],",
+            "new": "tray: Object.freeze({ position: [-0.55, 0.95, -0.45],"
+          }
+        ],
+        "spec": [
+          {
+            "doc": "st2",
+            "op": "replace",
+            "path": "/equipment/4/size",
+            "value": [
+              0.5,
+              0.95,
+              0.3
+            ]
+          },
+          {
+            "doc": "st2",
+            "op": "replace",
+            "path": "/equipment/4/options/height",
+            "value": 0.95
+          },
+          {
+            "doc": "st2",
+            "op": "replace",
+            "path": "/equipment/4/details",
+            "value": [
+              "Stainless-top table, 0.95 m high, to the left of the robot column, clear of it (x ≤ -0.3)."
+            ]
+          },
+          {
+            "doc": "st2",
+            "op": "replace",
+            "path": "/equipment/5/position",
+            "value": [
+              -0.55,
+              0.95,
+              -0.45
+            ]
+          },
+          {
+            "doc": "st2",
+            "op": "replace",
+            "path": "/products/0/parts/1/start/at",
+            "value": [
+              -0.585,
+              0.98,
+              -0.45
+            ]
+          },
+          {
+            "doc": "st2",
+            "op": "replace",
+            "path": "/products/0/parts/2/start/at",
+            "value": [
+              -0.515,
+              0.98,
+              -0.45
+            ]
+          }
+        ],
+        "also": [
+          "AxleTray"
+        ]
+      }
+    },
+    {
+      "station": "st2",
+      "machine": "AxleRobot",
+      "request": "paint the arm orange but keep the gripper as it is",
+      "reply": {
+        "kind": "change",
+        "message": "The robot's two arm links and the head above the tool are now orange. The column, joint caps, gripper and pusher keep their colours.",
+        "edits": [
+          {
+            "file": "st2/AxleInsertEquipment.js",
+            "old": "    tray: standard({ color: 0x2f6fb0, metalness: 0.05, roughness: 0.6 }),",
+            "new": "    tray: standard({ color: 0x2f6fb0, metalness: 0.05, roughness: 0.6 }),\n    armOrange: standard({ color: 0xe0782a, metalness: 0.3, roughness: 0.45 }),"
+          },
+          {
+            "file": "st2/AxleInsertEquipment.js",
+            "old": "  robot.gripper.root.name = 'AxleGripper';",
+            "new": "  robot.gripper.root.name = 'AxleGripper';\n  robot.root.traverse((part) => {\n    if (part.isMesh && ['Link 1', 'Link 2', 'Quill head'].includes(part.name)) part.material = materials.armOrange;\n  });"
+          }
+        ],
+        "spec": [],
+        "also": []
+      }
+    },
+    {
+      "station": "st1",
+      "machine": "StackLight",
+      "request": "half as tall",
+      "reply": {
+        "kind": "change",
+        "message": "The stack light is now half as tall, about 1.06 m instead of 2.11 m. The pole, lamps and buzzer sit lower, and it stays in the same spot.",
+        "edits": [
+          {
+            "file": "st1/DrillAxleHolesEquipment.js",
+            "old": "createStackLight(materials);",
+            "new": "createStackLight(materials, 1.05);"
+          }
+        ],
+        "spec": [
+          {
+            "doc": "st1",
+            "op": "replace",
+            "path": "/equipment/4/size",
+            "value": [
+              0.12,
+              1.06,
+              0.12
+            ]
+          }
+        ],
+        "also": []
+      }
+    }
+  ]
+}

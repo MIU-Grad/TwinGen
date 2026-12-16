@@ -104,5 +104,32 @@
   "line": {
     "made": "2026-12-15",
     "from": "agent/builds/cb773a1b"
-  }
+  },
+  "partEditor": [
+    {
+      "id": "toy-car-line",
+      "kind": "line",
+      "name": "Wooden toy car line: parts table, axle robot, ST1 stack light",
+      "model": "sonnet",
+      "station": "Wooden toy car line",
+      "edits": [
+        {
+          "station": "st2",
+          "machine": "AxleTable",
+          "request": "make it 15 cm taller"
+        },
+        {
+          "station": "st2",
+          "machine": "AxleRobot",
+          "request": "paint the arm orange but keep the gripper as it is"
+        },
+        {
+          "station": "st1",
+          "machine": "StackLight",
+          "request": "half as tall"
+        }
+      ],
+      "file": "agent/mock/part-editor/toy-car-line.json"
+    }
+  ]
 }

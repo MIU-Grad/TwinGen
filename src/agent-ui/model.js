@@ -128,6 +128,12 @@ export function withRole(crew, id, patch) {
 /** The roles a model runs (the ones with Runs on, a model and saved runs), from the crew payload. */
 const modelRoles = (payload) => payload.roles.filter((role) => role.built && !role.local);
 
+/**
+ * The roles that take part in a build. The part editor works on a line that is already built, so
+ * running it live beside a saved build is no mismatch.
+ */
+const buildRoles = (payload) => modelRoles(payload).filter((role) => role.id !== 'partEditor');
+
 /** The saved run a role on Mock replays: its own choice, else the first saved run it has. */
 export const mockSetOf = (payload, roleId) => payload.crew.roles[roleId]?.mock ?? payload.mockSets[roleId]?.[0]?.id ?? null;
 
@@ -137,7 +143,7 @@ export const mockSetOf = (payload, roleId) => payload.crew.roles[roleId]?.mock ?
  * back to another saved run (the builder and the review only have one each).
  */
 export function mockScenarios(payload) {
-  const roles = modelRoles(payload);
+  const roles = buildRoles(payload);
   return (payload.mockSets.clarifier ?? []).map((set) => {
     const own = roles.filter((role) => (payload.mockSets[role.id] ?? []).some((s) => s.id === set.id)).map((role) => role.id);
     const other = roles.filter((role) => !own.includes(role.id) && (payload.mockSets[role.id] ?? []).length).map((role) => ({ role: role.id, name: role.name, set: sameKind(payload.mockSets[role.id], set).name }));
@@ -174,7 +180,7 @@ export function presetCrew(payload, presetId) {
  * otherwise; with the saved run the Clarifier replays (the one the others should match).
  */
 export function mockMode(payload) {
-  const roles = modelRoles(payload);
+  const roles = buildRoles(payload);
   const onMock = roles.filter((role) => payload.crew.roles[role.id]?.runsOn === 'mock');
   const mode = onMock.length === 0 ? 'live' : onMock.length === roles.length ? 'mock' : 'mixed';
   return { mode, scenario: mode === 'live' ? null : mockSetOf(payload, 'clarifier'), onMock: onMock.map((role) => role.id) };
@@ -199,8 +205,8 @@ export function mockProblems(payload) {
     problems.push({ roles: ['specWriter'], text: 'The Spec writer is on Mock but the Clarifier is live: the saved spec won’t match your brief, so its checks will fail and it can’t be approved.' });
   }
   if (mode === 'mixed') {
-    const live = modelRoles(payload).filter((role) => !onMock.includes(role.id)).map((role) => role.name);
-    problems.push({ roles: modelRoles(payload).filter((role) => !onMock.includes(role.id)).map((role) => role.id), text: `Changed by hand: ${live.join(', ')} ${live.length === 1 ? 'runs' : 'run'} live while the rest replay saved runs.` });
+    const live = buildRoles(payload).filter((role) => !onMock.includes(role.id)).map((role) => role.name);
+    problems.push({ roles: buildRoles(payload).filter((role) => !onMock.includes(role.id)).map((role) => role.id), text: `Changed by hand: ${live.join(', ')} ${live.length === 1 ? 'runs' : 'run'} live while the rest replay saved runs.` });
   }
   return problems;
 }

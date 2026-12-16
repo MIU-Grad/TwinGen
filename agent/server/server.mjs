@@ -15,6 +15,8 @@
  *      spec/write · spec/change { request } · spec/accept · spec/reject · spec/revert { revision } ·
  *      spec/approve · build/start · build/stop · build/line-check ·
  *      review/start · review/stop
+ * GET  /agent-api/lines/:line                 a generated line for the part editor (agent/editor/): its specs, kept edits and running edit
+ * POST /agent-api/lines/:line/<action>        edit { station, path, request, … } · stop · keep { n } · discard { n } · undo · save
  * GET  /agent-api/events?build=<id>           server-sent events (build changes, progress)
  * GET  /agent-api/file?path=<repo path>       a screenshot or note from a run record
  */
@@ -22,6 +24,7 @@ import { createReadStream, existsSync, readdirSync, readFileSync, realpathSync, 
 import { createServer } from 'node:http';
 import path from 'node:path';
 import { EFFORTS, MODEL_ROLES, PRESETS, ROLES, RUNS_ON, applyPreset, loadCrew, presetOf, saveCrew, validateCrew, CREW_FILE } from './crew.mjs';
+import { EditError, PartEditing } from '../editor/editor.mjs';
 import { mockSets } from './mock.mjs';
 import { BusyError, Pipeline, summary, view } from './pipeline.mjs';
 import { REPO, SandboxPool, imageBuilding, sandboxStatus, warmImage } from './sandbox.mjs';
@@ -39,6 +42,7 @@ const hub = new Hub();
 const pool = new SandboxPool({ buildsDir: BUILDS_DIR });
 let crew = loadCrew(CREW_FILE, { mockSets: mockSets() });
 const pipeline = new Pipeline({ store, hub, pool, crew: () => crew });
+const partEditing = new PartEditing({ crew: () => crew });
 
 // ---- Helpers ---------------------------------------------------------------------------------
 
@@ -160,6 +164,26 @@ const ACTIONS = {
   'review/stop': (build) => pipeline.stop(build, 'review'),
 };
 
+const LINE_ACTIONS = {
+  edit: (line, body) => partEditing.edit(line, body),
+  stop: (line) => partEditing.stop(line),
+  keep: (line, body) => partEditing.keep(line, body.n),
+  discard: (line, body) => partEditing.discard(line, body.n),
+  undo: (line) => partEditing.undo(line),
+  save: (line) => partEditing.save(line),
+};
+
+async function lineRoute(method, [line, name, ...rest], request, response) {
+  const action = LINE_ACTIONS[name];
+  if (!line || rest.length || (name && !action) || method !== (name ? 'POST' : 'GET')) throw new HttpError(404, 'Not found.');
+  const body = action ? await readBody(request) : null;
+  try {
+    return send(response, 200, action ? action(line, body) : partEditing.view(line));
+  } catch (error) {
+    throw new HttpError(error instanceof EditError ? 409 : 400, error.message);
+  }
+}
+
 async function route(request, response) {
   const url = new URL(request.url, `http://${HOST}`);
   const parts = url.pathname.replace(/^\/agent-api\/?/, '').split('/').filter(Boolean);
@@ -172,6 +196,8 @@ async function route(request, response) {
   }
   if (parts[0] === 'file' && method === 'GET') return serveFile(response, url.searchParams.get('path'));
   if (parts[0] === 'stations' && method === 'GET') return send(response, 200, { stations: stations() });
+
+  if (parts[0] === 'lines') return lineRoute(method, parts.slice(1), request, response);
 
   if (parts[0] === 'crew') {
     if (method === 'GET') return send(response, 200, crewPayload());

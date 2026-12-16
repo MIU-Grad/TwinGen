@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { partPath, specObjects } from './partPath.js';
+import { objectAt, partPath, specObjects, stepsTo } from './partPath.js';
 
 const named = (name, parent) => {
   const object = new THREE.Group();
@@ -60,5 +60,14 @@ describe('the path of a clicked part', () => {
   it('reads every scene name out of a spec', () => {
     expect([...specObjects(spec).keys()]).toEqual(['AxleRobot', 'AxleGripper', 'MainBelt', 'ToyCar', 'AxleA']);
     expect(specObjects(undefined).size).toBe(0);
+  });
+
+  it('leads to the same part again, by names and places beside each other', () => {
+    const steps = stepsTo(legs[1], { root, stations });
+    expect(steps.station).toBe(stations[0]);
+    expect(steps.path).toEqual([{ name: 'MainBelt', index: 0 }, { name: 'Leg', index: 1 }]);
+    expect(objectAt(stationRoot, steps.path)).toBe(legs[1]);
+    expect(objectAt(stationRoot, [{ name: 'MainBelt', index: 0 }, { name: 'Leg', index: 7 }])).toBe(null);
+    expect(stepsTo(wheelOnLine, { root, stations })).toMatchObject({ station: null, path: [{ name: 'ToyCar', index: 0 }, { name: 'WheelRearNear', index: 0 }] });
   });
 });

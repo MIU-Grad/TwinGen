@@ -7,11 +7,13 @@
  * No double counting: the builder, fixer and reviewer always leave a run record (the sandbox
  * scripts write one, whoever starts them), so they are read from the records only; the clarifier
  * and the spec writer leave one only when run from the terminal, so app builds add theirs.
+ * The part editor runs outside the sandbox and keeps its own log.
  * Mock runs cost nothing and are not counted.
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { readLoop, readSummary, stampOf } from './records.mjs';
+import { readEditLog } from '../editor/editor.mjs';
 import { REPO } from './sandbox.mjs';
 
 const at = (...parts) => path.join(REPO, ...parts);
@@ -90,9 +92,15 @@ function appRuns(builds) {
     .map((entry) => ({ role: entry.role, at: entry.at, label: `${build.title} · ${entry.what}`, model: entry.model, costUsd: entry.costUsd, source: `app build ${build.id}` })));
 }
 
+/** The part editor's calls, kept or not (agent/editor/editor.mjs). */
+function editRuns() {
+  return readEditLog().filter((entry) => entry.costUsd > 0)
+    .map((entry) => ({ role: 'partEditor', at: entry.at.slice(0, 19), label: `${entry.line} · ${entry.part}`, model: entry.model, costUsd: entry.costUsd, source: `"${entry.request}"` }));
+}
+
 /** { roles: { <role>: { totalUsd, runs: [...] } }, totalUsd } with runs newest first. */
 export function spentByRole(builds = []) {
-  const all = [...clarifierRuns(), ...specWriterRuns(), ...pilotRuns(), ...reviewRuns(), ...appRuns(builds)];
+  const all = [...clarifierRuns(), ...specWriterRuns(), ...pilotRuns(), ...reviewRuns(), ...appRuns(builds), ...editRuns()];
   const roles = {};
   for (const entry of all) {
     // Each run counts as the cents the page shows, so a role's total is the sum of its rows.

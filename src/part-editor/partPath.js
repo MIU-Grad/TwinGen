@@ -14,6 +14,8 @@
  *     product    true when it belongs to what the line makes (every station shares it)
  *   }
  *
+ *   stepsTo(object, { root, stations }) and objectAt(top, path): the same part in another version
+ *
  * `stations`: [{ root, code, name, spec }], in line order. Plain code, tested in Node.
  */
 
@@ -35,6 +37,25 @@ export function specObjects(spec) {
     (product.parts ?? []).forEach((part) => found.set(part.id, { kind: 'product', entry: part }));
   });
   return found;
+}
+
+/**
+ * Where an object is, by names: the station it is in (its root, or null) and the steps down to it,
+ * [{ name, index }], index counting the objects of one name beside each other. The same steps lead
+ * to the same part in another version of the line; objectAt() follows them.
+ */
+export function stepsTo(object, { root, stations }) {
+  const path = [];
+  let node = object;
+  while (node && node !== root && !stations.some((station) => station.root === node)) {
+    path.unshift({ name: node.name, index: node.parent.children.filter((other) => other.name === node.name).indexOf(node) });
+    node = node.parent;
+  }
+  return { station: stations.find((station) => station.root === node) ?? null, path };
+}
+
+export function objectAt(top, path) {
+  return path.reduce((node, { name, index }) => node?.children.filter((child) => child.name === name)[index] ?? null, top);
 }
 
 export function partPath(object, { root, stations }) {

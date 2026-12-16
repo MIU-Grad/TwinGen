@@ -52,6 +52,8 @@ export function handbookSections(text) {
 function walk(folder, found = []) {
   for (const name of readdirSync(folder)) {
     const file = path.join(folder, name);
+    // drafts/: versions of a line being edited (agent/editor/versions.mjs), not stations of their own.
+    if (name === 'drafts') continue;
     if (statSync(file).isDirectory()) walk(file, found);
     else found.push(file);
   }

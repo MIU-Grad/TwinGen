@@ -42,9 +42,9 @@ describe('the crew', () => {
   it('tells the AI agents apart from plain-code steps and roles still to come', () => {
     const scene = crewMembers(ROLES).filter((m) => m.group === 'scene');
     const { agents, steps, later } = crewMakeup(scene);
-    expect(agents.map((m) => m.id)).toEqual(['builder', 'reviewer', 'fixer']);
+    expect(agents.map((m) => m.id)).toEqual(['builder', 'reviewer', 'fixer', 'partEditor']);
     expect(steps.map((m) => m.id)).toEqual(['checks']);
-    expect(later.map((m) => m.id).sort()).toEqual(['partEditor', 'planner']);
+    expect(later.map((m) => m.id).sort()).toEqual(['planner']);
     const running = crewMakeup(crewMembers(ROLES).filter((m) => m.group === 'running'));
     expect(running.agents).toHaveLength(0);
     expect(running.steps.map((m) => m.id)).toEqual(['orchestrator']);

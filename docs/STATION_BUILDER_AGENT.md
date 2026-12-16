@@ -1257,11 +1257,11 @@ Measured on `generated/toy-car-line-sonnet` (three stations, without the product
 3. The request, the part's code and its spec entry go to the model in one call, which returns a spec patch, the changed files and a short message, or a refusal (a behaviour change).
 4. **Plain code checks it:** the import rules; the spec's own checks; the kit and the other stations untouched; the scene before and after compared part by part, so a change outside the selection is refused; the whole line run to the end without a browser.
 5. The edited line shows in the same view, at the same camera, with the before/after in words: **Keep**, **Retry** or **Discard**.
-6. **Save line** writes `generated/<line>-edited/` and returns to the running line.
+6. **Save line** writes `generated/<line>-edited/` (the first free name, so an earlier edited line is never overwritten) and returns to the running line.
 
 ### Versions
 
-`agent/editor/versions.mjs`. Every candidate is a whole copy of the line in `src/station/drafts/<line>-r<n>/` (git-ignored, not in the scene menu). The folder is at the same depth as `generated/<line>/`, so the same relative imports work, and each version has its own address, so the browser never shows an old module. Undo is going back to the version before. The original line is only ever read.
+`agent/editor/versions.mjs`. Every candidate is a whole copy of the line in `src/station/drafts/<line>-<series>-r<n>/` (git-ignored, not in the scene menu). The folder is at the same depth as `generated/<line>/`, so the same relative imports work, and each version has its own address, so the browser never shows an old module. Undo is going back to the version before. The original line is only ever read.
 
 ### Order of work
 
@@ -1273,4 +1273,9 @@ The swappable tools of #50 (standalone finger gripper, vacuum gripper, screwdriv
 
 ### Progress
 
-- **Steps 1–3: done 2026-12-16** (Omar, `feature/part-editor`). New: `agent/editor/versions.mjs` (`LineVersions`: propose, keep, discard, undo, save; + test, on a copy of the real toy-car line), `src/part-editor/` (`PartEditor.js`, `partPath.js` + test, `lineSpecs.js`, `partEditor.css`), the Mock line build `agent/mock/builder/toy-car-line.json` (made from a real verify run of the line: 630 s simulated, 18 completed, 2 rejected, no problems). Changed: `SceneTab.js` (the *Edit line* button, shown for generated lines), `Line.js` (`lineRuntime` gives `stationRoots`), `registry.js` (drafts are not scenes), `line-build.mjs` (a Mock line build ends with the saved line chosen in Crew). Not yet: the agent itself; *Preview change* is disabled.
+- **Steps 1–3: done 2026-12-16** (Omar, `feature/part-editor`). New: `agent/editor/versions.mjs` (`LineVersions`: propose, keep, discard, undo, save; + test, on a copy of the real toy-car line), `src/part-editor/` (`PartEditor.js`, `partPath.js` + test, `lineSpecs.js`, `partEditor.css`), the Mock line build `agent/mock/builder/toy-car-line.json` (made from a real verify run of the line: 630 s simulated, 18 completed, 2 rejected, no problems). Changed: `SceneTab.js` (the *Edit line* button, shown for generated lines), `Line.js` (`lineRuntime` gives `stationRoots`), `registry.js` (drafts are not scenes), `line-build.mjs` (a Mock line build ends with the saved line chosen in Crew). The agent itself came with steps 4–7.
+- **Steps 4–7: done 2026-12-16.** New in `agent/editor/`: `editor.mjs` (an edit from request to candidate, with at most two repairs; the log), `context.mjs` (the part, its spec entry, the files and the kit code that draws it, all read from the line's own folder), `prompt.mjs`, `apply.mjs` (what a reply may write), `check-edit.mjs` with `scene-diff.mjs` and `check-run.mjs` (both lines built and run side by side in a locked-down Node process), `claude-command.mjs`, `mock.mjs`; in `src/part-editor/`: `LinePreview.js`, `editorApi.js`. Routes: `/agent-api/lines/<line>`.
+  - **Behaviour is checked, not trusted:** every station must go through the same steps, each as long as before (within 5%), and the same units must come out. Cycle files are read-only for the editor.
+  - **What may change besides the part:** the rest of its machine; other machines of the station only when the edit names them (a tray on a table that gets taller); a robot that then reaches elsewhere at the same times. All of it is told to the user. Anything else goes back to the model.
+  - **28 live test edits with Sonnet** (the toy-car line, and the handbook's example line rebuilt as a generated one): 26 right, at $0.01–0.19 and 4–96 s each, $2.61 in all. Both misses were the same request, a taller table, before the editor was told that parts lying on it may move in the spec; it has worked since. The three kinds of behaviour asked for (faster, harder, another gripper) were all refused.
+  - **Limits:** the belts between stations; tools can't be swapped for another kind; a *Before* and an *After* are shown one at a time, not side by side.

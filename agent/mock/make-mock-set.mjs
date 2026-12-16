@@ -151,7 +151,7 @@ rmSync(path.join(HERE, 'clarifier'), { recursive: true, force: true });
 rmSync(path.join(HERE, 'spec-writer'), { recursive: true, force: true });
 rmSync(path.join(HERE, 'builder'), { recursive: true, force: true });
 rmSync(path.join(HERE, 'review'), { recursive: true, force: true });
-const manifest = { $comment: 'Made by make-mock-set.mjs from recorded runs; replayed by agent/server/mock.mjs (D18).', made: new Date().toISOString().slice(0, 10), clarifier: [], specWriter: [], builder: [], review: [] };
+const manifest = { $comment: 'Made by make-mock-set.mjs from recorded runs; replayed by agent/server/mock.mjs (D18).', made: new Date().toISOString().slice(0, 10), clarifier: [], specWriter: [], builder: [], review: [], partEditor: json(path.join(HERE, 'manifest.json')).partEditor ?? [] };
 
 for (const source of SOURCES.clarifier) {
   const record = json(at(source.run, source.file));
