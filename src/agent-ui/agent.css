@@ -1362,6 +1362,7 @@ body.ag-preview-open { overflow: hidden; }
 .ag-lb-head .ag-spec-meta { flex-wrap: wrap; }
 .ag-lb-head code { overflow-wrap: anywhere; }
 .ag-lb-head h1 { overflow-wrap: anywhere; }
+.ag-lb-retry { justify-self: start; margin-top: 8px; }
 .ag-lb-head h1 { margin-top: 10px; }
 .ag-lb-buttons { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; align-self: center; }
 .ag-lb-grid { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); }

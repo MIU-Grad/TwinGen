@@ -13,7 +13,7 @@ import { botHead } from './crew-view.js';
 import { agentOrb } from './reading.js';
 import { h, icon } from './dom.js';
 import { shotStrip } from './gallery.js';
-import { BUILD_STEPS, buildProgress, clock, criteriaOf, lineBuildNow, lineBuildRows, sandboxProblem } from './model.js';
+import { BUILD_STEPS, buildProgress, clock, criteriaOf, lineBuildNow, lineBuildRows, lineRetryable, lineRetryPlan, lineRetryQuestion, sandboxProblem } from './model.js';
 import { blueprint, roleChip } from './run-view.js';
 
 const MODEL_NAME = { sonnet: 'Sonnet 5.5', opus: 'Opus 5.5', haiku: 'Haiku 5.5' };
@@ -156,8 +156,6 @@ function fill(parts, state, actions) {
   parts.buttons.replaceChildren(...[
     running && h('button', { type: 'button', class: 'ag-btn is-ghost', disabled: state.sending, onclick: actions.buildStop }, icon('circle-stop', 16), 'Stop the build'),
     !running && h('button', { type: 'button', class: 'ag-btn is-ghost', disabled: state.busy, onclick: actions.reset }, icon('plus', 16), 'New build'),
-    // The line step alone, again: free, on this computer; the product and stations stay (D44).
-    !running && recheckable(record) && h('button', { type: 'button', class: 'ag-btn is-primary', disabled: state.busy, title: 'Write the line again and run the whole line once more on this computer. Free: the product and the stations stay as they are.', onclick: actions.lineRecheck }, icon('route', 16), 'Check the line again'),
     !running && record.status !== 'passed' && h('button', { type: 'button', class: 'ag-btn', disabled: state.busy, title: record.runsOn === 'mock' ? 'Replay the build again' : 'Build the product and every station again, from the start: a new paid run', onclick: () => rebuild(record, actions) }, icon('refresh-ccw', 16), 'Build again'),
     !running && lineStep?.status === 'passed' && h('a', { class: 'ag-btn is-primary', href: `/?scene=${encodeURIComponent(record.station)}` }, icon('box', 16), 'Open the line in the twin'),
   ].filter(Boolean));
@@ -171,7 +169,9 @@ function fill(parts, state, actions) {
         row.took ? h('time', {}, row.took) : row.status === 'running' ? h('time', { class: 'is-live', 'data-since': String(since(row.startedAt)) }, mmss(Date.now() - since(row.startedAt))) : null),
       h('small', {}, row.does),
       row.status === 'running' && h('span', { class: 'ag-wstep-now is-writing' }, icon(row.key === 'line' ? 'route' : 'hammer', 12), row.key === 'line' ? 'Joined by the program; the whole run is checked' : 'The Builder is writing it'),
-      row.outcome && h('span', { class: `ag-wstep-now is-${row.status === 'passed' ? 'ok' : row.status === 'failed' ? 'repairing' : 'quiet'}` }, icon(row.status === 'passed' ? 'shield-check' : row.status === 'failed' ? 'triangle-alert' : 'minus', 12), row.outcome)))));
+      row.outcome && h('span', { class: `ag-wstep-now is-${row.status === 'passed' ? 'ok' : row.status === 'failed' ? 'repairing' : 'quiet'}` }, icon(row.status === 'passed' ? 'shield-check' : row.status === 'failed' ? 'triangle-alert' : 'minus', 12), row.outcome),
+      // A failed or stopped step can run again on its own (D44): the line check free, a Builder step paid.
+      lineRetryable(record, row.key) && retryButton(record, row, state, actions)))));
 
   const spent = record.costUsd ?? 0;
   parts.foot.replaceChildren(...[
@@ -187,10 +187,19 @@ function fill(parts, state, actions) {
   parts.results.replaceChildren(...(finished.length ? [h('h2', { class: 'ag-lb-results-head' }, icon('layers', 16), 'Each step')] : []), ...finished.map((row) => stepCard(row, open.has(row.key), record)));
 }
 
-/** Whether the line step alone can run again (the server's LineBuild.recheckRefusal, for the page). */
-export function recheckable(record) {
-  return record?.kind === 'line' && record.status !== 'running' && record.runsOn !== 'mock'
-    && record.steps?.[0]?.status === 'passed' && record.steps.at(-1)?.status !== 'passed';
+/** "Try again" on a failed step's row; a paid try (a Builder run) is asked about first. */
+function retryButton(record, row, state, actions) {
+  const free = !lineRetryPlan(record, row.key).paid.length;
+  const onclick = () => {
+    const question = lineRetryQuestion(record, row.key);
+    if (question && !window.confirm(question)) return;
+    actions.stepRetry(row.key);
+  };
+  return h('button', {
+    type: 'button', class: 'ag-btn is-small ag-lb-retry', disabled: state.busy,
+    title: free ? 'Write the line again and run the whole line once more on this computer. Free: the product and the stations stay as they are.' : 'Build this step again in the sandbox (a new Builder run, paid), then check the line again',
+    onclick,
+  }, icon('refresh-ccw', 14), row.key === 'line' ? 'Check the line again' : `Try ${row.code === 'Product' ? 'the product' : row.code} again`);
 }
 
 /** "Build again" on a live line builds everything again, a new paid run: asked first. */
@@ -198,7 +207,7 @@ function rebuild(record, actions) {
   if (record.runsOn !== 'mock') {
     const spent = record.costUsd ? ` (this build cost $${record.costUsd.toFixed(2)})` : '';
     const ask = `Build the product and all ${record.steps.length - 2} stations again from the start? It is a new paid run of about the same time and cost${spent}.`
-      + (recheckable(record) ? '\n\nTo check only the line again, for free, use "Check the line again".' : '');
+      + (record.steps.some((step) => lineRetryable(record, step.key)) ? '\n\nTo build only a failed step again, use "Try again" on its row.' : '');
     if (!window.confirm(ask)) return;
   }
   actions.buildStart();

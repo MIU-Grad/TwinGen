@@ -328,6 +328,41 @@ export function lineBuildNow(record) {
   return { text, active, index, done, total: steps.length };
 }
 
+/**
+ * Whether step `key` of a line build can be tried again, as the server decides it
+ * (LineBuild.retryRefusal): a failed or stopped step of a live build that has ended, and past the
+ * product only once the product passed.
+ */
+export function lineRetryable(record, key) {
+  if (record?.kind !== 'line' || record.status === 'running' || record.runsOn === 'mock') return false;
+  const step = record.steps?.find((item) => item.key === key);
+  if (!step || !['failed', 'stopped'].includes(step.status)) return false;
+  return key === 'product' || record.steps[0].status === 'passed';
+}
+
+/**
+ * What a try of step `key` runs (LineBuild.retryPlan): it, the later steps that never ran because
+ * of it, then the line check. `paid`: the Builder runs among them (the product and stations).
+ */
+export function lineRetryPlan(record, key) {
+  const steps = record?.steps ?? [];
+  const index = steps.findIndex((step) => step.key === key);
+  const last = steps.length - 1;
+  const plan = steps.filter((step, i) => i === index || i === last || (i > index && ['skipped', 'stopped', 'waiting'].includes(step.status)));
+  return { steps: plan, paid: plan.filter((step) => step.key !== 'line') };
+}
+
+/** The question asked before a paid try (a free one, the line check alone, isn't asked about). */
+export function lineRetryQuestion(record, key) {
+  const { paid } = lineRetryPlan(record, key);
+  if (!paid.length) return null;
+  const step = record.steps.find((item) => item.key === key);
+  const what = paid.map((item) => (item.key === 'product' ? 'the product' : item.code)).join(', ');
+  const spent = step.costUsd || step.earlierCostUsd ? ` Its last try cost $${((step.costUsd ?? 0) + (step.earlierCostUsd ?? 0)).toFixed(2)}.` : '';
+  return `Build ${what} again? ${paid.length === 1 ? 'It is a new Builder run' : `They are ${paid.length} new Builder runs, one after another`} in the sandbox, about ${paid.length === 1 && key !== 'product' ? '25–35' : `${paid.length * 25}–${paid.length * 35}`} minutes, paid.${spent}`
+    + ' The earlier files are kept in the earlier run\'s record. The line is checked again after it.';
+}
+
 // ---------- the brief (clarifier) ----------
 
 /** The conversation for the thread: what you wrote and what the clarifier replied. */

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { ROLES, RUNS_ON, PRESETS, EFFORTS, defaultCrew } from '../../agent/server/crew.mjs';
 import {
   FLOW, GROUPS, answersMessage, crewMakeup, modelLineup, modelLook, buildProgress, builtStation, changeRow, clarifierThread, clock, criteriaOf, crewMembers,
-  guessSections, guessSubject, guessesOf, layoutPlan, mockAllCrew, mockMode, mockProblems, mockScenarios, nodeOf, presetCrew, phasesOf, preparingNote, previousRevision, questionsOf, replyIntro, topicGroups, briefSections, topicCells, questionLimit, reachOf, roleChoices, roundProblems, sandboxProblem, specNumbers, timelineOf, topicCounts, withRole, writingNow, writingRows, lineBuildNow, lineBuildRows,
+  guessSections, guessSubject, guessesOf, layoutPlan, mockAllCrew, mockMode, mockProblems, mockScenarios, nodeOf, presetCrew, phasesOf, preparingNote, previousRevision, questionsOf, replyIntro, topicGroups, briefSections, topicCells, questionLimit, reachOf, roleChoices, roundProblems, sandboxProblem, specNumbers, timelineOf, topicCounts, withRole, writingNow, writingRows, lineBuildNow, lineBuildRows, lineRetryable, lineRetryPlan, lineRetryQuestion,
 } from './model.js';
 
 const json = (file) => JSON.parse(readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8'));
@@ -402,6 +402,29 @@ describe('a line build (the Build step of a line, step 1.4)', () => {
     expect(rows[1].outcome).toBe('1 of 2 code criteria pass, 1 check problem');
     expect(rows[2].outcome).toBeNull();
     expect(lineBuildRows(null)).toEqual([]);
+  });
+
+  it('offers Try again on a failed step, free for the line check, asked first for a Builder run', () => {
+    const ended = (statuses, extra = {}) => ({
+      kind: 'line', status: 'failed', runsOn: 'local',
+      steps: ['product', 'st1', 'st2', 'line'].map((key, i) => ({ key, code: key === 'product' ? 'Product' : key === 'line' ? 'Line' : key.toUpperCase(), status: statuses[i], costUsd: key === 'line' ? 0 : 1.5 })),
+      ...extra,
+    });
+    const lineFailed = ended(['passed', 'passed', 'passed', 'failed']);
+    expect(lineRetryable(lineFailed, 'line')).toBe(true);
+    expect(lineRetryable(lineFailed, 'st1')).toBe(false);
+    expect(lineRetryable({ ...lineFailed, runsOn: 'mock' }, 'line')).toBe(false);
+    expect(lineRetryable({ ...lineFailed, status: 'running' }, 'line')).toBe(false);
+    expect(lineRetryQuestion(lineFailed, 'line')).toBeNull();
+
+    const stationFailed = ended(['passed', 'failed', 'passed', 'failed']);
+    expect(lineRetryPlan(stationFailed, 'st1').steps.map((step) => step.code)).toEqual(['ST1', 'Line']);
+    expect(lineRetryQuestion(stationFailed, 'st1')).toMatch(/^Build ST1 again\? It is a new Builder run in the sandbox, about 25–35 minutes, paid\. Its last try cost \$1\.50\./);
+
+    const productFailed = ended(['failed', 'skipped', 'skipped', 'skipped']);
+    expect(lineRetryable(productFailed, 'product')).toBe(true);
+    expect(lineRetryable(ended(['failed', 'skipped', 'skipped', 'failed']), 'line')).toBe(false);
+    expect(lineRetryQuestion(productFailed, 'product')).toMatch(/^Build the product, ST1, ST2 again\? They are 3 new Builder runs/);
   });
 
   it('names the step at work, then how the build ended', () => {

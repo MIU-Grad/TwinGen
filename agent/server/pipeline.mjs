@@ -425,16 +425,25 @@ export class Pipeline {
   }
 
   /**
-   * A line build's last step again (line-build.mjs recheck): the line's files written afresh and
-   * the whole line checked on this computer. Free; the product and the stations stay as built.
+   * A failed or stopped step of a line build, again (line-build.mjs retry): that step, the later
+   * ones that never ran because of it, then the line check. The product or a station is a new
+   * Builder run in the sandbox (one at a time); the line step alone runs on this computer, free.
    */
-  lineRecheck(build) {
+  stepRetry(build, key) {
     this.assertIdle(build);
-    const refusal = LineBuild.recheckRefusal(build);
+    const refusal = LineBuild.retryRefusal(build, key);
     if (refusal) throw new Error(refusal);
-    LineBuild.recheckStart(build);
+    const plan = LineBuild.retryPlan(build.build, key);
+    const needsSandbox = plan.some((i) => build.build.steps[i].key !== 'line');
+    if (needsSandbox) {
+      const busy = this.liveSandboxBusy();
+      if (busy) throw new BusyError(busy);
+    }
+    LineBuild.retryStart(build, key);
+    build.review = null;
     const line = new LineBuild(this, build);
-    return this.job(build, 'builder', 'Checking the line again', () => line.recheck());
+    const step = build.build.steps.find((item) => item.key === key);
+    return this.job(build, 'builder', key === 'line' ? 'Checking the line again' : `Building ${step.code} again`, () => line.retry());
   }
 
   pushEvent(build, record, event) {

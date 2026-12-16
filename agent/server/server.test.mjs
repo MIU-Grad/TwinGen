@@ -1,6 +1,6 @@
 // The agent server's plain-code parts: the crew rules (D17), the record readers, the transcript
 // reader, the mock replays (D18) through the real clarifier and spec checks, and the stages.
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -19,6 +19,7 @@ import { Pipeline, stageOf, summary, view } from './pipeline.mjs';
 import { readLoop, readLoopLine, readSummary, stampOf } from './records.mjs';
 import { spentByRole } from './spent.mjs';
 import { newBuild } from './store.mjs';
+import { REPO as REPO_ROOT } from './sandbox.mjs';
 import { describeTool, readLine } from './transcript.mjs';
 
 describe('the crew (D17)', () => {
@@ -282,89 +283,161 @@ describe('a line build', () => {
     expect(build.build.steps.map((step) => step.status)).toEqual(['passed', 'passed', 'stopped', 'skipped', 'skipped']);
   });
 
-  describe('the line step again ("Check the line again")', () => {
-    // A live build that ended with its line check failed (the first real toy-car line, D44): the
-    // product and stations passed, the line didn't. Its folders are made in a temporary place.
-    const ended = (overrides = {}) => {
+  describe('a failed step, again ("Try again" on its row)', () => {
+    // A live build that has ended. `statuses`: each step's status, Product, ST1, ST2, ST3, Line.
+    // Its folders are made in a temporary place; the Builder and npm run verify are stood in for.
+    const ended = (statuses, overrides = {}) => {
       const build = newBuild('Wooden toy car line');
       build.spec = approvedLine();
       build.build = LineBuild.start(build, { runsOn: 'local', model: 'sonnet', effort: null, mock: null });
       build.build.line = 'toy-car-test';
-      build.build.steps.forEach((step) => Object.assign(step, { status: 'passed', costUsd: 1 }));
-      Object.assign(build.build.steps.at(-1), { status: 'failed', costUsd: 0, result: { why: 'lost 2 units' } });
-      Object.assign(build.build, { status: 'failed', finishedAt: new Date().toISOString(), costUsd: 4 }, overrides);
+      build.build.steps.forEach((step, i) => {
+        const ran = !['skipped', 'waiting'].includes(statuses[i]);
+        Object.assign(step, { status: statuses[i], costUsd: ran && step.key !== 'line' ? 1 : 0, startedAt: ran ? new Date().toISOString() : null });
+      });
+      Object.assign(build.build, { status: 'failed', finishedAt: new Date().toISOString(), costUsd: build.build.steps.reduce((sum, step) => sum + step.costUsd, 0) }, overrides);
       return build;
     };
-    const temp = () => {
-      const root = mkdtempSync(path.join(os.tmpdir(), 'twingen-recheck-'));
+    const temp = (stations = true) => {
+      const root = mkdtempSync(path.join(os.tmpdir(), 'twingen-retry-'));
       const generated = path.join(root, 'generated');
-      // What writeLineFiles reads from each station folder: its <Name>Station.js class line.
-      toyCarSpecs.stations.forEach((station) => {
-        const folder = path.join(generated, 'toy-car-test', station.code.toLowerCase());
-        mkdirSync(folder, { recursive: true });
-        writeFileSync(path.join(folder, `${station.code}Station.js`), `export class ${station.code}Station extends StationController {}\n`);
-      });
+      mkdirSync(path.join(generated, 'toy-car-test', 'product'), { recursive: true });
+      if (stations) toyCarSpecs.stations.forEach((station) => writeStation(generated, station.code));
       return { root, generated, runs: path.join(root, 'runs') };
     };
-    const pipelineFor = (passed, calls) => ({
+    // What writeLineFiles reads from each station folder: its <Name>Station.js class line.
+    const writeStation = (generated, code) => {
+      const folder = path.join(generated, 'toy-car-test', code.toLowerCase());
+      mkdirSync(folder, { recursive: true });
+      writeFileSync(path.join(folder, `${code}Station.js`), `export class ${code}Station extends StationController {}\n`);
+    };
+    /** The pipeline, with npm run verify standing in: it writes the report it would write. */
+    const pipelineFor = (linePasses, calls) => ({
       progress: () => {},
       publish: () => {},
       ledger: () => {},
+      store: { folder: () => os.tmpdir() },
       compactReport: (report) => ({ passed: report.passed, problems: report.problems }),
       reportShots: () => [],
-      // npm run verify, standing in: writes the report it would write.
       spawnScript: async (_, __, args) => {
-        calls.push(args);
+        calls.push('verify');
         const out = args[args.indexOf('--out') + 1];
         mkdirSync(path.join(out, 'toy-car-test'), { recursive: true });
-        writeFileSync(path.join(out, 'toy-car-test', 'report.json'), JSON.stringify({ passed, problems: passed ? [] : [{ check: 'lineRun', message: 'still lost' }], line: { finished: passed } }));
-        return passed ? 0 : 1;
+        writeFileSync(path.join(out, 'toy-car-test', 'report.json'), JSON.stringify({ passed: linePasses, problems: linePasses ? [] : [{ check: 'lineRun', message: 'still lost' }] }));
+        return linePasses ? 0 : 1;
       },
     });
+    /** A LineBuild whose Builder runs are stood in for: each writes its folder and passes ($2). */
+    const standIn = (pipeline, build, { generated, runs }, calls) => {
+      const line = new LineBuild(pipeline, build, { generated, runs });
+      line.pilot = async (step, args) => {
+        calls.push(step.code);
+        const runDir = path.join(runs, `${step.code}-try`);
+        mkdirSync(path.join(runDir, 'verify-out', 'product'), { recursive: true });
+        if (args.includes('--product')) {
+          mkdirSync(path.join(generated, 'toy-car-test', 'product'), { recursive: true });
+          writeFileSync(path.join(runDir, 'verify-out/product/report.json'), JSON.stringify({ passed: true, problems: [], stages: [] }));
+        } else {
+          writeStation(generated, step.code);
+          mkdirSync(path.join(runDir, 'verify-out', step.id), { recursive: true });
+          writeFileSync(path.join(runDir, 'verify-out', step.id, 'report.json'), JSON.stringify({ passed: true, problems: [] }));
+        }
+        step.run = path.relative(REPO_ROOT, runDir);
+        step.costUsd = 2;
+        return { summary: { exitStatus: 0 }, runDir, code: 0 };
+      };
+      return line;
+    };
 
-    it('is refused on Mock, while running, without a product, and once the line passed', () => {
-      expect(LineBuild.recheckRefusal(ended())).toBeNull();
-      expect(LineBuild.recheckRefusal(ended({ runsOn: 'mock' }))).toMatch(/Mock/);
-      expect(LineBuild.recheckRefusal(ended({ status: 'running' }))).toMatch(/still running/);
-      const noProduct = ended();
-      noProduct.build.steps[0].status = 'failed';
-      expect(LineBuild.recheckRefusal(noProduct)).toMatch(/product never passed/);
-      const passed = ended();
-      passed.build.steps.at(-1).status = 'passed';
-      expect(LineBuild.recheckRefusal(passed)).toMatch(/already passed/);
+    it('is offered only for a failed or stopped step of a live build that has ended, past the product only once it passed', () => {
+      const lineFailed = ['passed', 'passed', 'passed', 'passed', 'failed'];
+      expect(LineBuild.retryRefusal(ended(lineFailed), 'line')).toBeNull();
+      expect(LineBuild.retryRefusal(ended(lineFailed), 'toy-car-line-axle')).toMatch(/only a failed or stopped step/);
+      expect(LineBuild.retryRefusal(ended(lineFailed, { runsOn: 'mock' }), 'line')).toMatch(/Mock/);
+      expect(LineBuild.retryRefusal(ended(lineFailed, { status: 'running' }), 'line')).toMatch(/still running/);
+      expect(LineBuild.retryRefusal(ended(lineFailed), 'nope')).toMatch(/no step/);
+      const productFailed = ['failed', 'skipped', 'skipped', 'skipped', 'skipped'];
+      expect(LineBuild.retryRefusal(ended(productFailed), 'product')).toBeNull();
+      expect(LineBuild.retryRefusal(ended(['failed', 'skipped', 'skipped', 'skipped', 'failed']), 'line')).toMatch(/product hasn't passed/);
+      expect(LineBuild.retryRefusal(ended(['passed', 'passed', 'stopped', 'skipped', 'skipped'], { status: 'stopped' }), 'toy-car-line-axle')).toBeNull();
     });
 
-    it('runs the line step alone, keeps every other step, and passes the build when the line passes', async () => {
-      const { root, generated, runs } = temp();
+    it('plans the step, the later steps that never ran, and the line', () => {
+      const codes = (build, key) => LineBuild.retryPlan(build.build, key).map((i) => build.build.steps[i].code);
+      expect(codes(ended(['passed', 'passed', 'passed', 'passed', 'failed']), 'line')).toEqual(['Line']);
+      expect(codes(ended(['passed', 'failed', 'passed', 'failed', 'failed']), 'toy-car-line-drill')).toEqual(['ST1', 'Line']);
+      expect(codes(ended(['failed', 'skipped', 'skipped', 'skipped', 'skipped']), 'product')).toEqual(['Product', 'ST1', 'ST2', 'ST3', 'Line']);
+      expect(codes(ended(['passed', 'passed', 'stopped', 'skipped', 'skipped']), 'toy-car-line-axle')).toEqual(['ST2', 'ST3', 'Line']);
+    });
+
+    it('checks the line again alone, free, keeping every other step, and passes the build', async () => {
+      const dirs = temp();
       try {
-        const build = ended();
+        const build = ended(['passed', 'passed', 'passed', 'passed', 'failed']);
         const before = structuredClone(build.build.steps.slice(0, -1));
-        LineBuild.recheckStart(build);
-        expect(build.build).toMatchObject({ status: 'running', rechecks: 1 });
+        LineBuild.retryStart(build, 'line');
+        expect(build.build).toMatchObject({ status: 'running', retry: { key: 'line' } });
         const calls = [];
-        await new LineBuild(pipelineFor(true, calls), build, { generated, runs }).recheck();
-        expect(calls).toHaveLength(1);
-        expect(calls[0]).toEqual(expect.arrayContaining(['toy-car-test', '--run', '--cam', 'iso,top']));
+        await standIn(pipelineFor(true, calls), build, dirs, calls).retry();
+        expect(calls).toEqual(['verify']);
         expect(build.build.steps.slice(0, -1)).toEqual(before);
-        expect(build.build.steps.at(-1)).toMatchObject({ status: 'passed', result: { report: { passed: true } } });
+        expect(build.build.steps.at(-1)).toMatchObject({ status: 'passed', tries: 2, result: { report: { passed: true } } });
         expect(build.build.status).toBe('passed');
         expect(build.build.costUsd).toBe(4);
-        expect(existsSync(path.join(generated, 'toy-car-test/line/manifest.js'))).toBe(true);
+        expect(existsSync(path.join(dirs.generated, 'toy-car-test/line/manifest.js'))).toBe(true);
       } finally {
-        rmSync(root, { recursive: true, force: true });
+        rmSync(dirs.root, { recursive: true, force: true });
       }
     });
 
     it('leaves the build failed when the line fails again', async () => {
-      const { root, generated, runs } = temp();
+      const dirs = temp();
       try {
-        const build = ended();
-        LineBuild.recheckStart(build);
-        await new LineBuild(pipelineFor(false, []), build, { generated, runs }).recheck();
+        const build = ended(['passed', 'passed', 'passed', 'passed', 'failed']);
+        LineBuild.retryStart(build, 'line');
+        await standIn(pipelineFor(false, []), build, dirs, []).retry();
         expect(build.build.steps.at(-1).status).toBe('failed');
         expect(build.build.status).toBe('failed');
       } finally {
-        rmSync(root, { recursive: true, force: true });
+        rmSync(dirs.root, { recursive: true, force: true });
+      }
+    });
+
+    it('builds a failed station again, its earlier files moved into its earlier run, then checks the line', async () => {
+      const dirs = temp();
+      try {
+        const build = ended(['passed', 'passed', 'failed', 'passed', 'failed']);
+        const st2 = build.build.steps[2];
+        st2.run = path.relative(REPO_ROOT, path.join(dirs.runs, 'st2-first'));
+        writeFileSync(path.join(dirs.generated, 'toy-car-test/st2/NOTES.md'), 'the first try\n');
+        LineBuild.retryStart(build, 'toy-car-line-axle');
+        const calls = [];
+        await standIn(pipelineFor(true, calls), build, dirs, calls).retry();
+        expect(calls).toEqual(['ST2', 'verify']);
+        expect(readFileSync(path.join(dirs.runs, 'st2-first/replaced-output/NOTES.md'), 'utf8')).toBe('the first try\n');
+        expect(existsSync(path.join(dirs.generated, 'toy-car-test/st2/NOTES.md'))).toBe(false);
+        expect(st2).toMatchObject({ status: 'passed', tries: 2, earlierCostUsd: 1, costUsd: 2 });
+        expect(build.build.status).toBe('passed');
+        // Product, ST1, ST3 (1 each), ST2's two tries (1 + 2), the line (free).
+        expect(build.build.costUsd).toBe(6);
+      } finally {
+        rmSync(dirs.root, { recursive: true, force: true });
+      }
+    });
+
+    it('builds a failed product again, then the stations it skipped, then the line', async () => {
+      const dirs = temp(false);
+      try {
+        const build = ended(['failed', 'skipped', 'skipped', 'skipped', 'skipped']);
+        LineBuild.retryStart(build, 'product');
+        const calls = [];
+        await standIn(pipelineFor(true, calls), build, dirs, calls).retry();
+        expect(calls).toEqual(['Product', 'ST1', 'ST2', 'ST3', 'verify']);
+        expect(build.build.steps.map((step) => step.status)).toEqual(['passed', 'passed', 'passed', 'passed', 'passed']);
+        expect(build.build.steps[1].tries).toBe(1);
+        expect(build.build.status).toBe('passed');
+      } finally {
+        rmSync(dirs.root, { recursive: true, force: true });
       }
     });
   });

@@ -17,10 +17,15 @@
  *      it must finish its run within the time the specs allow, at a station's triangle budget per
  *      station); the report and screenshots go to agent/pilot/runs/<line>-line-<time>/verify-out/.
  *
- * The line step alone can run again (recheck: "Check the line again" on the page) once the build
- * has ended: it writes the line's files afresh and checks the whole line again on this computer.
- * It costs nothing and leaves the product and the stations as they are (for a station fixed by
- * hand, or a fixed check); the build's status is worked out again from every step.
+ * A failed (or stopped) step can run again once the build has ended ("Try again" on its row of the
+ * page; retryStart, retry). That step runs, then every later step that never ran because of it
+ * (the stations a failed product skipped), then the line step again, since a rebuilt product or
+ * station changes the line. Steps that passed stay as they are; another failed station keeps its
+ * own Try again. The product or a station is a new Builder run (paid, in the sandbox): its earlier
+ * output is moved, not deleted, into its earlier run record (agent/pilot/runs/<run>/replaced-output/),
+ * because run-pilot.sh builds only into a folder that doesn't exist. The line step alone is free
+ * (the program writes the line, the check runs on this computer). Each step keeps what its earlier
+ * tries cost (earlierCostUsd, tries); the build's status is worked out again from every step.
  *
  * On Mock each step replays the saved bearing-press build at speed, and the line step shows the
  * handbook's example line (EX4) with its real verify report: a replay never claims to be this line.
@@ -30,7 +35,7 @@
  * startedAt, finishedAt, run, costUsd, minutes, result, events }], now (the running step's index),
  * events and lines (the running step's, for the page's live view), costUsd.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { expectedRunSeconds, lineSlug, stationFolder, stationId, writeLineFiles, writeLineSpec } from '../line-builder/line-files.mjs';
 import { mockSet, wait } from './mock.mjs';
@@ -44,6 +49,11 @@ const readJson = (file) => {
 };
 const readText = (file) => {
   try { return readFileSync(file, 'utf8'); } catch { return null; }
+};
+/** Local time for run folders, like run-pilot.sh's (date +%Y%m%d-%H%M). */
+const localStamp = (now = new Date()) => {
+  const two = (n) => String(n).padStart(2, '0');
+  return `${now.getFullYear()}${two(now.getMonth() + 1)}${two(now.getDate())}-${two(now.getHours())}${two(now.getMinutes())}`;
 };
 
 /** What each step does, in the page's words. */
@@ -82,31 +92,74 @@ export class LineBuild {
   }
 
   /**
-   * Why the line step can't run again now, or null. Only a live build that has ended (a replay
-   * shows the example line, which isn't this line), with its product passed and the line not
-   * already passed.
+   * Why step `key` can't run again now, or null. Only a step that failed or was stopped, of a
+   * live build that has ended (a Mock replay never fails), and, past the product, only once the
+   * product has passed (every station and the line build on it).
    */
-  static recheckRefusal(build) {
+  static retryRefusal(build, key) {
     const record = build.build;
-    if (build.spec?.kind !== 'line' || record?.kind !== 'line') return 'Only a line build has a line step.';
+    if (build.spec?.kind !== 'line' || record?.kind !== 'line') return 'Only a line build has steps to try again.';
     if (record.status === 'running') return 'The build is still running.';
-    if (record.runsOn === 'mock') return 'A Mock build replays the example line: build it on a model to check your own line.';
-    if (record.steps[0]?.status !== 'passed') return 'The product never passed, so there is no line to check: build the line again.';
-    if (record.steps.at(-1)?.status === 'passed') return 'The line already passed its check.';
+    if (record.runsOn === 'mock') return 'A Mock build replays saved runs: there is nothing to try again.';
+    const step = record.steps.find((item) => item.key === key);
+    if (!step) return `This line has no step '${key}'.`;
+    if (!['failed', 'stopped'].includes(step.status)) return `${step.code} ${step.status === 'passed' ? 'passed' : `is ${step.status}`}: only a failed or stopped step is tried again.`;
+    if (key !== 'product' && record.steps[0].status !== 'passed') return 'The product hasn\'t passed, and every station builds on it: try the product again first.';
     return null;
   }
 
-  /** Readies the record for the line step alone: the build runs again, its line step waits. */
-  static recheckStart(build) {
-    const record = build.build;
-    Object.assign(record, { status: 'running', finishedAt: null, result: null, rechecks: (record.rechecks ?? 0) + 1 });
-    Object.assign(record.steps.at(-1), { status: 'waiting', startedAt: null, finishedAt: null, run: null, result: null, events: [] });
+  /** The steps a try of `key` runs, in order: it, the later ones that never ran, and the line. */
+  static retryPlan(record, key) {
+    const index = record.steps.findIndex((step) => step.key === key);
+    const last = record.steps.length - 1;
+    return record.steps.map((step, i) => i).filter((i) => i === index || i === last
+      || (i > index && ['skipped', 'stopped', 'waiting'].includes(record.steps[i].status)));
   }
 
-  /** The line step alone (after recheckStart). */
-  async recheck() {
-    const step = this.begin(this.record.steps.length - 1);
-    if (await this.checkLine(step)) this.finish();
+  /**
+   * Readies the record for a try of step `key`: the build runs again; the planned steps wait, each
+   * keeping what its earlier tries cost and the run record they wrote (to move their output into).
+   */
+  static retryStart(build, key) {
+    const record = build.build;
+    const plan = LineBuild.retryPlan(record, key);
+    Object.assign(record, { status: 'running', finishedAt: null, result: null, retry: { key, plan, at: new Date().toISOString() } });
+    plan.forEach((i) => {
+      const step = record.steps[i];
+      Object.assign(step, {
+        status: 'waiting', startedAt: null, finishedAt: null, result: null, events: [], minutes: null,
+        earlierRun: step.run ?? step.earlierRun ?? null, run: null,
+        earlierCostUsd: (step.earlierCostUsd ?? 0) + (step.costUsd ?? 0), costUsd: 0,
+        tries: (step.tries ?? (step.startedAt ? 1 : 0)) + 1, // this try included
+      });
+    });
+    return plan;
+  }
+
+  /** A try of the step retryStart readied: its planned steps, in order. */
+  async retry() {
+    const { record } = this;
+    const plan = record.retry?.plan ?? [];
+    const folder = path.join(this.generated, record.line);
+    mkdirSync(folder, { recursive: true });
+    writeLineSpec(folder, this.build.spec.current, stationSpecsOf(this.build.spec));
+    // run-pilot.sh builds only into a folder that doesn't exist: the earlier output goes aside.
+    plan.forEach((i) => this.moveAside(record.steps[i]));
+    return this.runSteps(plan);
+  }
+
+  /** Moves a product's or station's earlier output into its earlier run record (kept, not deleted). */
+  moveAside(step) {
+    if (step.key === 'line') return null;
+    const from = path.join(this.generated, this.record.line, step.key === 'product' ? 'product' : step.folder);
+    if (!existsSync(from)) return null;
+    const runDir = step.earlierRun ? path.join(REPO, step.earlierRun) : path.join(this.runs, `${this.record.line}-${path.basename(from)}-earlier-${localStamp()}`);
+    let to = path.join(runDir, 'replaced-output');
+    for (let n = 2; existsSync(to); n += 1) to = path.join(runDir, `replaced-output-${n}`);
+    mkdirSync(runDir, { recursive: true });
+    renameSync(from, to);
+    step.replacedOutput = rel(to);
+    return to;
   }
 
   /** A new line build record, before the job starts. */
@@ -150,7 +203,7 @@ export class LineBuild {
 
   end(step, status, extra = {}) {
     Object.assign(step, { status, finishedAt: new Date().toISOString(), events: this.record.events.slice(-40), ...extra });
-    this.record.costUsd = this.record.steps.reduce((sum, item) => sum + (item.costUsd ?? 0), 0);
+    this.record.costUsd = this.record.steps.reduce((sum, item) => sum + (item.costUsd ?? 0) + (item.earlierCostUsd ?? 0), 0);
     this.pipeline.publish(this.build);
   }
 
@@ -173,44 +226,68 @@ export class LineBuild {
 
   async live() {
     const { record, build } = this;
-    const spec = build.spec;
     const folder = path.join(this.generated, record.line);
-    const specs = stationSpecsOf(spec);
     mkdirSync(folder, { recursive: true });
-    writeLineSpec(folder, spec.current, specs);
+    writeLineSpec(folder, build.spec.current, stationSpecsOf(build.spec));
+    // The product, each station in line order, then the line.
+    return this.runSteps(record.steps.map((step, i) => i));
+  }
 
-    // 1. The product.
-    const product = this.begin(0);
-    const productRun = await this.pilot(product, ['--line', record.line, '--product'], 'product');
-    if (this.stopped) return this.halt(product);
-    const check = productRun.runDir ? readJson(path.join(productRun.runDir, 'verify-out/product/report.json')) : null;
-    const productOk = productRun.summary?.exitStatus === 0 && check?.passed === true;
-    this.end(product, productOk ? 'passed' : 'failed', {
-      result: { summary: productRun.summary, report: check ? { passed: check.passed, problems: check.problems ?? [], stages: check.stages ?? [] } : null, notes: readText(path.join(folder, 'product/NOTES.md')), doc: readText(path.join(folder, 'product/PRODUCT.md')) },
+  /**
+   * Runs the steps at `indices` in order (a whole build, or a try of one step), then finishes the
+   * record. A product that fails skips the steps after it: every station builds on it. A station
+   * that fails doesn't stop the others.
+   */
+  async runSteps(indices) {
+    const { record } = this;
+    for (const i of indices) {
+      const step = record.steps[i];
+      if (step.status === 'skipped') continue;
+      this.begin(i);
+      const kind = step.key === 'product' ? 'product' : step.key === 'line' ? 'line' : 'station';
+      const go = await (kind === 'product' ? this.buildProduct(step) : kind === 'line' ? this.checkLine(step) : this.buildStation(step));
+      if (!go) return; // stopped: halt() has finished the record
+      if (kind === 'product' && step.status !== 'passed') this.skipFrom(i + 1, 'The product failed its check, and every station builds on it.');
+    }
+    this.finish();
+  }
+
+  /** The product step: one Builder run, then the product's own check. False when stopped. */
+  async buildProduct(step) {
+    const { record } = this;
+    const folder = path.join(this.generated, record.line);
+    const run = await this.pilot(step, ['--line', record.line, '--product'], 'product');
+    if (this.stopped) {
+      this.halt(step);
+      return false;
+    }
+    const check = run.runDir ? readJson(path.join(run.runDir, 'verify-out/product/report.json')) : null;
+    const ok = run.summary?.exitStatus === 0 && check?.passed === true;
+    this.end(step, ok ? 'passed' : 'failed', {
+      result: { ...(step.result ?? {}), summary: run.summary, report: check ? { passed: check.passed, problems: check.problems ?? [], stages: check.stages ?? [] } : null, notes: readText(path.join(folder, 'product/NOTES.md')), doc: readText(path.join(folder, 'product/PRODUCT.md')) },
     });
-    if (!productOk) {
-      this.skipFrom(1, 'The product failed its check, and every station builds on it.');
-      return this.finish();
-    }
+    return true;
+  }
 
-    // 2. Each station, in line order.
-    for (let i = 1; i < record.steps.length - 1; i += 1) {
-      const step = this.begin(i);
-      const specFile = path.join(this.pipeline.store.folder(build.id), `spec.${step.key}.approved.json`);
-      if (!existsSync(specFile)) writeFileSync(specFile, `${JSON.stringify(specs[step.key], null, 2)}\n`);
-      const run = await this.pilot(step, ['--line', record.line, '--station', specFile], step.code);
-      if (this.stopped) return this.halt(step);
-      const report = run.runDir ? readJson(path.join(run.runDir, 'verify-out', step.id, 'report.json')) : null;
-      const compact = report ? this.pipeline.compactReport(report) : null;
-      const ok = run.summary?.exitStatus === 0 && report?.passed && (compact?.criteria ?? []).every((criterion) => criterion.result !== 'fail');
-      this.end(step, ok ? 'passed' : 'failed', {
-        result: { summary: run.summary, report: compact, notes: readText(path.join(folder, step.folder, 'NOTES.md')), shots: report ? this.pipeline.reportShots(report, run.runDir, step.id) : [] },
-      });
+  /** A station step: one Builder run with the product mounted, checked by npm run verify. False when stopped. */
+  async buildStation(step) {
+    const { record, build } = this;
+    const folder = path.join(this.generated, record.line);
+    const specs = stationSpecsOf(build.spec);
+    const specFile = path.join(this.pipeline.store.folder(build.id), `spec.${step.key}.approved.json`);
+    if (!existsSync(specFile)) writeFileSync(specFile, `${JSON.stringify(specs[step.key], null, 2)}\n`);
+    const run = await this.pilot(step, ['--line', record.line, '--station', specFile], step.code);
+    if (this.stopped) {
+      this.halt(step);
+      return false;
     }
-
-    // 3. The line: written by the program, then checked as a whole.
-    const lineStep = this.begin(record.steps.length - 1);
-    if (await this.checkLine(lineStep)) this.finish();
+    const report = run.runDir ? readJson(path.join(run.runDir, 'verify-out', step.id, 'report.json')) : null;
+    const compact = report ? this.pipeline.compactReport(report) : null;
+    const ok = run.summary?.exitStatus === 0 && report?.passed && (compact?.criteria ?? []).every((criterion) => criterion.result !== 'fail');
+    this.end(step, ok ? 'passed' : 'failed', {
+      result: { ...(step.result ?? {}), summary: run.summary, report: compact, notes: readText(path.join(folder, step.folder, 'NOTES.md')), shots: report ? this.pipeline.reportShots(report, run.runDir, step.id) : [] },
+    });
+    return true;
   }
 
   /**
@@ -231,11 +308,7 @@ export class LineBuild {
     }
     const seconds = data.expectedRunSeconds;
     // A run record like the builder's (agent/pilot/runs/, which the page may show files from).
-    // Local time, like run-pilot.sh's folders (date +%Y%m%d-%H%M).
-    const now = new Date();
-    const two = (n) => String(n).padStart(2, '0');
-    const stamp = `${now.getFullYear()}${two(now.getMonth() + 1)}${two(now.getDate())}-${two(now.getHours())}${two(now.getMinutes())}`;
-    const runDir = path.join(this.runs, `${record.line}-line-${stamp}`);
+    const runDir = path.join(this.runs, `${record.line}-line-${localStamp()}`);
     const out = path.join(runDir, 'verify-out');
     mkdirSync(out, { recursive: true });
     lineStep.run = rel(runDir);
