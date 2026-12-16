@@ -11,7 +11,7 @@ import st2Loop from '../mock/review/st2-loop.json';
 import bearingClarifier from '../mock/clarifier/bearing-press.json';
 import { applyPreset, defaultCrew, MODEL_ROLES, PRESETS, presetOf, ROLES, validateCrew } from './crew.mjs';
 import { MockSpecWriter, mockClarifierEngine, mockLineCalls, mockSets } from './mock.mjs';
-import { LineBuild, lineSteps } from './line-build.mjs';
+import { LineBuild, lineSteps, reviewSettings } from './line-build.mjs';
 import { LineSpecWriter } from '../spec-writer/line-writer.mjs';
 import toyCarClarifier from '../mock/clarifier/toy-car-line.json';
 import toyCarSpecs from '../mock/spec-writer/toy-car-line.json';
@@ -271,6 +271,8 @@ describe('a line build', () => {
     expect(line.report.line).toMatchObject({ finished: true, completed: 18, rejected: 2, runSize: 20 });
     expect(line.data.belts).toHaveLength(2);
     expect(record.station).toBe('toy-car-line-sonnet');
+    // The saved build has no saved review yet: its reviews are skipped, and say why.
+    expect(record.steps.slice(1).map((step) => step.review?.status)).toEqual(['skipped', 'skipped', 'skipped', 'skipped']);
     expect(ledger).toEqual([expect.objectContaining({ role: 'builder', runsOn: 'mock', costUsd: 0 })]);
     expect(stageOf({ ...build, clarifier: { done: true }, spec: { ...build.spec, current: { meta: { status: 'approved' } } } })).toBe('done');
   });
@@ -446,6 +448,110 @@ describe('a line build', () => {
       } finally {
         rmSync(dirs.root, { recursive: true, force: true });
       }
+    });
+
+    describe('the visual review of a line (step 1.6)', () => {
+      const crew = { reviewer: { runsOn: 'local', model: 'opus', effort: null }, fixer: { runsOn: 'local', model: 'sonnet', effort: null } };
+      /**
+       * The pipeline, with run-loop.sh stood in for: each loop ends as `outcomes[slug]` says
+       * ({ accepted, fixRounds }; accepted at once by default) and costs $0.5.
+       */
+      const reviewingPipeline = (calls, loops, outcomes = {}) => ({
+        ...pipelineFor(true, calls),
+        runReviewLoop: async (build, stage, record, slug, env) => {
+          calls.push(`review ${slug}`);
+          loops.push({ slug, env, stage });
+          const { accepted = true, fixRounds = 0 } = outcomes[slug] ?? {};
+          record.rounds.push({ kind: 'review', round: 0, accepted: accepted && fixRounds === 0, fix: null });
+          record.end = { kind: 'end', accepted, fixRounds };
+          record.costUsd += 0.5;
+          return 0;
+        },
+      });
+
+      it('reviews each station right after its build, then the whole line after its check; a fixed line is checked again', async () => {
+        const dirs = temp(false);
+        try {
+          const build = newBuild('Wooden toy car line');
+          build.spec = approvedLine();
+          build.build = LineBuild.start(build, { runsOn: 'local', model: 'sonnet', effort: null, mock: null }, crew);
+          expect(build.build.reviews).toMatchObject({ on: true, reviewer: 'opus', fixer: 'sonnet' });
+          build.build.line = 'toy-car-test';
+          const [, st1, st2, st3] = build.build.steps;
+          const calls = [];
+          const loops = [];
+          const outcomes = { [st2.id]: { accepted: false, fixRounds: 2 }, 'toy-car-test': { accepted: true, fixRounds: 1 } };
+          await standIn(reviewingPipeline(calls, loops, outcomes), build, dirs, calls).live();
+          expect(calls).toEqual(['Product', 'ST1', `review ${st1.id}`, 'ST2', `review ${st2.id}`, 'ST3', `review ${st3.id}`, 'verify', 'review toy-car-test', 'verify']);
+          // A station: found by its id, at most 2 views a moment, the fixer in its own folder.
+          expect(loops[0].env).toMatchObject({ FIX_FOLDER: 'toy-car-test/st1', FIX_LINE: 'toy-car-test' });
+          expect(loops[0].env.REVIEW_VERIFY_ARGS).toMatch(/^--review-views 2/);
+          expect(loops[0].env.REVIEW_SPEC).toBeUndefined();
+          // The whole line: its review document, the whole run, one fix round, the line's folder.
+          const whole = loops.at(-1).env;
+          expect(whole).toMatchObject({ MAX_FIX_ROUNDS: '1', FIX_FOLDER: 'toy-car-test', FIX_LINE: 'toy-car-test' });
+          expect(whole.REVIEW_SPEC).toBe(path.join(dirs.generated, 'toy-car-test/line/review/line.json'));
+          expect(whole.REVIEW_VERIFY_ARGS).toMatch(/--review-criteria \S+line\/review\/line\.json --review-views 2 --run \d+/);
+          const document = JSON.parse(readFileSync(whole.REVIEW_SPEC, 'utf8'));
+          expect(document.acceptance.map((entry) => entry.id)).toEqual(expect.arrayContaining(['LINE-layout', 'LINE-flow', 'LINE-belt-1', 'LINE-belt-2', 'LINE-contact']));
+          // A review not accepted doesn't stop the line: the station stays built.
+          expect(st2).toMatchObject({ status: 'passed', review: { status: 'handedOver', end: { fixRounds: 2 } } });
+          expect(st1.review.status).toBe('accepted');
+          expect(build.build.steps.at(-1)).toMatchObject({ status: 'passed', review: { status: 'accepted' } });
+          expect(build.build.status).toBe('passed');
+          // 4 builds at $2, 4 reviews at $0.5.
+          expect(build.build.costUsd).toBe(10);
+        } finally {
+          rmSync(dirs.root, { recursive: true, force: true });
+        }
+      });
+
+      it('skips the reviews when the reviewer or the fixer is on Mock, or the build is a replay', async () => {
+        expect(reviewSettings({ runsOn: 'local' }, { ...crew.reviewer, runsOn: 'mock' }, crew.fixer)).toMatchObject({ on: false, why: expect.stringMatching(/on Mock/) });
+        expect(reviewSettings({ runsOn: 'mock' }, crew.reviewer, crew.fixer)).toMatchObject({ on: false, why: expect.stringMatching(/replays/) });
+        expect(reviewSettings({ runsOn: 'local' }, crew.reviewer, crew.fixer).on).toBe(true);
+        const dirs = temp(false);
+        try {
+          const build = newBuild('Wooden toy car line');
+          build.spec = approvedLine();
+          build.build = LineBuild.start(build, { runsOn: 'local', model: 'sonnet', effort: null, mock: null }, { ...crew, reviewer: { ...crew.reviewer, runsOn: 'mock' } });
+          build.build.line = 'toy-car-test';
+          const calls = [];
+          await standIn(reviewingPipeline(calls, []), build, dirs, calls).live();
+          expect(calls).toEqual(['Product', 'ST1', 'ST2', 'ST3', 'verify']);
+          expect(build.build.steps.slice(1).map((step) => step.review.status)).toEqual(['skipped', 'skipped', 'skipped', 'skipped']);
+          expect(build.build.status).toBe('passed');
+        } finally {
+          rmSync(dirs.root, { recursive: true, force: true });
+        }
+      });
+
+      it('reviews a step again on its own (Review again), then checks the line again when the fixer changed it', async () => {
+        const dirs = temp();
+        try {
+          const build = ended(['passed', 'passed', 'passed', 'passed', 'passed'], { status: 'passed' });
+          const on = reviewSettings(build.build, crew.reviewer, crew.fixer);
+          const [product, st1, st2, , lineStep] = build.build.steps;
+          st1.review = { status: 'accepted', costUsd: 0.5 };
+          st2.review = { status: 'handedOver', costUsd: 0.5, tries: 1 };
+          lineStep.review = { status: 'accepted', costUsd: 0.5 };
+          expect(LineBuild.reviewRefusal(build, st2.key, on)).toBeNull();
+          expect(LineBuild.reviewRefusal(build, st1.key, on)).toMatch(/accepted/);
+          expect(LineBuild.reviewRefusal(build, product.key, on)).toMatch(/every station/);
+          expect(LineBuild.reviewRefusal(build, st2.key, reviewSettings(build.build, { ...crew.reviewer, runsOn: 'mock' }, crew.fixer))).toMatch(/on Mock/);
+          LineBuild.retryStart(build, st2.key, { review: true, settings: on });
+          const calls = [];
+          const loops = [];
+          await standIn(reviewingPipeline(calls, loops, { [st2.id]: { accepted: true, fixRounds: 1 } }), build, dirs, calls).retry();
+          expect(calls).toEqual([`review ${st2.id}`, 'verify']);
+          expect(st2).toMatchObject({ status: 'passed', review: { status: 'accepted', tries: 2, earlierCostUsd: 0.5, costUsd: 0.5 } });
+          // The line was checked again; its own review is kept.
+          expect(lineStep).toMatchObject({ status: 'passed', review: { status: 'accepted' } });
+          expect(build.build.status).toBe('passed');
+        } finally {
+          rmSync(dirs.root, { recursive: true, force: true });
+        }
+      });
     });
   });
 });

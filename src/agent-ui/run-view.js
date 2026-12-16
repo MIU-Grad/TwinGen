@@ -284,12 +284,12 @@ function reviewResult(b) {
     h('div', {},
       h('h2', {}, accepted ? `The review accepts it${review.end?.fixRounds ? ` after ${review.end.fixRounds} fix round${review.end.fixRounds === 1 ? '' : 's'}` : ''}` : review.status === 'failed' ? 'The review loop stopped early' : 'Handed to you: the review still has findings'),
       h('p', {}, accepted ? 'Every criterion is judged. The station is in the twin under Scene, next to the hand-written ones.' : 'The last round’s findings are below. Fix them by hand, or build again with a changed spec.'),
-      review.runsOn === 'mock' && h('p', { class: 'ag-muted' }, `A replay: these rounds are the saved review of ${review.station}.`),
+      review.runsOn === 'mock' && h('p', { class: 'ag-muted' }, h('strong', {}, 'Not this station\'s review. '), `A replay of the saved review of another station, ${review.station}, as an example: no visual reviewer or fixer ever ran on the station you built on Mock.`),
       station && h('a', { class: 'ag-link', href: `/?scene=${encodeURIComponent(station)}` }, 'Open this station in the twin', icon('arrow-right', 14))));
 }
 
 /** One review round: its verdict, what failed or stayed unsure, the problems with their screenshots, the fix. */
-function roundCard(round, review) {
+export function roundCard(round, review) {
   const problems = roundProblems(round);
   return h('article', { class: 'ag-card ag-round' },
     h('header', {},

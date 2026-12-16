@@ -13,7 +13,7 @@
  * GET  /agent-api/builds/:id  DELETE
  * POST /agent-api/builds/:id/<action>          clarifier/send { text } · clarifier/restart ·
  *      spec/write · spec/change { request } · spec/accept · spec/reject · spec/revert { revision } ·
- *      spec/approve · build/start · build/stop · build/retry { step } ·
+ *      spec/approve · build/start · build/stop · build/retry { step, review } ·
  *      review/start · review/stop
  * GET  /agent-api/events?build=<id>           server-sent events (build changes, progress)
  * GET  /agent-api/file?path=<repo path>       a screenshot or note from a run record
@@ -155,7 +155,7 @@ const ACTIONS = {
   'spec/approve': (build) => pipeline.specApprove(build),
   'build/start': (build) => pipeline.buildStart(build),
   'build/stop': (build) => pipeline.stop(build, 'build'),
-  'build/retry': (build, body) => pipeline.stepRetry(build, body.step),
+  'build/retry': (build, body) => pipeline.stepRetry(build, body.step, { review: body.review === true }),
   'review/start': (build) => pipeline.reviewStart(build),
   'review/stop': (build) => pipeline.stop(build, 'review'),
 };

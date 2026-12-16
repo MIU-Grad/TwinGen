@@ -22,7 +22,13 @@
 //   --no-cap           don't limit memory and CPU (Linux only; see below)
 //   --no-spec          skip the spec checks
 //   --review           also take the screenshots the spec's reviewer criteria ask for (views ×
-//                      moments; ST2 asks for 22, several minutes in software rendering)
+//                      moments; ST2 asks for 22, several minutes in software rendering). A moment
+//                      and view two criteria both ask for is shot once.
+//   --review-criteria <file>   more reviewer criteria ({ acceptance: [...] } or a list), shot
+//                      after the spec's; for a whole line, which has no spec.json, the only ones
+//                      (agent/line-builder/line-review.mjs writes them)
+//   --review-views <n> at most n views per moment for each criterion (its close-ups first, then
+//                      its other views in order: a line's reviews use 2, to save rendering time)
 //   --gpu              draw with the graphics card (OpenGL through ANGLE) instead of in software;
 //                      falls back to software when there is none. The report's `renderer` says
 //                      which one drew. Off by default (software gives the same pictures anywhere);
@@ -56,7 +62,7 @@ const SCREENSHOT_TIMEOUT = 120_000;
 // ---- Options -----------------------------------------------------------------------------------
 
 function parseOptions(argv) {
-  const options = { ids: [], t: [5, 20], cam: ['iso', 'front'], run: 60, env: 'studio', size: [1280, 720], ui: false, url: null, out: 'verify-out', cap: true, spec: true, review: false, gpu: process.env.TWINGEN_VERIFY_GPU === '1' };
+  const options = { ids: [], t: [5, 20], cam: ['iso', 'front'], run: 60, env: 'studio', size: [1280, 720], ui: false, url: null, out: 'verify-out', cap: true, spec: true, review: false, reviewCriteria: null, reviewViews: null, gpu: process.env.TWINGEN_VERIFY_GPU === '1' };
   const list = (value) => value.split(',').map((item) => item.trim()).filter(Boolean);
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
@@ -77,6 +83,8 @@ function parseOptions(argv) {
     else if (arg === '--no-cap') options.cap = false;
     else if (arg === '--no-spec') options.spec = false;
     else if (arg === '--review') options.review = true;
+    else if (arg === '--review-criteria') options.reviewCriteria = value();
+    else if (arg === '--review-views') options.reviewViews = Number(value());
     else if (arg === '--gpu') options.gpu = true;
     else if (arg.startsWith('--')) throw new Error(`unknown option ${arg}`);
     else options.ids.push(arg);
@@ -84,6 +92,7 @@ function parseOptions(argv) {
   if (!options.ids.length) throw new Error('name at least one station id, e.g. npm run verify -- printer-st2');
   if (options.t.some((t) => !Number.isFinite(t) || t < 0)) throw new Error('--t takes seconds, e.g. --t 0,12.5');
   if (!Number.isFinite(options.run) || options.run < 0) throw new Error('--run takes seconds');
+  if (options.reviewViews !== null && !(Number.isInteger(options.reviewViews) && options.reviewViews >= 1)) throw new Error('--review-views takes a whole number, at least 1');
   if (!['studio', 'hall'].includes(options.env)) throw new Error('--env is studio or hall');
   if (options.size.length !== 2 || options.size.some((n) => !Number.isInteger(n) || n < 200)) throw new Error('--size is like 1280x720');
   options.t = [...new Set(options.t)].sort((a, b) => a - b);
@@ -299,9 +308,14 @@ async function verifyStation(chromium, baseUrl, id) {
     let specPassed = true;
 
     const found = options.spec ? findSpec(id) : null;
+    // The reviewer criteria: the spec's, then any from --review-criteria (a whole line has only those).
+    const extra = options.review && options.reviewCriteria ? reviewCriteriaFrom(options.reviewCriteria) : [];
+    if (options.review && (found || extra.length)) {
+      const criteria = [...(found?.spec.acceptance ?? []).filter((entry) => entry.checkedBy === 'reviewer'), ...extra];
+      result.review = await reviewShots(page, folder, criteria, options.reviewViews);
+    }
     if (found) {
       const { file, spec } = found;
-      if (options.review) result.review = await reviewShots(page, folder, spec);
       const specStarted = Date.now();
       const checked = await page.evaluate((theSpec) => window.__station.acceptance(theSpec), spec);
       result.spec = { file, status: spec.meta.status, revision: spec.meta.revision, ...checked };
@@ -321,17 +335,34 @@ async function verifyStation(chromium, baseUrl, id) {
   return result;
 }
 
-/** The screenshots the spec's reviewer criteria ask for, each view at each moment. */
-async function reviewShots(page, folder, spec) {
+/** The reviewer criteria in a --review-criteria file: { acceptance: [...] } or a plain list. */
+function reviewCriteriaFrom(file) {
+  const data = JSON.parse(readFileSync(file, 'utf8'));
+  return (Array.isArray(data) ? data : data.acceptance ?? []).filter((entry) => entry.checkedBy === 'reviewer');
+}
+
+/**
+ * The screenshots the reviewer criteria ask for, each view at each moment (at most `maxViews`
+ * views a moment when given). A moment and view already shot for another criterion is reused.
+ */
+async function reviewShots(page, folder, criteria, maxViews = null) {
   const shots = [];
-  for (const criterion of spec.acceptance.filter((entry) => entry.checkedBy === 'reviewer')) {
+  const taken = new Map();
+  for (const criterion of criteria) {
     const entry = { id: criterion.id, text: criterion.text, screenshots: [], panel: [] };
+    // With a cap, the close-ups (focus:) come first: they show contact best (a part through another).
+    const views = maxViews ? [...criterion.views.filter((cam) => cam.startsWith('focus:')), ...criterion.views.filter((cam) => !cam.startsWith('focus:'))].slice(0, maxViews) : criterion.views;
     for (const t of [...criterion.times].sort((a, b) => a - b)) {
       await page.evaluate((time) => window.__station.seek(time), t);
       // What the station's own side panel shows at that moment (state, step, counters), for the
       // visual reviewer (agent/review/), which sees only pictures and the spec.
       entry.panel.push({ time: t, fields: await page.evaluate(() => window.__station.fields()) });
-      for (const cam of criterion.views) {
+      for (const cam of views) {
+        const key = `${t}|${cam}`;
+        if (taken.has(key)) {
+          entry.screenshots.push({ ...taken.get(key) });
+          continue;
+        }
         const shown = await page.evaluate((view) => window.__station.setView(view), cam);
         if (!shown) {
           entry.screenshots.push({ time: t, cam, missing: `view "${cam}" doesn't exist (no such object?)` });
@@ -341,6 +372,7 @@ async function reviewShots(page, folder, spec) {
         const file = path.join(folder, `review-${criterion.id}-t${fileTime(t)}-${cam.replace(/[^\w-]+/g, '-')}.png`);
         await page.screenshot({ path: file, timeout: SCREENSHOT_TIMEOUT });
         entry.screenshots.push({ time: t, cam, file });
+        taken.set(key, { time: t, cam, file });
         console.log(`  review ${criterion.id} t=${t} s ${cam}: ${file}`);
       }
     }

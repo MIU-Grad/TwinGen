@@ -27,7 +27,7 @@ import { LineSpecWriter } from '../spec-writer/line-writer.mjs';
 import { existingStations, lineSpecWriterPrompt, specWriterPrompt } from '../spec-writer/prompt.mjs';
 import { SpecWriter, ownFields } from '../spec-writer/writer.mjs';
 import { MODEL_IDS } from './crew.mjs';
-import { LineBuild } from './line-build.mjs';
+import { LineBuild, reviewSettings } from './line-build.mjs';
 import { MockSpecWriter, mockClarifierEngine, mockClarifierSuggestion, mockLineCalls, mockSet, mockSpecSuggestion, wait } from './mock.mjs';
 import { readLoopLine, readSummary } from './records.mjs';
 import { REPO, sandboxCall, sandboxChatEngine } from './sandbox.mjs';
@@ -414,7 +414,8 @@ export class Pipeline {
     }
     if (build.spec.kind === 'line') {
       // A line: the product, then each station, then the line the program joins (line-build.mjs).
-      build.build = LineBuild.start(build, config);
+      // Each station is reviewed after its build, the whole line after its check (step 1.6).
+      build.build = LineBuild.start(build, config, { reviewer: this.config('reviewer'), fixer: this.config('fixer') });
       build.review = null;
       const line = new LineBuild(this, build);
       return this.job(build, 'builder', 'The builder is building the line', () => (config.runsOn === 'mock' ? line.replay() : line.live()));
@@ -429,21 +430,42 @@ export class Pipeline {
    * ones that never ran because of it, then the line check. The product or a station is a new
    * Builder run in the sandbox (one at a time); the line step alone runs on this computer, free.
    */
-  stepRetry(build, key) {
+  stepRetry(build, key, { review = false } = {}) {
     this.assertIdle(build);
+    if (review) return this.stepReviewAgain(build, key);
     const refusal = LineBuild.retryRefusal(build, key);
     if (refusal) throw new Error(refusal);
     const plan = LineBuild.retryPlan(build.build, key);
-    const needsSandbox = plan.some((i) => build.build.steps[i].key !== 'line');
+    const settings = this.lineReviewSettings(build);
+    // The line check runs on this computer; a build or a review needs the sandbox.
+    const needsSandbox = settings.on || plan.some((i) => build.build.steps[i].key !== 'line');
     if (needsSandbox) {
       const busy = this.liveSandboxBusy();
       if (busy) throw new BusyError(busy);
     }
-    LineBuild.retryStart(build, key);
+    LineBuild.retryStart(build, key, { settings });
     build.review = null;
     const line = new LineBuild(this, build);
     const step = build.build.steps.find((item) => item.key === key);
     return this.job(build, 'builder', key === 'line' ? 'Checking the line again' : `Building ${step.code} again`, () => line.retry());
+  }
+
+  /** What a line's reviews run on now: the crew's reviewer and fixer (they may have changed since the build). */
+  lineReviewSettings(build) {
+    return reviewSettings(build.build, this.config('reviewer'), this.config('fixer'));
+  }
+
+  /** Review again: the review → fix loop on one built station of a line, or on the whole line. */
+  stepReviewAgain(build, key) {
+    const settings = this.lineReviewSettings(build);
+    const refusal = LineBuild.reviewRefusal(build, key, settings);
+    if (refusal) throw new Error(refusal);
+    const busy = this.liveSandboxBusy();
+    if (busy) throw new BusyError(busy);
+    LineBuild.retryStart(build, key, { review: true, settings });
+    const line = new LineBuild(this, build);
+    const step = build.build.steps.find((item) => item.key === key);
+    return this.job(build, 'reviewer', key === 'line' ? 'Reviewing the whole line again' : `Reviewing ${step.code} again`, () => line.retry());
   }
 
   pushEvent(build, record, event) {
@@ -584,7 +606,7 @@ export class Pipeline {
     const child = this.children.get(`${build.id}:${stage}`);
     if (child) {
       try { process.kill(-child.pid, 'SIGTERM'); } catch { /* already gone */ }
-      for (const name of stage === 'build' ? ['twingen-pilot', 'twingen-pilot-check'] : ['twingen-fix']) spawnSync('docker', ['stop', '-t', '20', name], { stdio: 'ignore' });
+      for (const name of stage === 'build' ? ['twingen-pilot', 'twingen-pilot-check', 'twingen-fix'] : ['twingen-fix']) spawnSync('docker', ['stop', '-t', '20', name], { stdio: 'ignore' });
     }
     this.publish(build);
   }
@@ -594,7 +616,7 @@ export class Pipeline {
   reviewStart(build) {
     this.assertIdle(build);
     if (!['passed', 'failed'].includes(build.build?.status)) throw new Error('Build the station first.');
-    if (build.build.kind === 'line') throw new Error('The visual review of a line (each station, then the whole line) comes with the next step of the line builder. Open the line in the twin to look at it.');
+    if (build.build.kind === 'line') throw new Error('A line is reviewed inside its Build step: each station after its build, then the whole line. Use Review again on a step whose review wasn\'t accepted.');
     if (build.review?.status === 'running') throw new Error('The review is already running.');
     const reviewer = this.config('reviewer');
     const fixer = this.config('fixer');
@@ -637,19 +659,28 @@ export class Pipeline {
     this.ledger(build, { role: 'reviewer', what: 'review loop (replay)', model: `mock:${entry.id}`, runsOn: 'mock', costUsd: 0 });
   }
 
-  async reviewLive(build) {
-    const record = build.review;
-    const slug = record.station;
+  /**
+   * One run-loop.sh run (the review → fix loop) for `slug`, its rounds into `record` (a station
+   * build's review, or a step's review in a line build: reviewer, fixer, their efforts, runsOn,
+   * loop, rounds, end, costUsd). Its output lines go to build[stage]. Resolves to the exit code.
+   */
+  runReviewLoop(build, stage, record, slug, env, what = '') {
     const startedMs = Date.now();
     const loopsDir = path.join(REPO, 'agent/review/runs/loop');
-    const findLoop = () => {
-      if (record.loop || !existsSync(loopsDir)) return;
+    const findLoop = (line) => {
+      if (record.loop) return;
+      const named = line.match(/^loop record: (.+)$/); // the path may hold spaces
+      if (named) {
+        record.loop = rel(named[1]);
+        return;
+      }
+      if (!existsSync(loopsDir)) return;
       const found = readdirSync(loopsDir).filter((name) => name.startsWith(`${slug}-`) && statSync(path.join(loopsDir, name)).mtimeMs >= startedMs - 60_000).sort().at(-1);
       if (found) record.loop = rel(path.join(loopsDir, found));
     };
-    const env = { ...process.env, REVIEW_EFFORT: record.reviewerEffort ?? '', PILOT_EFFORT: record.fixerEffort ?? '' };
-    const code = await this.spawnScript(build, 'review', ['agent/review/run-loop.sh', slug, record.fixer, record.reviewer], env, (line) => {
-      findLoop();
+    const label = what ? `${what} ` : '';
+    return this.spawnScript(build, stage, ['agent/review/run-loop.sh', slug, record.fixer, record.reviewer], env, (line) => {
+      findLoop(line);
       const event = readLoopLine(line);
       if (!event) return;
       if (event.kind === 'review') {
@@ -657,17 +688,23 @@ export class Pipeline {
         const review = readJson(path.join(dir, 'packet/reviews', record.reviewer, 'review.json'));
         record.rounds.push({ ...event, review, shots: review ? roundShots(review, dir) : {}, fix: null });
         record.costUsd += event.costUsd ?? 0;
-        this.ledger(build, { role: 'reviewer', what: `review ${event.round}`, model: record.reviewer, effort: record.reviewerEffort, runsOn: record.runsOn, costUsd: event.costUsd ?? 0 });
+        this.ledger(build, { role: 'reviewer', what: `${label}review ${event.round}`, model: record.reviewer, effort: record.reviewerEffort, runsOn: record.runsOn, costUsd: event.costUsd ?? 0 });
       }
       if (event.kind === 'fix') {
         const round = record.rounds.find((item) => item.round === event.round - 1);
         if (round) round.fix = event;
         record.costUsd += event.costUsd ?? 0;
-        this.ledger(build, { role: 'fixer', what: `fix ${event.round}`, model: record.fixer, effort: record.fixerEffort, runsOn: record.runsOn, costUsd: event.costUsd ?? 0, ms: (event.minutes ?? 0) * 60_000 });
+        this.ledger(build, { role: 'fixer', what: `${label}fix ${event.round}`, model: record.fixer, effort: record.fixerEffort, runsOn: record.runsOn, costUsd: event.costUsd ?? 0, ms: (event.minutes ?? 0) * 60_000 });
       }
       if (event.kind === 'end') record.end = event;
       this.publish(build);
     });
+  }
+
+  async reviewLive(build) {
+    const record = build.review;
+    const env = { ...process.env, REVIEW_EFFORT: record.reviewerEffort ?? '', PILOT_EFFORT: record.fixerEffort ?? '' };
+    const code = await this.runReviewLoop(build, 'review', record, record.station, env);
     if (record.status === 'stopped') return;
     record.finishedAt = new Date().toISOString();
     if (!record.end) {
@@ -762,7 +799,7 @@ export function stageOf(build) {
   if (!build.clarifier?.done) return 'describe';
   if (build.spec?.current?.meta?.status !== 'approved') return 'spec';
   if (!build.build || build.build.status === 'running' || build.build.status === 'stopped') return 'build';
-  // A line has no visual review yet (it comes after step 1.4): a finished line build is the end.
+  // A line is reviewed inside its Build step (each station, then the whole line): a finished line build is the end.
   if (build.build.kind === 'line') return 'done';
   if (!build.review || build.review.status === 'running' || build.review.status === 'stopped') return 'review';
   return 'done';

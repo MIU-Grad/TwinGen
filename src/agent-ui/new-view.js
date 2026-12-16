@@ -179,7 +179,7 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
     specApprove: () => post('spec/approve'),
     buildStart: () => post('build/start'),
     buildStop: () => post('build/stop'),
-    stepRetry: (step) => post('build/retry', { step }),
+    stepRetry: (step, { review = false } = {}) => post('build/retry', { step, review }),
     reviewStart: () => post('review/start'),
     reviewStop: () => post('review/stop'),
     repaint: () => paint(),

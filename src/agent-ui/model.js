@@ -149,6 +149,33 @@ export function mockScenarios(payload) {
   });
 }
 
+/**
+ * Whether a Mock scenario's saved runs include a real visual review of it, for the page to say
+ * plainly: null when the Visual reviewer and the Fixer replay this scenario's own review; else
+ * { kind: 'none' | 'other', title, text }. 'none': they were never used on it (a line: its build
+ * ends after the code checks and the line check). 'other': they replay another station's review,
+ * as an example of what a review looks like.
+ */
+export function mockReviewNote(scenario) {
+  if (!scenario) return null;
+  const roles = ['reviewer', 'fixer'];
+  if (roles.every((role) => scenario.own.includes(role))) return null;
+  const subject = scenario.name.split(/[,(:]/)[0].trim().toLowerCase();
+  const other = scenario.other.find((o) => roles.includes(o.role));
+  if (other) {
+    return {
+      kind: 'other',
+      title: `No visual review of the ${subject} was saved.`,
+      text: `The Visual reviewer and the Fixer were never run on it. On Mock they replay the saved review of another station (“${other.set}”), as an example of what a review looks like: its rounds and pictures are not of this station.`,
+    };
+  }
+  return {
+    kind: 'none',
+    title: `No visual reviewer or fixer was used in this saved run.`,
+    text: `The ${subject} was built and checked by code only (each station's own checks, then the line's whole run). Nobody looked at the pictures and nothing was fixed after the build, so every step shows “Not reviewed”.`,
+  };
+}
+
 /** A role's saved run for a scenario that has none of its own: one of the same kind (a line's for a line, step 1.4), or null. */
 const sameKind = (sets, scenario) => sets.find((s) => (s.kind === 'line') === (scenario?.kind === 'line')) ?? null;
 
@@ -307,23 +334,46 @@ function stepOutcome(step) {
   return `${c.passed} of ${c.code.length} code criteria pass${problems ? `, ${problems} check problem${problems === 1 ? '' : 's'}` : ''}`;
 }
 
-/** A line build's steps for the page: each with how long it took and what it came to. */
+/**
+ * What a step's visual review came to (step 1.6), in the page's words, or null when it has none:
+ * { status, text }. Each built station is reviewed after its build, the whole line after its check.
+ */
+export function reviewOutcome(review) {
+  if (!review) return null;
+  const rounds = review.end?.fixRounds ?? Math.max(0, (review.rounds?.length ?? 1) - 1);
+  const fixes = `${rounds} fix round${rounds === 1 ? '' : 's'}`;
+  const text = {
+    running: review.rounds?.length ? `Being reviewed: ${review.rounds.length} round${review.rounds.length === 1 ? '' : 's'} judged` : 'Being reviewed: taking the screenshots',
+    accepted: rounds ? `Review accepted after ${fixes}` : 'Review accepted as built',
+    handedOver: `Review not accepted after ${fixes}: built, with the review's findings`,
+    failed: review.why ?? 'The review stopped early',
+    stopped: 'Review stopped',
+    skipped: `Not reviewed: ${review.why ?? 'no reviewer'}`,
+  }[review.status];
+  return text ? { status: review.status, text } : null;
+}
+
+/** A line build's steps for the page: each with how long it took, what it came to and its review. */
 export function lineBuildRows(record) {
   return (record?.steps ?? []).map((step) => ({
     ...step,
     took: step.startedAt && step.finishedAt ? clockOf(Date.parse(step.finishedAt) - Date.parse(step.startedAt)) : null,
     outcome: ['waiting', 'running'].includes(step.status) ? null : stepOutcome(step),
+    reviewed: reviewOutcome(step.review),
   }));
 }
 
 /** The line build's status line, and the step at work. */
 export function lineBuildNow(record) {
   const steps = record?.steps ?? [];
-  const index = steps.findIndex((step) => step.status === 'running');
+  // At work: a step being built, or a built one being reviewed (its review running).
+  const index = steps.findIndex((step) => step.status === 'running' || step.review?.status === 'running');
   const active = index >= 0 ? steps[index] : null;
+  const reviewing = active?.status !== 'running' && active?.review?.status === 'running';
   const failed = steps.filter((step) => step.status === 'failed');
   let text;
-  if (active) {
+  if (reviewing) text = `Reviewing ${active.key === 'line' ? 'the whole line' : `${active.code} ${active.name}`} (${index + 1} of ${steps.length})`;
+  else if (active) {
     const what = active.key === 'product' ? `the product, ${active.name}` : active.key === 'line' ? 'the line: joining the stations and running it' : `${active.code} ${active.name}`;
     text = `${active.key === 'line' ? 'Checking' : 'Building'} ${what} (${index + 1} of ${steps.length})`;
   } else if (record?.status === 'passed') text = 'The line is built: every step passed';
@@ -331,7 +381,18 @@ export function lineBuildNow(record) {
   else if (record?.status === 'failed') text = failed.length ? `Built with problems in ${failed.map((step) => step.code).join(', ')}` : 'The build stopped early';
   else text = 'Starting';
   const done = steps.filter((step) => step.status === 'passed' || step.status === 'failed').length;
-  return { text, active, index, done, total: steps.length };
+  return { text, active, index, done, total: steps.length, reviewing };
+}
+
+/**
+ * Whether step `key`'s review can run again (LineBuild.reviewRefusal, but for the crew, which the
+ * server checks): a station or the line that was built and whose review was not accepted, of a
+ * live build that has ended.
+ */
+export function lineReviewable(record, key) {
+  if (record?.kind !== 'line' || record.status === 'running' || record.runsOn === 'mock' || key === 'product') return false;
+  const step = record.steps?.find((item) => item.key === key);
+  return Boolean(step && step.status === 'passed' && step.review && step.review.status !== 'accepted');
 }
 
 /**

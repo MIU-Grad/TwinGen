@@ -6,7 +6,7 @@
 import markUrl from '../assets/twingen-mark.png';
 import { api, ApiUnavailable, money } from './api.js';
 import { h, icon, notice, toast } from './dom.js';
-import { FLOW, GROUPS, PRESET_ICONS, REPLAY_HUE, crewMembers, mockAllCrew, mockMode, mockProblems, mockScenarios, modelLook, presetCrew, withRole } from './model.js';
+import { FLOW, GROUPS, PRESET_ICONS, REPLAY_HUE, crewMembers, mockAllCrew, mockMode, mockProblems, mockReviewNote, mockScenarios, modelLook, presetCrew, withRole } from './model.js';
 import { crewBench, crewLine, makeupChips, makeupLine, pipelineView } from './crew-bay.js';
 import { approvalsMode, setApprovalsMode } from './autopilot.js';
 
@@ -170,6 +170,7 @@ export async function renderCrew(root, { refreshSpend, setNav = () => {} }) {
     const scenarios = mockScenarios(data);
     const problems = mockProblems(data);
     const at = scenarios.find((x) => x.id === scenario);
+    const review = mockReviewNote(at);
     return h('div', { class: 'ag-mockbar' },
       h('div', { class: 'ag-mockbar-row' },
         h('span', { class: 'ag-mockbar-label' }, icon('flask-conical', 14), 'Saved run for every agent'),
@@ -179,8 +180,8 @@ export async function renderCrew(root, { refreshSpend, setNav = () => {} }) {
             title: `${x.name}${x.other.length ? `. ${x.other.map((o) => `${o.name} replays “${o.set}”`).join('; ')}` : ''}`,
             onclick: () => useMock(x.id),
           }, scenarioName(x.id))))),
-      at && at.other.length > 0 && h('small', { class: 'ag-mockbar-note' }, `${at.other.map((o) => o.name).join(', ')} ${at.other.length === 1 ? 'has' : 'have'} no saved run of this one, so ${at.other.length === 1 ? 'it replays' : 'they replay'} ${[...new Set(at.other.map((o) => `“${o.set}”`))].join(' and ')}.`),
-      at && at.none?.length > 0 && h('small', { class: 'ag-mockbar-note' }, `${at.none.map((o) => o.name).join(' and ')} ${at.none.length === 1 ? 'has' : 'have'} no part here: ${at.kind === 'line' ? 'a line isn’t reviewed yet' : 'there is no saved run for it'}.`),
+      // Said plainly: whether this saved run was ever visually reviewed (the Visual reviewer and Fixer).
+      review && mockReviewBanner(review),
       problems.length > 0 && h('div', { class: 'ag-mock-alert', role: 'alert' },
         icon('triangle-alert', 15),
         h('div', {}, h('strong', {}, 'These saved runs don’t go together.'), problems.map((p) => h('p', {}, p.text))),
@@ -332,4 +333,11 @@ function skeleton() {
     h('div', { class: 'ag-skel ag-skel-title' }), h('div', { class: 'ag-skel ag-skel-flow' }),
     h('div', { class: 'ag-skel-row' }, [0, 1, 2].map(() => h('div', { class: 'ag-skel ag-skel-tile' }))),
     h('div', { class: 'ag-skel ag-skel-bay' }));
+}
+
+/** The Mock note on the visual review (mockReviewNote): no reviewer or fixer used, or another station's review. */
+export function mockReviewBanner(note) {
+  return h('div', { class: `ag-mock-review is-${note.kind}`, role: 'note' },
+    icon('eye-off', 16),
+    h('div', {}, h('strong', {}, note.title), h('p', {}, note.text)));
 }

@@ -25,3 +25,23 @@ it found, and the loop repeats at most twice.
 Sign-in, caps and the one-at-a-time rule are the pilot's (`agent/pilot/README.md`). Rendering
 the 27 review screenshots of ST2 takes about 10–20 minutes. Run records are in `runs/`
 (git-ignored).
+
+## A line (step 1.6 of the line builder)
+
+The same loop reviews a line built station by station (`agent/server/line-build.mjs`): each
+station right after its build passes, then the whole line after its check. Nothing above changes;
+the loop is only pointed elsewhere, through the environment of `run-loop.sh`:
+
+| Variable | What it does |
+|---|---|
+| `REVIEW_SPEC` | The spec to judge against. By default `generated/<slug>/spec.json`, else the `spec.json` whose `meta.id` is the slug (`find-spec.mjs`: a station in a line). For the whole line, its review document `generated/<line>/line/review/line.json`. |
+| `REVIEW_VERIFY_ARGS` | More arguments for verify (`take-shots.sh`): `--review-criteria <file>` (more reviewer criteria, or a whole line's only ones), `--review-views 2` (at most 2 views a moment, close-ups first; a moment and view two criteria ask for is shot once), `--run <s>` for the whole line. Paths relative to the repo, without spaces. |
+| `MAX_FIX_ROUNDS` | 2 by default; 1 for the whole line. |
+| `FIX_FOLDER`, `FIX_LINE` | Where the fixer works (`run-fix.sh`): `<line>/<code>` for a station, `<line>` for the whole line. The line's `product/` and `line/` are mounted read-only, and `FIXER_LINE.md` is added to `FIXER.md`. |
+
+`agent/line-builder/line-review.mjs` writes what the reviewer judges into `line/review/`: a
+station's contact criterion (nothing passes through anything, nothing floats; only when its spec
+has no such criterion, 2 moments, its product close-up) and the whole line's review document (the
+line spec with criteria the program writes: layout, flow, every belt hand-over in close-up,
+contact, rejects; about 9 screenshots, times worked out from `line.json`). `REVIEWER.md` step 5
+makes the contact check explicit for every review.

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { ROLES, RUNS_ON, PRESETS, EFFORTS, defaultCrew } from '../../agent/server/crew.mjs';
 import {
   FLOW, GROUPS, answersMessage, crewMakeup, modelLineup, modelLook, buildProgress, builtStation, changeRow, clarifierThread, clock, criteriaOf, crewMembers,
-  guessSections, guessSubject, guessesOf, layoutPlan, mockAllCrew, mockMode, mockProblems, mockScenarios, nodeOf, presetCrew, phasesOf, preparingNote, previousRevision, questionsOf, replyIntro, topicGroups, briefSections, topicCells, questionLimit, reachOf, roleChoices, roundProblems, sandboxProblem, specNumbers, timelineOf, topicCounts, withRole, writingNow, writingRows, lineBuildNow, lineBuildRows, lineRetryable, lineRetryPlan, lineRetryQuestion,
+  guessSections, guessSubject, guessesOf, layoutPlan, mockAllCrew, mockMode, mockProblems, mockScenarios, nodeOf, presetCrew, phasesOf, preparingNote, previousRevision, questionsOf, replyIntro, topicGroups, briefSections, topicCells, questionLimit, reachOf, roleChoices, roundProblems, sandboxProblem, specNumbers, timelineOf, topicCounts, withRole, writingNow, writingRows, lineBuildNow, lineBuildRows, lineRetryable, lineRetryPlan, lineRetryQuestion, lineReviewable, mockReviewNote, reviewOutcome,
 } from './model.js';
 
 const json = (file) => JSON.parse(readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8'));
@@ -436,5 +436,42 @@ describe('a line build (the Build step of a line, step 1.4)', () => {
     expect(lineBuildRows(done)[3].outcome).toBe('Ran the whole run: 20 of 20 done, 1 rejected within 430 s');
     const skipped = { status: 'failed', steps: [{ key: 'product', code: 'Product', status: 'failed', result: { report: { passed: false, problems: ['a', 'b'], stages: [] } } }, { key: 'st1', code: 'ST1', status: 'skipped', result: { why: 'The product failed its check, and every station builds on it.' } }] };
     expect(lineBuildRows(skipped).map((row) => row.outcome)).toEqual(['The product check found 2 problems', 'The product failed its check, and every station builds on it.']);
+  });
+
+  it('says plainly on Mock whether the saved run was visually reviewed', () => {
+    expect(mockReviewNote(null)).toBeNull();
+    expect(mockReviewNote({ name: 'ST2 loop', own: ['clarifier', 'reviewer', 'fixer'], other: [] })).toBeNull();
+    expect(mockReviewNote({ name: 'Wooden toy car line, 3 stations', own: ['clarifier'], other: [] })).toMatchObject({ kind: 'none', title: 'No visual reviewer or fixer was used in this saved run.', text: expect.stringMatching(/^The wooden toy car line was built and checked by code only/) });
+    expect(mockReviewNote({ name: 'Bearing press, with two injection attempts', own: ['clarifier'], other: [{ role: 'reviewer', name: 'Visual reviewer', set: 'ST2 review loop: accepted after 2 fix rounds' }] })).toMatchObject({ kind: 'other', title: 'No visual review of the bearing press was saved.', text: expect.stringMatching(/another station \(“ST2 review loop/) });
+  });
+
+  it('shows each step\'s visual review under its build, and offers Review again when it wasn\'t accepted', () => {
+    expect(reviewOutcome(null)).toBeNull();
+    expect(reviewOutcome({ status: 'running', rounds: [] }).text).toBe('Being reviewed: taking the screenshots');
+    expect(reviewOutcome({ status: 'running', rounds: [{ round: 0 }] }).text).toBe('Being reviewed: 1 round judged');
+    expect(reviewOutcome({ status: 'accepted', end: { fixRounds: 0 } }).text).toBe('Review accepted as built');
+    expect(reviewOutcome({ status: 'accepted', end: { fixRounds: 1 } }).text).toBe('Review accepted after 1 fix round');
+    expect(reviewOutcome({ status: 'handedOver', end: { fixRounds: 2 } }).text).toBe('Review not accepted after 2 fix rounds: built, with the review\'s findings');
+    expect(reviewOutcome({ status: 'skipped', why: 'The reviewer is on Mock.' }).text).toBe('Not reviewed: The reviewer is on Mock.');
+
+    // A built station under review is the step at work.
+    const reviewing = { kind: 'line', status: 'running', runsOn: 'local', steps: [
+      { key: 'product', code: 'Product', status: 'passed' },
+      { key: 'st1', code: 'ST1', name: 'Drill', status: 'passed', review: { status: 'running', rounds: [] } },
+      { key: 'line', code: 'Line', status: 'waiting', review: null },
+    ] };
+    expect(lineBuildNow(reviewing)).toMatchObject({ text: 'Reviewing ST1 Drill (2 of 3)', index: 1, reviewing: true });
+    expect(lineBuildRows(reviewing)[1].reviewed).toEqual({ status: 'running', text: 'Being reviewed: taking the screenshots' });
+
+    const ended = { ...reviewing, status: 'passed', steps: [
+      reviewing.steps[0],
+      { ...reviewing.steps[1], review: { status: 'handedOver', end: { fixRounds: 2 } } },
+      { key: 'line', code: 'Line', status: 'passed', review: { status: 'accepted', end: { fixRounds: 0 } } },
+    ] };
+    expect(lineReviewable(ended, 'st1')).toBe(true);
+    expect(lineReviewable(ended, 'line')).toBe(false);
+    expect(lineReviewable(ended, 'product')).toBe(false);
+    expect(lineReviewable({ ...ended, runsOn: 'mock' }, 'st1')).toBe(false);
+    expect(lineReviewable({ ...ended, status: 'running' }, 'st1')).toBe(false);
   });
 });
