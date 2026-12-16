@@ -14,7 +14,10 @@
  * POST /agent-api/builds/:id/<action>          clarifier/send { text } · clarifier/restart ·
  *      spec/write · spec/change { request } · spec/accept · spec/reject · spec/revert { revision } ·
  *      spec/approve · build/start · build/stop · build/retry { step, review } · build/sim-again ·
- *      review/start · review/stop
+ *      review/start · review/stop · sim/settings { operations, economics } · sim/experiment ·
+ *      sim/what-if { station, field, value } · sim/analyst/message { text } · sim/analyst/run ·
+ *      sim/analyst/restart
+ * GET  /agent-api/builds/:id/sim/log?scenario=<id>&seed=<n>   a run the 3D line can play (?simlog=)
  * GET  /agent-api/events?build=<id>           server-sent events (build changes, progress)
  * GET  /agent-api/file?path=<repo path>       a screenshot or note from a run record
  */
@@ -159,6 +162,12 @@ const ACTIONS = {
   'build/sim-again': (build) => pipeline.simAgain(build),
   'review/start': (build) => pipeline.reviewStart(build),
   'review/stop': (build) => pipeline.stop(build, 'review'),
+  'sim/settings': (build, body) => pipeline.simSettingsSave(build, body),
+  'sim/experiment': (build) => pipeline.simExperiment(build),
+  'sim/what-if': (build, body) => pipeline.simWhatIf(build, body),
+  'sim/analyst/message': (build, body) => pipeline.simAnalystMessage(build, body),
+  'sim/analyst/run': (build) => pipeline.simAnalystRun(build),
+  'sim/analyst/restart': (build) => pipeline.simAnalystRestart(build),
 };
 
 async function route(request, response) {
@@ -198,6 +207,14 @@ async function route(request, response) {
     const build = store.get(parts[1]);
     if (!build) throw new HttpError(404, 'No such build.');
     if (parts.length === 2 && method === 'GET') return send(response, 200, view(build));
+    if (parts.slice(2).join('/') === 'sim/log' && method === 'GET') {
+      try {
+        const log = await pipeline.simLog(build, { scenario: url.searchParams.get('scenario') ?? 'base', seed: url.searchParams.get('seed') ?? 1 });
+        return send(response, 200, log);
+      } catch (error) {
+        throw new HttpError(400, error.message);
+      }
+    }
     if (parts.length === 2 && method === 'DELETE') {
       if (build.busy) throw new HttpError(409, `${build.busy.label}: wait for it to finish.`);
       pool.stop(build.id);

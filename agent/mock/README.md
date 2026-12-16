@@ -16,7 +16,7 @@ the Clarifier's suggested messages: the documents and the build are then the sav
 carton-labelling conversation and the patched-together `line-demo` build were dropped on
 2026-12-16.)
 
-The **simulation crew** (Sim modeller and Sim fixer, batch 5) has its own sets in `sim/`
+The **simulation crew** (Sim modeller and Sim fixer, batch 5; the Analyst, batch 6) has its own sets in `sim/`
 (`sim/manifest.json`), with the `toy-car-line` scenario. They are **team-made, not recorded Claude
 runs**: each answer is a model file of the repo plus saved notes, so the replay stays in step with
 the files; the Sim validator, its five runs and the comparison with the 3D line run for real
@@ -26,6 +26,16 @@ the files; the Sim validator, its five runs and the comparison with the 3D line 
 | --- | --- | --- |
 | `toy-car-reference` | the reference model `sim/models/toy-car-line-sonnet/model.py`: accepted first time | (not asked) |
 | `toy-car-one-fix` | `agent/sim/fixtures/planted/ignores-breaks.py`, whose ST3 starts cars in the break: the shift check finds it | the reference model: accepted after 1 fix round |
+
+The **Analyst** (batch 6) has one set, also team-made, in the same manifest (`analyst`):
+
+| Set | The plan (a chat message) | The report (a message with `<results>`) |
+| --- | --- | --- |
+| `toy-car-second-st3` | "Should we buy a second ST3 machine?": the `second-st3` investment, KPIs output, OEE, contribution and hit, 30 runs, per week, with its assumptions | the answer, three sections and two caveats, every number from the toy line's real 30-shift results on the default settings |
+
+Its checklist, the experiment and the number check run for real (`sim/.venv`). Its report fits
+the default settings only: after the shift or the money is changed on the Simulation step, the
+number check (rightly) finds its numbers missing and the page flags them.
 
 The page and the record say which set was replayed. `make-mock-set.mjs` doesn't touch `sim/`.
 

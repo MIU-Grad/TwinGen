@@ -373,6 +373,47 @@ recorded Claude runs. `toy-car-reference` answers with the reference model (acce
 check finds ST3 starting cars in the break), then the fixer answers with the reference model. The
 validator, the runs and the 3D comparison are real.
 
+## The Analyst and the Simulation step (batches 6 and 7)
+
+Once the Sim validator has accepted a line's model, the Station Builder's fifth step,
+**Simulation**, runs experiments on it (`agent/server/simulation.mjs`; design notes section 27,
+D48). It first runs the **overview** by itself: the base case, every investment and the line
+without breakdowns, 30 shifts each (`runExperiment` in `agent/sim/python.mjs`, the same
+`experiment.py` as `--runs`). The page shows KPI cards, four charts, investments and what-ifs
+against the base case, the settings, and the Analyst. Every number is read from `results.json`.
+
+**The Analyst** (`agent/sim/analyst.mjs`) never computes a number:
+
+1. A question becomes a **plan**: `question`, `type` (investment, capacity, bottleneck,
+   breakdowns, whatif), `kpis`, `scenarios` (an investment by its id, or
+   `{ "id", "name", "set": { "/json/pointer": value } }`), `runs` (10–100), `horizon` (shift or
+   week), `assumptions`. Or a question back.
+2. **The checklist, in code** (`checkPlan`): 7 checks; a scenario may change only what exists in
+   `params.json`, keep capacities whole and `min ≤ typical ≤ max`, and the plan must say so when
+   the shift or the money rates are assumed. A failing plan goes back at most twice.
+3. **Run it** (the user): `experiment.py --scenarios <file>` with the plan's scenarios, runs and
+   seeds.
+4. **The report**, written from a compact copy of the results, then **the number check**: every
+   number in it must be in those results (a share also as a percentage), at the precision written,
+   or be one of the line's own numbers; at most 2 rewrites; what is left is flagged on the page.
+
+The same thing from the terminal, with a scenarios file:
+
+```bash
+echo '[{"id": "faster-st2-repair", "name": "ST2 repaired in 15 s", "set": {"/stations/1/breakdowns/0/mttr": 15}}]' > /tmp/scenarios.json
+sim/.venv/bin/python sim/experiment.py sim/models/toy-car-line-sonnet/model.py sim/models/toy-car-line-sonnet/params.json --runs 30 --scenarios /tmp/scenarios.json
+```
+
+**Play in 3D** on the page opens the twin on
+`/?scene=<line>&simlog=/agent-api/builds/<id>/sim/log?scenario=<id>&seed=1`: a run of the line's
+run size (not a shift), made by the server with `runModel` and kept in `sim/logs/` of the build.
+Only scenarios the 3D line can show play (the base case, scrap, MTBF, MTTR); a machine count, a
+phase time or a belt change is only computed.
+
+**Mock:** `agent/mock/sim/analyst-second-st3.json`, a team-made plan and report for "Should we buy
+a second ST3 machine?" with the toy line's real numbers. After a setting changes, its numbers no
+longer match and the number check says so.
+
 ## The sandbox
 
 A model an agent wrote runs in the pilot's no-network sandbox, never on the machine itself (D28,
@@ -434,7 +475,13 @@ The JS side (`npm test`):
   round, and a loop that ends as "needs attention" after 2 fix rounds.
 - `agent/server/server.test.mjs` ("the simulation of a line"): the settings, the Mock answers, a
   skipped simulation, and with `sim/.venv` the whole replay of the toy line with the one-fix set
-  (the 3D line recorded for real), then "Model again".
+  (the 3D line recorded for real), then "Model again". ("the Simulation step"): the settings form
+  checked by code, the what-if form, which scenarios play in 3D, and with `sim/.venv` the whole
+  step on Mock (overview, what-if, the Analyst's plan and report, a played log, new settings).
+- `agent/sim/analyst.test.mjs` (batch 6): the checklist (each kind of problem), the number check,
+  a plan repaired, and with `sim/.venv` a real experiment: the saved report passes first time, an
+  invented one ("430", "2,100") is caught after two rewrites.
+- `sim/tests/test_shift.py`: also the `--scenarios` file (its kind and price; bad ids refused).
 
 CI runs all of it. The `sim` job sets up a venv, runs pytest, then runs
 `npx vitest run agent/sim src/sim` with that venv, so the planted-model tests run there too.

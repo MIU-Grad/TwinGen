@@ -2,6 +2,7 @@
 // Brief: describe the station and answer the Clarifier's questions (each with a one-click default).
 // Documents: the Spec writer's spec as cards, changed through chat as a before / after, approved
 // there. Build: the Builder in its sandbox, the automatic checks, then the visual review loop.
+// Simulation (a line whose SimPy model was accepted): KPIs over many shifts, what-ifs, the Analyst.
 // The page moves to the next step by itself when one is done. Long steps run on the server; the
 // page follows them through its events (and asks again every few seconds while one runs).
 import { api, ApiUnavailable, follow } from './api.js';
@@ -12,6 +13,7 @@ import { renderLineDocs } from './line-docs.js';
 import { thread } from './thread.js';
 import { buildLaunch, renderRun } from './run-view.js';
 import { renderLineBuild } from './line-build-view.js';
+import { renderSim } from './sim-view.js';
 import { agentOrb, readingView, thinkingCard } from './reading.js';
 import { autopilotHeld, autopilotNext, autopilotOn, setApprovalsMode, setAutopilotHeld } from './autopilot.js';
 import { SOURCES, answersMessage, builtStation, clarifierThread, lastTurn, preparingNote, questionLimit, questionsOf, reachOf, replyIntro, briefSections, topicCells, topicCounts } from './model.js';
@@ -86,7 +88,10 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
   /** What changes the screen (anything else, such as a new builder event, updates in place). */
   const shape = (b) => JSON.stringify(b && [b.stage, b.busy?.label, Boolean(b.busy?.preparing), b.error, b.title, b.clarifier.log.length, b.clarifier.done,
     b.spec?.current?.meta?.revision, b.spec?.current?.meta?.status, Boolean(b.spec?.proposal), b.spec?.thread?.length, b.spec?.history?.length,
-    b.build?.status, b.build?.station, b.review?.status, b.review?.rounds?.length, b.review?.rounds?.map((r) => Boolean(r.fix)).join()]);
+    b.build?.status, b.build?.station, b.review?.status, b.review?.rounds?.length, b.review?.rounds?.map((r) => Boolean(r.fix)).join(),
+    simShape(b.simulation)]);
+  /** The Simulation step's part of shape(): its record changes only when something finished or started. */
+  const simShape = (s) => s && [s.ready, s.rev, s.overview?.status, s.overview?.at, s.whatIfs.map((w) => `${w.id}:${w.status}`).join(), s.analyst?.status, s.analyst?.thread?.length, s.analyst?.runsOn, JSON.stringify(s.settings)];
 
   function take(next) {
     if (!alive) return;
@@ -181,6 +186,12 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
     buildStop: () => post('build/stop'),
     stepRetry: (step, { review = false } = {}) => post('build/retry', { step, review }),
     simAgain: () => post('build/sim-again'),
+    simExperiment: () => post('sim/experiment'),
+    simWhatIf: (body) => post('sim/what-if', body),
+    simSettings: (body) => post('sim/settings', body),
+    simAsk: (text) => { state.simAsk = ''; return post('sim/analyst/message', { text }); },
+    simRun: () => post('sim/analyst/run'),
+    simRestart: () => post('sim/analyst/restart'),
     reviewStart: () => post('review/start'),
     reviewStop: () => post('review/stop'),
     repaint: () => paint(),
@@ -196,7 +207,7 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
     },
   };
 
-  const STEP_OF = { 2: 'brief', 3: 'documents', 4: 'build' };
+  const STEP_OF = { 2: 'brief', 3: 'documents', 4: 'build', 5: 'simulation' };
   let reached = reachOf(state.build);
   setReach(reached);
 
@@ -216,7 +227,8 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
     // A step just finished: open the next one and go there.
     const now = reachOf(b);
     if (now !== reached) {
-      const moved = now > reached && STEP_OF[reached] === step;
+      // The Simulation step opens without taking you there: the Build step shows the model first.
+      const moved = now > reached && now < 5 && STEP_OF[reached] === step;
       reached = now;
       setReach(now);
       if (moved) return goTo(STEP_OF[now]);
@@ -239,6 +251,8 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
           ? notice({ iconName: 'circle-alert', title: 'The Spec writer stopped', body: b.error, action: h('button', { type: 'button', class: 'ag-btn is-primary is-small ag-notice-action', disabled: state.busy, onclick: () => actions.specWrite() }, icon('refresh-ccw', 14), 'Try again') })
           : writingView(state, actions);
       } else view = b.spec.kind === 'line' ? renderLineDocs(state, actions) : renderSpec(state, actions);
+    } else if (step === 'simulation') {
+      view = renderSim(state, actions);
     } else if (b?.spec?.kind === 'line' && b.spec.current?.meta?.status === 'approved') {
       // A line: the product, each station, then the line the program joins (step 1.4).
       view = renderLineBuild(state, actions);

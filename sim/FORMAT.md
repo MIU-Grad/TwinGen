@@ -183,7 +183,14 @@ the shift ran to its end; `makespan` is the end). The shift's own KPIs come from
 
 What `npm run sim -- <line> --runs 30 [--compare …] [--what-if …]` writes to
 `sim/out/<line>/results.json` (`python sim/experiment.py`). Every number in it is computed by code
-from the runs' events; the Analyst (batch 6) may only quote numbers found here.
+from the runs' events; the Analyst (batch 6) may only quote numbers found here (its number check,
+`agent/sim/analyst.mjs`).
+
+Scenarios come from `--compare <id>` (an investment), `--what-if 'name={…}'` and, since batch 6,
+`--scenarios file.json`: a list of `{ "id", "name", "set": { "/pointer": value }, "kind", "price" }`
+(`id` letters, digits, `-` and `_`, not `base` or `no-breakdowns`; `kind` defaults to `custom`; a
+`price` above 0 gives the scenario a `payback`). The Analyst's plan and the Simulation step's
+what-ifs reach the runner this way.
 
 ```json
 {
@@ -217,7 +224,7 @@ from the runs' events; the Analyst (batch 6) may only quote numbers found here.
 |---|---|
 | `shift` | the shift's calendar as in a shift log (`start`, `end`, `plannedSeconds`, `breaks`), plus `lengthHours` and `startState` (`empty` or `running`) |
 | a *range* | `{ n, mean, sd, low, high, min, max }`: `low`..`high` is the 95 % confidence interval of the mean (`twinsim/stats.py`) |
-| `scenarios[].kind` | `base`; `investment` (from `economics.investments`, `--compare`); `custom` (`--what-if`); `reference` (without breakdowns, for `breakdownCost`) |
+| `scenarios[].kind` | `base`; `investment` (from `economics.investments`, `--compare`, or a `--scenarios` entry with that kind); `custom` (`--what-if`, `--scenarios`); `reference` (without breakdowns, for `breakdownCost`) |
 | `scenarios[].kpis` | a range for each line KPI: `output`, `scrap`, `attainment`, `hit` (its mean is the share of shifts that reached the target), `throughputPerHour`, `oee`, `availability`, `performance`, `quality`, `contribution`, `downtimeCost`, `downtimeMinutes`, `stops`, `wipMean`, `leadTimeMean`, `leadTimeP95`, and the losses `lossBreakdowns`, `lossStarved`, `lossBlocked`, `lossSpeed`, `lossAfterBottleneck` |
 | `scenarios[].stations.<id>` | ranges of `units`, `oee`, `availability`, `utilisation`, `starvedShare`, `blockedShare`, `downMinutes`, `stops`, `bottleneckShare`; `observed`: stops, MTBF (working seconds per failure) and MTTR (seconds per repair), pooled over the runs |
 | `scenarios[].downtime` | per station and cause, minutes and stops per shift, longest first |

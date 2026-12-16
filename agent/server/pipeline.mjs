@@ -14,6 +14,9 @@
  *   review:    agent/review/run-loop.sh (screens, visual review, fixes; D32) or a replay
  *   sim:       a line that passed: the simulation crew models it (Sim modeller → Sim validator →
  *              Sim fixer, agent/sim/modeller.mjs, inside line-build.mjs; batch 5, D46)
+ *   simulation the Simulation step on the accepted model: settings, the overview experiment,
+ *              what-ifs, the Analyst's plan → run → report, a run to play in 3D (simulation.mjs;
+ *              batches 6 and 7, D48)
  *
  * Every agent call goes into the build's ledger (who, which model and effort, runs on, cost).
  */
@@ -33,6 +36,7 @@ import { LineBuild, reviewSettings, simSettings } from './line-build.mjs';
 import { MockSpecWriter, mockClarifierEngine, mockClarifierSuggestion, mockLineCalls, mockSet, mockSpecSuggestion, wait } from './mock.mjs';
 import { readLoopLine, readSummary } from './records.mjs';
 import { REPO, sandboxCall, sandboxChatEngine } from './sandbox.mjs';
+import { Simulation, settleSimulation, simulationView } from './simulation.mjs';
 import { readLine } from './transcript.mjs';
 
 const rel = (file) => path.relative(REPO, file);
@@ -107,6 +111,7 @@ export class Pipeline {
         });
         const sim = build.build?.sim;
         if (sim?.status === 'running') Object.assign(sim, { status: 'failed', phase: null, why: build.error, finishedAt: new Date().toISOString() });
+        settleSimulation(build, build.error);
       } finally {
         build.busy = null;
         this.publish(build);
@@ -481,6 +486,62 @@ export class Pipeline {
     LineBuild.simStart(build, settings);
     const line = new LineBuild(this, build);
     return this.job(build, 'simModeller', 'The simulation crew is modelling the line', () => line.simAgain());
+  }
+
+  // ---- The Simulation step (batches 6 and 7, simulation.mjs) ---------------------------------
+
+  simulation(build) {
+    return new Simulation(this, build, { pace: this.simPace ?? 1 });
+  }
+
+  /** The settings form (shift, target, money): checked by code, then saved. Quick, so no job. */
+  simSettingsSave(build, body) {
+    this.assertIdle(build);
+    this.simulation(build).saveSettings(body);
+  }
+
+  /** The KPI cards and charts: the base case, each investment and the run without breakdowns. */
+  simExperiment(build) {
+    this.assertIdle(build);
+    const sim = this.simulation(build);
+    sim.ready();
+    return this.job(build, 'experiment', 'Running the shifts', () => sim.overview());
+  }
+
+  simWhatIf(build, body) {
+    this.assertIdle(build);
+    const sim = this.simulation(build);
+    sim.ready();
+    return this.job(build, 'experiment', 'Running a what-if', () => sim.whatIf(body));
+  }
+
+  simAnalystMessage(build, body) {
+    this.assertIdle(build);
+    const sim = this.simulation(build);
+    sim.ready();
+    const refusal = sim.analystRefusal('message');
+    if (refusal) throw new Error(refusal);
+    if (!String(body?.text ?? '').trim()) throw new Error('Write a question first.');
+    return this.job(build, 'analyst', 'The Analyst is planning', () => sim.analystMessage(body.text));
+  }
+
+  simAnalystRun(build) {
+    this.assertIdle(build);
+    const sim = this.simulation(build);
+    sim.ready();
+    const refusal = sim.analystRefusal('run');
+    if (refusal) throw new Error(refusal);
+    return this.job(build, 'analyst', 'Running the Analyst\'s plan', () => sim.analystRun());
+  }
+
+  simAnalystRestart(build) {
+    this.assertIdle(build);
+    this.simulation(build).analystRestart();
+  }
+
+  /** A run of a scenario as a twinlog, for "Play in 3D" (GET, not a job: the page waits for it). */
+  simLog(build, query) {
+    return this.simulation(build).log(query);
   }
 
   /** What a line's reviews run on now: the crew's reviewer and fixer (they may have changed since the build). */
@@ -894,6 +955,7 @@ export function view(build) {
     },
     build: build.build,
     review: build.review,
+    simulation: simulationView(build),
     ledger: build.ledger,
     costUsd: Math.round(build.ledger.reduce((sum, entry) => sum + (entry.costUsd ?? 0), 0) * 100) / 100,
   };

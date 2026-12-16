@@ -6,6 +6,8 @@
     --first-seed 1           seeds first-seed .. first-seed + runs − 1, the same for every scenario
     --compare <id>           also run an investment from params.json's economics (repeatable; 'all')
     --scenario 'name={"/pointer": value, ...}'   also run a scenario of your own (repeatable)
+    --scenarios file.json    also run these scenarios: [{"id", "name", "set": {"/pointer": value}, "kind", "price"}]
+                             (what the agent server and the Analyst use)
     --set /pointer=value     changes params.json for every scenario (value is JSON; repeatable)
     --no-reference           skip the run without breakdowns (no breakdown cost then)
     --workers N              processes running shifts at once (default: the machine's cores)
@@ -262,6 +264,27 @@ def _parse_scenarios(values):
     return scenarios
 
 
+def _read_scenarios(file):
+    """Scenarios from a JSON file: [{"id", "name", "set"}]; ids must be new and plain."""
+    if not file:
+        return []
+    items = json.loads(Path(file).read_text(encoding='utf-8'))
+    if not isinstance(items, list):
+        raise SystemExit('--scenarios: the file must hold a list of {"id", "name", "set"}')
+    scenarios = []
+    for item in items:
+        sid = str(item.get('id') or '')
+        if not sid or not all(c.isalnum() or c in '-_' for c in sid) or sid in ('base', 'no-breakdowns'):
+            raise SystemExit(f"--scenarios: '{sid}' is not a usable scenario id (letters, digits, - and _; not base or no-breakdowns)")
+        if not isinstance(item.get('set', {}), dict):
+            raise SystemExit(f"--scenarios: '{sid}' needs a set of {{\"/pointer\": value}}")
+        scenario = {'id': sid, 'name': item.get('name') or sid, 'kind': item.get('kind') or 'custom', 'set': item.get('set') or {}}
+        if isinstance(item.get('price'), (int, float)) and item['price'] > 0:
+            scenario['price'] = item['price']  # an investment: its payback is worked out
+        scenarios.append(scenario)
+    return scenarios
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog='twinsim.experiment', description='Run scenarios × shifts of a twinsim model and print their KPIs with 95 % ranges.')
     parser.add_argument('model')
@@ -270,6 +293,7 @@ def main(argv=None):
     parser.add_argument('--first-seed', type=int, default=1)
     parser.add_argument('--compare', action='append', default=[])
     parser.add_argument('--scenario', action='append', dest='scenarios')
+    parser.add_argument('--scenarios', dest='scenario_file')
     parser.add_argument('--set', action='append', dest='overrides')
     parser.add_argument('--no-reference', action='store_true')
     parser.add_argument('--workers', type=int)
@@ -281,7 +305,7 @@ def main(argv=None):
 
     data = json.loads(Path(args.params).read_text(encoding='utf-8'))
     try:
-        scenarios = default_scenarios(data, args.compare) + _parse_scenarios(args.scenarios)
+        scenarios = default_scenarios(data, args.compare) + _parse_scenarios(args.scenarios) + _read_scenarios(args.scenario_file)
         results = experiment(args.model, data, scenarios=scenarios, runs=args.runs, first_seed=args.first_seed,
                              overrides=parse_set(args.overrides), reference=not args.no_reference, workers=args.workers)
     except ParamsError as error:

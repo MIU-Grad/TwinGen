@@ -21,7 +21,7 @@ export function mockManifest() {
   return cache.get('manifest');
 }
 
-/** The Sim modeller's and Sim fixer's saved answers (agent/mock/sim/manifest.json, team-made). */
+/** The Sim modeller's, Sim fixer's and Analyst's saved answers (agent/mock/sim/manifest.json, team-made). */
 export function simManifest() {
   if (!cache.has('simManifest')) cache.set('simManifest', JSON.parse(readFileSync(path.join(MOCK_DIR, 'sim/manifest.json'), 'utf8')));
   return cache.get('simManifest');
@@ -43,7 +43,7 @@ export function mockSets() {
     }));
   }
   const sim = simManifest().sets;
-  return { clarifier: cache.get('clarifierSets'), specWriter: manifest.specWriter, builder: manifest.builder, reviewer: manifest.review, fixer: manifest.review, simModeller: sim, simFixer: sim };
+  return { clarifier: cache.get('clarifierSets'), specWriter: manifest.specWriter, builder: manifest.builder, reviewer: manifest.review, fixer: manifest.review, simModeller: sim, simFixer: sim, analyst: simManifest().analyst ?? [] };
 }
 
 /** A saved run of a role: the one with this id, else the first one `fits` (e.g. a line's, or a station's). */
@@ -77,6 +77,23 @@ export function mockSimCalls({ setId, line, pace = 1 } = {}) {
     return { output: `\`\`\`python\n${code}\`\`\`\n\nNotes:\n${notes}\n`, costUsd: 0, ms: (saved.ms ?? 2000) * pace, usage: null, recordedCostUsd: null };
   };
   return { setId: entry.id, entry, write: () => answer('simModeller'), fix: () => answer('simFixer') };
+}
+
+/**
+ * The Analyst on a saved set (simulation crew, batch 6): a chat message gets the saved plan, a
+ * report request (its input has <results>) the saved report. The real checklist runs on the plan,
+ * the real experiment on the line's settings, and the real number check on the report, so a
+ * setting changed since the set was made shows up as numbers the check can't find.
+ */
+export function mockAnalystCall({ setId, line, pace = 1 } = {}) {
+  const { entry, data } = mockSet('analyst', setId, (set) => !line || set.line === line);
+  const call = async (text) => {
+    const ms = Math.round((text.includes('<results>') ? 2500 : 1500) * pace);
+    await wait(ms);
+    const value = text.includes('<results>') ? data.report : data.plan;
+    return { output: JSON.stringify(value), costUsd: 0, ms, usage: null, recordedCostUsd: null };
+  };
+  return { setId: entry.id, entry, suggestion: data.suggestion ?? null, call };
 }
 
 export const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });

@@ -11,7 +11,8 @@ import { existingStations } from '../spec-writer/prompt.mjs';
 import st2Loop from '../mock/review/st2-loop.json';
 import bearingClarifier from '../mock/clarifier/bearing-press.json';
 import { applyPreset, defaultCrew, MODEL_ROLES, PRESETS, presetOf, ROLES, validateCrew } from './crew.mjs';
-import { MockSpecWriter, mockClarifierEngine, mockLineCalls, mockSets, mockSimCalls } from './mock.mjs';
+import { MockSpecWriter, mockAnalystCall, mockClarifierEngine, mockLineCalls, mockSets, mockSimCalls } from './mock.mjs';
+import { MAX_WHAT_IFS, Simulation, applySettings, checkSettings, playable, settleSimulation, simulationRefusal, simulationView, whatIfOptions, whatIfSet } from './simulation.mjs';
 import { LineBuild, lineSteps, reviewSettings, simSettings } from './line-build.mjs';
 import { hasLocalPython } from '../sim/python.mjs';
 import { LineSpecWriter } from '../spec-writer/line-writer.mjs';
@@ -72,24 +73,26 @@ describe('the crew (D17)', () => {
     expect(ROLES.map((role) => role.id)).toEqual(expect.arrayContaining(['clarifier', 'specWriter', 'planner', 'builder', 'fixer', 'partEditor', 'reviewer', 'checks']));
   });
 
-  it('has the simulation crew: the Sim modeller and fixer (provisional, on Sonnet), the Sim validator (code), the Analyst to come', () => {
+  it('has the simulation crew: the Sim modeller, fixer and Analyst (provisional, on Sonnet), the Sim validator (code)', () => {
     const sim = ROLES.filter((role) => role.group === 'simulation');
     expect(sim.map((role) => role.id)).toEqual(['simModeller', 'simValidator', 'simFixer', 'analyst']);
     expect(sim.find((role) => role.id === 'simValidator')).toMatchObject({ built: true, local: true });
-    expect(sim.find((role) => role.id === 'analyst')).toMatchObject({ built: false, notBuilt: expect.stringMatching(/batch 6/) });
-    for (const id of ['simModeller', 'simFixer']) {
+    for (const id of ['simModeller', 'simFixer', 'analyst']) {
       expect(sim.find((role) => role.id === id)).toMatchObject({ provisional: true, default: 'sonnet', tested: { sonnet: { result: expect.stringMatching(/not benchmarked yet/) } } });
       for (const preset of PRESETS) expect(preset.models[id]).toBe('sonnet');
     }
     expect(mockSets().simModeller.map((set) => set.id)).toEqual(['toy-car-reference', 'toy-car-one-fix']);
     expect(validateCrew({ roles: { simFixer: { runsOn: 'mock', mock: 'toy-car-one-fix' } } }, { mockSets: mockSets() }).problems).toEqual([]);
+    expect(mockSets().analyst.map((set) => set.id)).toEqual(['toy-car-second-st3']);
+    expect(validateCrew({ roles: { analyst: { runsOn: 'mock', mock: 'toy-car-second-st3' } } }, { mockSets: mockSets() }).problems).toEqual([]);
   });
 
   it('puts the simulation crew on Mock when a whole crew saved before it was all on Mock', () => {
-    const older = Object.fromEntries(MODEL_ROLES.filter((role) => !['simModeller', 'simFixer'].includes(role.id)).map((role) => [role.id, { runsOn: 'mock' }]));
+    const older = Object.fromEntries(MODEL_ROLES.filter((role) => !['simModeller', 'simFixer', 'analyst'].includes(role.id)).map((role) => [role.id, { runsOn: 'mock' }]));
     const { crew } = validateCrew({ roles: older });
     expect(crew.roles.simModeller.runsOn).toBe('mock');
     expect(crew.roles.simFixer.runsOn).toBe('mock');
+    expect(crew.roles.analyst.runsOn).toBe('mock');
     // Not when only some roles are on Mock, or the crew names the simulation crew itself.
     expect(validateCrew({ roles: { ...older, builder: { runsOn: 'subscription' } } }).crew.roles.simModeller.runsOn).toBe('subscription');
     expect(validateCrew({ roles: { ...older, simModeller: { runsOn: 'subscription' }, simFixer: { runsOn: 'subscription' } } }).crew.roles.simModeller.runsOn).toBe('subscription');
@@ -671,5 +674,158 @@ describe('a line build', () => {
         }
       });
     });
+  });
+});
+
+describe('the Simulation step (simulation crew, batches 6 and 7)', () => {
+  const MODEL_DIR = path.join(REPO_ROOT, 'sim/models/toy-car-line-sonnet');
+  const params = JSON.parse(readFileSync(path.join(MODEL_DIR, 'params.json'), 'utf8'));
+  /** A build whose line's model was accepted, its files in `folder` (a copy of the toy line's reference model). */
+  const acceptedBuild = (folder) => {
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(path.join(folder, 'model.py'), readFileSync(path.join(MODEL_DIR, 'model.py')));
+    writeFileSync(path.join(folder, 'params.json'), JSON.stringify(params));
+    const build = newBuild('Wooden toy car line');
+    build.spec = { kind: 'line' };
+    build.build = { line: 'toy-car-line-sonnet', status: 'passed', sim: { status: 'accepted', runsOn: 'mock', folder: path.relative(REPO_ROOT, folder), finishedAt: '2026-12-16T10:00:00.000Z' } };
+    return build;
+  };
+  const stubPipeline = (ledger = [], analyst = { runsOn: 'mock', model: 'sonnet', effort: null, mock: null }) => ({
+    publish: () => {}, progress: () => {}, ledger: (_, entry) => ledger.push(entry), preparing: () => () => {}, config: () => analyst,
+  });
+
+  it('opens once the line\'s model is accepted', () => {
+    const folder = mkdtempSync(path.join(os.tmpdir(), 'sim-step-'));
+    try {
+      const build = acceptedBuild(folder);
+      expect(simulationRefusal(build)).toBeNull();
+      expect(simulationView(build)).toMatchObject({ ready: true, mode: 'local', rev: 0, overview: null, whatIfs: [], analyst: null, effective: { operations: { target: 1530, assumed: true }, economics: { currency: 'EUR', assumed: true } } });
+      expect(simulationView(build).effective.economics.investments).toEqual([{ id: 'second-st3', name: 'Second ST3 Check wheels machine', price: 20000, playable: false }]);
+      build.build.sim.status = 'needsAttention';
+      expect(simulationRefusal(build)).toMatch(/Model the line first/);
+      expect(simulationView(build)).toMatchObject({ ready: false });
+      expect(simulationRefusal({ ...build, spec: { kind: 'station' } })).toMatch(/for a line/);
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
+  });
+
+  it('checks the settings by code; what the user sets is no longer assumed', () => {
+    const good = checkSettings({
+      operations: { lengthHours: 8, breaks: [{ name: 'Lunch', afterHours: 4, minutes: 30 }, { name: 'Tea', afterHours: 2, minutes: 15 }], shiftsPerWeek: 15, start: 'running', target: '' },
+      economics: { currency: 'egp', marginPerUnit: 40, scrapCostPerUnit: 10, downtimeCostPerHour: 1500, prices: { 'second-st3': 500000 } },
+    }, params);
+    expect(good.problems).toEqual([]);
+    expect(good.settings.operations.breaks.map((b) => b.name)).toEqual(['Tea', 'Lunch']);
+    const applied = applySettings(params, good.settings);
+    // The target follows the shift (85 % of 435 planned minutes ÷ ST3's 15 s) until the user sets one.
+    expect(applied.operations).toMatchObject({ shiftsPerWeek: 15, start: 'running', target: { perShift: 1479, assumed: true }, assumed: false });
+    expect(applied.economics).toMatchObject({ currency: 'EGP', marginPerUnit: 40, assumed: false, investments: [{ id: 'second-st3', price: 500000 }] });
+    expect(applySettings(params, { operations: { ...good.settings.operations, target: 1400 } }).operations.target).toEqual({ perShift: 1400, assumed: false });
+    // A section not sent stays the default.
+    expect(applySettings(params, { operations: null, economics: null })).toEqual(params);
+
+    const bad = checkSettings({ operations: { lengthHours: 8, breaks: [{ name: 'A', afterHours: 2, minutes: 60 }, { name: 'B', afterHours: 2.5, minutes: 10 }, { name: 'C', afterHours: 9, minutes: 5 }], shiftsPerWeek: 0, target: 2.5 }, economics: { currency: 'euro', marginPerUnit: -1, scrapCostPerUnit: 0, downtimeCostPerHour: 0, prices: { 'second-st3': 0 } } }, params);
+    expect(bad.problems).toEqual([
+      'C: it starts inside the shift (after more than 0 and less than 8 hours).',
+      'B starts before A ends.',
+      'Shifts a week: a whole number from 1 to 21.',
+      'The target is a whole number of good units a shift (or empty for the default).',
+      'The currency is a three-letter code (EUR, USD, EGP).',
+      'The margin a good unit is a number of at least 0.',
+      'Second ST3 Check wheels machine: the price is more than 0.',
+    ]);
+  });
+
+  it('makes a what-if from the form, and plays in 3D only what the 3D line can show', () => {
+    expect(whatIfOptions(params)[1].fields.map((f) => [f.key, f.value])).toEqual([['machines', 1], ['workTime', 7.6], ['scrapRate', 0], ['mtbf:0', 500], ['mttr:0', 30]]);
+    expect(whatIfSet(params, { station: 1, field: 'mttr:0', value: 15 })).toEqual({ name: 'ST2 Jammed insertion: MTTR 30 s → 15 s', set: { '/stations/1/breakdowns/0/mttr': 15 } });
+    expect(whatIfSet(params, { station: 2, field: 'scrapRate', value: 2 })).toEqual({ name: 'ST3 scrap rate 5 % → 2 %', set: { '/stations/2/scrapRate': 0.02 } });
+    // A phase time moves its whole spread.
+    expect(whatIfSet(params, { station: 1, field: 'workTime', value: 3.8 }).set).toEqual({ '/stations/1/phases/work/min': 3.8, '/stations/1/phases/work/typical': 3.8, '/stations/1/phases/work/max': 3.99 });
+    expect(whatIfSet(params, { station: 2, field: 'machines', value: 2 }).set).toEqual({ '/stations/2/resources/cell/capacity': 2 });
+    expect(whatIfSet(params, { station: 2, field: 'machines', value: 1 }).problem).toMatch(/already 1/);
+    expect(whatIfSet(params, { station: 2, field: 'machines', value: 1.5 }).problem).toMatch(/whole number/);
+    expect(whatIfSet(params, { station: 7, field: 'machines', value: 2 }).problem).toMatch(/Choose a station/);
+    expect(playable({ '/stations/1/breakdowns/0/mttr': 15, '/stations/2/scrapRate': 0.02 })).toBe(true);
+    expect(playable({ '/stations/2/resources/cell/capacity': 2 })).toBe(false);
+    expect(playable({ '/stations/1/phases/work/typical': 6 })).toBe(false);
+  });
+
+  it('replays the Analyst\'s saved plan, then its report', async () => {
+    const { call, suggestion } = mockAnalystCall({ line: 'toy-car-line-sonnet', pace: 0 });
+    expect(suggestion).toBe('Should we buy a second ST3 machine?');
+    expect(JSON.parse((await call('<line>…</line>')).output)).toMatchObject({ reply: 'plan', plan: { scenarios: [{ investment: 'second-st3' }] } });
+    expect(JSON.parse((await call('<results>…</results>')).output).answer).toMatch(/^Yes/);
+  });
+
+  it('settles what was running when a job ended without finishing', () => {
+    const build = { simulation: { overview: { status: 'running' }, whatIfs: [{ status: 'done' }, { status: 'running' }], analyst: { status: 'writing', thread: [] } } };
+    settleSimulation(build, 'the agent server stopped while it ran.');
+    expect(build.simulation.overview).toMatchObject({ status: 'failed', error: 'the agent server stopped while it ran.' });
+    expect(build.simulation.whatIfs.map((w) => w.status)).toEqual(['done', 'failed']);
+    expect(build.simulation.analyst.status).toBe('failed');
+    expect(build.simulation.analyst.thread[0].text).toMatch(/Something went wrong/);
+  });
+
+  describe.skipIf(!hasLocalPython())('on Mock, with the experiments for real', () => {
+    it('runs the overview, a what-if, the Analyst\'s plan and report, and a run to play in 3D', async () => {
+      const folder = mkdtempSync(path.join(os.tmpdir(), 'sim-step-'));
+      try {
+        const build = acceptedBuild(folder);
+        const ledger = [];
+        const sim = new Simulation(stubPipeline(ledger), build, { pace: 0 });
+
+        await sim.overview();
+        const { overview } = build.simulation;
+        expect(overview.status).toBe('done');
+        expect(overview.results.scenarios.map((s) => [s.id, s.kpis.output.mean])).toEqual([['base', 1666.1667], ['second-st3', 2093.8], ['no-breakdowns', 1684.9333]]);
+
+        const item = await sim.whatIf({ station: 1, field: 'mttr:0', value: 15 });
+        expect(item).toMatchObject({ id: 'what-if-1', status: 'done', playable: true, name: 'ST2 Jammed insertion: MTTR 30 s → 15 s' });
+        expect(item.scenario.vsBase.output.mean).toBeGreaterThan(0);
+        await expect(sim.whatIf({ station: 2, field: 'machines', value: 1 })).rejects.toThrow(/already 1/);
+
+        // The Analyst: refused with no plan, then the saved question → a plan that passes its checklist.
+        expect(sim.analystRefusal('run')).toMatch(/no plan to run/);
+        await sim.analystMessage('Should we buy a second ST3 machine?');
+        const { analyst } = build.simulation;
+        expect(analyst).toMatchObject({ status: 'planned', mock: 'toy-car-second-st3', problems: [], playable: { 'second-st3': false } });
+        expect(analyst.checks.every((c) => c.ok)).toBe(true);
+        await sim.analystRun();
+        expect(analyst).toMatchObject({ status: 'reported', unknown: [], rounds: 1 });
+        expect(analyst.thread.map((t) => [t.role, t.kind ?? null])).toEqual([['user', null], ['analyst', 'plan'], ['analyst', 'report']]);
+        expect(sim.analystRefusal('run')).toMatch(/already run/);
+        expect(existsSync(path.join(folder, 'analyst/report-1.json'))).toBe(true);
+        expect(ledger.map((e) => [e.role, e.what, e.model, e.costUsd])).toEqual([['analyst', 'plan an experiment', 'mock:toy-car-second-st3', 0], ['analyst', 'write the report', 'mock:toy-car-second-st3', 0]]);
+
+        // Play in 3D: a what-if that only changes a repair time plays; a second machine doesn't.
+        const log = await sim.log({ scenario: 'what-if-1', seed: 2 });
+        expect(log).toMatchObject({ format: 'twinlog', scenario: 'what-if-1', seed: 2 });
+        expect(log.summary.exited).toBe(20);
+        expect(existsSync(path.join(folder, 'logs/r0-what-if-1-seed2.log.json'))).toBe(true);
+        await expect(sim.log({ scenario: 'second-st3' })).rejects.toThrow(/can't show/);
+        await expect(sim.log({ scenario: 'nothing' })).rejects.toThrow(/No scenario/);
+
+        // New settings: the numbers are stale (a new rev); the Mock's report then finds numbers it can't.
+        sim.saveSettings({ economics: { currency: 'EUR', marginPerUnit: 8, scrapCostPerUnit: 2, downtimeCostPerHour: 200 } });
+        expect(simulationView(build)).toMatchObject({ rev: 1, effective: { economics: { marginPerUnit: 8, assumed: false } } });
+        await sim.analystMessage('Should we buy a second ST3 machine?');
+        expect(build.simulation.overview.rev).toBe(1);
+        await sim.analystRun();
+        expect(build.simulation.analyst.status).toBe('reported');
+        expect(build.simulation.analyst.unknown).toContain('10,249.5');
+        expect(build.simulation.analyst.rounds).toBe(3);
+
+        // A new model starts the step afresh, keeping the settings.
+        build.build.sim.finishedAt = '2026-12-16T11:00:00.000Z';
+        expect(simulationView(build)).toMatchObject({ overview: null, whatIfs: [], analyst: null });
+        sim.record();
+        expect(build.simulation).toMatchObject({ rev: 2, overview: null, settings: { economics: { marginPerUnit: 8 } } });
+        expect(MAX_WHAT_IFS).toBe(6);
+      } finally {
+        rmSync(folder, { recursive: true, force: true });
+      }
+    }, 180_000);
   });
 });

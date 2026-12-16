@@ -4,7 +4,7 @@ import pytest
 
 from conftest import TOY
 from twinsim import Params, ParamsError
-from twinsim.experiment import default_scenarios, experiment
+from twinsim.experiment import _read_scenarios, default_scenarios, experiment
 from twinsim.kpis import ideal_cycle, kpis
 from twinsim.run import simulate
 from twinsim.shift import Calendar, CalendarError
@@ -162,3 +162,18 @@ def test_an_experiment_prices_an_investment_and_the_breakdowns(toy_params):
 def test_an_unknown_investment_is_refused(toy_params):
     with pytest.raises(ParamsError):
         default_scenarios(toy_params, ['gold-plated-belt'])
+
+
+def test_a_scenarios_file_brings_its_own_kind_and_price(tmp_path):
+    """The Analyst's plan reaches the runner as a file (experiment.py --scenarios); a price means a payback."""
+    file = tmp_path / 'scenarios.json'
+    file.write_text('[{"id": "second-st3", "name": "Second ST3", "kind": "investment", "set": {"/stations/2/resources/cell/capacity": 2}, "price": 20000},'
+                    ' {"id": "faster_st2", "set": {"/stations/1/breakdowns/0/mttr": 15}}]')
+    assert _read_scenarios(str(file)) == [
+        {'id': 'second-st3', 'name': 'Second ST3', 'kind': 'investment', 'set': {'/stations/2/resources/cell/capacity': 2}, 'price': 20000},
+        {'id': 'faster_st2', 'name': 'faster_st2', 'kind': 'custom', 'set': {'/stations/1/breakdowns/0/mttr': 15}},
+    ]
+    for bad in ('[{"id": "base", "set": {}}]', '[{"id": "two words", "set": {}}]', '{"id": "x"}', '[{"id": "x", "set": [1]}]'):
+        file.write_text(bad)
+        with pytest.raises(SystemExit):
+            _read_scenarios(str(file))

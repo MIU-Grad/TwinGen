@@ -8,7 +8,7 @@
 export const GROUPS = [
   { id: 'spec', name: 'Spec extraction crew', summary: 'Talks the station through with you and writes the spec you approve.' },
   { id: 'scene', name: 'Scene crew', summary: 'Builds the 3D station from the approved spec, checks it, and fixes what the review finds.' },
-  { id: 'simulation', name: 'Simulation crew', summary: 'Once a line is built, writes its SimPy model, proves it matches the specs and the 3D line, and fixes it: the twin’s engine for shifts and KPIs.' },
+  { id: 'simulation', name: 'Simulation crew', summary: 'Once a line is built, writes its SimPy model, proves it matches the specs and the 3D line, and fixes it; then the Analyst answers your questions with shift experiments, every number computed by code.' },
   { id: 'running', name: 'Running everything', summary: 'Moves the work from one crew member to the next, and keeps the record of every call.' },
 ];
 const GROUP_OF = {
@@ -586,6 +586,7 @@ export function topicCounts(brief) {
 /** 2 Brief, 3 Documents (the brief is confirmed), 4 Build (the spec is approved). */
 export function reachOf(build) {
   if (!build) return 2;
+  if (build.simulation?.ready) return 5;
   if (build.spec?.current?.meta?.status === 'approved') return 4;
   if (build.clarifier?.done) return 3;
   return 2;

@@ -1,7 +1,9 @@
-// The Station Builder page: a four-step wizard. 1 Crew (meet the crew, choose what they run on),
-// 2 Brief (describe the station, answer the Clarifier), 3 Documents (the spec, approved there) and
-// 4 Build (the Builder in its sandbox, the automatic checks, the visual review). Hash routes
-// #/crew, #/brief, #/documents, #/build; a step opens once the one before it is done. Everything
+// The Station Builder page: a five-step wizard. 1 Crew (meet the crew, choose what they run on),
+// 2 Brief (describe the station, answer the Clarifier), 3 Documents (the spec, approved there),
+// 4 Build (the Builder in its sandbox, the automatic checks, the visual review) and 5 Simulation
+// (a line's SimPy model over many shifts: KPIs, what-ifs, the Analyst; simulation crew batch 7).
+// Hash routes #/crew, #/brief, #/documents, #/build, #/simulation; a step opens once the one
+// before it is done (Simulation: once the Sim validator accepts the line's model). Everything
 // the page knows comes from the agent server (npm run agent) under /agent-api.
 import './agent.css';
 import { api, money } from './api.js';
@@ -17,9 +19,10 @@ export const STEPS = [
   { id: 'brief', short: 'Brief', title: 'Brief' },
   { id: 'documents', short: 'Documents', title: 'Documents' },
   { id: 'build', short: 'Build', title: 'Build' },
+  { id: 'simulation', short: 'Simulation', title: 'Simulation' },
 ];
 /** Why a step is still closed, shown on its Next button. */
-const LOCKED = { documents: 'Finish the brief first', build: 'Approve the documents first' };
+const LOCKED = { documents: 'Finish the brief first', build: 'Approve the documents first', simulation: 'Model the line first' };
 const REACH_KEY = 'twingen.agent.reach';
 const BUILT_KEY = 'twingen.agent.builtStation';
 
@@ -36,8 +39,8 @@ export function setNav(n) {
   paintChrome();
 }
 
-/** How far the work has got, as a step number (2 to 4): the Brief is always open. */
-const reach = () => Math.min(4, Math.max(2, Number(localStorage.getItem(REACH_KEY)) || 2));
+/** How far the work has got, as a step number (2 to 5): the Brief is always open. */
+const reach = () => Math.min(STEPS.length, Math.max(2, Number(localStorage.getItem(REACH_KEY)) || 2));
 
 /** The twin's address for the station just built, or the plain twin. */
 export const twinHref = () => {
@@ -56,7 +59,7 @@ export function setBuiltLine(id) {
 export function setReach(n) {
   if (n === reach() && localStorage.getItem(REACH_KEY)) return;
   const before = reach();
-  localStorage.setItem(REACH_KEY, String(Math.min(4, Math.max(2, n))));
+  localStorage.setItem(REACH_KEY, String(Math.min(STEPS.length, Math.max(2, n))));
   paintChrome();
   if (reach() > before) celebrate(reach() - 1);
 }
@@ -89,7 +92,8 @@ export async function refreshSpend() {
 
 function paintChrome() {
   const open = reach();
-  // The steps sit two on each side of the emblem; the rail between Brief and Documents runs into it.
+  // The steps sit around the emblem, two before it and three after; the rail between Brief and
+  // Documents runs into it.
   const item = (s, i) => {
     const state = i < current ? 'done' : i === current ? 'current' : 'todo';
     const reachable = i + 1 <= open;
@@ -101,7 +105,7 @@ function paintChrome() {
   };
   const bar = (i, extra = '') => h('span', { class: `ag-stepper-bar${extra}${i < current ? ' is-done' : ''}`, 'aria-hidden': 'true' });
   stepsLeft.replaceChildren(item(STEPS[0], 0), bar(0), item(STEPS[1], 1), bar(1, ' is-hub'));
-  stepsRight.replaceChildren(bar(1, ' is-hub'), item(STEPS[2], 2), bar(2), item(STEPS[3], 3));
+  stepsRight.replaceChildren(bar(1, ' is-hub'), item(STEPS[2], 2), bar(2), item(STEPS[3], 3), bar(3), item(STEPS[4], 4));
   hub.classList.toggle('is-past', current >= 2);
 
   const prev = STEPS[current - 1];

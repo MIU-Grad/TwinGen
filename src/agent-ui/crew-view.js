@@ -127,7 +127,7 @@ export async function renderCrew(root, { refreshSpend, setNav = () => {} }) {
       h('header', { class: 'ag-crew-hero' },
         h('div', { class: 'ag-crew-hero-text' },
           h('h1', {}, 'Meet the crew'),
-          h('p', { class: 'ag-lede' }, members.some((m) => m.group === 'simulation') ? 'Three crews of bots turn your request into a working station or line; the simulation crew then models the line in SimPy.' : 'Three crews of bots turn your request into a working station.'),
+          h('p', { class: 'ag-lede' }, members.some((m) => m.group === 'simulation') ? 'Three crews of bots turn your request into a working station or line; the simulation crew then models the line in SimPy and answers your questions about it.' : 'Three crews of bots turn your request into a working station.'),
           presetBar()),
         roster()),
       h('div', { class: `ag-stage is-${stage.id} ${enter ?? ''}`.trim(), 'aria-live': 'polite' },

@@ -4,9 +4,10 @@
 `docs/STATION_BUILDER_AGENT.md` section 27): batches 1–3 are done and kept; the rest of the
 first plan is kept, with **shifts and industrial KPIs** added.*
 
-*Status 2026-12-16, late night: **batches 4 and 5 built** (shifts and industrial KPIs; the Sim
-modeller and Sim fixer in the Station Builder), waiting for the user's live test and commit.
-Where the build differs from this plan, section 5 and section 6 say so ("As built").*
+*Status 2026-12-16: batches 4 and 5 committed (`906163f`). **Batches 6 and 7 built** (the
+Analyst; the Simulation step, step 5 of the Station Builder), waiting for the user's live test and
+commit. Where the build differs from this plan, sections 5 and 6 say so ("As built"). Not built
+from batch 7: "Show me" (a jump to a moment of a run) and SimPy playing by default in 3D (section 6).*
 
 ---
 
@@ -42,7 +43,10 @@ supervisors provide one later, it is a separate plan) and the RL optimizer (Anto
 | 2 | SimPy → 3D: `SimLineDriver` plays a log through the ports and `StepSequencer.stretch`, kit DOWN state, `product.data.reject`, `?simlog=`, `--play`. 3D → SimPy: `TwinRecorder`, headless line runs (`--record-3d`), `compareRuns`; SimPy nominal = 3D (394.5 s) | Done; live test and commit pending |
 | 3 | The Sim validator (lint, 4 runs, 10 checks, conformance with 3D; 6 planted bad models caught); Python runner local or in the no-network sandbox | Done; live test and commit pending (sandbox tried with batch 5: works) |
 | 4 | Shifts (calendar, breaks, unlimited supply, empty or running start), `kpis.py` (OEE, losses, downtime, bottleneck share, money), `stats.py`, `experiment.py` and `results.json`, `operations` and `economics` in params, the validator's 5th run and shift check, `sim/KPIS.md` | Done 2026-12-16; live test and commit pending |
-| 5 | The Sim modeller and Sim fixer (`agent/sim/modeller.mjs`, `prompt.mjs`, `sim/twinsim/HANDBOOK.md`), crew roles and the Simulation crew bay, the simulation after the line in the Build step (live and Mock), "Model again", two Mock sets | Done 2026-12-16; live test and commit pending |
+| 5 | The Sim modeller and Sim fixer (`agent/sim/modeller.mjs`, `prompt.mjs`, `sim/twinsim/HANDBOOK.md`), crew roles and the Simulation crew bay, the simulation after the line in the Build step (live and Mock), "Model again", two Mock sets | Done, committed (`906163f`, with batch 4) |
+| 6 | The Analyst (`agent/sim/analyst.mjs`): chat → a plan → the checklist by code → "Run it" → the experiment runner (`runExperiment`, `experiment.py --scenarios`) → a report → the number check (≤ 2 rewrites); crew role (provisional, Sonnet); a Mock set; the server's Simulation module (`agent/server/simulation.mjs`) | Done 2026-12-16; live test and commit pending |
+| 7 | Step 5 **Simulation** (`src/agent-ui/sim-view.js`, `sim-model.js`): KPI cards, the loss waterfall, the 30-shift strip, the stations, the breakdown causes, investments and what-ifs against the base case, the Analyst's chat, plan and report, the settings (shift, target, money), "Play in 3D" for the scenarios the 3D line can show | Done 2026-12-16; live test and commit pending |
+| 8 | **One screen for SimPy and the 3D line** (section 6b): a whole shift played in the 3D line inside the Simulation step, a timeline with speeds and station lanes, live KPIs from SimPy, "Show me", and compare mode (A and B on one 3D view, the same seed) | Planned 2026-12-16; to be built in one go (8a–8d) |
 
 ---
 
@@ -214,7 +218,7 @@ every KPI needs it.
   on the page. The Sim modeller and fixer are **provisional** on Sonnet until the simulation
   benchmark runs them live. The crew page shows the Simulation crew bay; the Build step shows the
   simulation's row, live card and result card (section 27 of the design notes).
-- **Analyst** (agent): a chat with a checklist checked by code (question type: capacity,
+- **Analyst** (agent), as first planned: a chat with a checklist checked by code (question type: capacity,
   bottleneck, breakdown cost, investment; KPIs; scenarios; runs; shift or week; assumptions
   accepted) → `scenarios.json` → the experiment runner → `results.json` → a report. **A number
   check rejects any number not in the results** (at most 2 rewrites). Each answer links to runs
@@ -225,6 +229,173 @@ every KPI needs it.
   save settings), `sim/experiment`, `sim/run/:id/log`, `sim/analyst/message`.
 - **3D:** "Play in 3D" and "Show me" open the line scene with the log (`?simlog=`, already built);
   a line with a validated model plays a SimPy run by default instead of timing itself.
+- **As built (batch 6, the Analyst; D48):**
+  - The Analyst answers with JSON: `{"reply": "ask", "message"}` (a question back) or
+    `{"reply": "plan", "message", "plan"}`. A plan has `question`, `type` (investment, capacity,
+    bottleneck, breakdowns, whatif), `kpis` (16 KPIs of `results.json`), `scenarios` (an
+    investment of `economics.investments` by its id, or `{ id, name, set }` with JSON pointers into
+    `params.json`), `runs` (10–100, default 30), `horizon` (shift or week) and `assumptions`.
+  - **The checklist** (`checkPlan`, 7 checks, shown on the plan card): the question; a known type;
+    known KPIs; scenarios that only change `params.json` (each pointer names something; capacities
+    whole numbers ≥ 1; scrap rates in 0–1; times > 0; `min ≤ typical ≤ max` still holds; ids new and
+    plain; an investment or what-if question has at least one scenario); runs in range; a shift or
+    a week; assumptions stated when the shift or the money rates are placeholders. A plan that
+    fails goes back to the Analyst with the problems, at most 2 times; what is still wrong shows on
+    the card and **Run it** stays off.
+  - **Nothing runs until the user presses Run it.** Then code runs the base case, the run without
+    breakdowns and the plan's scenarios, `runs` shifts each on the same seeds
+    (`experiment.py --scenarios file.json`; an investment's price comes along, so its payback is
+    worked out).
+  - **The report** is written from `compactResults` (the chosen KPIs with ranges, the paired
+    difference to the base and its change in %, the payback, the week, the cost of breakdowns,
+    the stations), as JSON `{ answer, sections, caveats }`. **The number check** reads every number
+    in it (`1,666`, `92.6`, `€20,000`; not `ST3`) and accepts only what is in those results (a share
+    also as a percentage), the line's own numbers (rates, cycles, MTBF/MTTR, capacities), 95, 0–10
+    and numbers the user wrote, each at the precision written. A report with other numbers is sent
+    back with them (at most 2 rewrites); what is left is flagged on the page, never hidden.
+  - **Mock:** `agent/mock/sim/analyst-second-st3.json`, team-made: the plan and report for
+    "Should we buy a second ST3 machine?", whose numbers are the toy line's real results. The
+    checklist, the experiment and the number check run for real on it, so after the user changes a
+    setting the report's numbers show as not found (as they should).
+  - Experiments run where the model's validator ran: the crew's model in the no-network sandbox
+    (2 cores, 1 GB, 2 worker processes, at most 5 minutes; about 9 s for the toy line), a Mock's
+    team-made model on this computer (about 4 s).
+- **As built (batch 7, the Simulation step):**
+  - Step 5 opens once the Sim validator accepts the line's model (`view(build).simulation.ready`);
+    the page does not jump there by itself (the Build step shows the model's result first). The
+    step runs the **overview** once by itself: the base case, every investment and the run without
+    breakdowns, 30 shifts each.
+  - **KPI cards:** good output a shift with its range against the target (and the share of shifts
+    reaching it), OEE as availability × performance × quality, contribution a shift and a week, what
+    breakdowns cost (lost margin and downtime cost, against the run without breakdowns), the
+    bottleneck and how often it limits the line.
+  - **Charts** (plain HTML, one hue, each with "As a table"): where the bottleneck's shift went
+    (capacity → each loss → good output), the 30 shifts as dots with the target dashed, the stations
+    (working, starved, blocked, down, bottleneck share), the breakdown causes with their ranges.
+  - **Investments and what-ifs:** each against the base case, paired on the same seeds: the gain
+    with its 95 % range, the change in %, the contribution, the payback; "no clear change" when the
+    range includes 0. The what-if form changes one station's machines, phase time (its min and max
+    move with it), scrap rate, or one breakdown's MTBF or MTTR; the last 6 stay on the page.
+  - **Settings:** the shift (length, breaks, shifts a week, empty or running start, target; empty
+    target = the default 85 % of what the bottleneck can make in the planned time) and the money
+    (currency, margin, scrap cost, downtime cost, each investment's price), checked by code. What
+    the user sets is no longer marked assumed. Saving runs nothing; the page says the shifts ran on
+    older settings and offers to run them again. A new model starts the step afresh (the settings
+    stay).
+  - **Play in 3D** opens the twin on a run of the line's run size (20 cars), not a shift:
+    `/?scene=<line>&simlog=/agent-api/builds/<id>/sim/log?scenario=<id>&seed=1`. **Only scenarios the
+    3D line can show play:** the base case and changes to scrap, MTBF or MTTR. A change of machine
+    count, phase time or belt is computed but not played (the 3D line has its own machines and
+    motions); the page says "3D can't show this". Logs are kept in `sim/logs/` of the build.
+  - **Not built:** "Show me" (jumping the 3D line to a moment of a run) and SimPy playing by
+    default in 3D when a line has a validated model. Both need the twin's line scene to know the
+    build; they are left for a later batch.
+
+---
+
+## 6b. Batch 8: one screen for SimPy and the 3D line (planned 2026-12-16)
+
+**Why.** After batch 7 the 3D line was a side door: the Simulation step was numbers and charts,
+and "Play in 3D" opened another page with a 20-car run, never one of the shifts behind the
+numbers. In industrial tools (e.g. Siemens Plant Simulation) the 3D view and the statistics share
+one window: people watch the line behave, then trust the numbers. Batch 8 makes the Simulation
+step that window. **Decided with the user:** a shift starts at normal speed with a timeline and
+fast-forward; compare mode shows two settings on **one** 3D view; all of 8a–8d is built in one go.
+
+**Words.** A **seed** is the number that starts the model's random draws: one shift's luck (when
+each machine breaks, how long each repair takes, which car is scrapped). The same seed gives the
+same luck every time. Compare mode plays A and B **on the same seed**, so any difference is the
+change's, not luck's.
+
+### The screen
+
+```
+┌─ Scenario  [A: Base case ▾]  [B: Second ST3 ▾]   [ A | B ]    Shift: typical (7) ▾ ──────────┐
+│                                                                                              │
+│                 3D line playing shift 7 of A (or B), stations coloured by state              │
+│   ST1 ● working    ST2 ● blocked    ST3 ● down: Bin full         (B differs here: outline)   │
+│                                                                                              │
+│  ┌ overlay ─────────────────────────────────────────────┐                                    │
+│  │ 02:14:30 of 08:00 · Good 412 │ 455 (+43) · target pace 391 · OEE 91 % │ 94 % · down 6 min │ │
+│  └──────────────────────────────────────────────────────┘                                    │
+└──────────────────────────────────────────────────────────────────────────────────────────────┘
+ ⏮ ▶ 1× 10× 60× 600×  ⏭ next event      |──●─────── break ───x──x──────x───────────| 08:00
+ A  ST1 ████████░░████████████░░███        lanes: working · starved · blocked · down · break
+    ST2 ███▒▒▒▒████████▒▒███████████
+    ST3 █████████████████XXX████████
+ B  ST1 ████████░░████████████░░███        (mirrored below the clock line; where A and B split,
+    ST2 ███████████████████████████         a marker)
+    ST3 ███████████████████████████
+ [This shift: A │ B │ difference, filling as it plays]   [Over 30 shifts: the verdict with ranges]
+ [KPI cards, charts, what-ifs, Analyst, settings: as in batch 7, each result with "Show me"]
+```
+
+### 8a. A whole shift in the 3D line, inside the step
+
+1. **The shift log.** The server runs the model in shift mode (`runModel` with `{ shift: true }`)
+   for the chosen scenario and seed and keeps the log (`sim/logs/`), as the 20-car logs are now.
+2. **A KPI timeline from SimPy's own code:** `twinsim/kpis.py` gives the shift's KPIs so far at
+   every minute (good, scrap, OEE and its three factors, minutes down, each station's state
+   shares), saved beside the log (`…kpis.json`). The overlay only reads it, so the live number at
+   08:00 is the card's number. (Keeps "the page never computes a KPI".)
+3. **The 3D line plays a shift:** unlimited cars (the source keeps releasing, as in shift mode),
+   cars removed at the end of the line, the breaks shown (the line idles, a "Break" label). Check
+   how the line copes with about 1,700 cars (creating and removing them, memory).
+4. **Speeds 1×, 10×, 60×, 600×**, pause, and "next event". Above about 20× the stations show
+   their state (colour, stack light) and the cars move, without every arm motion (the step
+   sequencer jumps to each step's end). Start at 1×.
+5. **Jumping:** snapshots of the line every 5 simulated minutes (each station's step and unit,
+   each belt's cars), so a jump replays at most 5 minutes; a scrub replays from the nearest one.
+6. **The 3D in the step:** the line scene embedded in the Simulation step (one renderer, the
+   twin's own code), above the cards; the separate "Play in 3D" page link stays for full screen.
+
+### 8b. The timeline, the lanes and "Show me"
+
+1. **Station lanes** under the timeline: each station's state over the shift (working, starved,
+   blocked, down, break), drawn from the log; the clock line runs through them; click to jump.
+2. **Event markers:** breaks, each breakdown (station and cause), scrap, "target pace lost",
+   "target reached"; hover names them; "next event" steps through them.
+3. **Which shift:** typical (closest to the 30-shift mean), worst, best, or a number (1–30).
+4. **Click a station** (in the 3D or its lane): its numbers for this shift and over 30 shifts,
+   its breakdown causes, and "Try a what-if on this station".
+5. **"Show me"** on the cards, charts and the Analyst's report: jumps to the moment that explains
+   it (the longest breakdown, the bottleneck's queue, the first scrapped car), choosing the shift
+   where it happens.
+6. **Belts coloured by fill** (amber, then red as they fill) and a live output-against-target line.
+
+### 8c. Compare mode on one 3D view
+
+1. Choose **A** and **B**: the base case, an investment, a what-if, the Analyst's plan scenario, or
+   a saved scenario (8d). Both play **the same seed** on one clock.
+2. **A | B switch** (and the Tab key): the 3D shows the other scenario at the same second (it jumps
+   there from the nearest snapshot).
+3. **Stations that differ glow:** a soft outline where the state in the other scenario is
+   different right now.
+4. **Numbers for both** in the overlay and the "this shift" cards (A │ B │ difference), the
+   scenario on screen bright, the other dimmed; **lanes for both** (A above, B below), with a marker
+   where they first split.
+5. **The 30-shift verdict beside them** (the paired difference with its 95 % range), so the
+   conclusion never rests on one shift.
+6. **A change the 3D can't build** (a second machine): a "×2" badge on the station and the faster
+   flow behind it; times, breakdowns and scrap play exactly.
+
+### 8d. Around it
+
+1. **Saved scenarios:** name a set of changes ("2 ST3s, faster repair"); reuse it in compare mode,
+   in what-ifs and in the Analyst's plans.
+2. **The twin plays SimPy by default** for a line with an accepted model (the twin's line scene
+   looks the model up), self-timed otherwise.
+3. **Export:** this shift's KPIs and the comparison as CSV, and a one-page summary.
+4. Later, not in batch 8: copying a station in the 3D line for a capacity change (kit work).
+
+### Verification (batch 8)
+
+- pytest: the KPI timeline's last minute equals the shift's KPIs exactly; snapshots replay to the
+  same state as playing from the start.
+- vitest: the player with snapshots (a jump equals a full replay), the lanes from a log, the event
+  markers, compare mode's "differs" outlines, the overlay reading the KPI timeline.
+- In the browser: a toy-line shift at 1× then 600×; scrub; compare base and a scrap what-if;
+  "Show me" on the breakdown card; 1 700 cars without slowing down; rendering speed at 600×.
 
 ---
 
@@ -233,11 +404,13 @@ every KPI needs it.
 | Batch | What | Live test by the user |
 |---|---|---|
 | 1–3 | Done (section 2) | 2–3: test and commit |
-| | **4 and 5: built 2026-12-16** (section 2) | Test and commit |
+| | **4 and 5: committed** (`906163f`) | Done |
+| | **6 and 7: built 2026-12-16** (section 2, section 6 "As built") | Test and commit |
 | **4. Shifts and industrial KPIs** | `operations` and `economics` in params; shifts, breaks, unlimited supply, empty or running start; twinlog v2; `kpis.py`, `experiment.py`, `stats.py`, `results.json`; validator shift checks; the CLI options; `sim/KPIS.md` | In the terminal: a shift's KPIs with ranges; add the second-ST3 scenario or change an MTBF and see output, OEE, losses and money change; check one number by hand |
 | **5. Sim modeller and fixer** | Agents, handbook, crew roles, pipeline step, Mock; the planted models repaired | In the Station Builder, on Mock then live |
 | **6. Analyst** | Chat, checklist, scenarios → runner → results → report, number check | Ask "should we buy a second ST3?"; every number is in `results.json` |
 | **7. Simulation step and 3D** | `sim-view.js`, routes, KPI cards and charts, settings, what-ifs, Play / Show me, SimPy by default in 3D | In the browser, end to end on the toy-car line |
+| **8. One screen (8a–8d)** | Shift playback in the step, timeline and lanes, live KPIs, Show me, compare on one 3D view, saved scenarios, SimPy by default in the twin (section 6b) | In the browser: watch a shift, speed it up, compare two settings |
 
 Each batch: implement, tests, docs updated in detail, a live-test checklist; the user tests and
 commits (no git actions by Claude).
@@ -253,6 +426,13 @@ and every answer comes from **30 runs with 95 % ranges**, scenarios on common ra
 **money** with editable rates marked as assumptions; (4) **KPI cards and charts are in scope**
 (changes D39 (4)); (5) the experiment runner moves from the Analyst batch to batch 4.
 
+**Recorded as D48** (batches 6 and 7): (1) the Analyst only plans and explains: code checks its plan
+(7 checks, ≤ 2 repairs), **the user approves it** before anything runs, code runs it, and a number
+check rejects any number of its report that is not in the results (≤ 2 rewrites, what is left is
+shown flagged); (2) the Simulation step is step 5 of the Station Builder, for a line whose model was
+accepted; (3) "Play in 3D" plays a run of the line's run size, and only for scenarios the 3D line
+can show (scrap, MTBF, MTTR; not a machine count, a phase time or a belt).
+
 ---
 
 ## 9. Verification
@@ -264,7 +444,13 @@ and every answer comes from **30 runs with 95 % ranges**, scenarios on common ra
   vitest for params defaults and twinlog v2 (v1 logs still valid); the validator's shift checks.
 - **Batches 5–6:** planted models repaired within 2 rounds on Mock and live; the number check
   rejects an invented number.
+- **Batch 6 as done:** `agent/sim/analyst.test.mjs` (the checklist finds each kind of problem;
+  a plan is repaired; the number check passes the saved report on a real experiment in one round
+  and catches "430" and "2,100" after two rewrites); pytest for the `--scenarios` file.
 - **Batch 7:** route tests; the page's numbers equal `results.json`; the browser checklist.
+  **As done:** server tests for the settings, the what-if form, the play rule and the whole step
+  on Mock (overview, what-if, plan, run, report, a log, new settings making the Mock report's
+  numbers unknown); `src/agent-ui/sim-model.test.js` for every card, chart row and badge.
 - Always: `npm test`, `npm run test:sim`, `npm run lint`; docs updated each batch
   (`sim/README.md`, `sim/FORMAT.md`, `sim/KPIS.md`, section 27).
 

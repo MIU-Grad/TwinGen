@@ -14,6 +14,9 @@
  *       `work` (a folder of the run's own files): they are passed as /work/<name> in the sandbox.
  *   runModel({ modelPath, params, seed, options, overrides, mode, timeoutMs }) → { log } or { error }
  *   lintModel(modelPath, { mode }) → [problem]
+ *   runExperiment({ modelPath, params, scenarios, compare, runs, mode }) → { results } or { error }
+ *       scenarios × shifts (sim/twinsim/experiment.py) → twinsim-results v1; in the sandbox with
+ *       2 cores and 1 GB, 2 worker processes, at most 5 minutes
  */
 import { spawn, spawnSync } from 'node:child_process';
 import { chmodSync, copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -41,7 +44,7 @@ export function sandboxReady() {
 }
 
 /** The command line for a script in sim/, run locally or in the sandbox. */
-function command(script, args, { mode, work }) {
+function command(script, args, { mode, work, cpus = 1, memory = '512m' }) {
   if (mode === 'local') return { file: pythonPath(), argv: [path.join(SIM, script), ...args], cwd: REPO };
   if (mode !== 'sandbox') throw new Error(`unknown mode '${mode}' (local or sandbox)`);
   if (!work) throw new Error('a sandbox run needs its own work folder');
@@ -49,7 +52,7 @@ function command(script, args, { mode, work }) {
   return {
     file: 'docker',
     argv: [
-      'run', '--rm', '--network', 'none', '--cpus', '1', '--memory', '512m', '--memory-swap', '512m', '--pids-limit', '64',
+      'run', '--rm', '--network', 'none', '--cpus', String(cpus), '--memory', memory, '--memory-swap', memory, '--pids-limit', '64',
       '--user', 'node', '--env', 'PYTHONDONTWRITEBYTECODE=1',
       '-v', `${SIM}:/sim:ro`, '-v', `${work}:/work`,
       '--entrypoint', SANDBOX_PYTHON, SANDBOX_IMAGE, `/sim/${script}`, ...inside,
@@ -58,8 +61,8 @@ function command(script, args, { mode, work }) {
   };
 }
 
-export function runPython(script, args, { mode = 'local', work = null, timeoutMs = TIMEOUT_MS } = {}) {
-  const { file, argv, cwd } = command(script, args, { mode, work });
+export function runPython(script, args, { mode = 'local', work = null, timeoutMs = TIMEOUT_MS, cpus, memory } = {}) {
+  const { file, argv, cwd } = command(script, args, { mode, work, cpus, memory });
   return new Promise((resolve) => {
     const child = spawn(file, argv, { cwd, env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1' } });
     let stdout = '';
@@ -121,6 +124,32 @@ export async function lintModel(modelPath, { mode = 'local', timeoutMs = 20_000 
     const result = await runPython('lint.py', [path.join(work, 'model.py')], { mode, work, timeoutMs });
     if (result.code !== 0) return [{ check: 'lint', line: 0, message: `the lint could not run: ${errorLine(result.stderr)}`, severity: 'error' }];
     return JSON.parse(result.stdout).problems;
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+}
+
+/**
+ * An experiment: the base case, the investments named in `compare` ('all' for every one), the
+ * `scenarios` ([{ id, name, set }]) and a run without breakdowns, `runs` shifts each on the same
+ * seeds. → { results } (twinsim-results v1, sim/FORMAT.md) or { error }.
+ */
+export async function runExperiment({ modelPath, params, scenarios = [], compare = [], runs = 30, mode = 'local', timeoutMs = 300_000 }) {
+  const work = workFolder(modelPath);
+  try {
+    const paramsFile = path.join(work, 'params.json');
+    const scenarioFile = path.join(work, 'scenarios.json');
+    const out = path.join(work, 'results.json');
+    writeFileSync(paramsFile, JSON.stringify(params));
+    writeFileSync(scenarioFile, JSON.stringify(scenarios));
+    chmodSync(work, 0o777);
+    const args = [path.join(work, 'model.py'), paramsFile, '--runs', String(runs), '--scenarios', scenarioFile, '--out', out,
+      ...compare.flatMap((id) => ['--compare', id]), ...(mode === 'sandbox' ? ['--workers', '2'] : [])];
+    const result = await runPython('experiment.py', args, { mode, work, timeoutMs, cpus: 2, memory: '1g' });
+    if (result.timedOut) return { error: `the experiment took longer than ${Math.round(timeoutMs / 1000)} s` };
+    if (result.code !== 0) return { error: errorLine(result.stderr) };
+    if (!existsSync(out)) return { error: 'the experiment wrote no results' };
+    return { results: JSON.parse(readFileSync(out, 'utf8')) };
   } finally {
     rmSync(work, { recursive: true, force: true });
   }

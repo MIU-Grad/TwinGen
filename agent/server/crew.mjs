@@ -181,35 +181,42 @@ export const ROLES = [
     id: 'analyst',
     group: 'simulation',
     name: 'Analyst',
-    job: 'Answers your what-if questions with shift experiments, every number computed by code.',
-    built: false,
-    notBuilt: 'Arrives with the Analyst (SimPlan.md batch 6)',
+    job: 'Plans an experiment for your question (you approve it), then explains the results; a number check rejects any number code didn’t compute.',
+    built: true,
+    effort: true,
+    provisional: true,
+    default: 'sonnet',
+    tested: {
+      sonnet: { result: 'Provisional: not benchmarked yet (Mock runs only)', cost: 'about $0.05–0.15 a question (estimate)', perStation: 0.03 },
+    },
+    untested: ['opus', 'haiku'],
+    source: 'D48, section 27',
   },
 ];
 
 export const MODEL_ROLES = ROLES.filter((role) => role.built && !role.local);
 
-/** The roles added after crews were first saved (batch 5): a saved crew may not name them. */
-const ADDED_LATER = ['simModeller', 'simFixer'];
+/** The roles added after crews were first saved (batches 5 and 6): a saved crew may not name them. */
+const ADDED_LATER = ['simModeller', 'simFixer', 'analyst'];
 
 export const PRESETS = [
   {
     id: 'balanced',
     name: 'Balanced',
     detail: 'The recommended defaults: Sonnet everywhere, Opus for the visual reviewer (D29, D32); the simulation crew on Sonnet.',
-    models: { clarifier: 'sonnet', specWriter: 'sonnet', builder: 'sonnet', fixer: 'sonnet', reviewer: 'opus', simModeller: 'sonnet', simFixer: 'sonnet' },
+    models: { clarifier: 'sonnet', specWriter: 'sonnet', builder: 'sonnet', fixer: 'sonnet', reviewer: 'opus', simModeller: 'sonnet', simFixer: 'sonnet', analyst: 'sonnet' },
   },
   {
     id: 'quality',
     name: 'Best quality',
     detail: 'Opus wherever the benchmark has tested it; Sonnet where it is the only tested model.',
-    models: { clarifier: 'opus', specWriter: 'sonnet', builder: 'opus', fixer: 'sonnet', reviewer: 'opus', simModeller: 'sonnet', simFixer: 'sonnet' },
+    models: { clarifier: 'opus', specWriter: 'sonnet', builder: 'opus', fixer: 'sonnet', reviewer: 'opus', simModeller: 'sonnet', simFixer: 'sonnet', analyst: 'sonnet' },
   },
   {
     id: 'budget',
     name: 'Budget',
     detail: 'The cheapest tested model in each role: Haiku asks the questions, Sonnet reviews.',
-    models: { clarifier: 'haiku', specWriter: 'sonnet', builder: 'sonnet', fixer: 'sonnet', reviewer: 'sonnet', simModeller: 'sonnet', simFixer: 'sonnet' },
+    models: { clarifier: 'haiku', specWriter: 'sonnet', builder: 'sonnet', fixer: 'sonnet', reviewer: 'sonnet', simModeller: 'sonnet', simFixer: 'sonnet', analyst: 'sonnet' },
   },
 ];
 
