@@ -19,6 +19,10 @@ import './partEditor.css';
  * the user keeps it, asks again or discards it. Kept edits can be undone, and Save line writes
  * them as a line of its own. Without the server a part can still be looked at.
  *
+ * A part can also become another kind of thing (D46): the agent then designs and tests it, which
+ * takes minutes, so the panel says what it is doing. What it has to say about the change (worse
+ * times, a drawback, why it can't work and what would) is shown before the user decides.
+ *
  *   const editor = new PartEditor({ view, builtIn });   the shared view, and BuiltInScenes
  *   editor.enter() / exit()     the open scene must be a generated line
  *   editor.update()             every frame: the panel follows its part
@@ -28,12 +32,14 @@ const PANEL_GAP = 18; // px between the part and its panel
 const EDGE = 12; // px kept free at the edges of the view
 
 const POLL_MS = 600;
+const TOUCH_MS = 1500; // full frame rate for this long after the view was touched (the camera glides)
 const MAX_MESHES = 24; // described to the model
 
 const STAGES = {
   asking: 'Working out the change',
   checking: 'Building the line with it and running it to the end, to check that nothing else changed',
   repairing: 'The check found a problem. Correcting it',
+  replacing: 'Designing the new part',
 };
 
 const KINDS = { station: 'Station', equipment: 'Machine', tool: 'Tool', product: 'Product', part: 'Part' };
@@ -63,6 +69,16 @@ function isShown(object) {
 const list = (items) => el('ul', '', ...items.map((item) => el('li', '', item)));
 const plural = (count, noun) => `${count} ${noun}${count === 1 ? '' : 's'}`;
 
+const inMinutes = (seconds) => (seconds < 100 ? `${seconds} s` : `${Math.floor(seconds / 60)} min ${seconds % 60} s`);
+
+/** What a replacement does to the pace, measured by the check: null when nothing changed. */
+function paceText({ station, unit, line }) {
+  const parts = [];
+  if (unit.before != null && unit.after != null && unit.before !== unit.after) parts.push(`${station} alone: ${unit.before} s → ${unit.after} s per unit`);
+  if (line.before !== line.after) parts.push(`the whole run: ${line.before} s → ${line.after} s`);
+  return parts.length ? `Measured: ${parts.join('; ')}.` : 'Measured: the pace stays the same.';
+}
+
 const metres = (size) => `${size.map((value) => Number(value.toFixed(3))).join(' × ')} m`;
 
 export class PartEditor {
@@ -77,6 +93,9 @@ export class PartEditor {
     this.corner = new THREE.Vector3();
     this.onKey = (event) => this.key(event);
     this.buildDom();
+    // Moving the pointer or the camera brings the full frame rate back at once (see calm).
+    this.touchedAt = 0;
+    ['pointermove', 'pointerdown', 'wheel'].forEach((type) => view.container.addEventListener(type, () => { this.touchedAt = performance.now(); }, { capture: true, passive: true }));
   }
 
   // ---- In and out ----------------------------------------------------------------------------
@@ -147,6 +166,15 @@ export class PartEditor {
     this.stateText.textContent = running ? 'Running' : 'Paused';
   }
 
+  /**
+   * The agent is at work, the line stands still and nobody touches the view. The agent runs and
+   * draws the line on this same computer: drawing the page 60 times a second would slow it down
+   * several times over on a small one.
+   */
+  get calm() {
+    return this.active && !this.running && this.job?.status === 'running' && performance.now() - this.touchedAt > TOUCH_MS;
+  }
+
   key(event) {
     if (event.key !== 'Escape') return;
     event.preventDefault();
@@ -198,8 +226,11 @@ export class PartEditor {
     this.renderBar();
   }
 
+  /** The stations of the version shown, with its own spec: a replaced part has another name there. */
   bindStations() {
-    this.stations = this.state.stations.map((station, index) => ({ ...station, root: this.runtime.stationRoots[index] }));
+    const { job, state } = this;
+    const shown = job?.stations && job.folder === this.preview.folder ? job.stations : state.stations;
+    this.stations = shown.map((station, index) => ({ ...station, root: this.runtime.stationRoots[index] }));
   }
 
   /** Shows a version, with the same part chosen in it. */
@@ -504,15 +535,17 @@ export class PartEditor {
       tone = message.tone;
     } else if (job?.status === 'running') {
       const seconds = Math.max(0, Math.round((Date.now() - new Date(job.startedAt)) / 1000));
-      parts.push(el('p', '', `“${job.request}”`), el('p', 'pe-progress', `${STAGES[job.stage] ?? 'Starting'}… ${seconds} s`));
+      parts.push(el('p', '', `“${job.request}”`), el('p', 'pe-progress', `${job.doing ?? STAGES[job.stage] ?? 'Starting'}… ${inMinutes(seconds)}`));
+      if (job.stage === 'replacing') parts.push(el('p', 'pe-also', 'A new kind of part is designed, built and tested on the line. That takes several minutes.'));
     } else if (job?.status === 'ready') {
       tone = 'good';
-      parts.push(el('p', '', job.message));
+      parts.push(el('p', '', job.message), ...this.adviceParts(job));
+      if (job.times) parts.push(el('p', 'pe-also', paceText(job.times)));
       if (job.also.length) parts.push(el('p', 'pe-also', `Changed with it: ${job.also.slice(0, 5).join(', ')}${job.also.length > 5 ? ` and ${job.also.length - 5} more` : ''}.`));
       if (job.lines.length) parts.push(el('details', '', el('summary', '', `${plural(job.lines.length, 'line')} of the spec`), list(job.lines)));
     } else if (job?.status === 'refused') {
       tone = 'warn';
-      parts.push(el('p', '', job.message));
+      parts.push(el('p', '', job.message), ...this.adviceParts(job));
     } else if (job?.status === 'failed') {
       tone = 'bad';
       parts.push(el('p', '', job.error));
@@ -525,12 +558,26 @@ export class PartEditor {
     if (open && this.result.querySelector('details')) this.result.querySelector('details').open = true;
   }
 
+  /** What the agent wants the user to know before deciding, and what it would do instead. */
+  adviceParts({ advice, suggestions = [] }) {
+    const parts = [];
+    if (advice) parts.push(el('p', 'pe-advice', el('strong', '', 'Worth knowing: '), advice));
+    if (suggestions.length) {
+      parts.push(el('p', 'pe-also', 'You could ask for this instead:'), el('div', 'pe-suggestions', ...suggestions.map((text) => button('pe-suggestion', text, () => {
+        this.request.value = text;
+        this.renderActions();
+        this.request.focus({ preventScroll: true });
+      }))));
+    }
+    return parts;
+  }
+
   noteText() {
     if (this.path.place === 'line') return 'This belt joins two stations. The program builds it from the line spec, so it can’t be edited here yet.';
     if (this.state.offline) return this.state.offline;
     if (this.job?.status === 'ready') return 'Keep it, or say what is not right yet.';
     const { runsOn, model } = this.state.crew;
-    const by = runsOn === 'mock' ? 'On Mock: only the saved edits can be replayed (Crew page).' : `Claude ${model[0].toUpperCase()}${model.slice(1)}, on your plan. Looks only: what the line does stays the same.`;
+    const by = runsOn === 'mock' ? 'On Mock: only the saved edits can be replayed (Crew page).' : `Claude ${model[0].toUpperCase()}${model.slice(1)}, on your plan. Change how it looks, or replace it with another kind of part.`;
     return this.path.product ? `This is the product: every station will show the change. ${by}` : by;
   }
 

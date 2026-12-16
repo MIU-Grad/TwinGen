@@ -420,7 +420,15 @@ const timer = new THREE.Timer();
 // Pauses with the page, so a hidden tab doesn't come back with one huge step.
 timer.connect(document);
 
-function render(timestamp) {
+const CALM_MS = 500; // between two frames while nothing moves and the computer has other work
+let drawnAt = 0;
+
+function render(timestamp = 0) {
+  if (sceneTab.calm && timestamp - drawnAt < CALM_MS) {
+    requestAnimationFrame(render);
+    return;
+  }
+  drawnAt = timestamp;
   timer.update(timestamp);
   const deltaTime = Math.min(timer.getDelta(), 0.1);
   machine.update(deltaTime);

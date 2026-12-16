@@ -11,11 +11,13 @@ import { fileURLToPath } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, '../..');
 const TIMEOUT_MS = 180_000;
+// A replaced part is looked at far more closely (check-replace.mjs), on a computer that may be busy.
+const REPLACE_TIMEOUT_MS = 480_000;
 // Node 20's name for it, until 22.13.
 const [MAJOR, MINOR] = process.versions.node.split('.').map(Number);
 const PERMISSION = MAJOR > 22 || (MAJOR === 22 && MINOR >= 13) ? '--permission' : '--experimental-permission';
 
-export function runSceneCheck(input, { onStart = () => {}, read = [REPO], timeoutMs = TIMEOUT_MS } = {}) {
+export function runSceneCheck(input, { onStart = () => {}, read = [REPO], timeoutMs = input.mode === 'replace' ? REPLACE_TIMEOUT_MS : TIMEOUT_MS } = {}) {
   return new Promise((resolve, reject) => {
     const args = [
       '--no-warnings',

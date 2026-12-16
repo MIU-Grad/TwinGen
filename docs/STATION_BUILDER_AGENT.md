@@ -35,6 +35,7 @@
 25. A line's shared product (D36)
 26. The line builder (#51): design (D40)
 27. The part editor (#50): design (D45)
+28. Replacing a part by another kind (D46)
 
 ---
 
@@ -107,6 +108,7 @@ The hardcoded scenes today:
 | D43 | **The line spec writer (#51, section 26 step 3).** A brief of several stations goes to `LineSpecWriter` (`agent/spec-writer/line-writer.mjs`), which writes **the line spec first, then one station spec per station in line order, then checks the layout**. (A) **Two prompts:** the line spec has its own, short system prompt (`LINE_SPEC_WRITER.md`: the line format, the example line, the line topics; no kit handbook, since a line spec holds no machines); each station is written by the existing `SpecWriter` and its prompt, with the line spec and the station's place (`<line_spec>`, `<line_station>`) in every message and a new section in `SPEC_WRITER.md`, "A station of a line". (B) **The program fills what the line decides** (`lineFields()`): a station spec's `meta.id`, `meta.code`, `meta.line`, `connections.upstream`/`downstream` (with the stages crossed there), `connections.interface.height` (the belt height) and the line product's `arrives`, `leaves` and `madeHere`. The model is never asked to copy these, so they can't disagree with the line. The ports stay the model's (geometry), held to the belt height by the checks. (C) **Checks:** the line spec on its own (`checkLine()`: `validateLineSpec`, **exactly one entry per station of the brief, so stations are never merged**, new ids that never change, the brief's layout, floor and run size kept, an assumption for every assumed line topic); each station by `checkSpec(…, { line })` plus the line's cross-checks that concern it; once every footprint exists, the layout and the floor, which go back to the line spec. Each problem is repaired in the document it is about. (D) **One revision for the whole line:** a change asked in chat goes to the line writer, which patches the line spec and passes the part about one station to that station's writer (`stations: [{ id, request }]`); stations it doesn't name still get the line's new values. Accept, reject, undo and history act on all documents together; **one approval approves them all**, only with no problem left. (E) **A line of one stays on the station path** (the existing `SpecWriter`, its Mock recordings and its build) until the builder builds lines (the rest of step 3); a line of several can't be built yet: the Build step says so. (F) **No Mock line set yet:** a line of several needs a live Spec writer once; that run is then saved as the Mock line set. | Decided 2026-12-15 by the user; built by Yehia. Tested with a scripted model (21 tests); not yet run on a real model. |
 | D44 | **A line is built step by step: product, stations, then a line the program joins (#51, section 26 step 3, plan step 1.4).** (A) **Order and stops:** the product first (every station imports it, so a product that fails its check stops the line: the stations are marked skipped), then each station in line order, then the line. A station that fails its checks does **not** stop the next ones: they are still built, and the line check shows what the failed one does to the whole. (B) **Folders:** `src/station/generated/<line id>-<model>[-n]/` holds `line/` (`line-spec.json` and `stations/<code>.json`, written by the program before the product step; `manifest.js` and `line.json` after the stations), `product/` and one folder per station named by its code (`st1/`), whose manifest id is `<line folder>-st1`. (C) **Builder modes:** `run-pilot.sh --line <line> --product` (prompt `PROMPT_PRODUCT.md`; the line folder mounted read-only) and `--line <line> --station <spec>` (prompt `PROMPT_LINE_STATION.md`; the product and the line folder mounted read-only). (D) **The product is checked by the script, not the agent:** after the builder finishes, `run-pilot.sh` runs `npm run check:product` (`scripts/check-product.mjs`, rules in `src/station/productRules.js`) in a second short run of the same offline container and the pipeline reads that report. (E) **The line's code is written by the program** (D40 B): `agent/line-builder/line-files.mjs` writes `manifest.js` like the example line's, with every number (ports, footprints, layout, belt, run size, the first stage) from the approved specs, and finds each station's class by `export class <Name>Station extends StationController`, which `PROMPT_LINE_STATION.md` asks for in exactly that form. (F) **The line check** (`npm run verify` on the line, on this computer, as the user's own app would run it): a line gets a station's triangle budget per station (`budgetFor`), and must reach `FINISHED` within `expectedRunSeconds` (the first unit through every station and belt, the rest at the slowest station's pace, ×1.5 + 30 s): otherwise `lineRun` names what each station shows. (G) **`line.json`** for the sim model (#47): stations with place, heading and cycle; belts with length, capacity and travel time, the same numbers `ProductionLine.buffers` reports (a test holds them equal). (H) **Mock:** the line set (`agent/mock/`, `make-mock-set.mjs --line`) replays the live toy-car run's conversation and documents through the real writers and checks, and the line build replays the bearing-press build per step, then shows the handbook's example line with its real report. (I) **Not yet:** the visual review of a line (the review scripts find a station by its slug in `generated/`, not inside a line); a line of one still takes the station path (its Mock sets and build work; moving it waits for the first real line run, milestone 6). |
 | D45 | **The part editor (#50, D14): edit a built line in the 3D view, looks and shape only.** (A) **In place:** an *Edit line* button on a generated line's card in the twin; hover highlights, click selects, the path climbs from a part to its machine; no trip through the Station Builder page. (B) **One approval, on the result:** one model call returns the spec change and the code change together; the user sees the before/after and the edited line in 3D, then keeps or discards it. Nothing is saved before that, so the spec and the code still never disagree (D2, D12). (C) **Visual and physical changes only:** colour, material, size, shape, position. Behaviour (timings, steps, speeds) is declined with a reason. (D) **The original is never written:** edits are versions in a drafts folder; saving writes `<line>-edited`. (E) **No sandbox container for this role:** Claude Code runs on the computer as a plain chat model with every tool off. It returns text; plain code checks and applies it. (F) **The kit is never edited:** a kit-built part is changed through its options or inside its own station. (G) The swappable tools of #50 come after this, as their own piece. | Decided 2026-12-16 by the user (Omar). Departs from issue #50 in (A), (B) and the order of (G), and from D28 in (E): the sandbox needs 7 GB of free memory and protects against an agent that runs commands, which this one can't. **To confirm with the team.** Section 27. |
+| D46 | **A part can become another kind of thing, designed by the agent itself (#50; replaces D45 C and G).** (A) **No library of ready-made tools:** the agent designs the new part from its own knowledge of machines and writes it in the station's own code; nothing to choose from is given to it. (B) **An agent at a workbench:** it can read the station, change it, run and measure it, look at pictures of any moment and run the full check, and goes round until it is right. These five tools are all it has: no files, no commands, no network, so D45 E's reason for having no container still holds. (C) **Plain code still decides:** the part's own way of working and its times may change; what the station makes of a unit, the order of its work, the other stations and the kit may not. (D) **The agent has a say:** what can't work physically, or can't do the station's job, is not built; it says why for this very product and suggests what would work. What works but makes the station worse is built and shown with that said, next to the times the check measured. (E) **One box for both:** the first, cheap call tells a change of looks from a replacement, so looks stay as quick as they were. | Decided 2026-12-16 by Omar |
 
 ---
 
@@ -1269,7 +1271,7 @@ Measured on `generated/toy-car-line-sonnet` (three stations, without the product
 
 ### Left out for now
 
-The swappable tools of #50 (standalone finger gripper, vacuum gripper, screwdriver): changing a tool's type changes how parts are picked up, which is behaviour. The belts between stations, which the program builds from the line spec. Imported models (D13).
+The swappable tools of #50 (standalone finger gripper, vacuum gripper, screwdriver): changing a tool's type changes how parts are picked up, which is behaviour. *(Done since, another way: section 28.)* The belts between stations, which the program builds from the line spec. Imported models (D13).
 
 ### Progress
 
@@ -1278,4 +1280,51 @@ The swappable tools of #50 (standalone finger gripper, vacuum gripper, screwdriv
   - **Behaviour is checked, not trusted:** every station must go through the same steps, each as long as before (within 5%), and the same units must come out. Cycle files are read-only for the editor.
   - **What may change besides the part:** the rest of its machine; other machines of the station only when the edit names them (a tray on a table that gets taller); a robot that then reaches elsewhere at the same times. All of it is told to the user. Anything else goes back to the model.
   - **28 live test edits with Sonnet** (the toy-car line, and the handbook's example line rebuilt as a generated one): 26 right, at $0.01–0.19 and 4–96 s each, $2.61 in all. Both misses were the same request, a taller table, before the editor was told that parts lying on it may move in the spec; it has worked since. The three kinds of behaviour asked for (faster, harder, another gripper) were all refused.
-  - **Limits:** the belts between stations; tools can't be swapped for another kind; a *Before* and an *After* are shown one at a time, not side by side.
+  - **Limits:** the belts between stations; tools can't be swapped for another kind (they can since D46, section 28); a *Before* and an *After* are shown one at a time, not side by side.
+
+## 28. Replacing a part by another kind (D46)
+
+**Goal:** click a gripper, say "make it a suction tool", and get a real one: designed for this product, fastened to this robot, picking in its own way, with the line still doing its job. The same for any part of any machine.
+
+### The flow
+
+1. The request goes to the part editor's one call (section 27). A change of looks is made there, as before. When the part is to become another kind of thing, the call answers `replace` and nothing else.
+2. **The designer** (`replace-prompt.mjs`) takes over with a workbench (`bench.mjs`), served to Claude Code for the length of the call (`bench-server.mjs`: MCP on 127.0.0.1, a free port, a secret address):
+
+| Tool | What it does |
+| --- | --- |
+| `read` | the station's files as they are on the bench, its spec, the product's and the kit's code, the handbook |
+| `measure` | runs the station alone to a moment ("halfway through *Gripping Axle assembly 1*"): where things are, how big, the gap or overlap between two of them, the tool point |
+| `look` | pictures of such moments, of the new or the old part, from any side (`pictures.mjs`: a browser without a window and a Vite server of its own; without a browser the agent works by measuring) |
+| `change` | text edits on the station's files, the cycle included, and a patch of its spec; all or nothing, and it says in words what changed in the spec |
+| `test` | the full check, below |
+
+3. It ends with *done* or *impossible*, a message, advice and up to three suggestions. *Done* is not believed: the check runs on what lies on the bench (or ran since its last change), and what fails goes back, at most twice.
+4. The panel shows what the agent is doing, then the candidate with the agent's advice and the measured pace before and after. Keep, discard, before/after, undo and save are section 27's. "No, with two cups" goes on from the last design.
+
+### What the check holds it to (`check-replace.mjs`)
+
+- **The old part is gone**, not hidden, and nothing outside its machine changed at rest (other machines only when named in `also`).
+- **On the station alone, for two units:** what the old part carried is still carried, and what carries it touches it (within 3 mm) without piercing it (5 mm, or as deep as before: pads give way). Nothing the machine moves goes into anything else deeper than the old part did; into the product itself is reported, not refused (a drill belongs there). No product part jumps. No new piece hangs in the air. `contact.mjs` measures this on the real surfaces.
+- **The approved criteria** of the station's spec still pass, with the parts' end places as approved. The patch may change a time's target and step names, never a tolerance, a criterion, a step's part or the order of the steps (`replace-rules.mjs`).
+- **On the whole line:** the other stations do the same work, the same units come out, and each unit looks on the belts as it did.
+
+The old line is examined once per edit, so a first test takes about 25 s and the next ones about 15 s.
+
+### Progress
+
+- **Done 2026-12-16** (Omar, `feature/part-editor`). New in `agent/editor/`: `replace-prompt.mjs`, `bench.mjs`, `bench-server.mjs`, `pictures.mjs` with `view/`, `check-replace.mjs`, `replace-rules.mjs`, `contact.mjs`, `moment.mjs`, `run-line.mjs` (+ `replace.test.mjs`). Changed: `editor.mjs`, `prompt.mjs`, `context.mjs`, `apply.mjs`, `check-edit.mjs`, `check-run.mjs`, the Claude Code engine (it can be given an MCP server), `PartEditor.js` (progress, advice, pace, suggestions to click; a candidate's parts under their own names).
+- **Live requests with Sonnet** on the toy-car line:
+
+| Request | Outcome | Time per unit | Cost |
+| --- | --- | --- | --- |
+| gripper → suction tool | made | 10 s → 10 s | $0.66 |
+| drill → laser | made; warns that almost no spare time is left, and of fire | 12 s → 14.8 s | $1.07 |
+| camera → laser distance sensors | made | 15 s → 12.5 s | $1.15 |
+| … then "two sensors side by side instead of one" | made | not noted | $0.15 |
+| gripper → screwdriver | refused: it can't pick up an axle; suggests what would work | | $0.30 |
+| … then its first suggestion, a screwdriver-shaped suction tool | made; warns that nothing turns | 10 s → 10 s | $0.34 |
+
+- The last two were also done in the page itself, through Before/After, Keep, Run and Undo: the refusal came in about 10 s there (in a conversation already begun; 38 s in a new one, without the page), the new tool in about 2 minutes.
+- **The page draws less while the agent works:** two frames a second as long as the line is paused and nobody touches the view (`PartEditor.calm`, `main.js`). On a two-core laptop, drawing at full rate starved the agent: its first call got no answer within 5 minutes. A call that still hangs is asked once more, then given up in plain words.
+- **Limits:** tried on one line, with one model. Mock can't replay a replacement. A station's steps and their order stay as approved, so a tool that needs another process is refused. Several replacements of one line, one after another, have not been tried live.

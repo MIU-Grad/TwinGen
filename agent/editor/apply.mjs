@@ -36,6 +36,42 @@ const newProblems = (before, after) => {
 const asText = (value) => `${JSON.stringify(value, null, 2)}\n`;
 const occurrences = (source, part) => source.split(part).length - 1;
 
+/** What is wrong with a changed code file, by its text alone. */
+export function codeProblems(file, before, source) {
+  const had = uses(before);
+  const extra = [...uses(source)].filter(([word, count]) => count > (had.get(word) ?? 0)).map(([word]) => word);
+  return [
+    ...importProblems(`src/station/generated/line/${file}`, source).map((problem) => `${file} ${problem}`),
+    ...(extra.length ? [`${file}: a part of a machine has no use for ${extra.join(', ')}`] : []),
+  ];
+}
+
+/** One text edit on a file: the new text, or null with the reason in `problems`. */
+export function editText(file, source, { old, new: text }, problems) {
+  const found = old ? occurrences(source, old) : 0;
+  if (found === 1) return source.replace(old, () => text);
+  problems.push(`${file}: the "old" text ${found ? `occurs ${found} times` : "doesn't occur in the file"} (it must be copied exactly and occur once): ${JSON.stringify(old.slice(0, 120))}`);
+  return null;
+}
+
+/** A changed station spec as the files it is kept in, with what changed in words. */
+export function packStationSpec(folder, doc, before, changed, problems) {
+  const changes = diffSpecs(before, changed);
+  if (!changes.length) return { files: {}, specs: {}, lines: [] };
+  problems.push(...newProblems(validateSpec(before).errors, validateSpec(changed).errors).map((problem) => `The spec of ${doc} is no longer right: ${problem}`));
+  const after = structuredClone(changed);
+  const lines = describeChanges(changes, before, after);
+  after.meta.revision += 1;
+  // The line keeps its own copy of each station's spec, under the id it was approved with.
+  const copy = `line/stations/${doc}.json`;
+  const kept = JSON.parse(readFileSync(path.join(folder, copy), 'utf8'));
+  return {
+    files: { [`${doc}/spec.json`]: asText(after) },
+    specs: { [copy]: asText({ ...after, meta: { ...after.meta, id: kept.meta.id, notes: kept.meta.notes } }) },
+    lines,
+  };
+}
+
 function applyEdits(target, context, edits, problems) {
   const files = new Map();
   edits.forEach(({ file, old, new: text }) => {
@@ -43,20 +79,15 @@ function applyEdits(target, context, edits, problems) {
     if (!known) problems.push(`"${file}" is not one of the files you were given`);
     else if (known.locked) problems.push(`${file} is read-only: it runs the process`);
     else {
-      const source = files.get(file) ?? known.text;
-      const found = old ? occurrences(source, old) : 0;
-      if (found !== 1) problems.push(`${file}: the "old" text ${found ? `occurs ${found} times` : "doesn't occur in the file"} (it must be copied exactly and occur once): ${JSON.stringify(old.slice(0, 120))}`);
-      else files.set(file, source.replace(old, () => text));
+      const edited = editText(file, files.get(file) ?? known.text, { old, new: text }, problems);
+      if (edited != null) files.set(file, edited);
     }
   });
   files.forEach((source, file) => {
     const before = context.files.find((item) => item.name === file).text;
     if (source === before) files.delete(file);
     if (!file.endsWith('.js')) return;
-    problems.push(...importProblems(`src/station/generated/line/${file}`, source).map((problem) => `${file} ${problem}`));
-    const had = uses(before);
-    const extra = [...uses(source)].filter(([word, count]) => count > (had.get(word) ?? 0)).map(([word]) => word);
-    if (extra.length) problems.push(`${file}: an edit of how something looks has no use for ${extra.join(', ')}`);
+    problems.push(...codeProblems(file, before, source));
   });
   if (target.product) {
     const text = (name) => files.get(name) ?? context.files.find((item) => item.name === name)?.text ?? null;
@@ -100,20 +131,19 @@ export function applyReply(folder, line, target, context, reply) {
       problems.push(...errors.map((error) => `The spec patch on ${doc} doesn't apply: ${error}`));
       return;
     }
+    if (doc !== 'line') {
+      const packed = packStationSpec(folder, doc, before, after, problems);
+      Object.assign(files, packed.files);
+      Object.assign(specs, packed.specs);
+      lines.push(...packed.lines);
+      return;
+    }
     const changes = diffSpecs(before, after);
     if (!changes.length) return;
-    const validate = doc === 'line' ? validateLineSpec : validateSpec;
-    problems.push(...newProblems(validate(before).errors, validate(after).errors).map((problem) => `The spec of ${doc} is no longer right: ${problem}`));
+    problems.push(...newProblems(validateLineSpec(before).errors, validateLineSpec(after).errors).map((problem) => `The spec of ${doc} is no longer right: ${problem}`));
     lines.push(...describeChanges(changes, before, after));
     after.meta.revision += 1;
-    if (doc === 'line') specs['line/line-spec.json'] = asText(after);
-    else {
-      files[`${doc}/spec.json`] = asText(after);
-      // The line keeps its own copy of each station's spec, under the id it was approved with.
-      const copy = `line/stations/${doc}.json`;
-      const kept = JSON.parse(readFileSync(path.join(folder, copy), 'utf8'));
-      specs[copy] = asText({ ...after, meta: { ...after.meta, id: kept.meta.id, notes: kept.meta.notes } });
-    }
+    specs['line/line-spec.json'] = asText(after);
   });
   if (!problems.length && !Object.keys(files).some((name) => name.endsWith('.js'))) problems.push('No code changed, so the 3D view would look the same');
   return { files, specs, lines, problems };

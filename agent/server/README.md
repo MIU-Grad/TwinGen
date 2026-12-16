@@ -95,6 +95,11 @@ in `~/.local/bin` and in the VS Code extension; `TWINGEN_CLAUDE=<path>` names an
 edited are in `src/station/drafts/`, the list of them and the log of every edit with its cost in
 `agent/edits/` (both git-ignored).
 
+"Make this gripper a suction tool" is a replacement (D46, section 28): the agent designs the new part
+itself on a workbench, which takes several minutes and costs more than a change of looks. To see its work it draws
+pictures with Playwright's Chromium or, without that, the Edge or Chrome of this computer; when there is
+none it works by measuring alone.
+
 ## Tests
 
 `server.test.mjs` (in `npm test`): the crew rules, the record and transcript readers, the mock

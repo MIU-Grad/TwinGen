@@ -4,7 +4,9 @@
  *
  *   readLine(folder)          → { line, stations: [{ code, name, folder, spec }] }
  *   readTarget(body, line)    → the checked target of a request (throws on anything odd)
- *   buildContext(folder, line, target)  → { choice, specs, machines, files, kit } for the prompt
+ *   buildContext(folder, line, target, { replace })  → { choice, specs, machines, files, kit } for the
+ *                                         prompt. `replace`: another kind of part (D46), so the cycle
+ *                                         is open too, and the product's code can be read
  */
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
@@ -75,20 +77,21 @@ function kitFiles(builders) {
   return sources.filter(({ file }) => wanted.has(file)).map(({ file, source }) => ({ name: file, text: source }));
 }
 
-export function buildContext(folder, { line, stations }, target) {
+export function buildContext(folder, { line, stations }, target, { replace = false } = {}) {
   const station = stations.find((item) => item.folder === target.station) ?? null;
   const equipment = station?.spec.equipment ?? [];
   const own = target.product ? 'product' : target.station;
   const files = readdirSync(path.join(folder, own))
-    .filter((name) => (name.endsWith('.js') && name !== 'manifest.js') || name === 'PRODUCT.md')
-    .map((name) => ({ name: `${own}/${name}`, text: read(folder, own, name), locked: /Cycle\.js$/.test(name) }));
+    .filter((name) => (name.endsWith('.js') && (replace || name !== 'manifest.js')) || name === 'PRODUCT.md')
+    .map((name) => ({ name: `${own}/${name}`, text: read(folder, own, name), locked: !replace && /Cycle\.js$/.test(name) }));
   if (!target.product && existsSync(path.join(folder, 'product/PRODUCT.md'))) files.push({ name: 'product/PRODUCT.md', text: read(folder, 'product/PRODUCT.md'), locked: true });
+  if (replace) files.push({ name: 'product/index.js', text: read(folder, 'product/index.js'), locked: true });
 
   const chosen = equipment.findIndex((item) => item.id === target.machine);
   const machines = target.path.length && chosen >= 0 ? [equipment[chosen]] : equipment;
   // A machine the spec doesn't name may be drawn by any kit file the station uses.
   const builders = chosen >= 0 || !target.path.length ? machines.map((item) => item.kit).filter(Boolean) : [];
-  const kit = kitFiles(builders);
+  const kit = kitFiles(replace ? [...builders, 'queuePickPlace', 'queueToolMove'] : builders);
   if (!builders.length && chosen < 0 && !target.product) {
     const imported = new Set(files.filter((file) => !file.locked).flatMap((file) => importsOf(file.text)).filter((name) => name.includes('/kit/')).map((name) => path.basename(name)));
     [...imported].filter((name) => !kit.some((file) => file.name === name) && !/^(Station|Ports|StepSequencer|Motion|PickPlace)/.test(name)).forEach((name) => kit.push({ name, text: read(KIT, name) }));

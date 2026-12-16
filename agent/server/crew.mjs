@@ -108,15 +108,15 @@ export const ROLES = [
     id: 'partEditor',
     group: 'build',
     name: 'Part editor',
-    job: 'Changes how one clicked part of a built line looks, from a sentence (Edit line in the 3D view).',
+    job: 'Changes one clicked part of a built line from a sentence, or designs another kind of part in its place (Edit line in the 3D view).',
     built: true,
     effort: true,
     default: 'sonnet',
     tested: {
-      sonnet: { result: '26 of 28 test edits on two lines: made as asked, or refused because they changed behaviour', cost: '$0.01–0.19 an edit', perStation: 0 },
+      sonnet: { result: '26 of 28 test edits on two lines: made as asked, or refused because they changed behaviour; 5 replacements of a part made and 1 rightly refused', cost: '$0.01–0.19 an edit, $0.15–1.15 a replacement', perStation: 0 },
     },
     untested: ['opus', 'haiku'],
-    source: 'D45, section 27',
+    source: 'D45 and D46, sections 27 and 28',
   },
   {
     id: 'reviewer',

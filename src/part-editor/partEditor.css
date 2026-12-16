@@ -131,6 +131,11 @@
 .pe-result p { margin: 0; overflow-wrap: anywhere; }
 .pe-result p + p, .pe-result details { margin-top: 0.35rem; }
 .pe-also, .pe-progress, .pe-result details { color: var(--muted); }
+.pe-result .pe-advice { margin-top: 0.45rem; padding: 0.4rem 0.5rem; border-radius: 4px; background: rgba(255, 177, 61, 0.12); }
+.pe-advice strong { color: #ffc670; font-weight: 600; }
+.pe-suggestions { display: grid; gap: 0.3rem; margin-top: 0.35rem; }
+.pe-suggestion { padding: 0.35rem 0.5rem; border: 1px solid var(--border-strong); border-radius: var(--radius-control); background: none; color: var(--text); cursor: pointer; font-size: 0.74rem; line-height: 1.4; text-align: left; }
+.pe-suggestion:hover { border-color: var(--accent-border); background: var(--accent-soft); }
 .pe-result summary { cursor: pointer; }
 .pe-result ul { display: grid; gap: 0.3rem; margin: 0.35rem 0 0; padding-left: 1rem; font-size: 0.72rem; }
 

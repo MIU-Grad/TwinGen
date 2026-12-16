@@ -14,6 +14,9 @@
  *
  * `command` and `env` run another copy of Claude Code than the one on the PATH (the part editor
  * runs outside the sandbox); stop() ends the call that is running.
+ *
+ * `send(text, { mcp: { name, config } })` gives the model the tools of one MCP server of ours for
+ * that call, and only those (the part editor's workbench, agent/editor/bench-server.mjs).
  */
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -36,13 +39,16 @@ export function createClaudeCliEngine({ model, system, schema = null, effort = n
   let totalUsage = resume?.totalUsage ?? {};
   let child = null;
 
-  async function send(text) {
+  async function send(text, { mcp = null } = {}) {
+    const mcpFile = path.join(folder, `mcp-${sessionId}.json`);
+    if (mcp) writeFileSync(mcpFile, JSON.stringify(mcp.config));
     const args = [
       '-p', '--model', MODELS[model] ?? model,
       '--system-prompt-file', systemFile,
       '--tools', '',
       '--setting-sources', '',
       '--strict-mcp-config', '--disable-slash-commands',
+      ...(mcp ? ['--mcp-config', mcpFile, '--allowedTools', `mcp__${mcp.name}`] : []),
       '--max-budget-usd', String(budgetUsd),
       '--output-format', 'json',
       ...(started ? ['--resume', sessionId] : ['--session-id', sessionId]),

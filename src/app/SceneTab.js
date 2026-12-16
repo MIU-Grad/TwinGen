@@ -214,6 +214,11 @@ export class SceneTab {
     this.setSource(null);
   }
 
+  /** The view stands still and the part editor's agent needs the computer: a few frames are enough. */
+  get calm() {
+    return this.active && this.partEditor.calm;
+  }
+
   update(deltaTime) {
     this.builtIn.update(deltaTime);
     this.partEditor.update();
