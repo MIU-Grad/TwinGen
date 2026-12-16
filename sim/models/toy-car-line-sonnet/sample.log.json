@@ -11,7 +11,7 @@
   "breakdowns": true,
   "scrap": true
  },
- "paramsHash": "e00e9244ed2b67306f0ebbfa6c06626f6769b6331ba89aa5cfd16cfb0f625442",
+ "paramsHash": "9d9ef8ae63610b94eb362ede28b16b51a9932fd96a3e3a1dbe4374b0cdfe4119",
  "modelHash": "1af3e7a0c8219cbf5e36b3389f6ad6ce01f36fee46720347cbc7a0ec82c965d4",
  "runSize": 20,
  "horizon": 6300.0,
@@ -19,17 +19,38 @@
   {
    "id": "toy-car-line-drill",
    "code": "ST1",
-   "name": "Drill axle holes"
+   "name": "Drill axle holes",
+   "label": "ST1 Drill axle holes",
+   "stateToPhase": {
+    "INFEED": "intake",
+    "CLAMPING": "work",
+    "DRILLING": "work",
+    "OUTPUT": "output"
+   }
   },
   {
    "id": "toy-car-line-axle",
    "code": "ST2",
-   "name": "Insert axles"
+   "name": "Insert axles",
+   "label": "ST2 Insert axles",
+   "stateToPhase": {
+    "INFEED": "intake",
+    "AXLE_INSERTION": "work",
+    "PRESSING": "work",
+    "OUTPUT": "output"
+   }
   },
   {
    "id": "toy-car-line-check",
    "code": "ST3",
-   "name": "Check wheels"
+   "name": "Check wheels",
+   "label": "ST3 Check wheels",
+   "stateToPhase": {
+    "INFEED": "intake",
+    "CHECKING": "work",
+    "OUTPUT": "output",
+    "REJECTING": "output"
+   }
   }
  ],
  "belts": [

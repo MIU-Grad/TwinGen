@@ -12,13 +12,18 @@ sim/
 │   ├── recorder.py          Recorder: the only way a model writes events (twinlog v1)
 │   ├── blocks.py            Source, Belt, Station, Sink: SimPy blocks that behave like the 3D kit
 │   ├── summary.py           summarize(log): every KPI, from the events alone
+│   ├── lint.py              static checks of a model before it runs (the validator's first part)
 │   └── run.py               the run command (python -m twinsim.run)
 ├── models/<line>/           one folder per line
 │   ├── model.py             the line's SimPy model: build(env, params, rec)
 │   ├── params.json          the numbers it reads (written by agent/sim/params.mjs, not by hand)
-│   └── sample.log.json      a saved run (seed 8), the fixture the 3D log player is tested on
-├── tests/                   pytest: params, blocks, recorder, the reference model
+│   ├── sample.log.json      a saved run (seed 8), the fixture the 3D log player is tested on
+│   ├── nominal.log.json     the model without randomness (no variability, breakdowns or scrap)
+│   └── twin-nominal.log.json  the 3D line's own run, recorded (source 'twin'): what SimPy must match
+├── tests/                   pytest: params, blocks, recorder, the reference model, the lint
 ├── run.py                   python sim/run.py ... (the run command from anywhere)
+├── lint.py                  python sim/lint.py <model.py>: the lint as JSON
+├── summarize.py             python sim/summarize.py <log.json>: fills in a log's summary
 ├── requirements.txt         simpy 4.1.2, pytest
 ├── FORMAT.md                params.json and the twinlog event log, field by field
 └── out/                     what runs write (git-ignored)
@@ -55,7 +60,23 @@ npm run test:sim                                   # the pytest suite
 specs, writes it to `sim/out/<line>/params.json`, runs `sim/models/<line>/model.py`, prints the
 KPI table and keeps the log in `sim/out/<line>/<scenario>-seed<seed>.log.json`. It warns when the
 `params.json` kept beside the model no longer matches the specs; `--write-params` updates that copy,
-`--sample` saves the run as the model's `sample.log.json`.
+`--keep <name>` saves the run beside the model as `<name>.log.json` (`--sample` is `--keep sample`).
+
+All the options of `npm run sim -- <line>`:
+
+| Option | Does |
+|---|---|
+| `--seed 7`, `--scenario base` | the run's seed and scenario name |
+| `--set /json/pointer=value` | a what-if (repeatable; FORMAT.md, "What-ifs") |
+| `--no-variability`, `--no-breakdowns`, `--no-scrap` | the nominal line, piece by piece |
+| `--json` | the summary as JSON instead of the table |
+| `--write-params` | update the `params.json` kept beside the model |
+| `--keep <name>`, `--sample` | keep the run beside the model |
+| `--play` | after the run, play its log on the 3D line in Node and report how closely it kept to it ("Playing a run in 3D") |
+| `--record-3d` | instead of a SimPy run: run the 3D line in Node and keep its own log as `twin-nominal.log.json` ("Recording the 3D line") |
+| `--validate` | instead of a run: the Sim validator ("The Sim validator") |
+| `--sandbox` | run Python in the no-network sandbox image instead of `sim/.venv` ("The sandbox") |
+| `--pytest` | the pytest suite (what `npm run test:sim` runs) |
 
 Without npm: `sim/.venv/bin/python sim/run.py <model.py> <params.json> [same options]`.
 
@@ -96,7 +117,7 @@ def build(env, params, rec):
     Station(env, rec, params, check, inlet=to_check, outlet=finished)
 ```
 
-The rules (the Sim validator, batch 3, will check them):
+The rules (the Sim validator checks them: "The Sim validator" below):
 
 1. It defines `build(env, params, rec)`. `env` is a `simpy.Environment`, `params` a
    `twinsim.Params`, `rec` a `twinsim.Recorder`.
@@ -136,7 +157,7 @@ same numbers give the same timing in both:
 | the belt moves products at `belt.speed`, `pitch` apart, holds `capacity` | `Belt`: `travelSeconds = length / speed`, `spacingSeconds = pitch / speed`, `capacity` |
 | the last output port removes the product | `Sink` → `exit` |
 | a reject bin (the station counts `status.rejects`) | `scrapRate` → `reject` |
-| — (the 3D line has no breakdowns yet; batch 2 adds a DOWN state) | `down` / `up` from `spec.simulation.breakdowns` |
+| the kit-standard DOWN state, shown only while the 3D line plays a SimPy log (a self-timed 3D line never breaks down) | `down` / `up` from `spec.simulation.breakdowns` |
 
 ### Writing your own block
 
@@ -147,9 +168,150 @@ generator returning a `Unit`), `waiting` (the text shown while starved) and `id`
 on needs `can_put(unit)`, `put(station_id, unit)` (a generator) and `id`. Events still go through
 `rec`.
 
+## Playing a run in 3D
+
+SimPy runs a whole scenario at once; the 3D line then **plays its log**. Nothing in a generated
+station changes: `src/sim/SimLineDriver.js` attaches to a running `ProductionLine` and works
+through the two things every station already uses, its ports and its kit `StepSequencer`.
+
+| In the log | What the driver does | What the 3D line shows |
+|---|---|---|
+| `arrive` of unit n at a station | its `input.take()` gives nothing before that time (on the first station, the release time) | WAITING, with the station's own waiting text |
+| `start`/`finish` of a phase | each step of that phase is stretched when it begins (`StepSequencer.stretch`) so the phase ends at the log's `finish`: `factor = (finish − now − downtime still to come) / nominal time left`, between 1/3 and 20; anchored to the end, so a late start catches up. Wait and hold steps are cut to the next time the log gives | the station's own motion, slower or faster |
+| `leave` onto a belt | its `output.ready()` stays false before that time | HOLDING |
+| `down` / `up` | the station's sequencer stops (frozen in place) | the kit-standard **DOWN** state, step `Breakdown: <name>`, the stack light on alarm |
+| `reject` | before the station takes the unit, `product.data.reject` is set to true (false otherwise); the station's own reject path follows it (kit HANDBOOK, 14.1) | the car goes to the reject bin |
+
+The driver keeps a list of anything the 3D line did that the log doesn't have (`problems`) and
+how far behind the log it ran (`lateness`). The line's status gets a **Timeline** row:
+`Self-timed`, or `SimPy log · seed 8 · scenario base · on time` (or `… behind`).
+
+**In the browser:** add `simlog=` to the address.
+
+```
+http://localhost:5173/?scene=toy-car-line-sonnet&simlog=sample
+http://localhost:5173/?scene=toy-car-line-sonnet&simlog=/sim/out/toy-car-line-sonnet/base-seed3.log.json
+```
+
+`sample` is the model's own `sample.log.json`; anything else is a URL the dev server serves (the
+repository root is served, so `sim/out/` works). `src/sim/address.js` reads it when the app starts
+(`main.js` imports it first, since `?scene=` is then cleared from the address), and the line's
+`show()` fetches the log, checks it is twinlog v1 for this line and attaches the driver. A log
+that doesn't fit goes to the Timeline row and the console, and the line runs self-timed.
+
+**In the terminal:** `npm run sim -- <line> --seed 3 --play` runs the model, then plays the log on
+the 3D line in Node (no browser, `src/sim/headless.js`) and prints:
+
+```
+played on the 3D line: finished true at 469.52 s (SimPy 469.5116 s)
+hand-overs off by at most 0.009 s; 0 not in the SimPy log; most behind 0.009 s
+```
+
+"Hand-overs" compares every `arrive`, `leave`, `reject` and `exit` the 3D line made (recorded
+while it played) with the log's. The 3D line steps in frames of 1/60 s, so up to about 0.017 s is
+expected.
+
+## Recording the 3D line
+
+`src/sim/TwinRecorder.js` writes what the 3D line does as a twinlog (`source: "twin"`), with the
+same hooks: the ports (`arrive`, `block`, `leave`, `exit`, `wait` with the station's text) and
+`StepSequencer.onStepStart` (each state's phase from the station's `stateToPhase`, giving `start`
+and `finish`). Times are exact within a frame (the line's clock plus the sequencer's own `now`). A
+reject is logged when the station's reject path ends (the car is removed partway through the
+output phase, but the station is busy until the phase ends). No breakdowns: a self-timed 3D line
+never breaks down.
+
+```bash
+npm run sim -- toy-car-line-sonnet --record-3d     # → sim/models/toy-car-line-sonnet/twin-nominal.log.json
+```
+
+This runs the line in Node with every unit good (no rejects) and fills in the summary with
+`summarize.py`, so it compares number for number with SimPy's nominal run. For the toy-car line
+both say **394.5 s**, and every phase's mean is the same. Record it again whenever a station of the
+line is rebuilt.
+
+`src/sim/conformance.js` makes the comparison (`compareRuns(simLog, twinLog)`): the makespan, the
+units out, and for each station when it took its first unit and the mean of each phase, each within
+**2 % or 0.6 s**, whichever is larger.
+
+## The Sim validator
+
+`agent/sim/validator.mjs`, plain code: is a line's `model.py` right? The Sim fixer (batch 4) gets
+its problems; nothing here asks a model.
+
+```bash
+npm run sim -- toy-car-line-sonnet --validate
+```
+
+```
+Sim validator · toy-car-line-sonnet · local · PASSED
+  run seed A        finished true, makespan 398.5073 s, 17 out, 3 rejected
+  run seed A again  finished true, makespan 398.5073 s, 17 out, 3 rejected
+  run seed B        finished true, makespan 469.5116 s, 19 out, 1 rejected
+  run nominal       finished true, makespan 394.5 s, 20 out, 0 rejected
+  SimPy (nominal) vs 3D:
+    ok  makespan (s)                                     394.5     394.5
+    …   (every station: first unit taken, each phase's mean)
+```
+
+1. **The lint** (`twinsim/lint.py`; also `python sim/lint.py <model.py>`), before anything runs.
+   Errors stop the validator here:
+   - `syntax`: not valid Python;
+   - `imports`: a module other than `simpy`, `twinsim` and `math`;
+   - `builtins`: `open`, `eval`, `exec`, `compile`, `__import__`, `getattr` and the like;
+   - `dunder`: an attribute like `__class__` (the way out of any sandbox);
+   - `build`: no top-level `build(env, params, rec)`;
+   - `numbers`: a number typed into `env.timeout(...)` or a resource's capacity.
+
+   Any other number typed in is a warning (0, 1, -1 and list indexes are fine).
+2. **Four runs** on `params.json`: seed A (7) twice, seed B (8), and seed A nominal.
+3. **Each log is checked:**
+   - (1) twinlog v1, in time order;
+   - (2) every unit accounted for, never in two places;
+   - (3) no belt or station over its capacity;
+   - (4) every unit through the stations in line order, each station's phases in order;
+   - (5) every phase within the spec's min..max, and exactly `typical` in the nominal run;
+   - (8) breakdowns and rejects only where params has them, and every `down` gets its `up`;
+   - (9) the run finishes, and every station and belt is used.
+4. **Across the runs:**
+   - (6) the same seed gives the same events, and another seed other events when anything is random;
+   - (7) the steady throughput is never above the slowest station's (240 an hour for the toy car).
+5. **(10) Conformance:** the nominal run against `twin-nominal.log.json` (above). Without a 3D log
+   this is a warning, not a problem.
+
+Each problem is `{ check, where, message }`, the shape the spec checks use. `agent/sim/fixtures/planted/`
+holds the reference model with one planted mistake each (README there). The validator catches all
+six:
+
+- a time typed in;
+- `import random`;
+- a station skipped;
+- a belt that never fills;
+- every phase at half its time;
+- cars that never leave.
+
+## The sandbox
+
+A model an agent wrote runs in the pilot's no-network sandbox, never on the machine itself (D28,
+D46). `agent/pilot/Dockerfile` adds Python with SimPy 4.1.2 in `/opt/twinsim`; `agent/sim/python.mjs`
+runs it with:
+
+- no network;
+- 1 core, 512 MB of memory and 64 processes;
+- the `node` user;
+- `sim/` read-only at `/sim`, and the run's own folder at `/work`;
+- 60 s at most.
+
+```bash
+docker build -t twingen-pilot agent/pilot        # once, and after the Dockerfile changes
+npm run sim -- toy-car-line-sonnet --validate --sandbox
+```
+
+The team's own models and the tests use `sim/.venv` (`mode: 'local'`).
+
 ## Tests
 
-`npm run test:sim` (or `cd sim && .venv/bin/python -m pytest`): 27 tests.
+`npm run test:sim` (or `cd sim && .venv/bin/python -m pytest`): 34 tests.
 
 - `tests/test_params.py`: loading, the shape checks, overrides by JSON pointer, options, random
   streams fixed by seed and name, sampling inside min..max.
@@ -159,6 +321,23 @@ on needs `can_put(unit)`, `put(station_id, unit)` (a generator) and `id`. Events
 - `tests/test_toy_car_model.py`: the reference model against the hand calculation, same seed →
   same log, every car accounted for, route order and phase times within min..max, belts within
   capacity, the log's shape.
+- `tests/test_lint.py`: the reference model is clean, and each lint rule catches its mistake;
+  list indexes are not counted as numbers.
 
-The JS side (`npm test`) checks `agent/sim/params.mjs` and that `sample.log.json` is twinlog v1
-(`agent/sim/params.test.mjs`). CI runs both: the `sim` job sets up a venv and runs pytest.
+The JS side (`npm test`):
+
+- `agent/sim/params.test.mjs`: `params.mjs`, and that `sample.log.json` is twinlog v1.
+- `src/sim/sim.test.js`, the 3D side, in Node:
+  - the sequencer's `now` and `stretch`;
+  - `LogTimeline`;
+  - the recorded 3D run equals SimPy's nominal run and the kept `twin-nominal.log.json`;
+  - `sample.log.json` played within 1/30 s, with ST1's DOWN, the alarm and the same reject;
+  - the Timeline row;
+  - the `?simlog=` address.
+- `agent/sim/validator.test.mjs`:
+  - the log checks on hand-made logs, without Python;
+  - the reference model passing, and each planted mistake caught. This part needs `sim/.venv`, so
+    it is skipped without it.
+
+CI runs all of it. The `sim` job sets up a venv, runs pytest, then runs
+`npx vitest run agent/sim src/sim` with that venv, so the planted-model tests run there too.

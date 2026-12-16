@@ -58,6 +58,20 @@ export function loadLine(lineFolder) {
   return { lineJson, lineSpec, stationSpecs };
 }
 
+/**
+ * Which phase each of a station's step states belongs to, from its spec's process steps
+ * (`{ INFEED: 'intake', DRILLING: 'work', … }`). The 3D log player and recorder read a running
+ * step's phase from its state. A state used in two phases says nothing, so it is left out.
+ */
+export function stateToPhase(spec) {
+  const seen = new Map();
+  (spec?.process?.steps ?? []).forEach(({ state, phase }) => {
+    if (!state || !PHASES.includes(phase)) return;
+    seen.set(state, seen.has(state) && seen.get(state) !== phase ? null : phase);
+  });
+  return Object.fromEntries([...seen].filter(([, phase]) => phase));
+}
+
 /** One station of params.json, from its line.json entry and its approved spec. */
 function stationParams(entry, spec) {
   const simulation = spec?.simulation;
@@ -80,6 +94,7 @@ function stationParams(entry, spec) {
     phases,
     breakdowns: simulation.breakdowns.map(({ resource, name, mtbf, mttr }) => ({ resource, name, mtbf, mttr })),
     scrapRate: simulation.scrapRate ?? 0,
+    stateToPhase: stateToPhase(spec),
   };
 }
 

@@ -39,7 +39,13 @@
         "properties": {
           "id": { "type": "string" },
           "code": { "type": ["string", "null"] },
-          "name": { "type": ["string", "null"] }
+          "name": { "type": ["string", "null"] },
+          "label": { "description": "What the 3D line shows for the station ('ST1 Drill axle holes').", "type": "string" },
+          "stateToPhase": {
+            "description": "Which phase each of the station's step states belongs to (from its spec's process steps), so the 3D player and recorder know a running step's phase.",
+            "type": "object",
+            "additionalProperties": { "$ref": "#/$defs/phase" }
+          }
         }
       }
     },

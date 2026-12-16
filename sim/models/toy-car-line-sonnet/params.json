@@ -74,7 +74,13 @@
           "mttr": 30
         }
       ],
-      "scrapRate": 0
+      "scrapRate": 0,
+      "stateToPhase": {
+        "INFEED": "intake",
+        "CLAMPING": "work",
+        "DRILLING": "work",
+        "OUTPUT": "output"
+      }
     },
     {
       "id": "toy-car-line-axle",
@@ -124,7 +130,13 @@
           "mttr": 30
         }
       ],
-      "scrapRate": 0
+      "scrapRate": 0,
+      "stateToPhase": {
+        "INFEED": "intake",
+        "AXLE_INSERTION": "work",
+        "PRESSING": "work",
+        "OUTPUT": "output"
+      }
     },
     {
       "id": "toy-car-line-check",
@@ -174,7 +186,13 @@
           "mttr": 120
         }
       ],
-      "scrapRate": 0.05
+      "scrapRate": 0.05,
+      "stateToPhase": {
+        "INFEED": "intake",
+        "CHECKING": "work",
+        "OUTPUT": "output",
+        "REJECTING": "output"
+      }
     }
   ],
   "belts": [

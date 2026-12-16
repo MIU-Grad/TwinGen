@@ -21,6 +21,13 @@ RUN npx playwright install --with-deps chromium
 RUN apt-get update \
   && apt-get install -y --no-install-recommends mesa-vulkan-drivers libvulkan1 \
   && rm -rf /var/lib/apt/lists/*
+# Python and SimPy for the simulation models (D46): the Sim validator runs a model here, with no
+# network (agent/sim/python.mjs). sim/ is mounted read-only at /sim when a model runs.
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends python3 python3-venv \
+  && rm -rf /var/lib/apt/lists/* \
+  && python3 -m venv /opt/twinsim \
+  && /opt/twinsim/bin/pip install --no-cache-dir simpy==4.1.2
 # Vite's caches are the only writable places under node_modules.
 RUN mkdir -p node_modules/.vite node_modules/.vite-temp && chown node:node node_modules/.vite node_modules/.vite-temp
 

@@ -38,6 +38,8 @@ import {
   createIcons,
 } from 'lucide';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+// Reads ?simlog= before the scene opens; the ?scene= handling below clears the address.
+import './sim/address.js';
 import { SceneManager } from './scene/SceneManager.js';
 import { CameraManager } from './scene/CameraManager.js';
 import { LightingManager } from './scene/LightingManager.js';

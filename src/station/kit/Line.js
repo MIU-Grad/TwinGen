@@ -5,6 +5,7 @@ import { createLineConveyor } from './LineConveyor.js';
 import { layoutLine } from './LineLayout.js';
 import { StationEnvironment } from './StationEnvironment.js';
 import { words } from './StationManifest.js';
+import { simLogFromAddress } from '../../sim/address.js';
 
 export const LINE_STATES = Object.freeze({ IDLE: 'IDLE', RUNNING: 'RUNNING', FINISHED: 'FINISHED' });
 
@@ -55,6 +56,9 @@ export class ProductionLine {
     this.released = 0;
     this.completed = 0;
     this.onUpdate = null;
+    // What paces the line: 'Self-timed' (each station's own steps) or a SimPy log being played
+    // (src/sim/SimLineDriver.js sets it).
+    this.timeline = 'Self-timed';
   }
 
   get visible() {
@@ -293,6 +297,7 @@ export class ProductionLine {
     return {
       state: this.state,
       step: this.step ?? 'Ready',
+      timeline: this.timeline,
       speed: this.speed,
       released: this.released,
       runSize: this.runSize,
@@ -320,6 +325,7 @@ export function lineFields(stationNames) {
     ['Belts (units / room)', (s) => s.belts],
     ['In Process', (s) => s.inProcess],
     ['Completed / Rejected', (s) => `${s.completed} / ${s.rejected}`],
+    ['Timeline', (s) => s.timeline],
   ];
 }
 
@@ -327,11 +333,15 @@ export function lineFields(stationNames) {
 export function lineRuntime(line, { cameraManager = null, controls = null } = {}) {
   return {
     get root() { return line.root; },
+    // The ProductionLine itself, for the simulation's log player and recorder (src/sim/).
+    get line() { return line; },
     // The automatic checks allow a line the triangle budget of a station for each of its stations.
     stationCount: line.specs.length,
     async show() {
       await line.show();
       cameraManager?.frameObject(line.root, controls);
+      // ?simlog=<url> in the page address: the line plays that SimPy run (sim/README.md).
+      await simLogFromAddress(line);
     },
     hide: () => line.hide(),
     start: () => line.start(),

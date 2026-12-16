@@ -199,7 +199,7 @@ Anything else `three` offers is fine too (rule 1): `THREE.TorusGeometry` for a r
 
 ### `StepSequencer.js`: the timed step queue
 
-`new StepSequencer({ plan, onStepStart })`, then `queue(state, label, duration, status = {}, { onStart, onUpdate, onEnd })`, `advance(seconds)` and `clear()`. Section 6 explains it in full.
+`new StepSequencer({ plan, onStepStart })`, then `queue(state, label, duration, status = {}, { onStart, onUpdate, onEnd })`, `advance(seconds)` and `clear()`. Section 6 explains it in full. It also has `now` (its own clock, exact within a frame) and a `stretch` hook: both belong to the simulation's log player (section 14.1), never set them yourself.
 
 ### `Robots.js`: robots
 
@@ -818,6 +818,8 @@ The cycle keeps `this.ports`, made once in its constructor with `standAlonePorts
 - **In:** `plan()` asks `this.ports.input.take()` for the next product. `null` means none is there yet: queue a short wait step (≈ 0.5 s, state `WAITING`, label `this.ports.input.waiting`) and return; `plan()` asks again after it. A product comes as `{ root, serial, stage, data, dispose() }`. In the first step of its work, attach it to the station at the input point: `root.attach(product.root)`, `product.root.position.set(...inputAt)`, `product.root.rotation.set(0, 0, 0)`, and add it to the cycle's set.
 - **Out:** when the work is done and the product stands at the output point, keep it as finished. Next time `plan()` runs, hand it on first: if `this.ports.output.ready()` is false, queue a short hold step (state `HOLDING`) and return; otherwise a zero-length step whose `onEnd` removes it from the cycle's set, calls `this.ports.output.put(product)` and counts it (`completed`). **After `put` the product is no longer yours:** never move or dispose it again.
 - **Rejects:** a product your station keeps back (a reject bin, a scrap chute) never reaches `put`. Count it in `this.status.rejects`, and dispose it once it is out of sight (`product.dispose()`). The line adds up every station's `rejects`: a product neither put nor counted stays "in process", and the line's run never finishes.
+- **Who decides a reject:** when `product.data.reject` is a boolean, follow it: `true` takes the reject path, `false` the good path. A line playing a SimPy run sets it on every product before your station takes it, so the 3D line rejects exactly the units the simulation did. Only when it is not set does your station use its own rule (a share of the serials, a measured value). Decide once, when the product is taken.
+- **The simulation drives your steps from outside** (`src/sim/`): when a line plays a SimPy run, the kit stretches your steps so each phase ends when the log says, holds your ports until the log's time, and during a breakdown pauses your sequencer, sets `status.state` to `DOWN` and the stack light to `alarm`. Nothing to write for it: keep every motion a function of the step's progress, queue the steps of a product's work together when you take it, and give each step the state its spec step has (the state tells the kit the step's phase).
 - **`reset()`** disposes the products still in the station (`product.dispose()`), forgets the finished one and calls `this.ports.reset?.()`.
 - **Alone**, `standAlonePorts` makes a new product for every `take()` (with `make(serial)`) and disposes every product it is given: the station looks as it always did. **In a line**, the line replaces both ports after building the station.
 

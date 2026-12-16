@@ -5,8 +5,9 @@ Two JSON documents connect the simulation to the rest of TwinGen:
 - **`params.json`** (`twinsim-params` v1): the numbers a line's model reads. Written by plain
   code (`agent/sim/params.mjs`) from the line builder's files; never by hand, never by an agent.
 - **twinlog** (`twinlog` v1): what happened, unit by unit, in time order. Written by a SimPy model
-  through twinsim's `Recorder`, and (batch 2) recorded from the 3D line in the same format, so the
-  two can be compared and the 3D line can play a SimPy run. Schema:
+  through twinsim's `Recorder`, and recorded from the 3D line in the same format
+  (`src/sim/TwinRecorder.js`), so the two can be compared and the 3D line can play a SimPy run
+  (`src/sim/SimLineDriver.js`; README, "Playing a run in 3D"). Schema:
   `src/sim/twinlog.schema.json`, checked by `checkTwinlog()` in `src/sim/twinlog.js`.
 
 ---
@@ -35,7 +36,8 @@ Two JSON documents connect the simulation to the rest of TwinGen:
         "output": { "resource": "drill", "distribution": "fixed", "min": 3.2, "typical": 3.2, "max": 3.2 }
       },
       "breakdowns": [{ "resource": "drill", "name": "Bit change", "mtbf": 3000, "mttr": 30 }],
-      "scrapRate": 0
+      "scrapRate": 0,
+      "stateToPhase": { "INFEED": "intake", "CLAMPING": "work", "DRILLING": "work", "OUTPUT": "output" }
     }
   ],
   "belts": [
@@ -59,6 +61,7 @@ Two JSON documents connect the simulation to the rest of TwinGen:
 | `stations[].phases` | `spec.simulation.phases` | by phase (`intake`, `work`, `output`): the resource and the duration's distribution (`fixed`: always `typical`; `triangular`: min, max, mode `typical`; `uniform`: min..max). `validateSpec` keeps `min` at least the 3D cycle's own steps |
 | `stations[].breakdowns` | `spec.simulation.breakdowns` | `mtbf`: mean seconds of **working** between failures; `mttr`: mean seconds to repair; both exponential |
 | `stations[].scrapRate` | `spec.simulation.scrapRate` | the share of units the station rejects |
+| `stations[].stateToPhase` | `spec.process.steps` (`stateToPhase()` in `params.mjs`) | which phase each of the 3D station's states belongs to: how the 3D side turns a state into a phase (the recorder's `start`/`finish`, the player's stretch). A state used in two phases is left out, so it is never guessed |
 | `belts[]` | `line.json` `belts` + `belt` | `capacity` units at once; `travelSeconds` = `length / belt.speed`; `spacingSeconds` = `belt.pitch / belt.speed`; `waiting` is the text the next station shows while starved |
 | `sources` | | the files it was built from |
 
@@ -83,7 +86,8 @@ same. A pointer must name something that exists.
   "options": { "variability": true, "breakdowns": true, "scrap": true },
   "paramsHash": "…", "modelHash": "…",
   "runSize": 20, "horizon": 6300,
-  "stations": [{ "id": "toy-car-line-drill", "code": "ST1", "name": "Drill axle holes" }],
+  "stations": [{ "id": "toy-car-line-drill", "code": "ST1", "name": "Drill axle holes", "label": "ST1 Drill axle holes",
+                 "stateToPhase": { "INFEED": "intake", "CLAMPING": "work", "DRILLING": "work", "OUTPUT": "output" } }],
   "belts": [{ "id": "belt-1", "from": "toy-car-line-drill", "to": "toy-car-line-axle", "capacity": 23 }],
   "events": [
     { "t": 0, "kind": "release", "station": "toy-car-line-drill", "unit": 1 },
@@ -99,11 +103,11 @@ same. A pointer must name something that exists.
 
 | Field | Meaning |
 |---|---|
-| `source` | `simpy` (a model's run) or `twin` (recorded from the 3D line, batch 2) |
+| `source` | `simpy` (a model's run) or `twin` (recorded from the 3D line by `TwinRecorder`; its `modelHash` is null and it is written with `summary: null`, filled in by `python sim/summarize.py <log>`) |
 | `scenario`, `seed`, `options` | what was run |
 | `paramsHash` | SHA-256 of the params as run (keys sorted), so a log can be matched to its params |
 | `modelHash` | SHA-256 of `model.py` |
-| `stations`, `belts` | the line, in order |
+| `stations`, `belts` | the line, in order. Each station also carries `label` (what the 3D line shows, `ST1 Drill axle holes`) and `stateToPhase` (from params), so the 3D player needs nothing but the log |
 
 ### Events
 
@@ -121,6 +125,13 @@ are serials 1…runSize, in release order: the same numbers the 3D products carr
 | `reject` | `station`, `unit`, `reason` | the unit leaves the line here (scrap, a reject bin) |
 | `exit` | `station`, `unit` | the unit leaves the line finished, after the last station |
 | `down` / `up` | `station`, `name`, `resource` | a breakdown stops the station / is repaired |
+
+**In a `twin` log**, recorded from the 3D line:
+
+- `wait` carries the station's own waiting text.
+- A `reject` is written when the station's reject path ends. The 3D station removes the car partway
+  through its output phase, but it stays busy until the phase ends, as in SimPy.
+- There are no `down`/`up` events (a self-timed 3D line never breaks down).
 
 A unit's path: `release` → (`arrive` → `start`/`finish` × phases → [`block`] → `leave`) per station
 → `exit`, or `reject` at some station. A station's time splits into busy (between `start` and

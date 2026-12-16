@@ -148,7 +148,7 @@ class Recorder:
             'modelHash': self.model_hash,
             'runSize': params.run_size,
             'horizon': params.horizon,
-            'stations': [{'id': s['id'], 'code': s.get('code'), 'name': s.get('name')} for s in params.stations],
+            'stations': [_station_entry(s) for s in params.stations],
             'belts': [{'id': b['id'], 'from': b['from'], 'to': b['to'], 'capacity': b['capacity']} for b in params.belts],
             'events': self.events,
             'summary': summary,
@@ -157,6 +157,16 @@ class Recorder:
     def events_hash(self):
         """A hash of the events alone: the same seed must give the same hash (validator)."""
         return sha256(canonical(self.events))
+
+
+def _station_entry(station):
+    """A station in the log's header: what the 3D player needs to find it and read its steps."""
+    entry = {'id': station['id'], 'code': station.get('code'), 'name': station.get('name')}
+    if station.get('label'):
+        entry['label'] = station['label']
+    if station.get('stateToPhase'):
+        entry['stateToPhase'] = dict(station['stateToPhase'])
+    return entry
 
 
 def write_log(log, path):
