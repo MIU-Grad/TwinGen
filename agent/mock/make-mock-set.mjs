@@ -133,7 +133,9 @@ async function makeLineSet() {
     report: compact,
     result: { report: compact, data: { belts: data.belts, stations: data.stations, runSize: data.runSize, expectedRunSeconds: report.line?.seconds ?? null, template: data.template }, shots },
   });
-  manifest.builder = [...keep(manifest.builder), { id: source.id, kind: 'line', name: source.name, station: source.station, file: `agent/mock/builder/${source.id}.json` }];
+  // The toy-car line's own replay (builder/toy-car-line.json) was made once, from its verify run of 2026-12-16.
+  const others = manifest.builder.filter((entry) => entry.kind === 'line' && entry.id !== source.id);
+  manifest.builder = [...keep(manifest.builder), { id: source.id, kind: 'line', name: source.name, station: source.station, file: `agent/mock/builder/${source.id}.json` }, ...others];
 
   manifest.line = { made: new Date().toISOString().slice(0, 10), from: LINE_SOURCES.build.dir };
   write(path.join(HERE, 'manifest.json'), manifest);

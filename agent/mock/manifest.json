@@ -79,6 +79,13 @@
       "name": "A line build replayed: the bearing-press build for each step, then the handbook's example line (EX4)",
       "station": "line-demo",
       "file": "agent/mock/builder/line-demo.json"
+    },
+    {
+      "id": "toy-car-line",
+      "kind": "line",
+      "name": "The toy-car line: the bearing-press build replayed for each step, then the toy-car line itself with its real report",
+      "station": "toy-car-line-sonnet",
+      "file": "agent/mock/builder/toy-car-line.json"
     }
   ],
   "review": [

@@ -23,7 +23,8 @@
  * hand, or a fixed check); the build's status is worked out again from every step.
  *
  * On Mock each step replays the saved bearing-press build at speed, and the line step shows the
- * handbook's example line (EX4) with its real verify report: a replay never claims to be this line.
+ * saved line chosen in Crew with its real verify report: the handbook's example line (EX4), or the
+ * toy-car line built on 2026-12-16. A replay never claims to be this build's line.
  *
  * The record (build.build, kind 'line'): status, startedAt, finishedAt, line (its folder name),
  * steps [{ key, code, name, does, status (waiting, running, passed, failed, skipped, stopped),
@@ -63,6 +64,9 @@ export function lineSteps(spec, slug) {
     step('line', 'Line', `${line.meta.name}, joined`, DOES.line),
   ];
 }
+
+/** The saved line build a Mock run ends with: the one chosen in Crew, else the first (the example line). */
+const savedLine = (id) => mockSet('builder', id, (set) => set.kind === 'line');
 
 /** The approved station specs of a line build, by station id. */
 const stationSpecsOf = (spec) => Object.fromEntries(spec.stations.map((station) => [station.id, station.current]));
@@ -113,7 +117,7 @@ export class LineBuild {
   static start(build, config) {
     const spec = build.spec;
     const taken = (slug) => existsSync(path.join(GENERATED, slug));
-    const { slug } = config.runsOn === 'mock' ? { slug: 'line-demo' } : lineSlug(spec.current, config.model, taken);
+    const { slug } = config.runsOn === 'mock' ? { slug: savedLine(config.mock).entry.station } : lineSlug(spec.current, config.model, taken);
     return {
       ...config,
       kind: 'line',
@@ -303,7 +307,7 @@ export class LineBuild {
   async replay() {
     const { record } = this;
     const { entry, data } = mockSet('builder', null, (set) => set.kind !== 'line');
-    const line = mockSet('builder', null, (set) => set.kind === 'line');
+    const line = savedLine(record.mock);
     record.mock = line.entry.id;
     record.model = data.model;
     const last = Math.max(1, ...data.events.map((event) => event.t ?? 0));

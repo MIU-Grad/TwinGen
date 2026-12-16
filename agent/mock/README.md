@@ -10,7 +10,7 @@ writer's five layers), so a mock run exercises everything but the model.
 | Spec writer | `bearing-press` (the spec built end to end), `labelling` (three changes asked: one made, two declined) |
 | Builder | `bearing-press` (Sonnet, 38 min, all 10 code criteria; replayed in 40 s, with its real report, screenshots and notes) |
 | Reviewer and fixer | `st2-loop` (Opus reviewing, Sonnet fixing, accepted after 2 fix rounds; one line every 2 s) |
-| A line (step 1.4) | `toy-car-line` for the Clarifier (Haiku, 5 turns) and the Spec writer (Sonnet: the line spec and 3 station specs, replayed through the real `LineSpecWriter` and its checks); `line-demo` for the Builder (each step replays the bearing-press build; the line step is the handbook's example line with its real verify report and 4 screenshots) |
+| A line (step 1.4) | `toy-car-line` for the Clarifier (Haiku, 5 turns) and the Spec writer (Sonnet: the line spec and 3 station specs, replayed through the real `LineSpecWriter` and its checks); `line-demo` for the Builder (each step replays the bearing-press build; the line step is the handbook's example line with its real verify report and 4 screenshots), or `toy-car-line` (the same replay, ending with the real toy-car line in `generated/toy-car-line-sonnet`, its verify report and 4 screenshots) |
 
 `manifest.json` lists them with their source runs. A replayed build or review is the saved
 station, not the one in the spec you approved; the screens say so.

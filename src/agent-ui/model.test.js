@@ -316,11 +316,10 @@ describe('Mock for the whole crew', () => {
     const labelling = scenarios.find((x) => x.id === 'labelling');
     expect(labelling.own).toEqual(['clarifier', 'specWriter']);
     expect(labelling.other.map((o) => o.role)).toEqual(['builder', 'fixer', 'reviewer']);
-    // The saved line (step 1.4): its Builder replays the line build, not the bearing press.
+    // The saved line (step 1.4): its Builder ends with the toy-car line, not the bearing press.
     const line = scenarios.find((x) => x.id === 'toy-car-line');
-    expect(line).toMatchObject({ kind: 'line', own: ['clarifier', 'specWriter'] });
-    expect(line.other.find((o) => o.role === 'builder').set).toMatch(/line build replayed/);
-    expect(mockAllCrew(full(), 'toy-car-line').roles.builder.mock).toBe('line-demo');
+    expect(line).toMatchObject({ kind: 'line', own: ['clarifier', 'specWriter', 'builder'] });
+    expect(mockAllCrew(full(), 'toy-car-line').roles.builder.mock).toBe('toy-car-line');
   });
 
   it('puts every role on Mock on the same station in one step, and back live with a preset', () => {

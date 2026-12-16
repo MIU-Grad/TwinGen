@@ -3,7 +3,7 @@ import globals from 'globals';
 
 export default [
   {
-    ignores: ['coverage/**', 'dist/**', 'node_modules/**', 'public/**'],
+    ignores: ['coverage/**', 'dist/**', 'node_modules/**', 'public/**', 'src/station/drafts/**'],
   },
   {
     files: ['**/*.{js,mjs,cjs}'],

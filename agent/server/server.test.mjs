@@ -267,6 +267,16 @@ describe('a line build', () => {
     expect(stageOf({ ...build, clarifier: { done: true }, spec: { ...build.spec, current: { meta: { status: 'approved' } } } })).toBe('done');
   });
 
+  it('ends a Mock line build with the saved line chosen in Crew', async () => {
+    const build = newBuild('Wooden toy car line');
+    build.spec = approvedLine();
+    build.build = LineBuild.start(build, { runsOn: 'mock', model: 'sonnet', effort: null, mock: 'toy-car-line' });
+    expect(build.build.station).toBe('toy-car-line-sonnet');
+    const pipeline = { progress() {}, publish() {}, pushEvent() {}, ledger() {} };
+    await new LineBuild(pipeline, build, { pace: 0 }).replay();
+    expect(build.build.steps.at(-1).result).toMatchObject({ replayOf: 'toy-car-line', report: { passed: true, line: { completed: 18, rejected: 2, runSize: 20 } } });
+  });
+
   it('stops where the user stopped it, and marks the rest', async () => {
     const build = newBuild('Wooden toy car line');
     build.spec = approvedLine();

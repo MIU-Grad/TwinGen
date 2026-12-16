@@ -1,0 +1,133 @@
+{
+  "kind": "line",
+  "station": "toy-car-line-sonnet",
+  "recorded": "20261216",
+  "report": {
+    "passed": true,
+    "time": 630,
+    "triangles": 58536,
+    "meshes": 573,
+    "problems": [],
+    "warnings": [],
+    "consoleErrors": 0,
+    "criteria": [],
+    "line": {
+      "finished": true,
+      "state": "FINISHED",
+      "released": 20,
+      "runSize": 20,
+      "completed": 18,
+      "rejected": 2,
+      "seconds": 630
+    }
+  },
+  "result": {
+    "report": {
+      "passed": true,
+      "time": 630,
+      "triangles": 58536,
+      "meshes": 573,
+      "problems": [],
+      "warnings": [],
+      "consoleErrors": 0,
+      "criteria": [],
+      "line": {
+        "finished": true,
+        "state": "FINISHED",
+        "released": 20,
+        "runSize": 20,
+        "completed": 18,
+        "rejected": 2,
+        "seconds": 630
+      }
+    },
+    "data": {
+      "belts": [
+        {
+          "from": "toy-car-line-drill",
+          "to": "toy-car-line-axle",
+          "length": 3.7,
+          "capacity": 23,
+          "travelSeconds": 37.3
+        },
+        {
+          "from": "toy-car-line-axle",
+          "to": "toy-car-line-check",
+          "length": 3.55,
+          "capacity": 22,
+          "travelSeconds": 35.8
+        }
+      ],
+      "stations": [
+        {
+          "id": "toy-car-line-drill",
+          "code": "ST1",
+          "name": "Drill axle holes",
+          "takes": "body",
+          "gives": "drilled",
+          "position": [
+            0,
+            0
+          ],
+          "headingDeg": 0,
+          "cycleSeconds": 12
+        },
+        {
+          "id": "toy-car-line-axle",
+          "code": "ST2",
+          "name": "Insert axles",
+          "takes": "drilled",
+          "gives": "axled",
+          "position": [
+            4.1,
+            0
+          ],
+          "headingDeg": 0,
+          "cycleSeconds": 10
+        },
+        {
+          "id": "toy-car-line-check",
+          "code": "ST3",
+          "name": "Check wheels",
+          "takes": "axled",
+          "gives": "checked",
+          "position": [
+            8.2,
+            0
+          ],
+          "headingDeg": 0,
+          "cycleSeconds": 15
+        }
+      ],
+      "runSize": 20,
+      "expectedRunSeconds": 630,
+      "template": "straight"
+    },
+    "shots": [
+      {
+        "file": "agent/mock/builder/toy-car-line/t126-iso.jpg",
+        "time": 126,
+        "cam": "iso",
+        "criterion": null
+      },
+      {
+        "file": "agent/mock/builder/toy-car-line/t126-top.jpg",
+        "time": 126,
+        "cam": "top",
+        "criterion": null
+      },
+      {
+        "file": "agent/mock/builder/toy-car-line/t346-iso.jpg",
+        "time": 346,
+        "cam": "iso",
+        "criterion": null
+      },
+      {
+        "file": "agent/mock/builder/toy-car-line/t346-top.jpg",
+        "time": 346,
+        "cam": "top",
+        "criterion": null
+      }
+    ]
+  }
+}
