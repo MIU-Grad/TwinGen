@@ -6,7 +6,7 @@
 //   During     the checklist of steps (each with its state and time, finished ones with what they
 //              came to), and the step at work: what the Builder is doing now, from its transcript
 //   After      the line: its run to the end, its belts (the buffers for the simulation model), its
-//              screenshots and the link that opens it in the twin; then each step's own results
+//              screenshots; then each step's own results
 // The visual review (step 1.6): each built station is reviewed right after its build, the whole
 // line after its check. A row shows its review under its build; the step's card, its rounds (the
 // station review's round cards); a review not accepted has Review again on its row.
@@ -189,13 +189,11 @@ function fill(parts, state, actions) {
       : record.finishedAt && h('span', { class: 'ag-clock' }, mmss(Date.parse(record.finishedAt) - since(record.startedAt))),
   ].filter(Boolean));
 
-  const lineStep = rows.at(-1);
   parts.buttons.replaceChildren(...[
     running && h('button', { type: 'button', class: 'ag-btn is-ghost', disabled: state.sending, onclick: actions.buildStop }, icon('circle-stop', 16), 'Stop the build'),
     !running && h('button', { type: 'button', class: 'ag-btn is-ghost', disabled: state.busy, onclick: actions.reset }, icon('plus', 16), 'New build'),
     !running && record.status !== 'passed' && h('button', { type: 'button', class: 'ag-btn', disabled: state.busy, title: record.runsOn === 'mock' ? 'Replay the build again' : 'Build the product and every station again, from the start: a new paid run', onclick: () => rebuild(record, actions) }, icon('refresh-ccw', 16), 'Build again'),
     !running && lineSimAgain(record) && h('button', { type: 'button', class: 'ag-btn', disabled: state.busy, title: 'The simulation crew writes and checks the line\'s SimPy model again', onclick: () => simAgain(record, actions) }, icon('chart-network', 16), 'Model again'),
-    !running && lineStep?.status === 'passed' && h('a', { class: 'ag-btn is-primary', href: `/?scene=${encodeURIComponent(record.station)}` }, icon('box', 16), 'Open the line in the twin'),
   ].filter(Boolean));
 
   parts.steps.replaceChildren(...rows.map((row, i) => h('li', { class: `is-${row.status === 'running' || row.reviewed?.status === 'running' ? 'writing' : row.status === 'passed' ? 'done' : row.status}`, style: { '--i': i } },

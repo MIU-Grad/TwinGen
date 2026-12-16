@@ -8,7 +8,7 @@ import { api, ApiUnavailable, money } from './api.js';
 import { h, icon, notice, toast } from './dom.js';
 import { FLOW, GROUPS, PRESET_ICONS, REPLAY_HUE, crewMembers, mockAllCrew, mockMode, mockProblems, mockReviewNote, mockScenarios, modelLook, presetCrew, withRole } from './model.js';
 import { crewBench, crewLine, makeupChips, makeupLine, pipelineView } from './crew-bay.js';
-import { approvalsMode, setApprovalsMode } from './autopilot.js';
+import { approvalsMode, setApprovalsMode, setAutopilotHeld } from './autopilot.js';
 
 const STAGE_KEY = 'twingen.agent.crewStage';
 
@@ -117,6 +117,9 @@ export async function renderCrew(root, { refreshSpend, setNav = () => {} }) {
     if (e.key === 'ArrowLeft') goStage(state.stage - 1);
   };
   document.addEventListener('keydown', onKey);
+  // The footer's Autopilot switch changes how the crew works: show it here at once.
+  const onControl = () => (view.isConnected ? paint() : window.removeEventListener('twingen:control', onControl));
+  window.addEventListener('twingen:control', onControl);
 
   function paint() {
     if (painted) view.classList.add('is-settled'); // the lineup's entrance plays once
@@ -236,8 +239,8 @@ export async function renderCrew(root, { refreshSpend, setNav = () => {} }) {
     const pick = (next) => {
       if (next === mode) return;
       setApprovalsMode(next);
-      toast(next === 'auto' ? 'Autopilot on: the crew approves every step itself' : 'You approve each step');
-      paint();
+      setAutopilotHeld(false);
+      window.dispatchEvent(new Event('twingen:control')); // the footer's switch follows (and repaints this view)
     };
     const option = (id, ic, title, lede, points, foot) => h('button', {
       type: 'button', role: 'radio', class: `ag-mode is-${id}`, 'aria-checked': String(mode === id), onclick: () => pick(id),

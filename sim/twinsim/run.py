@@ -9,6 +9,8 @@
     --shift                  run one shift (params.json's operations) instead of runSize units,
                              and print the shift's KPIs (twinsim/kpis.py)
     --out log.json           where the twinlog goes (default: nowhere)
+    --timeline file.json     with --shift: the shift minute by minute (twinsim/timeline.py), for
+                             watching it in the 3D line
     --json                   prints the summary as JSON instead of a table
 
 A model is a Python file with `build(env, params, rec)`: it creates the line's blocks and processes
@@ -98,6 +100,7 @@ def main(argv=None):
     parser.add_argument('--no-scrap', action='store_true')
     parser.add_argument('--shift', action='store_true')
     parser.add_argument('--out')
+    parser.add_argument('--timeline')
     parser.add_argument('--json', action='store_true')
     args = parser.parse_args(argv)
 
@@ -115,6 +118,12 @@ def main(argv=None):
     if args.out:
         Path(args.out).parent.mkdir(parents=True, exist_ok=True)
         write_log(log, args.out)
+    if args.timeline:
+        if not params.shift:
+            raise SystemExit('--timeline needs --shift')
+        from .timeline import shift_timeline
+        Path(args.timeline).parent.mkdir(parents=True, exist_ok=True)
+        Path(args.timeline).write_text(json.dumps(shift_timeline(log, params), separators=(',', ':')), encoding='utf-8')
     if params.shift:
         shift = kpis(log, params)
         print(json.dumps({'summary': log['summary'], 'kpis': shift}, indent=1) if args.json else kpi_table(log, shift))

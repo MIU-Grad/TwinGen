@@ -98,10 +98,12 @@ function lineBrief(params) {
   };
 }
 
-export function planInput({ params, overview = null, thread = [] }) {
+export function planInput({ params, overview = null, thread = [], saved = [] }) {
   return [
     '<line>', json(lineBrief(params)), '</line>',
     ...(overview ? ['', '<base_case> (already run: 30 shifts)', json(overview), '</base_case>'] : []),
+    // Scenarios the user named (batch 8): when the user mentions one, use its changes as they are.
+    ...(saved.length ? ['', '<saved_scenarios> (named by the user; reuse their changes when the user names one)', json(saved.map(({ name, set }) => ({ name, set }))), '</saved_scenarios>'] : []),
     '', '<conversation>',
     ...thread.map((turn) => `${turn.role === 'user' ? 'User' : 'Analyst'}: ${turn.text}`),
     '</conversation>',
@@ -316,10 +318,10 @@ const userNumbers = (thread) => thread.filter((turn) => turn.role === 'user').fl
  * One chat turn: the analyst answers the conversation with a question or a plan. A plan the
  * checklist finds problems in goes back to it (at most 2 times); what is still wrong is returned.
  */
-export async function analystTurn({ call, params, overview = null, thread }) {
+export async function analystTurn({ call, params, overview = null, thread, saved = [] }) {
   const calls = [];
   let problems = [];
-  let text = planInput({ params, overview, thread });
+  let text = planInput({ params, overview, thread, saved });
   for (let attempt = 0; attempt <= MAX_PLAN_REPAIRS; attempt += 1) {
     const result = await call(text);
     calls.push({ purpose: attempt ? 'repair the plan' : 'plan', costUsd: result.costUsd ?? 0, ms: result.ms ?? 0 });

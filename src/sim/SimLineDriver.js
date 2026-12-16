@@ -52,7 +52,8 @@ export class SimLineDriver {
     else if (this.line.stations.length !== this.timeline.stations.length) {
       problems.push(`the log has ${this.timeline.stations.length} stations, the line ${this.line.stations.length}`);
     }
-    if (this.line.runSize !== undefined && this.log.runSize !== this.line.runSize) {
+    // A shift log (batch 8) runs as long as the shift, not a number of units: ShiftPlayer.js opens the line's supply.
+    if (!this.log.shift && this.line.runSize !== undefined && this.log.runSize !== this.line.runSize) {
       problems.push(`the log runs ${this.log.runSize} units, the line ${this.line.runSize}`);
     }
     return problems;

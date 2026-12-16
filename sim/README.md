@@ -234,7 +234,11 @@ The driver keeps a list of anything the 3D line did that the log doesn't have (`
 how far behind the log it ran (`lateness`). The line's status gets a **Timeline** row:
 `Self-timed`, or `SimPy log · seed 8 · scenario base · on time` (or `… behind`).
 
-**In the browser:** add `simlog=` to the address.
+**In the browser:** a generated line plays SimPy **by default** (batch 8): when it opens, the twin
+looks for the line's own run, first the agent server's base case of the newest build of the line
+with an accepted model (`/agent-api/lines/<line>/sim/log`), then the model's saved
+`sim/models/<line>/sample.log.json`; with neither it times itself. `?simlog=off` makes it time
+itself. Or name a log in the address:
 
 ```
 http://localhost:5173/?scene=toy-car-line-sonnet&simlog=sample
@@ -373,6 +377,47 @@ recorded Claude runs. `toy-car-reference` answers with the reference model (acce
 check finds ST3 starting cars in the break), then the fixer answers with the reference model. The
 validator, the runs and the 3D comparison are real.
 
+## Watching a whole shift (batch 8)
+
+The Simulation step plays **one whole shift** on the line's own 3D stations, above its KPI cards
+(SimPlan.md section 6b). The server runs the model in shift mode for a scenario and seed
+(`GET /agent-api/builds/:id/sim/shift?scenario=&seed=`: `runModel` with `{ shift: true }` and
+`--timeline`, kept in the build's `sim/logs/r<rev>-<scenario>-shift2-seed<n>.json`, about 4 MB of log,
+sent gzipped) and sends the log with its **timeline** (`twinsim/timeline.py`, format in
+`FORMAT.md`): SimPy's KPIs so far at every minute, each station's state shares a minute, and the
+events. The page reads the overlay's numbers from it, so 08:00 on the clock shows the card's
+numbers.
+
+| Piece | What it does |
+|---|---|
+| `src/sim/ShiftStage.js` | the line's generated scene (its manifest) in a dark stage with its own renderer, camera and lights; a pad of light under each station in its state's colour, a ring where compare mode's other scenario differs, a strip under each belt coloured by how full it is, picking a station |
+| `src/sim/ShiftPlayer.js` | the clock: the line's supply opened for a shift (no run size), speeds 1×, 10×, 60×, 600×, pause, jumps. Above 20× a station that starts a step late finishes it at once (`maxCatchUp`), so the line keeps up with the log; the colours show every state |
+| `src/sim/shiftStates.js` | each station's state at any second, from the log (down, break, blocked, working, starved, idle), where two shifts first split, cars out so far |
+| `src/agent-ui/sim-theatre.js`, `theatre-model.js` | the page: scenario A and B, which shift (typical, worst, best or a number), the overlay, the timeline with markers and lanes, the station panel, "Show me", export |
+
+**Jumping replays.** A station keeps its state inside its own code (its sequencer, its closures),
+so there is no generic snapshot to restore, and the plan's "snapshots every 5 minutes" were not
+built. A jump back starts the line again and runs it forward without drawing, 2 simulated seconds
+an update; a jump forward runs on from where it is. A whole 8-hour shift replays in about 1.2 s of
+CPU (measured on the toy line, 1,668 cars, every car out as SimPy has it), in slices between frames
+with a progress ring. Test: `src/sim/shift.test.js` (a jump back then forward lands exactly where
+a jump from the start does; the line's output equals SimPy's).
+
+**Compare mode** plays two scenarios **on the same seed** (the same luck) on one clock and one 3D
+view. Tab (or the A | B switch) shows the other one at the same second. A scenario the 3D line
+can't build (a second machine, a faster phase, a belt) still has its numbers, lanes and colours:
+the 3D moves as the other scenario (or the base case), a "×2" badge sits on the station and a note
+says so.
+
+**Full screen** (2026-12-17, D50): the theatre's "Full screen" button (or F) fills the window with
+the twin: the line framed between a Simulation card (the scenario, the shift and where it stands,
+its length, breaks and target, the model, the line's states now, the 30-shift output) and the
+stations' KPI cards (state, OEE so far, how busy, cars, scrap, minutes down, stops, starved and
+blocked, the bottleneck), and a small KPI card above each station. Each station's numbers so far
+are SimPy's, from the timeline's `stationSeries` (FORMAT.md). Esc leaves. The digital twin
+itself is no longer a step in the Station Builder's header: it opens from the emblem in the notch
+once the model is accepted.
+
 ## The Analyst and the Simulation step (batches 6 and 7)
 
 Once the Sim validator has accepted a line's model, the Station Builder's fifth step,
@@ -404,11 +449,12 @@ echo '[{"id": "faster-st2-repair", "name": "ST2 repaired in 15 s", "set": {"/sta
 sim/.venv/bin/python sim/experiment.py sim/models/toy-car-line-sonnet/model.py sim/models/toy-car-line-sonnet/params.json --runs 30 --scenarios /tmp/scenarios.json
 ```
 
-**Play in 3D** on the page opens the twin on
+**Play in 3D** (batch 7) opened the twin on
 `/?scene=<line>&simlog=/agent-api/builds/<id>/sim/log?scenario=<id>&seed=1`: a run of the line's
-run size (not a shift), made by the server with `runModel` and kept in `sim/logs/` of the build.
-Only scenarios the 3D line can show play (the base case, scrap, MTBF, MTTR); a machine count, a
-phase time or a belt change is only computed.
+run size (not a shift). Since batch 8 the page has "Compare in 3D" and "Show me" instead, which
+play a whole shift in the step itself (above); the route stays, and the twin plays the base case's
+run by default. Saved scenarios (batch 8) name a set of changes for compare mode, a 30-shift run
+(`sim/what-if { saved }`) and the Analyst (it gets them by name in its input).
 
 **Mock:** `agent/mock/sim/analyst-second-st3.json`, a team-made plan and report for "Should we buy
 a second ST3 machine?" with the toy line's real numbers. After a setting changes, its numbers no

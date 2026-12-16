@@ -1,4 +1,4 @@
-# Simulation formats: params.json and twinlog v1
+# Simulation formats: params.json, twinlog v1, results.json and the shift timeline
 
 Three JSON documents connect the simulation to the rest of TwinGen:
 
@@ -233,3 +233,45 @@ what-ifs reach the runner this way.
 | `scenarios[].payback` | for an investment with a price: `shifts` and `weeks` until its gain in contribution pays the price (null: it gains nothing) |
 | `breakdownCost` | against the reference without breakdowns: `unitsPerShift` and `unitsPerWeek` lost, `lostContributionPerShift`, `downtimeCostPerShift`, `moneyPerShift`, `moneyPerWeek` |
 | `week` | the base case per week (`shiftsPerWeek` × per shift): `output`, `scrap`, `contribution`, `downtimeMinutes` |
+
+## timeline.json (twinsim-timeline v1, batch 8)
+
+One shift minute by minute, for watching it in the digital twin's 3D view
+(`python sim/run.py <model.py> <params.json> --shift --timeline timeline.json`,
+`sim/twinsim/timeline.py`; the agent server's `GET /builds/:id/sim/shift` sends it with the shift's
+log). It is worked out from the shift log's events with the definitions of `kpis.py` (sim/KPIS.md),
+so **its last minute is the shift's KPIs exactly** (pytest `sim/tests/test_timeline.py`), and the
+page reads every number in its overlay from here; it computes none.
+
+```json
+{
+  "format": "twinsim-timeline", "formatVersion": 1,
+  "line": "toy-car-line-sonnet", "scenario": "base", "seed": 7,
+  "step": 60, "start": 0, "end": 28800,
+  "bottleneck": "toy-car-line-check", "idealCycle": 15.0, "target": 1530, "currency": "EUR",
+  "stations": [{ "id": "toy-car-line-drill", "code": "ST1", "name": "Drill axle holes" }, "…"],
+  "series": {
+    "t": [60, 120, "…", 28800], "planned": [60, 120, "…"], "good": [2, 6, "…"], "scrap": [0, 0, "…"],
+    "oee": [0.25, 0.5, "…"], "availability": ["…"], "performance": ["…"], "quality": ["…"],
+    "downMinutes": ["…"], "bottleneckDownMinutes": ["…"], "contribution": ["…"], "downtimeCost": ["…"],
+    "targetPace": [3.4, 6.8, "…", 1530]
+  },
+  "stationSeries": { "toy-car-line-drill": { "units": [4, 8, "…"], "scrap": [0, 0, "…"], "oee": [0.8, 0.8, "…"], "utilisation": [1, 0.99, "…"], "downMinutes": [0, 0, "…"], "starvedShare": [0, 0, "…"], "blockedShare": [0, 0.01, "…"] } },
+  "lanes": { "toy-car-line-drill": { "busy": [1, 0.98, "…"], "starved": ["…"], "blocked": ["…"], "down": ["…"], "break": ["…"] } },
+  "events": [
+    { "kind": "down", "station": "toy-car-line-axle", "name": "Jammed insertion", "start": 812.4, "end": 841.9 },
+    { "kind": "break", "name": "Break", "start": 14400, "end": 16200 },
+    { "kind": "scrap", "station": "toy-car-line-check", "t": 903.2, "unit": 61 },
+    { "kind": "target", "t": 26619.5, "name": "Target of 1530 reached" }
+  ],
+  "final": { "…": "kpis(log, params): the shift's KPIs, as twinsim/kpis.py gives them" }
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `series` | at the end of each step (`t`: start + step, start + 2·step, …, end): the KPIs **so far**, over the planned time so far. `good` and `scrap` count the units out and scrapped in the shift; `oee`, `availability`, `performance`, `quality` as in kpis.py at the bottleneck (null before anything is planned or made); `downMinutes` every station's, `bottleneckDownMinutes` the bottleneck's; `contribution` and `downtimeCost` in the line's currency; `targetPace` where the output should be by then to reach the target (the target × planned time so far ÷ planned time) |
+| `stationSeries.<station>` | (added 2026-12-17, D50, for the full-screen HUD) per step, the station's own KPIs **so far**, with kpis.py's per-station definitions: `units` handed on or scrapped by it, its `scrap`, `oee` (its good units × its ideal cycle ÷ planned time so far), `utilisation` (busy ÷ planned × machines), `downMinutes`, `starvedShare` and `blockedShare` (of the planned time so far); null before anything is planned. The last step equals `final.stations.<station>` |
+| `lanes.<station>` | per step, the share of it the station was working (`busy`), `starved`, `blocked`, `down`, or in a `break`; inside the working windows, as kpis.py measures them, so a break is only a break. Rounded to 3 decimals |
+| `events` | the breaks, every breakdown (station, cause, start, end), every scrapped unit, and the moment the target was reached; in time order |
+| `final` | the whole shift's `kpis()`: the overlay's last minute equals it |

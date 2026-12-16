@@ -12,8 +12,10 @@
  *   playable(set)                     whether a scenario can be played on the 3D line
  *   simulationView(build)             what the page gets (view(build).simulation)
  *   settleSimulation(build, why)      marks what still runs as failed (an error, a server restart)
+ *   scenarioChoices(build, params)    every scenario the page can play or compare (batch 8)
  *   Simulation(pipeline, build)       the actions: saveSettings, overview, whatIf, analystMessage,
- *                                     analystRun, analystRestart, log
+ *                                     analystRun, analystRestart, log, shift (batch 8: a whole shift
+ *                                     with its minute-by-minute KPIs), saveScenario, forgetScenario
  *
  * build.simulation: { forModel (the accepted model's finishedAt: a new model starts afresh),
  *   settings { operations, economics } (null: the defaults, marked assumed), rev (one more each
@@ -21,7 +23,8 @@
  *   whatIfs [{ id, name, station, field, value, set, playable, status, rev, scenario, base, error }],
  *   analyst { runsOn, model, effort, mock, status (idle, thinking, planned, running, writing,
  *   reported, failed), thread [{ role, text, at, kind }], plan, checks, problems, report, unknown,
- *   rounds, compact, playable, rev, why, costUsd } }
+ *   rounds, compact, playable, rev, why, costUsd }, saved [{ id, n, name, set, playable, from, at }]
+ *   (saved scenarios, batch 8: kept when the model changes) }
  *
  * The model runs where the Sim validator ran it: a model the agents wrote in the no-network
  * sandbox, a Mock's saved model (written by the team) on this computer.
@@ -273,10 +276,27 @@ export function simulationView(build) {
     whatIfOptions: whatIfOptions(params),
     overview: record?.overview ?? null,
     whatIfs: record?.whatIfs ?? [],
+    saved: record?.saved ?? build.simulation?.saved ?? [],
+    scenarios: scenarioChoices(record ?? { whatIfs: [], saved: build.simulation?.saved ?? [] }, params),
     analyst,
     // The saved question of the line's Mock Analyst set (the page offers it when the Analyst is on Mock).
     mockQuestion: analystSuggestion(analyst?.mock ?? null, build.build.line),
   };
+}
+
+/**
+ * Every scenario the page can watch or compare (batch 8): the base case, each investment, each
+ * finished what-if, the Analyst's plan's scenarios and the saved ones. `playable`: whether the 3D
+ * line can show it exactly (else the page shows it with a badge on what it can't build).
+ */
+export function scenarioChoices(record, params) {
+  const out = [{ id: 'base', name: 'Base case', kind: 'base', playable: true }];
+  params.economics.investments.forEach((item) => out.push({ id: item.id, name: item.name, kind: 'investment', playable: playable(item.set), set: item.set }));
+  (record.whatIfs ?? []).filter((item) => item.status === 'done').forEach((item) => out.push({ id: item.id, name: item.name, kind: 'whatif', playable: item.playable, set: item.set }));
+  (record.analyst?.plan?.scenarios ?? []).forEach((item) => out.push({ id: item.id, name: item.name, kind: 'analyst', playable: playable(item.set), set: item.set }));
+  (record.saved ?? []).forEach((item) => out.push({ id: item.id, name: item.name, kind: 'saved', playable: item.playable, set: item.set }));
+  const seen = new Set();
+  return out.filter((item) => !seen.has(item.id) && seen.add(item.id));
 }
 
 function analystSuggestion(setId, line) {
@@ -314,8 +334,9 @@ export class Simulation {
     const { build } = this;
     const forModel = build.build.sim.finishedAt;
     if (!build.simulation || build.simulation.forModel !== forModel) {
-      build.simulation = { forModel, settings: build.simulation?.settings ?? { operations: null, economics: null }, rev: (build.simulation?.rev ?? 0) + (build.simulation ? 1 : 0), overview: null, whatIfs: [], analyst: null };
+      build.simulation = { forModel, settings: build.simulation?.settings ?? { operations: null, economics: null }, rev: (build.simulation?.rev ?? 0) + (build.simulation ? 1 : 0), overview: null, whatIfs: [], analyst: null, saved: build.simulation?.saved ?? [] };
     }
+    build.simulation.saved ??= [];
     return build.simulation;
   }
 
@@ -364,10 +385,12 @@ export class Simulation {
   async whatIf(input) {
     const record = this.ready();
     const params = paramsOf(this.build);
-    const made = whatIfSet(params, input);
+    const saved = input?.saved ? record.saved.find((item) => item.id === input.saved) : null;
+    if (input?.saved && !saved) throw new Error(`No saved scenario "${input.saved}".`);
+    const made = saved ? { name: saved.name, set: saved.set } : whatIfSet(params, input);
     if (made.problem) throw new Error(made.problem);
     const id = `what-if-${(record.whatIfs.at(-1)?.n ?? 0) + 1}`;
-    const item = { id, n: (record.whatIfs.at(-1)?.n ?? 0) + 1, name: made.name, station: Number(input.station), field: input.field, value: Number(input.value), set: made.set, playable: playable(made.set), status: 'running', rev: record.rev, scenario: null, base: null, error: null, at: now() };
+    const item = { id, n: (record.whatIfs.at(-1)?.n ?? 0) + 1, name: made.name, station: saved ? null : Number(input.station), field: saved ? null : input.field, value: saved ? null : Number(input.value), saved: saved?.id ?? null, set: made.set, playable: playable(made.set), status: 'running', rev: record.rev, scenario: null, base: null, error: null, at: now() };
     record.whatIfs = [...record.whatIfs, item].slice(-MAX_WHAT_IFS);
     this.pipeline.progress(this.build, `Simulation: ${made.name}, ${OVERVIEW_RUNS} shifts against the base case.`);
     this.pipeline.publish(this.build);
@@ -439,7 +462,7 @@ export class Simulation {
       const overview = await this.freshOverview();
       if (overview.status !== 'done') throw new Error(`the base case didn't run: ${overview.error}`);
       this.pipeline.progress(this.build, 'Simulation: the Analyst is planning an experiment.');
-      const turn = await analystTurn({ call: this.call(analyst), params: paramsOf(this.build), overview: overviewOf(overview.results), thread: analyst.thread.map(({ role, text: said }) => ({ role, text: said })) });
+      const turn = await analystTurn({ call: this.call(analyst), params: paramsOf(this.build), overview: overviewOf(overview.results), thread: analyst.thread.map(({ role, text: said }) => ({ role, text: said })), saved: this.record().saved });
       this.charge(analyst, turn.calls, turn.reply === 'plan' ? 'plan an experiment' : 'answer a question');
       if (turn.reply === 'error') throw new Error(turn.message);
       analyst.thread.push({ role: 'analyst', kind: turn.reply, text: turn.message, at: now() });
@@ -510,7 +533,8 @@ export class Simulation {
     const params = paramsOf(this.build);
     const found = params.economics.investments.find((item) => item.id === id)
       ?? record.whatIfs.find((item) => item.id === id)
-      ?? record.analyst?.plan?.scenarios.find((item) => item.id === id);
+      ?? record.analyst?.plan?.scenarios.find((item) => item.id === id)
+      ?? record.saved.find((item) => item.id === id);
     if (!found) throw new Error(`No scenario "${id}".`);
     return { name: found.name, set: found.set ?? {} };
   }
@@ -533,5 +557,52 @@ export class Simulation {
     mkdirSync(path.dirname(file), { recursive: true });
     writeFileSync(file, JSON.stringify(log));
     return log;
+  }
+
+  /**
+   * One whole shift of a scenario on one seed, for watching it in the Simulation step (batch 8):
+   * { scenario { id, name, playable, set }, seed, log, timeline }. The log is the shift's twinlog;
+   * the timeline is SimPy's own KPIs minute by minute (sim/twinsim/timeline.py), so the page reads
+   * every number and computes none. Any scenario: one the 3D line can't build exactly (a second
+   * machine) still has its numbers and lanes. Kept in sim/logs/ so a second look is instant.
+   */
+  async shift({ scenario = 'base', seed = 1 } = {}) {
+    const record = this.ready();
+    const id = scenario || 'base';
+    const { name, set } = this.scenarioSet(id);
+    const s = Number.isInteger(Number(seed)) && Number(seed) > 0 ? Number(seed) : 1;
+    const file = path.join(folderOf(this.build), 'logs', `r${record.rev}-${id}-shift2-seed${s}.json`);
+    const about = { id, name, playable: playable(set), set };
+    if (existsSync(file)) return { scenario: about, seed: s, ...JSON.parse(readFileSync(file, 'utf8')) };
+    const params = applyOverrides(paramsOf(this.build), set);
+    const { log, timeline, error } = await runModel({ modelPath: modelFile(this.build), params, seed: s, scenario: id, options: { shift: true }, timeline: true, mode: modeOf(this.build) });
+    if (error) throw new Error(`The shift didn't run: ${error}`);
+    mkdirSync(path.dirname(file), { recursive: true });
+    writeFileSync(file, JSON.stringify({ log, timeline }));
+    return { scenario: about, seed: s, log, timeline };
+  }
+
+  /** Names a scenario's changes to reuse them (compare mode, what-ifs, the Analyst): { name, scenario } or { name, set }. */
+  saveScenario(input = {}) {
+    const record = this.ready();
+    const name = String(input.name ?? '').trim().slice(0, 60);
+    if (!name) throw new Error('Name the scenario first.');
+    const from = input.scenario ? this.scenarioSet(input.scenario) : null;
+    const set = from ? from.set : input.set;
+    if (!set || typeof set !== 'object' || !Object.keys(set).length) throw new Error('A saved scenario needs at least one change (the base case has none).');
+    const problem = checkScenario(paramsOf(this.build), set);
+    if (problem) throw new Error(problem);
+    if (record.saved.some((item) => item.name.toLowerCase() === name.toLowerCase())) throw new Error(`A saved scenario is already called "${name}".`);
+    const n = (record.saved.at(-1)?.n ?? 0) + 1;
+    record.saved = [...record.saved, { id: `saved-${n}`, n, name, set, playable: playable(set), from: input.scenario ?? null, at: now() }];
+    this.pipeline.publish(this.build);
+    return record.saved.at(-1);
+  }
+
+  forgetScenario(input = {}) {
+    const record = this.ready();
+    if (!record.saved.some((item) => item.id === input.id)) throw new Error(`No saved scenario "${input.id}".`);
+    record.saved = record.saved.filter((item) => item.id !== input.id);
+    this.pipeline.publish(this.build);
   }
 }

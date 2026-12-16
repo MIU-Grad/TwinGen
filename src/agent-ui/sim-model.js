@@ -129,7 +129,7 @@ export function stationRows(results, stations) {
 /** The breakdown causes, longest first, as minutes down a shift. */
 export function downtimeRows(results, stations) {
   const base = baseOf(results);
-  return (base?.downtime ?? []).map((d) => ({ code: codeOf(stations, d.station), cause: d.cause, minutes: d.minutes.mean, low: d.minutes.low, high: d.minutes.high, stops: d.stops.mean }))
+  return (base?.downtime ?? []).map((d) => ({ station: d.station, code: codeOf(stations, d.station), cause: d.cause, minutes: d.minutes.mean, low: d.minutes.low, high: d.minutes.high, stops: d.stops.mean }))
     .sort((a, b) => b.minutes - a.minutes);
 }
 
@@ -162,12 +162,6 @@ export function versus(scenario, base, currency) {
 export function investmentRows(results) {
   const base = baseOf(results);
   return (results?.scenarios ?? []).filter((s) => s.kind === 'investment').map((s) => versus(s, base, results.economics.currency));
-}
-
-/** "Play in 3D": the twin's address that plays a run of this scenario (?simlog=, src/sim/address.js). */
-export function playHref(line, buildId, scenario = 'base', seed = 1) {
-  const log = `/agent-api/builds/${encodeURIComponent(buildId)}/sim/log?scenario=${encodeURIComponent(scenario)}&seed=${seed}`;
-  return `/?scene=${encodeURIComponent(line)}&simlog=${encodeURIComponent(log)}`;
 }
 
 /** Whether the overview needs running: never run, or run before the settings changed. */

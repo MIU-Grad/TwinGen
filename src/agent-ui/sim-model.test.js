@@ -2,7 +2,7 @@
 // are the toy car line's (30 shifts, seeds 1–30, default settings), cut down to what is read.
 import { describe, expect, it } from 'vitest';
 import {
-  analystNow, cash, downtimeRows, investmentRows, lossSteps, markUnknown, num, numberCheckBadge, overviewStale, pct, planScenarios, playHref,
+  analystNow, cash, downtimeRows, investmentRows, lossSteps, markUnknown, num, numberCheckBadge, overviewStale, pct, planScenarios,
   shiftStrip, signed, simCards, stationRows, versus,
 } from './sim-model.js';
 
@@ -91,12 +91,6 @@ describe('a change against the base case', () => {
     const row = versus({ id: 'w', name: 'w', kind: 'custom', kpis, vsBase: { output: range(0.33, -1.2, 1.9) } }, results.scenarios[0], 'EUR');
     expect(row.verdict).toBe('same');
     expect(row.text).toMatch(/^No clear change: \+0\.3 units a shift, and the 95 % range \(−1\.2 to \+1\.9\) includes 0\./);
-  });
-
-  it('plays a scenario in the twin through ?simlog=', () => {
-    const href = playHref('toy-car-line-sonnet', 'b1', 'what-if-1', 2);
-    expect(href).toBe('/?scene=toy-car-line-sonnet&simlog=%2Fagent-api%2Fbuilds%2Fb1%2Fsim%2Flog%3Fscenario%3Dwhat-if-1%26seed%3D2');
-    expect(new URLSearchParams(href.slice(2)).get('simlog')).toBe('/agent-api/builds/b1/sim/log?scenario=what-if-1&seed=2');
   });
 
   it('runs the overview again only when the settings changed since', () => {

@@ -12,7 +12,9 @@
  *   runPython(script, args, { mode, work, timeoutMs })  → { code, stdout, stderr, timedOut }
  *       script: a file in sim/ ('run.py', 'lint.py', 'summarize.py'); args may name files in
  *       `work` (a folder of the run's own files): they are passed as /work/<name> in the sandbox.
- *   runModel({ modelPath, params, seed, options, overrides, mode, timeoutMs }) → { log } or { error }
+ *   runModel({ modelPath, params, seed, options, overrides, timeline, mode, timeoutMs }) → { log, timeline } or { error }
+ *       timeline: true with options.shift also returns the shift minute by minute
+ *       (sim/twinsim/timeline.py, twinsim-timeline v1), for watching it in the 3D line
  *   lintModel(modelPath, { mode }) → [problem]
  *   runExperiment({ modelPath, params, scenarios, compare, runs, mode }) → { results } or { error }
  *       scenarios × shifts (sim/twinsim/experiment.py) → twinsim-results v1; in the sandbox with
@@ -95,14 +97,16 @@ export function errorLine(stderr) {
  * out or wrote no log). options: { variability, breakdowns, scrap } (false switches one off), and
  * { shift: true } for one shift instead of runSize units (the log then carries `shift`).
  */
-export async function runModel({ modelPath, params, seed = 7, options = {}, overrides = {}, scenario = 'base', mode = 'local', timeoutMs = TIMEOUT_MS }) {
+export async function runModel({ modelPath, params, seed = 7, options = {}, overrides = {}, scenario = 'base', timeline = false, mode = 'local', timeoutMs = TIMEOUT_MS }) {
   const work = workFolder(modelPath);
   try {
     const paramsFile = path.join(work, 'params.json');
     const logFile = path.join(work, 'log.json');
     writeFileSync(paramsFile, JSON.stringify(params));
     chmodSync(work, 0o777);
+    const timelineFile = path.join(work, 'timeline.json');
     const args = [path.join(work, 'model.py'), paramsFile, '--seed', String(seed), '--scenario', scenario, '--out', logFile, '--json'];
+    if (timeline && options.shift) args.push('--timeline', timelineFile);
     Object.entries(options).forEach(([name, on]) => {
       if (name === 'shift') { if (on) args.push('--shift'); } else if (on === false) args.push(`--no-${name}`);
     });
@@ -111,7 +115,10 @@ export async function runModel({ modelPath, params, seed = 7, options = {}, over
     if (result.timedOut) return { error: `the run took longer than ${Math.round(timeoutMs / 1000)} s (a process that never ends?)` };
     if (result.code !== 0) return { error: errorLine(result.stderr), stderr: result.stderr };
     if (!existsSync(logFile)) return { error: 'the run wrote no log' };
-    return { log: JSON.parse(readFileSync(logFile, 'utf8')) };
+    const log = JSON.parse(readFileSync(logFile, 'utf8'));
+    if (!(timeline && options.shift)) return { log };
+    if (!existsSync(timelineFile)) return { error: 'the run wrote no timeline' };
+    return { log, timeline: JSON.parse(readFileSync(timelineFile, 'utf8')) };
   } finally {
     rmSync(work, { recursive: true, force: true });
   }

@@ -827,5 +827,45 @@ describe('the Simulation step (simulation crew, batches 6 and 7)', () => {
         rmSync(folder, { recursive: true, force: true });
       }
     }, 180_000);
+
+    it('watches a whole shift (batch 8): the log, its KPIs minute by minute, saved scenarios', async () => {
+      const folder = mkdtempSync(path.join(os.tmpdir(), 'sim-step-'));
+      try {
+        const build = acceptedBuild(folder);
+        const sim = new Simulation(stubPipeline(), build, { pace: 0 });
+        const shift = await sim.shift({ scenario: 'base', seed: 3 });
+        expect(shift).toMatchObject({ scenario: { id: 'base', name: 'Base case', playable: true }, seed: 3, log: { format: 'twinlog', seed: 3, shift: { start: 0, end: 28800 } }, timeline: { format: 'twinsim-timeline', step: 60 } });
+        // The overlay's last minute is SimPy's own KPIs of the shift.
+        expect(shift.timeline.series.good.at(-1)).toBe(shift.timeline.final.output.good);
+        expect(shift.timeline.series.t).toHaveLength(480);
+        expect(existsSync(path.join(folder, 'logs/r0-base-shift2-seed3.json'))).toBe(true);
+        // A second machine can't be built in 3D, but its shift still has numbers and lanes.
+        const two = await sim.shift({ scenario: 'second-st3', seed: 3 });
+        expect(two.scenario.playable).toBe(false);
+        expect(two.timeline.final.output.good).toBeGreaterThan(shift.timeline.final.output.good);
+
+        // Saved scenarios: from a scenario's changes or a set, checked by code, then offered everywhere.
+        expect(() => sim.saveScenario({ name: '', scenario: 'second-st3' })).toThrow(/Name/);
+        expect(() => sim.saveScenario({ name: 'Nothing', scenario: 'base' })).toThrow(/at least one change/);
+        expect(() => sim.saveScenario({ name: 'Bad', set: { '/stations/9/scrapRate': 0.1 } })).toThrow(/names nothing/);
+        const saved = sim.saveScenario({ name: 'Two ST3s', scenario: 'second-st3' });
+        expect(saved).toMatchObject({ id: 'saved-1', name: 'Two ST3s', playable: false, set: { '/stations/2/resources/cell/capacity': 2 } });
+        sim.saveScenario({ name: 'Quick repairs', set: { '/stations/1/breakdowns/0/mttr': 10 } });
+        expect(() => sim.saveScenario({ name: 'two st3s', scenario: 'second-st3' })).toThrow(/already/);
+        expect(simulationView(build).scenarios.map((c) => [c.id, c.kind, c.playable])).toEqual([['base', 'base', true], ['second-st3', 'investment', false], ['saved-1', 'saved', false], ['saved-2', 'saved', true]]);
+        expect((await sim.shift({ scenario: 'saved-2', seed: 3 })).scenario).toMatchObject({ name: 'Quick repairs', playable: true });
+        const item = await sim.whatIf({ saved: 'saved-2' });
+        expect(item).toMatchObject({ name: 'Quick repairs', saved: 'saved-2', status: 'done', playable: true });
+        sim.forgetScenario({ id: 'saved-1' });
+        expect(build.simulation.saved.map((x) => x.id)).toEqual(['saved-2']);
+        expect(() => sim.forgetScenario({ id: 'saved-1' })).toThrow(/No saved/);
+        // A new model keeps the saved scenarios.
+        build.build.sim.finishedAt = '2026-12-16T12:00:00.000Z';
+        sim.record();
+        expect(build.simulation.saved.map((x) => x.name)).toEqual(['Quick repairs']);
+      } finally {
+        rmSync(folder, { recursive: true, force: true });
+      }
+    }, 180_000);
   });
 });

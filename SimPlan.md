@@ -4,10 +4,14 @@
 `docs/STATION_BUILDER_AGENT.md` section 27): batches 1–3 are done and kept; the rest of the
 first plan is kept, with **shifts and industrial KPIs** added.*
 
-*Status 2026-12-16: batches 4 and 5 committed (`906163f`). **Batches 6 and 7 built** (the
-Analyst; the Simulation step, step 5 of the Station Builder), waiting for the user's live test and
-commit. Where the build differs from this plan, sections 5 and 6 say so ("As built"). Not built
-from batch 7: "Show me" (a jump to a moment of a run) and SimPy playing by default in 3D (section 6).*
+*Status 2026-12-16: batches 4 and 5 committed (`906163f`), batches 6 and 7 committed (`2bb1e95`).
+**Batch 8 built** (one screen for SimPy and the 3D line: section 6b), waiting for the user's live
+test and commit. Where the build differs from this plan, sections 5, 6 and 6b say so ("As built").
+"Show me" and SimPy playing by default in 3D, left out of batch 7, came with batch 8.
+2026-12-17: **after batch 8** (D50), Simulation left the header: the digital twin is the emblem in
+the notch, opened by a comet from the Build pill and labelled with the line's name; the theatre
+gained an opt-in full screen with KPI HUDs; the footer's Stop became an Autopilot On/Off switch
+(section 6b, "After batch 8").*
 
 ---
 
@@ -46,7 +50,9 @@ supervisors provide one later, it is a separate plan) and the RL optimizer (Anto
 | 5 | The Sim modeller and Sim fixer (`agent/sim/modeller.mjs`, `prompt.mjs`, `sim/twinsim/HANDBOOK.md`), crew roles and the Simulation crew bay, the simulation after the line in the Build step (live and Mock), "Model again", two Mock sets | Done, committed (`906163f`, with batch 4) |
 | 6 | The Analyst (`agent/sim/analyst.mjs`): chat → a plan → the checklist by code → "Run it" → the experiment runner (`runExperiment`, `experiment.py --scenarios`) → a report → the number check (≤ 2 rewrites); crew role (provisional, Sonnet); a Mock set; the server's Simulation module (`agent/server/simulation.mjs`) | Done 2026-12-16; live test and commit pending |
 | 7 | Step 5 **Simulation** (`src/agent-ui/sim-view.js`, `sim-model.js`): KPI cards, the loss waterfall, the 30-shift strip, the stations, the breakdown causes, investments and what-ifs against the base case, the Analyst's chat, plan and report, the settings (shift, target, money), "Play in 3D" for the scenarios the 3D line can show | Done 2026-12-16; live test and commit pending |
-| 8 | **One screen for SimPy and the 3D line** (section 6b): a whole shift played in the 3D line inside the Simulation step, a timeline with speeds and station lanes, live KPIs from SimPy, "Show me", and compare mode (A and B on one 3D view, the same seed) | Planned 2026-12-16; to be built in one go (8a–8d) |
+| 6–7 | | Committed (`2bb1e95`) |
+| 8 | **One screen for SimPy and the 3D line** (section 6b): a whole shift played in the 3D line inside the Simulation step (`ShiftStage`, `ShiftPlayer`), SimPy's KPIs minute by minute (`timeline.py`), a timeline with speeds, markers and station lanes, "Show me", compare mode (A and B on one 3D view, the same seed), saved scenarios, CSV and a one-page summary, SimPy by default in the twin | Built 2026-12-16; live test and commit pending |
+| 8+ | **The twin in the notch** (D50, 2026-12-17): Simulation leaves the header (four steps; the digital twin is the emblem in the notch, the Build pill flies into it, the line's name under it), **full screen** for the theatre with a Simulation card, the stations' KPI cards and a KPI card above each station (`timeline.py` `stationSeries`), and the footer's **Autopilot On/Off** switch | **Built 2026-12-17**, see "After batch 8" below |
 
 ---
 
@@ -344,7 +350,7 @@ change's, not luck's.
 4. **Speeds 1×, 10×, 60×, 600×**, pause, and "next event". Above about 20× the stations show
    their state (colour, stack light) and the cars move, without every arm motion (the step
    sequencer jumps to each step's end). Start at 1×.
-5. **Jumping:** snapshots of the line every 5 simulated minutes (each station's step and unit,
+5. **Jumping** *(as built: replay, not snapshots; see "As built" below)*: snapshots of the line every 5 simulated minutes (each station's step and unit,
    each belt's cars), so a jump replays at most 5 minutes; a scrub replays from the nearest one.
 6. **The 3D in the step:** the line scene embedded in the Simulation step (one renderer, the
    twin's own code), above the cards; the separate "Play in 3D" page link stays for full screen.
@@ -388,6 +394,46 @@ change's, not luck's.
 3. **Export:** this shift's KPIs and the comparison as CSV, and a one-page summary.
 4. Later, not in batch 8: copying a station in the 3D line for a capacity change (kit work).
 
+### As built (batch 8, 2026-12-16)
+
+- **The timeline:** `sim/twinsim/timeline.py` (`shift_timeline`, format `twinsim-timeline` v1 in
+  `sim/FORMAT.md`), one streaming pass over the log's events with kpis.py's definitions, not
+  `kpis()` once a minute (480 × 47 000 events would be too slow); 50 ms for a toy shift. Its lanes
+  count only the working windows, as kpis.py does, so a break is only a break. `run.py --timeline`;
+  `runModel({ timeline: true })`. pytest: the last minute equals `kpis()` (good, scrap, OEE and its
+  factors, down minutes, contribution, downtime cost).
+- **The server:** `Simulation.shift({ scenario, seed })` → `{ scenario { id, name, playable, set },
+  seed, log, timeline }` for **any** scenario (one the 3D can't build still has numbers and lanes),
+  cached in the build's `sim/logs/`; `GET /builds/:id/sim/shift` (gzipped: a toy shift is about
+  4 MB of log). `view(build).simulation.scenarios` lists everything the theatre can play.
+- **Jumping is replay, not snapshots.** A station keeps its state inside its own generated code
+  (its sequencer, closures, the product it holds), so there is no generic snapshot to take or
+  restore without changing every station. Measured instead: replaying a whole toy shift headless
+  (1,668 cars, every one out as SimPy has it, 0 driver problems) takes about 1.2 s with updates of
+  2 simulated seconds. So a jump back restarts the line and replays without drawing; a jump forward
+  runs on. The page does it in slices between frames with a progress ring ("Rewinding to 03:10").
+- **Speeds:** above 20× the player lets a late station finish a step at once (`maxCatchUp` 1000)
+  and runs the line in 2-second pieces, so the 3D keeps up with the log; the station pads and pills
+  show every state. At 600× a frame is 10 simulated seconds in 5 pieces, under 2 ms of CPU.
+- **Compare mode:** A and B on the same seed, one clock. Tab (with the 3D view focused) or the A | B
+  switch shows the other at the same second; if both play in 3D, the line switches logs and
+  replays to that second. A scenario with a change the 3D can't build: the 3D moves as the other
+  scenario (or the base case), the colours, pills, lanes and numbers are its own, a "×2" badge on
+  the station and a note say so. The marker where A and B first split comes from the two logs'
+  station states (`firstSplit`).
+- **Show me:** the cards (output → the car that reaches the target, typical shift; OEE → the
+  bottleneck's longest breakdown, worst shift; breakdowns → the longest breakdown, worst shift;
+  bottleneck → when the stations before it are most blocked), each station row and breakdown cause,
+  each investment and what-if ("Compare in 3D"), the report's scenarios, and the 30-shift strip's
+  dots (click one to watch that shift).
+- **Saved scenarios:** `sim/save` and `sim/forget`; kept when the model changes; in the A and B
+  lists, "Run 30 shifts" (`sim/what-if { saved }`), and the Analyst's input (`<saved_scenarios>`).
+- **The twin plays SimPy by default:** the twin's line scene knows its id (`line.slug`, set in
+  `BuiltInScenes.runtimeFor`) and asks `GET /agent-api/lines/<line>/sim/log`, then the model's
+  `sample.log.json`; `?simlog=off` keeps it self-timed.
+- **Not built:** belts in the 3D coloured on the belt itself (a coloured strip under each belt
+  instead), a station panel's 30-shift breakdown causes per station (the shift's own are shown).
+
 ### Verification (batch 8)
 
 - pytest: the KPI timeline's last minute equals the shift's KPIs exactly; snapshots replay to the
@@ -396,6 +442,31 @@ change's, not luck's.
   markers, compare mode's "differs" outlines, the overlay reading the KPI timeline.
 - In the browser: a toy-line shift at 1× then 600×; scrub; compare base and a scrap what-if;
   "Show me" on the breakdown card; 1 700 cars without slowing down; rendering speed at 600×.
+
+### After batch 8: the twin in the notch and full screen (D50, 2026-12-17)
+
+The user's design change, after confirming that the simulation crew (modeller, validator, fixer)
+finishes in the Build step:
+
+- **No Simulation step in the header.** Four steps; the digital twin (`#/simulation`) is the
+  emblem in the notch: it becomes its door once the model is accepted, the Build pill flies into
+  it as a comet (when the twin opens, and when you go from Build to it), the disc takes it in
+  with a ring burst, and the line's name unfurls under it. The footer's Build button reads "Open
+  the digital twin"; in the twin it says "Digital twin" instead of a step count.
+- **The twin's page stays as it was** (every KPI and chart visible), headed by the line's name.
+- **Full screen is opt-in** (the stage's button, or F; Esc leaves): the 3D line framed between a
+  Simulation card (scenario, shift and where it stands, length, breaks, target, model, the
+  line's states now, the 30-shift output with its range) and the stations' KPI cards (state, OEE
+  so far, how busy, cars, scrap, minutes down, stops, starved and blocked, the bottleneck tag),
+  the clock and the four KPI tiles in the top corners, a KPI card over each station, the
+  transport and lanes docked below.
+- **Each station's KPIs so far** come from SimPy: `timeline.py` adds `stationSeries` (the
+  station's `kpis.py` numbers at the end of each minute; the last minute equals the shift's).
+- **The footer's Stop/Resume** became an **Autopilot On/Off** switch (the approvals mode); a
+  running build is stopped from the Build step.
+
+Verified: pytest (`stationSeries` last minute = `kpis()`), vitest (`stationsAt`, `stateCounts`),
+lint, and a headless-Chromium run (the comet, the plate, the switch, full screen, Esc).
 
 ---
 
@@ -447,6 +518,15 @@ can show (scrap, MTBF, MTTR; not a machine count, a phase time or a belt).
 - **Batch 6 as done:** `agent/sim/analyst.test.mjs` (the checklist finds each kind of problem;
   a plan is repaired; the number check passes the saved report on a real experiment in one round
   and catches "430" and "2,100" after two rewrites); pytest for the `--scenarios` file.
+- **Batch 8 as done:** pytest `sim/tests/test_timeline.py` (the last minute equals `kpis()`; a
+  minute a point; lanes are shares; events are the log's; the CLI). vitest
+  `src/sim/shift.test.js` on the real toy line headless (station states from the log, where two
+  shifts split, a whole shift with SimPy's output, a jump back then forward equal to a jump from
+  the start, 1× and 600× frames stopping at the end), `src/agent-ui/theatre-model.test.js` (shift
+  picking, the overlay's numbers, markers and pace events, "Show me" moments, the compare table,
+  badges, CSV and the summary), the default log lookup in `src/sim/sim.test.js`, and the server's
+  shift and saved-scenario test. A browser check in headless Chromium: the shift plays, 60×,
+  compare with the second ST3, the station panel, "Show me" on the breakdowns card.
 - **Batch 7:** route tests; the page's numbers equal `results.json`; the browser checklist.
   **As done:** server tests for the settings, the what-if form, the play rule and the whole step
   on Mock (overview, what-if, plan, run, report, a log, new settings making the Mock report's

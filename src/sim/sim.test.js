@@ -6,7 +6,7 @@ import { StepSequencer } from '../station/kit/StepSequencer.js';
 import { lineFields } from '../station/kit/Line.js';
 import { LogTimeline } from './LogTimeline.js';
 import { compareRuns } from './conformance.js';
-import { simLogFromAddress, simLogUrl } from './address.js';
+import { defaultLogUrls, defaultSimLog, simLogFromAddress, simLogUrl } from './address.js';
 import { openLine, runLine } from './headless.js';
 import { checkTwinlog } from './twinlog.js';
 
@@ -146,6 +146,22 @@ describe('?simlog= in the page address', () => {
     expect(simLogUrl('sample', 'toy-car-line-sonnet')).toBe('/sim/models/toy-car-line-sonnet/sample.log.json');
     expect(simLogUrl('/sim/out/x/base-seed3.log.json', 'x')).toBe('/sim/out/x/base-seed3.log.json');
     expect(simLogUrl(null, 'x')).toBeNull();
+    expect(simLogUrl('off', 'x')).toBeNull();
+  });
+
+  it('plays the line\'s own SimPy run by default (batch 8): the agent server\'s, else the saved one', async () => {
+    const json = (body, type = 'application/json') => ({ ok: true, headers: { get: () => type }, json: async () => body });
+    const asked = [];
+    const line = { slug: 'toy-car-line-sonnet' };
+    expect(defaultLogUrls('toy-car-line-sonnet')).toEqual(['/agent-api/lines/toy-car-line-sonnet/sim/log', '/sim/models/toy-car-line-sonnet/sample.log.json']);
+    // The agent server is down (the dev server's page instead of JSON): the saved run.
+    const found = await defaultSimLog(line, { fetchLog: async (url) => { asked.push(url); return url.startsWith('/agent-api') ? json('<html>', 'text/html') : json(sample); } });
+    expect(found.url).toBe('/sim/models/toy-car-line-sonnet/sample.log.json');
+    expect(asked).toHaveLength(2);
+    // Another line's log, or none at all: the line times itself, quietly.
+    expect(await defaultSimLog(line, { fetchLog: async () => json({ ...sample, line: 'other' }) })).toBeNull();
+    expect(await defaultSimLog({ slug: 'x' }, { fetchLog: async () => ({ ok: false }) })).toBeNull();
+    expect(await defaultSimLog({}, { fetchLog: async () => json(sample) })).toBeNull();
   });
 
   it('plays a fetched log, and says why when it can\'t', async () => {

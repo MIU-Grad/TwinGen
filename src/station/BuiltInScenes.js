@@ -56,6 +56,8 @@ export class BuiltInScenes {
     if (!this.runtimes.has(entry.id)) {
       const building = (async () => {
         const runtime = await entry.create(this.context);
+        // A line knows its scene id, so it can look up its own SimPy run (src/sim/address.js, batch 8).
+        if (runtime.line) runtime.line.slug = entry.id;
         // Kept per scene: the first report comes while the scene is still opening.
         runtime.listen((status, running) => { runtime.latest = { status, running }; });
         return runtime;

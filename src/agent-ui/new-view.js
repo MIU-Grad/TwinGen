@@ -16,7 +16,7 @@ import { renderLineBuild } from './line-build-view.js';
 import { renderSim } from './sim-view.js';
 import { agentOrb, readingView, thinkingCard } from './reading.js';
 import { autopilotHeld, autopilotNext, autopilotOn, setApprovalsMode, setAutopilotHeld } from './autopilot.js';
-import { SOURCES, answersMessage, builtStation, clarifierThread, lastTurn, preparingNote, questionLimit, questionsOf, reachOf, replyIntro, briefSections, topicCells, topicCounts } from './model.js';
+import { SOURCES, answersMessage, clarifierThread, lastTurn, preparingNote, questionLimit, questionsOf, reachOf, replyIntro, briefSections, topicCells, topicCounts } from './model.js';
 
 const BUILD_KEY = 'twingen.agent.build';
 const CONFIRM = 'Yes, that is right. Go ahead.';
@@ -34,7 +34,7 @@ export function leaveNew() {
   leave = () => {};
 }
 
-export async function renderNew(root, { refreshSpend, step = 'brief', setReach = () => {}, goTo = () => {}, setBuiltLine = () => {} }) {
+export async function renderNew(root, { refreshSpend, step = 'brief', setReach = () => {}, goTo = () => {}, setTwin = () => {} }) {
   const state = { build: null, crew: null, health: null, answers: {}, sending: false, changing: false, autoWrite: null, autoDone: new Set(), autoStatus: null };
   let alive = true;
   let stopEvents = () => {};
@@ -91,7 +91,7 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
     b.build?.status, b.build?.station, b.review?.status, b.review?.rounds?.length, b.review?.rounds?.map((r) => Boolean(r.fix)).join(),
     simShape(b.simulation)]);
   /** The Simulation step's part of shape(): its record changes only when something finished or started. */
-  const simShape = (s) => s && [s.ready, s.rev, s.overview?.status, s.overview?.at, s.whatIfs.map((w) => `${w.id}:${w.status}`).join(), s.analyst?.status, s.analyst?.thread?.length, s.analyst?.runsOn, JSON.stringify(s.settings)];
+  const simShape = (s) => s && [s.ready, s.rev, s.overview?.status, s.overview?.at, s.whatIfs.map((w) => `${w.id}:${w.status}`).join(), s.analyst?.status, s.analyst?.thread?.length, s.analyst?.runsOn, JSON.stringify(s.settings), (s.saved ?? []).map((x) => x.id).join()];
 
   function take(next) {
     if (!alive) return;
@@ -192,6 +192,20 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
     simAsk: (text) => { state.simAsk = ''; return post('sim/analyst/message', { text }); },
     simRun: () => post('sim/analyst/run'),
     simRestart: () => post('sim/analyst/restart'),
+    simSave: (body) => post('sim/save', body),
+    simForget: (id) => post('sim/forget', { id }),
+    /** "Try a what-if here" from the theatre's station panel: the form, on that station. */
+    simTryStation: (index) => {
+      const options = state.build?.simulation?.whatIfOptions ?? [];
+      const station = options.find((o) => o.index === index) ?? options[0];
+      if (!station) return;
+      state.simWhatIf = { station: station.index, field: station.fields[0].key, value: '' };
+      paint();
+      const form = document.getElementById('ag-sim-whatif');
+      form?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      form?.classList.add('is-flash');
+      setTimeout(() => form?.querySelector('input')?.focus({ preventScroll: true }), 400);
+    },
     reviewStart: () => post('review/start'),
     reviewStop: () => post('review/stop'),
     repaint: () => paint(),
@@ -201,7 +215,7 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
       Object.assign(state, { build: null, answers: {}, changing: false, autoWrite: null });
       reached = 2;
       setReach(2);
-      setBuiltLine(null);
+      setTwin(null);
       if (step !== 'brief') return goTo('brief');
       return paint();
     },
@@ -222,12 +236,13 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
     if (state.busy) state.busySince = Number.isFinite(started) ? started : state.busySince ?? Date.now();
     else state.busySince = null;
     state.live = null;
-    // The twin's "Open the station" buttons go to the station this build wrote.
-    setBuiltLine(builtStation(b));
     // A step just finished: open the next one and go there.
     const now = reachOf(b);
+    // The notch carries the digital twin's name once the line's model is accepted.
+    setTwin(now >= 5 ? b?.title || 'Production line' : null);
     if (now !== reached) {
-      // The Simulation step opens without taking you there: the Build step shows the model first.
+      // The digital twin opens without taking you there: the Build step shows the model first, and
+      // the Build pill flies into the notch (main.js).
       const moved = now > reached && now < 5 && STEP_OF[reached] === step;
       reached = now;
       setReach(now);

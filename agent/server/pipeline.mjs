@@ -36,7 +36,7 @@ import { LineBuild, reviewSettings, simSettings } from './line-build.mjs';
 import { MockSpecWriter, mockClarifierEngine, mockClarifierSuggestion, mockLineCalls, mockSet, mockSpecSuggestion, wait } from './mock.mjs';
 import { readLoopLine, readSummary } from './records.mjs';
 import { REPO, sandboxCall, sandboxChatEngine } from './sandbox.mjs';
-import { Simulation, settleSimulation, simulationView } from './simulation.mjs';
+import { Simulation, settleSimulation, simulationRefusal, simulationView } from './simulation.mjs';
 import { readLine } from './transcript.mjs';
 
 const rel = (file) => path.relative(REPO, file);
@@ -542,6 +542,32 @@ export class Pipeline {
   /** A run of a scenario as a twinlog, for "Play in 3D" (GET, not a job: the page waits for it). */
   simLog(build, query) {
     return this.simulation(build).log(query);
+  }
+
+  /** One whole shift with its KPI timeline, for watching it in the step (batch 8; GET, not a job). */
+  simShift(build, query) {
+    return this.simulation(build).shift(query);
+  }
+
+  /** Saved scenarios (batch 8): quick, so no job. */
+  simSave(build, body) {
+    this.assertIdle(build);
+    this.simulation(build).saveScenario(body);
+  }
+
+  simForget(build, body) {
+    this.assertIdle(build);
+    this.simulation(build).forgetScenario(body);
+  }
+
+  /**
+   * The twin's line scene plays SimPy by default (batch 8, 8d): the newest build of this line with
+   * an accepted model gives the base case's run (seed 1), or null when there is none.
+   */
+  async lineSimLog(line) {
+    const build = this.store.list().find((candidate) => candidate.build?.line === line && !simulationRefusal(candidate));
+    if (!build) return null;
+    return { build: build.id, log: await this.simulation(build).log({ scenario: 'base', seed: 1 }) };
   }
 
   /** What a line's reviews run on now: the crew's reviewer and fixer (they may have changed since the build). */

@@ -1,7 +1,7 @@
 # The agent server
 
 The local process behind the **Station Builder** page (`agent.html`, `src/agent-ui/`: the
-wizard from Yehia's `Agentic-Workflow` branch, D38; five steps since the Simulation step, D48). It runs the pipeline built so far (clarifier,
+wizard from Yehia's `Agentic-Workflow` branch, D38; five steps since the Simulation step, D48; four in the header since D50, the digital twin opening from the notch). It runs the pipeline built so far (clarifier,
 spec writer, builder, automatic checks, review loop, and for a line the simulation crew, its
 experiments and the Analyst) and keeps
 the crew settings (D17). The page
@@ -54,7 +54,7 @@ listed and remade in `agent/mock/README.md`.
 | `agent/config/prices.json` | API prices used for every cost shown | yes |
 | `agent/builds/<id>/build.json` | one build: conversation, spec revisions, build and review records, a ledger of every call with its model, effort and cost | no |
 | `agent/builds/<id>/spec.approved.json` | the spec as approved, what the builder gets | no |
-| `agent/builds/<id>/sim/` | a line's simulation: `round-<n>.model.py`, `model.py`, `params.json`, `twin-nominal.log.json`, `MODEL-NOTES.md`, `validation.json`; from the Simulation step, `analyst/report-<n>.json` and `results-<n>.json` (each Analyst report with the results it was checked against) and `logs/` (runs played in 3D) | no |
+| `agent/builds/<id>/sim/` | a line's simulation: `round-<n>.model.py`, `model.py`, `params.json`, `twin-nominal.log.json`, `MODEL-NOTES.md`, `validation.json`; from the Simulation step, `analyst/report-<n>.json` and `results-<n>.json` (each Analyst report with the results it was checked against) and `logs/` (runs played in 3D, and whole shifts with their timelines, `r<rev>-<scenario>-shift2-seed<n>.json`; `shift2` since the timeline carries each station's KPIs so far, D50) | no |
 | `src/station/generated/<line>/sim/` | an accepted model from a live run, beside its line (`npm run sim -- <line>` finds it) | with the line |
 
 ## The API
@@ -63,13 +63,18 @@ listed and remade in `agent/mock/README.md`.
 `GET /stations`, `GET|POST /builds`, `GET|DELETE /builds/:id`, `POST /builds/:id/<action>`
 (clarifier, spec, build and review actions; `build/sim-again` models a built line again; the
 Simulation step's `sim/settings`, `sim/experiment`, `sim/what-if`, `sim/analyst/message`,
-`sim/analyst/run` and `sim/analyst/restart`, in `simulation.mjs`), `GET /builds/:id/sim/log?scenario=&seed=`
+`sim/analyst/run` and `sim/analyst/restart`; batch 8's `sim/save { name, scenario | set }` and
+`sim/forget { id }` for saved scenarios, in `simulation.mjs`), `GET /builds/:id/sim/log?scenario=&seed=`
 (a run of a scenario as a twinlog, for "Play in 3D"; only scenarios the 3D line can show),
+`GET /builds/:id/sim/shift?scenario=&seed=` (batch 8: a whole shift's log and its KPIs minute by
+minute, any scenario, gzipped when the page accepts it), `GET /lines/:line/sim/log` (the base
+case's run of the newest build of the line with an accepted model: the twin plays it by default),
 `GET /events?build=<id>` (server-sent events) and
 `GET /file?path=` (screenshots and notes from run records, image and text files in the run folders only).
 `view(build)` carries `simulation`: whether the step is open (`ready`) or why not, the settings
-and what they come to, the what-if options, the overview's `results.json`, the what-ifs and the
-Analyst's record.
+and what they come to, the what-if options, the overview's `results.json`, the what-ifs, the
+Analyst's record, the saved scenarios (`saved`) and every scenario the theatre can play or
+compare (`scenarios`, each with `playable`).
 An action that would collide with work already running answers 409.
 
 ## Under docker compose
