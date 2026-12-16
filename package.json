@@ -8,7 +8,9 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage --coverage.reportOnFailure",
     "check:floor-plan": "node scripts/check-floor-plan.mjs",
-    "verify": "node scripts/verify-station.mjs",
+    "check:imports": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-imports.mjs",
+    "check:product": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-product.mjs",
+    "verify": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/verify-station.mjs",
     "agent": "node --no-warnings --import ./agent/spec-writer/register-json.mjs agent/server/server.mjs"
   },
   "devDependencies": {

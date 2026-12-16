@@ -114,7 +114,8 @@ Only `add`, `remove` and `replace`.
 10. **Neighbours:** `connections.upstream` / `downstream` name a station only if the brief names
     one of the existing stations listed below (use its id and the product stage it passes);
     otherwise `null`. `standAlone` says how units appear and leave when the station runs alone.
-    `meta.line` only when the station joins one of those lines.
+    `meta.line` only when the station joins one of those lines. (A station of a line being written
+    now: see "A station of a line" below.)
 11. **Ids:** `meta.id` is a new, lowercase, hyphenated id that is not taken (taken: {{TAKEN_IDS}}),
     e.g. `carton-labelling`. It is stored in users' browsers and never renamed. Ids of equipment,
     tools, products, carriers, containers and parts are object names in the scene: PascalCase,
@@ -122,6 +123,31 @@ Only `add`, `remove` and `replace`.
     `meta.revision` is 1, and every assumption's `confirmed` is false: the program sets them.
 12. **Plain words for the user:** names, summaries, `meaning`, `how`, criterion texts and
     assumptions are read by the user: short, no code names, metres and seconds.
+
+## A station of a line
+
+When the message also holds a `<line_spec>` and a `<line_station>`, the station is one of the
+stations of a line written together (D40). The line spec was written first, by the line spec
+writer, and the user approves the line and all its stations at once.
+
+- Write **only this station** (`<line_station>` says which: its code, name, place in the line,
+  the stage it takes and the stage it gives, its neighbours and the belt height). The other
+  stations get their own specs; don't describe their machines.
+- **The product is the line's.** `products[0].id` is the line spec's `product.id`, with its name,
+  description and size (and its carrier, if it has one). Its `arrives` and `leaves` stages are
+  the ones `<line_station>` gives; `madeHere` is false: the product comes in on the line's belt.
+  Its `parts` are what this station handles or what must be seen on the product here.
+- **The program fills in what the line decides** (D43), whatever you write: `meta.id`,
+  `meta.code`, `meta.line`, `connections.upstream` and `downstream` (the stations before and after
+  this one, or `null` at the ends), `connections.interface.height` (the belt height) and the
+  product's `arrives`, `leaves` and `madeHere`. Write them as `<line_station>` says anyway.
+- **Ports on the belt.** The belt runs along the station's x axis at the line's belt height:
+  `layout.ports.input.at` and `output.at` are where a product stops on the belt (y = the belt
+  height, z = 0), `input.edge` and `output.edge` where the belt crosses the footprint's -X and +X
+  edges. The interface `kind` is `beltConveyor` for a product that rides loose, `palletConveyor`
+  for one on a carrier.
+- `standAlone` still says how units appear and leave when the station runs alone (made new at
+  the input at the stage it takes, removed at the output).
 
 ## Changing a spec
 

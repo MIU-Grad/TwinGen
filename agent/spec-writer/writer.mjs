@@ -16,6 +16,13 @@
  * After every reply, plain code checks the spec (checks.mjs). Problems go back to the writer as a
  * <checker> message, at most MAX_REPAIRS times; the validator's warnings go back once with them.
  * A spec that still has problems is kept but can't be approved.
+ *
+ * A station of a line (D40, step 1.3) is written by the same class, driven by LineSpecWriter
+ * (line-writer.mjs) with four more options:
+ *   line          the line spec, passed to checkSpec (same-line neighbours count)
+ *   context()     more data blocks for every message (the line spec, this station's place)
+ *   fill(spec)    sets the fields the line decides, after ownFields, on every spec (D43)
+ *   extraChecks(spec) → [problem]   the line's cross-checks that concern this station
  */
 import { applyPatch, describeChanges, diffSpecs } from './patch.mjs';
 import { checkSpec, OWNED_PATHS } from './checks.mjs';
@@ -104,7 +111,7 @@ export function firstObjectSpan(text) {
 /** Data blocks for a message. Tags a user types inside their text are defused. */
 export function wrap(tag, content) {
   const text = typeof content === 'string' ? content : JSON.stringify(content);
-  const defused = text.replace(/<(\/?)\s*(brief|current_spec|user_message|checker)\b/gi, '‹$1$2');
+  const defused = text.replace(/<(\/?)\s*(brief|current_spec|user_message|checker|line_spec|line_station|station_specs)\b/gi, '‹$1$2');
   return `<${tag}>\n${defused}\n</${tag}>`;
 }
 
@@ -142,10 +149,16 @@ export function ownFields(spec, { revision = 1, status = 'draft', before = null 
 }
 
 export class SpecWriter {
-  constructor({ call, brief, stations = null, onEvent = () => {}, maxRepairs = MAX_REPAIRS }) {
+  constructor({ call, brief, stations = null, onEvent = () => {}, maxRepairs = MAX_REPAIRS, line = null, context = null, fill = null, extraChecks = null }) {
     this.call = call;
     this.brief = brief;
     this.stations = stations;
+    this.line = line;
+    this.context = context;
+    this.fill = fill;
+    this.extraChecks = extraChecks;
+    /** Put before every call's purpose in the log ('ST2 write'), when several writers share one log. */
+    this.label = null;
     this.onEvent = onEvent;
     this.maxRepairs = maxRepairs;
     this.spec = null;
@@ -166,10 +179,35 @@ export class SpecWriter {
     return Boolean(this.spec) && this.problems.length === 0;
   }
 
+  /** ownFields, then the fields the line decides (when this station belongs to a line). */
+  own(spec, options) {
+    const owned = ownFields(spec, options);
+    return this.fill && owned && typeof owned === 'object' ? this.fill(owned) : owned;
+  }
+
+  /** The data blocks every message starts with: the brief, and the line's when there is one. */
+  head() {
+    const extra = this.context?.();
+    return `${wrap('brief', this.brief)}${extra ? `\n\n${extra}` : ''}`;
+  }
+
+  /** checkSpec, plus the line's cross-checks for this station. */
+  check(spec, { mode, before = null }) {
+    const checked = checkSpec(spec, { brief: this.brief, mode, before, stations: this.stations, line: this.line });
+    let extra;
+    try {
+      extra = this.extraChecks?.(spec) ?? [];
+    } catch (error) {
+      extra = [`/: the line checks could not read this spec (${error.message}); check its structure against the schema.`];
+    }
+    return extra.length ? { ...checked, problems: [...checked.problems, ...extra] } : checked;
+  }
+
   async send(purpose, text) {
     const result = await this.call(text);
     const { value: reply, error, recovered } = readReply(result.output);
     this.lastParseError = error;
+    purpose = this.label ? `${this.label} ${purpose}` : purpose;
     this.log.push({ purpose, costUsd: result.costUsd ?? 0, ms: result.ms ?? 0, usage: result.usage ?? null, chars: String(result.output ?? '').length, reply, parseError: error, recovered, raw: reply && !recovered.length ? null : String(result.output ?? '') });
     this.onEvent({ type: 'call', purpose, costUsd: result.costUsd ?? 0, ms: result.ms ?? 0 });
     return reply;
@@ -181,9 +219,10 @@ export class SpecWriter {
     let message = '';
     for (let attempt = 0; attempt <= 1 && !spec; attempt += 1) {
       const retry = attempt ? ` Your last reply was not one valid JSON object of the form {"message": "…", "spec": {…}} (${this.lastParseError ?? 'it had no "spec"'}): send it again in exactly that form, strict JSON (double quotes, no comments, no trailing commas, no text around it).` : '';
-      const reply = await this.send('write', `${wrap('brief', this.brief)}\n\nWrite the station spec for this brief.${retry}`);
+      const ask = this.line ? 'Write the station spec for this station of the line.' : 'Write the station spec for this brief.';
+      const reply = await this.send('write', `${this.head()}\n\n${ask}${retry}`);
       if (reply?.spec && typeof reply.spec === 'object') {
-        spec = ownFields(reply.spec);
+        spec = this.own(reply.spec);
         message = String(reply.message ?? '');
       }
     }
@@ -202,7 +241,7 @@ export class SpecWriter {
    */
   async repair(spec, { mode, before = null }) {
     let current = spec;
-    let checked = checkSpec(current, { brief: this.brief, mode, before, stations: this.stations });
+    let checked = this.check(current, { mode, before });
     const repairs = [];
     let warningsSent = false;
     while (repairs.length < this.maxRepairs && (checked.problems.length || (!warningsSent && checked.warnings.length))) {
@@ -210,7 +249,7 @@ export class SpecWriter {
       warningsSent = true;
       repairs.push({ problems: checked.problems, warnings });
       this.onEvent({ type: 'repair', problems: checked.problems, warnings });
-      const reply = await this.send('repair', `${wrap('brief', this.brief)}\n\n${wrap('current_spec', current)}\n\n${checkerMessage(checked.problems, warnings)}`);
+      const reply = await this.send('repair', `${this.head()}\n\n${wrap('current_spec', current)}\n\n${checkerMessage(checked.problems, warnings)}`);
       const patch = Array.isArray(reply?.patch) ? reply.patch : null;
       if (!patch) {
         checked = { ...checked, problems: [...checked.problems.filter((problem) => !problem.startsWith('reply:')), 'reply: your reply was not one JSON object with a "patch" list.'] };
@@ -222,9 +261,9 @@ export class SpecWriter {
         continue;
       }
       // The fields the program owns are reset, not argued about.
-      current = ownFields(applied.document, { revision: current.meta.revision, status: current.meta.status, before: before ?? current });
+      current = this.own(applied.document, { revision: current.meta.revision, status: current.meta.status, before: before ?? current });
       if (before) current.meta.id = before.meta.id;
-      checked = checkSpec(current, { brief: this.brief, mode, before, stations: this.stations });
+      checked = this.check(current, { mode, before });
     }
     return { spec: current, problems: checked.problems, warnings: checked.warnings, repairs };
   }
@@ -233,7 +272,7 @@ export class SpecWriter {
   async propose(request) {
     if (!this.spec) throw new Error('write the spec first');
     const before = this.spec;
-    const reply = await this.send('change', `${wrap('brief', this.brief)}\n\n${wrap('current_spec', before)}\n\n${wrap('user_message', request)}`);
+    const reply = await this.send('change', `${this.head()}\n\n${wrap('current_spec', before)}\n\n${wrap('user_message', request)}`);
     if (!reply) {
       this.proposal = null;
       return { kind: 'noChange', message: 'Sorry, something went wrong on my side. Please ask again.', changes: [], lines: [], problems: [] };
@@ -252,11 +291,11 @@ export class SpecWriter {
     let start = applied.document;
     if (applied.errors.length) {
       // Let the writer fix its own patch: the checker lists the failed operation.
-      const retry = await this.send('change-repair', `${wrap('brief', this.brief)}\n\n${wrap('current_spec', before)}\n\n${wrap('user_message', request)}\n\n${checkerMessage([`patch: ${applied.errors[0]}; nothing was applied. Send the whole patch again, fixed.`])}`);
+      const retry = await this.send('change-repair', `${this.head()}\n\n${wrap('current_spec', before)}\n\n${wrap('user_message', request)}\n\n${checkerMessage([`patch: ${applied.errors[0]}; nothing was applied. Send the whole patch again, fixed.`])}`);
       applied = applyPatch(before, Array.isArray(retry?.patch) ? retry.patch : []);
       start = applied.errors.length ? before : applied.document;
     }
-    const candidate = ownFields(start, { revision: before.meta.revision, status: before.meta.status, before });
+    const candidate = this.own(start, { revision: before.meta.revision, status: before.meta.status, before });
     candidate.meta.id = before.meta.id;
     const repaired = await this.repair(candidate, { mode: 'change', before });
     const changes = diffSpecs(before, repaired.spec);

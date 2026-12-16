@@ -77,6 +77,44 @@ export function roleChoices(role, payload) {
   };
 }
 
+/**
+ * How each model looks on the crew page: its tier (1 to 3, drawn as signal bars) and its hue, so a
+ * role's model reads at a glance. A model the page doesn't know gets tier 2 and the accent.
+ */
+const MODEL_LOOKS = {
+  haiku: { tier: 1, hue: '#7cc8ff' },
+  sonnet: { tier: 2, hue: '#2ee0d4' },
+  opus: { tier: 3, hue: '#c3a4ff' },
+};
+export const REPLAY_HUE = '#a9b6c6';
+
+/** A model's look: { id, tier, hue, short, version, name } from its price entry ("Opus 5.5"). */
+export function modelLook(id, prices = {}) {
+  const name = prices[id]?.name ?? id ?? '';
+  const [short, ...rest] = String(name).split(' ');
+  return { id, tier: 2, hue: '#2ee0d4', ...MODEL_LOOKS[id], short: short || String(id), version: rest.join(' '), name };
+}
+
+/**
+ * Every model the page knows for one role, cheapest tier first, each marked tested (choosable) or
+ * not, as the model picker shows them: untested models stay visible but locked (D17).
+ */
+export function modelLineup(role, payload) {
+  const prices = payload.prices?.models ?? {};
+  const ids = [...new Set([...Object.keys(prices), ...Object.keys(role.tested ?? {})])];
+  return ids.map((id) => ({ ...modelLook(id, prices), tested: Boolean(role.tested?.[id]), proof: role.tested?.[id] ?? null }))
+    .sort((a, b) => a.tier - b.tier);
+}
+
+/** A crew's members split the way the page draws them: AI agents, plain-code steps, and roles still to come. */
+export function crewMakeup(list) {
+  return {
+    agents: list.filter((m) => m.llm),
+    steps: list.filter((m) => m.built && !m.llm),
+    later: list.filter((m) => !m.built),
+  };
+}
+
 /** The crew settings with one role changed, as PUT /crew takes them. */
 export function withRole(crew, id, patch) {
   const current = crew.roles[id];
@@ -102,17 +140,54 @@ export function mockScenarios(payload) {
   const roles = modelRoles(payload);
   return (payload.mockSets.clarifier ?? []).map((set) => {
     const own = roles.filter((role) => (payload.mockSets[role.id] ?? []).some((s) => s.id === set.id)).map((role) => role.id);
-    const other = roles.filter((role) => !own.includes(role.id) && (payload.mockSets[role.id] ?? []).length).map((role) => ({ role: role.id, name: role.name, set: payload.mockSets[role.id][0].name }));
-    return { id: set.id, name: set.name, own, other, complete: other.length === 0 };
+    const rest = roles.filter((role) => !own.includes(role.id));
+    // Another saved run of the same kind stands in; a role with none of this kind has no part in it
+    // (the review of a line isn't offered yet: the Visual reviewer and Fixer sit a line out).
+    const other = rest.filter((role) => sameKind(payload.mockSets[role.id] ?? [], set)).map((role) => ({ role: role.id, name: role.name, set: sameKind(payload.mockSets[role.id], set).name }));
+    const none = rest.filter((role) => !sameKind(payload.mockSets[role.id] ?? [], set)).map((role) => ({ role: role.id, name: role.name }));
+    return { id: set.id, name: set.name, kind: set.kind ?? 'station', own, other, none, complete: other.length === 0 };
   });
 }
 
-/** Every role on Mock, each replaying the saved run of `scenarioId` (or its only one). */
+/**
+ * Whether a Mock scenario's saved runs include a real visual review of it, for the page to say
+ * plainly: null when the Visual reviewer and the Fixer replay this scenario's own review; else
+ * { kind: 'none' | 'other', title, text }. 'none': they were never used on it (a line: its build
+ * ends after the code checks and the line check). 'other': they replay another station's review,
+ * as an example of what a review looks like.
+ */
+export function mockReviewNote(scenario) {
+  if (!scenario) return null;
+  const roles = ['reviewer', 'fixer'];
+  if (roles.every((role) => scenario.own.includes(role))) return null;
+  const subject = scenario.name.split(/[,(:]/)[0].trim().toLowerCase();
+  const other = scenario.other.find((o) => roles.includes(o.role));
+  if (other) {
+    return {
+      kind: 'other',
+      title: `No visual review of the ${subject} was saved.`,
+      text: `The Visual reviewer and the Fixer were never run on it. On Mock they replay the saved review of another station (“${other.set}”), as an example of what a review looks like: its rounds and pictures are not of this station.`,
+    };
+  }
+  return {
+    kind: 'none',
+    title: `No visual reviewer or fixer was used in this saved run.`,
+    text: `The ${subject} was built and checked by code only (each station's own checks, then the line's whole run). Nobody looked at the pictures and nothing was fixed after the build, so every step shows “Not reviewed”.`,
+  };
+}
+
+/** A role's saved run for a scenario that has none of its own: one of the same kind (a line's for a line, step 1.4), or null. */
+const sameKind = (sets, scenario) => sets.find((s) => (s.kind === 'line') === (scenario?.kind === 'line')) ?? null;
+
+/** Every role on Mock, each replaying the saved run of `scenarioId` (or one of the same kind). */
 export function mockAllCrew(payload, scenarioId) {
   const crew = structuredClone(payload.crew);
+  const scenario = (payload.mockSets.clarifier ?? []).find((s) => s.id === scenarioId);
   for (const role of modelRoles(payload)) {
     const sets = payload.mockSets[role.id] ?? [];
-    crew.roles[role.id] = { ...crew.roles[role.id], runsOn: 'mock', mock: (sets.find((s) => s.id === scenarioId) ?? sets[0])?.id ?? null };
+    // A role with no saved run of this kind still goes on Mock (on its first saved run): it has no
+    // part in this scenario (the review of a line), so nothing of it is replayed.
+    crew.roles[role.id] = { ...crew.roles[role.id], runsOn: 'mock', mock: (sets.find((s) => s.id === scenarioId) ?? sameKind(sets, scenario) ?? sets[0] ?? null)?.id ?? null };
   }
   return crew;
 }
@@ -189,6 +264,172 @@ export function preparingNote(build) {
   };
 }
 
+// ---------- the spec being written (the Documents step's writing screen) ----------
+
+const clockOf = (ms) => {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+};
+/** Repair rounds the writers allow (agent/spec-writer/writer.mjs MAX_REPAIRS). */
+const REPAIR_ROUNDS = 3;
+
+/**
+ * The server's writing progress (pipeline.mjs writingProgress) as checklist rows: each document
+ * with its status, what it is doing in words, how long it took, and the problems being fixed.
+ */
+export function writingRows(progress) {
+  return (progress?.items ?? []).map((item) => {
+    const took = item.startedAt && item.endedAt ? clockOf(Date.parse(item.endedAt) - Date.parse(item.startedAt)) : null;
+    const label = {
+      writing: 'The model is writing it',
+      checking: 'Plain code is checking it',
+      repairing: `The checks found ${item.problems} problem${item.problems === 1 ? '' : 's'}: the model is fixing ${item.problems === 1 ? 'it' : 'them'} (round ${item.rounds} of ${REPAIR_ROUNDS})`,
+    }[item.status] ?? null;
+    return { ...item, took, label, found: item.found ?? [] };
+  });
+}
+
+/** What the writing screen's status line says now, and how long a station has taken so far. */
+export function writingNow(progress) {
+  const rows = writingRows(progress);
+  const active = rows.find((row) => ['writing', 'checking', 'repairing'].includes(row.status));
+  const stations = rows.filter((row) => !['Line', 'Layout'].includes(row.key));
+  const place = stations.indexOf(active) >= 0 && stations.length > 1 ? ` (${stations.indexOf(active) + 1} of ${stations.length} stations)` : '';
+  const what = !active ? null : active.key === 'Line' ? 'the line spec' : active.key === 'Layout' ? 'the line on the floor' : `${active.code} ${active.name}`;
+  const text = !active
+    ? (rows.length && rows.every((row) => row.status === 'done') ? 'Every document is written' : 'Starting')
+    : active.status === 'writing' ? `Writing ${what}${place}`
+      : active.status === 'checking' ? `Checking ${what}${place}`
+        : `Fixing ${active.problems} problem${active.problems === 1 ? '' : 's'} in ${what}${place}`;
+  const done = stations.filter((row) => row.status === 'done' && row.startedAt && row.endedAt);
+  const average = done.length ? done.reduce((sum, row) => sum + Date.parse(row.endedAt) - Date.parse(row.startedAt), 0) / done.length : null;
+  const typical = average && stations.length > 1 ? `A station has taken about ${clockOf(average)} so far` : null;
+  return { text, typical, active };
+}
+
+// ---------- a line build (step 1.4) ----------
+// A line is built one step at a time: the product, each station, then the line the program joins
+// (agent/server/line-build.mjs). The record's steps carry each one's status, times and result.
+
+/** What one finished (or skipped) step of a line build came to, in a line. */
+function stepOutcome(step) {
+  const result = step.result ?? {};
+  if (step.status === 'stopped') return 'Stopped';
+  if (step.status === 'skipped' || (result.why && !result.report)) return result.why ?? 'Not built';
+  if (step.key === 'product') {
+    const report = result.report;
+    if (!report) return 'No product check report';
+    return report.passed ? `Checked: ${report.stages.length} stages made, named and disposed` : `The product check found ${report.problems.length} problem${report.problems.length === 1 ? '' : 's'}`;
+  }
+  if (step.key === 'line') {
+    const run = result.report?.line;
+    if (result.report?.error) return `The line didn't open: ${result.report.error}`;
+    if (run?.finished) return `Ran the whole run: ${run.completed} of ${run.runSize} done${run.rejected ? `, ${run.rejected} rejected` : ''} within ${run.seconds} s`;
+    if (run) return `The run didn't finish in ${run.seconds} s: ${run.completed} of ${run.runSize} done`;
+    return result.report?.passed ? 'The line passed its checks' : 'The line check found problems';
+  }
+  const c = criteriaOf(result.report);
+  if (!result.report) return 'No verify report';
+  const problems = result.report.problems?.length ?? 0;
+  return `${c.passed} of ${c.code.length} code criteria pass${problems ? `, ${problems} check problem${problems === 1 ? '' : 's'}` : ''}`;
+}
+
+/**
+ * What a step's visual review came to (step 1.6), in the page's words, or null when it has none:
+ * { status, text }. Each built station is reviewed after its build, the whole line after its check.
+ */
+export function reviewOutcome(review) {
+  if (!review) return null;
+  const rounds = review.end?.fixRounds ?? Math.max(0, (review.rounds?.length ?? 1) - 1);
+  const fixes = `${rounds} fix round${rounds === 1 ? '' : 's'}`;
+  const text = {
+    running: review.rounds?.length ? `Being reviewed: ${review.rounds.length} round${review.rounds.length === 1 ? '' : 's'} judged` : 'Being reviewed: taking the screenshots',
+    accepted: rounds ? `Review accepted after ${fixes}` : 'Review accepted as built',
+    handedOver: `Review not accepted after ${fixes}: built, with the review's findings`,
+    failed: review.why ?? 'The review stopped early',
+    stopped: 'Review stopped',
+    skipped: `Not reviewed: ${review.why ?? 'no reviewer'}`,
+  }[review.status];
+  return text ? { status: review.status, text } : null;
+}
+
+/** A line build's steps for the page: each with how long it took, what it came to and its review. */
+export function lineBuildRows(record) {
+  return (record?.steps ?? []).map((step) => ({
+    ...step,
+    took: step.startedAt && step.finishedAt ? clockOf(Date.parse(step.finishedAt) - Date.parse(step.startedAt)) : null,
+    outcome: ['waiting', 'running'].includes(step.status) ? null : stepOutcome(step),
+    reviewed: reviewOutcome(step.review),
+  }));
+}
+
+/** The line build's status line, and the step at work. */
+export function lineBuildNow(record) {
+  const steps = record?.steps ?? [];
+  // At work: a step being built, or a built one being reviewed (its review running).
+  const index = steps.findIndex((step) => step.status === 'running' || step.review?.status === 'running');
+  const active = index >= 0 ? steps[index] : null;
+  const reviewing = active?.status !== 'running' && active?.review?.status === 'running';
+  const failed = steps.filter((step) => step.status === 'failed');
+  let text;
+  if (reviewing) text = `Reviewing ${active.key === 'line' ? 'the whole line' : `${active.code} ${active.name}`} (${index + 1} of ${steps.length})`;
+  else if (active) {
+    const what = active.key === 'product' ? `the product, ${active.name}` : active.key === 'line' ? 'the line: joining the stations and running it' : `${active.code} ${active.name}`;
+    text = `${active.key === 'line' ? 'Checking' : 'Building'} ${what} (${index + 1} of ${steps.length})`;
+  } else if (record?.status === 'passed') text = 'The line is built: every step passed';
+  else if (record?.status === 'stopped') text = 'The build was stopped';
+  else if (record?.status === 'failed') text = failed.length ? `Built with problems in ${failed.map((step) => step.code).join(', ')}` : 'The build stopped early';
+  else text = 'Starting';
+  const done = steps.filter((step) => step.status === 'passed' || step.status === 'failed').length;
+  return { text, active, index, done, total: steps.length, reviewing };
+}
+
+/**
+ * Whether step `key`'s review can run again (LineBuild.reviewRefusal, but for the crew, which the
+ * server checks): a station or the line that was built and whose review was not accepted, of a
+ * live build that has ended.
+ */
+export function lineReviewable(record, key) {
+  if (record?.kind !== 'line' || record.status === 'running' || record.runsOn === 'mock' || key === 'product') return false;
+  const step = record.steps?.find((item) => item.key === key);
+  return Boolean(step && step.status === 'passed' && step.review && step.review.status !== 'accepted');
+}
+
+/**
+ * Whether step `key` of a line build can be tried again, as the server decides it
+ * (LineBuild.retryRefusal): a failed or stopped step of a live build that has ended, and past the
+ * product only once the product passed.
+ */
+export function lineRetryable(record, key) {
+  if (record?.kind !== 'line' || record.status === 'running' || record.runsOn === 'mock') return false;
+  const step = record.steps?.find((item) => item.key === key);
+  if (!step || !['failed', 'stopped'].includes(step.status)) return false;
+  return key === 'product' || record.steps[0].status === 'passed';
+}
+
+/**
+ * What a try of step `key` runs (LineBuild.retryPlan): it, the later steps that never ran because
+ * of it, then the line check. `paid`: the Builder runs among them (the product and stations).
+ */
+export function lineRetryPlan(record, key) {
+  const steps = record?.steps ?? [];
+  const index = steps.findIndex((step) => step.key === key);
+  const last = steps.length - 1;
+  const plan = steps.filter((step, i) => i === index || i === last || (i > index && ['skipped', 'stopped', 'waiting'].includes(step.status)));
+  return { steps: plan, paid: plan.filter((step) => step.key !== 'line') };
+}
+
+/** The question asked before a paid try (a free one, the line check alone, isn't asked about). */
+export function lineRetryQuestion(record, key) {
+  const { paid } = lineRetryPlan(record, key);
+  if (!paid.length) return null;
+  const step = record.steps.find((item) => item.key === key);
+  const what = paid.map((item) => (item.key === 'product' ? 'the product' : item.code)).join(', ');
+  const spent = step.costUsd || step.earlierCostUsd ? ` Its last try cost $${((step.costUsd ?? 0) + (step.earlierCostUsd ?? 0)).toFixed(2)}.` : '';
+  return `Build ${what} again? ${paid.length === 1 ? 'It is a new Builder run' : `They are ${paid.length} new Builder runs, one after another`} in the sandbox, about ${paid.length === 1 && key !== 'product' ? '25–35' : `${paid.length * 25}–${paid.length * 35}`} minutes, paid.${spent}`
+    + ' The earlier files are kept in the earlier run\'s record. The line is checked again after it.';
+}
+
 // ---------- the brief (clarifier) ----------
 
 /** The conversation for the thread: what you wrote and what the clarifier replied. */
@@ -202,22 +443,54 @@ export function clarifierThread(clarifier) {
 /** The last reply of the clarifier, or null before the first one. */
 export const lastTurn = (clarifier) => clarifier.log.at(-1)?.turn ?? null;
 
+// ---------- topics of a line brief (D42) ----------
+// A brief is a line: 8 line topics (station '') and 14 topics per station, so a topic id like
+// 'cycleTime' repeats once per station. Everything below keys a topic by id and station together,
+// the way the clarifier does (agent/clarifier/brief.mjs topicKey).
+
+/** One topic's key: 'layout' for a line topic, 'st2/cycleTime' for a station's. */
+export const topicKey = (id, station = '') => (station ? `${station}/${id}` : id);
+
+/** The brief's stations by id ({ id, code, name }), in line order. */
+export const stationsOf = (brief) => new Map((brief?.stations ?? []).map((s) => [s.id, s]));
+
+/** How the page names a station: "ST2 Oven", or the code or name alone when that is all it has. */
+export const stationLabel = (station) => [station?.code, station?.name].filter(Boolean).join(' ') || station?.id || '';
+
 /**
- * Every question asked so far, one per topic (the latest wording), in the order first asked.
- * A question is open while the last reply still asks it; the others show the brief's value.
+ * A topic's title as the page shows it. In a line of several stations a station topic says
+ * which station it belongs to ("ST2 Oven · Cycle time"); a line of one needs no prefix.
+ */
+export function topicTitle(brief, titles, id, station = '') {
+  const title = titles?.[id] ?? id;
+  const stations = stationsOf(brief);
+  if (!station || stations.size <= 1) return title;
+  return `${stationLabel(stations.get(station) ?? { id: station })} · ${title}`;
+}
+
+/** The most questions the clarifier may ask this line: 10, and 3 more per extra station (D42). */
+export const questionLimit = (brief) => 10 + 3 * Math.max(0, (brief?.stations?.length ?? 1) - 1);
+
+/**
+ * Every question asked so far, one per topic of one station (the latest wording), in the order
+ * first asked. A question is open while the last reply still asks it; the others show the brief's value.
  */
 export function questionsOf(clarifier) {
-  const topics = new Map((clarifier.brief?.topics ?? []).map((topic) => [topic.id, topic]));
+  const brief = clarifier.brief;
+  const topics = new Map((brief?.topics ?? []).map((topic) => [topicKey(topic.id, topic.station), topic]));
+  const keyOf = (q) => topicKey(q.topic, q.station);
   const last = lastTurn(clarifier);
-  const stillAsked = new Set(['questions', 'answer', 'redirect'].includes(last?.kind) ? (last.questions ?? []).map((q) => q.topic) : []);
+  const stillAsked = new Set(['questions', 'answer', 'redirect'].includes(last?.kind) ? (last.questions ?? []).map(keyOf) : []);
   const byTopic = new Map();
-  clarifier.log.forEach((entry) => (entry.turn?.questions ?? []).forEach((q) => byTopic.set(q.topic, q)));
-  return [...byTopic.values()].map((q) => {
-    const topic = topics.get(q.topic);
-    const open = stillAsked.has(q.topic) || !topic || topic.source === 'open';
+  clarifier.log.forEach((entry) => (entry.turn?.questions ?? []).forEach((q) => byTopic.set(keyOf(q), q)));
+  return [...byTopic.entries()].map(([key, q]) => {
+    const topic = topics.get(key);
+    const open = stillAsked.has(key) || !topic || topic.source === 'open';
     return {
-      id: q.topic,
-      title: clarifier.topicTitles?.[q.topic] ?? q.topic,
+      id: key,
+      topic: q.topic,
+      station: q.station ?? '',
+      title: topicTitle(brief, clarifier.topicTitles, q.topic, q.station),
       text: q.question,
       defaultLabel: q.default,
       answered: !open,
@@ -413,12 +686,18 @@ export function clock(seconds) {
 
 // ---------- reading the brief and the spec ----------
 
-/** The 17 topics in four groups, so the brief reads as a few short sections (D33's checklist). */
+/** A station's 14 topics in four groups, so each station reads as a few short sections (D33's checklist). */
 export const TOPIC_GROUPS = [
   { id: 'station', name: 'The station', icon: 'factory', topics: ['purpose', 'product', 'parts', 'space'] },
   { id: 'work', name: 'How it works', icon: 'workflow', topics: ['operations', 'handling', 'tooling', 'transport', 'supply'] },
   { id: 'quality', name: 'Speed and quality', icon: 'gauge', topics: ['cycleTime', 'outcomes', 'kpis', 'mustShow', 'variation'] },
   { id: 'around', name: 'Looks and surroundings', icon: 'layers', topics: ['looks', 'controls', 'neighbours'] },
+];
+
+/** The line's 8 topics (D42) in two groups. */
+export const LINE_TOPIC_GROUPS = [
+  { id: 'what', name: 'What the line makes', icon: 'box', topics: ['stations', 'product', 'stages', 'runSize'] },
+  { id: 'where', name: 'Layout and belts', icon: 'layout-grid', topics: ['layout', 'floor', 'transfer', 'looks'] },
 ];
 
 /** Where a topic's value came from, as the page names it. */
@@ -430,19 +709,58 @@ export const SOURCES = {
 };
 
 /**
- * The brief's topics in their groups, each with its title; a topic the groups don't name goes in
- * the last group, so a new checklist topic still shows. `filter` keeps one source only.
+ * Topics in their groups, each with its title; a topic the groups don't name goes in the last
+ * group, so a new checklist topic still shows. `filter` keeps one source only. Pass the topics of
+ * one part of the brief (the line, or one station): ids repeat across stations.
  */
-export function topicGroups(brief, titles = {}, filter = 'all') {
-  const topics = brief?.topics ?? [];
-  const named = new Set(TOPIC_GROUPS.flatMap((g) => g.topics));
+export function topicGroups(brief, titles = {}, filter = 'all', { topics = brief?.topics ?? [], groups = TOPIC_GROUPS } = {}) {
+  const named = new Set(groups.flatMap((g) => g.topics));
   const byId = new Map(topics.map((t) => [t.id, t]));
-  const item = (t) => ({ id: t.id, title: titles[t.id] ?? t.id, value: t.value ?? '', source: t.source });
-  return TOPIC_GROUPS.map((group, i) => {
-    const ids = [...group.topics, ...(i === TOPIC_GROUPS.length - 1 ? topics.map((t) => t.id).filter((id) => !named.has(id)) : [])];
+  const item = (t) => ({ id: topicKey(t.id, t.station), title: titles[t.id] ?? t.id, value: t.value ?? '', source: t.source });
+  return groups.map((group, i) => {
+    const ids = [...group.topics, ...(i === groups.length - 1 ? topics.map((t) => t.id).filter((id) => !named.has(id)) : [])];
     const items = ids.map((id) => byId.get(id)).filter(Boolean).map(item).filter((t) => filter === 'all' || t.source === filter);
     return { ...group, items };
   }).filter((g) => g.items.length);
+}
+
+/**
+ * The brief as the page reads it: the line first, then one part per station in line order, each
+ * with its topics in groups, its own counts and a one-line lede; `code`/`stationName` are the station's
+ * code and bare name (null for the line). A station the topics name but the list doesn't
+ * still gets a part, so no topic is ever hidden. An empty part (all filtered away) is dropped.
+ */
+export function briefSections(brief, titles = {}, filter = 'all') {
+  const topics = brief?.topics ?? [];
+  const stations = stationsOf(brief);
+  const ids = [...stations.keys(), ...new Set(topics.map((t) => t.station).filter((id) => id && !stations.has(id)))];
+  // `lede` is the one line that says what the part is about: the product for the line, what it does for a station.
+  const valueOf = (own, id) => own.find((t) => t.id === id)?.value ?? '';
+  const part = (id, info, own, groups, ledeTopic) => ({
+    id, ...info, lede: valueOf(own, ledeTopic), counts: topicCounts({ topics: own }), groups: topicGroups(brief, titles, filter, { topics: own, groups }),
+  });
+  const line = topics.filter((t) => !t.station);
+  return [
+    part('line', { name: ids.length > 1 ? 'The line' : 'The line (one station)', code: null, stationName: null, icon: 'route' }, line, LINE_TOPIC_GROUPS, 'product'),
+    ...ids.map((id) => {
+      const station = stations.get(id) ?? { id };
+      const info = { name: stationLabel(station), code: station.code ?? id.toUpperCase(), stationName: station.name ?? null, icon: 'factory' };
+      return part(id, info, topics.filter((t) => t.station === id), TOPIC_GROUPS, 'purpose');
+    }),
+  ].filter((p) => p.groups.length);
+}
+
+/** Every topic of the brief as one flat list for the topic map: key, short title, section. */
+export function topicCells(brief, titles = {}) {
+  const stations = stationsOf(brief);
+  return (brief?.topics ?? []).map((t) => ({
+    key: topicKey(t.id, t.station),
+    station: t.station ?? '',
+    code: t.station ? stations.get(t.station)?.code ?? t.station : 'Line',
+    title: titles[t.id] ?? t.id,
+    fullTitle: topicTitle(brief, titles, t.id, t.station),
+    source: t.source,
+  }));
 }
 
 /**

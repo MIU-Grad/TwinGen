@@ -4,7 +4,7 @@ import { createKitMaterials } from '../station/kit/Materials.js';
 import { createCartesianGantry, createScaraRobot, createSixAxisArm } from '../station/kit/Robots.js';
 import { createStationBase } from '../station/kit/StationBase.js';
 import { getBuiltInScene } from '../station/registry.js';
-import { STATION_BUDGET, StationRun, plainStatus, sceneProblems, structureProblems } from './StationChecks.js';
+import { STATION_BUDGET, StationRun, budgetFor, lineRunCheck, plainStatus, sceneProblems, structureProblems } from './StationChecks.js';
 import { readTestAddress, seedRandom } from './TestAddress.js';
 
 // Stations draw labels on canvases; Node has none, so hand them one that draws nothing.
@@ -188,5 +188,60 @@ describe('test address', () => {
     } finally {
       Math.random = original;
     }
+  });
+});
+
+describe('the line check (step 1.4)', () => {
+  const fields = (state, completed) => [
+    ['Line State', state],
+    ['Latest Step', 'P3 Blue puck press: Pressing'],
+    ['Units Released', '6 / 6'],
+    ['P1 Red puck press', 'WAITING · Run complete'],
+    ['P3 Blue puck press', 'HOLDING · Holding'],
+    ['Belts (units / room)', '2/2 · 3/3'],
+    ['In Process', 6 - completed],
+    ['Completed / Rejected', `${completed} / 0`],
+  ];
+
+  it('passes a line that finished its run, and ignores a station', () => {
+    expect(lineRunCheck(fields('FINISHED', 6), 120)).toMatchObject({ finished: true, completed: 6, runSize: 6, problem: null });
+    expect(lineRunCheck([['Process State', 'RUNNING']], 60)).toBeNull();
+  });
+
+  it('fails a line still running at the end, naming what each station shows', () => {
+    const { problem } = lineRunCheck(fields('RUNNING', 2), 120);
+    expect(problem.check).toBe('lineRun');
+    expect(problem.message).toBe("the run of 6 didn't finish in 120 s: 2 completed, 0 rejected, 6 released (P1 Red puck press: WAITING · Run complete; P3 Blue puck press: HOLDING · Holding)");
+  });
+
+  it('names units lost without a count when the line has gone quiet', () => {
+    const quiet = [
+      ['Line State', 'RUNNING'],
+      ['Units Released', '20 / 20'],
+      ['ST1 Drill', 'WAITING · Run complete: every unit released'],
+      ['ST3 Check wheels', 'WAITING · Waiting for ST2'],
+      ['Belts (units / room)', '0/23 · 0/22'],
+      ['Completed / Rejected', '18 / 0'],
+    ];
+    const result = lineRunCheck(quiet, 630);
+    expect(result.lost).toBe(2);
+    expect(result.problem.message).toMatch(/^2 of the 20 units were lost: .*status\.rejects/);
+  });
+
+  it('does not call a finished line stalled', () => {
+    let status = { state: 'RUNNING', step: 'Pushing car into bin' };
+    const root = new THREE.Group();
+    root.name = 'Line';
+    const runtime = { root, setSpeed() {}, start() {}, update() {} };
+    const run = new StationRun(runtime, { readStatus: () => status, sampleEvery: 1000 });
+    run.advanceTo(5);
+    status = { ...status, state: 'FINISHED' };
+    run.advanceTo(200);
+    expect(run.report().warnings).toEqual([]);
+  });
+
+  it("gives a line a station's budget for each station", () => {
+    expect(budgetFor({ stationCount: 3 })).toEqual({ triangles: 3 * STATION_BUDGET.triangles, meshes: 3 * STATION_BUDGET.meshes });
+    expect(budgetFor({})).toEqual({ ...STATION_BUDGET });
   });
 });

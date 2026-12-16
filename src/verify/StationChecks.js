@@ -21,6 +21,40 @@ import { robotOf } from '../station/kit/Robots.js';
 /** Station budget (handbook "Quality bar", plan D20). */
 export const STATION_BUDGET = Object.freeze({ triangles: 150_000, meshes: 1_200 });
 
+/** The budget of what a runtime shows: a station's, or a line's (a station's for each of its stations, lineRuntime's stationCount). */
+export function budgetFor(runtime) {
+  const count = Math.max(1, Number(runtime?.stationCount) || 1);
+  return { triangles: STATION_BUDGET.triangles * count, meshes: STATION_BUDGET.meshes * count };
+}
+
+/**
+ * The line check of verify (step 1.4): a line's read-out (lineFields in kit/Line.js) at the end of
+ * the checked run must say the line FINISHED its run: every unit released, and each one left the
+ * last station or was rejected. A line that is still running then has a station that waits for
+ * ever, holds for ever, or is far slower than its spec. `fields` are [[label, text], …] as the
+ * test address gives them; null when they aren't a line's.
+ */
+export function lineRunCheck(fields, seconds) {
+  const read = Object.fromEntries(fields ?? []);
+  if (!('Line State' in read)) return null;
+  const [released, runSize] = String(read['Units Released'] ?? '').split('/').map((value) => Number(value.trim()));
+  const [completed, rejected] = String(read['Completed / Rejected'] ?? '').split('/').map((value) => Number(value.trim()));
+  const finished = read['Line State'] === 'FINISHED';
+  const result = { finished, state: read['Line State'], released, runSize, completed, rejected, seconds };
+  if (finished) return { ...result, problem: null };
+  const stations = fields.filter(([label]) => !['Line State', 'Latest Step', 'Units Released', 'Belts (units / room)', 'In Process', 'Completed / Rejected'].includes(label));
+  const where = stations.map(([label, text]) => `${label}: ${text}`).join('; ');
+  // Everything released, the belts empty and every station waiting: the missing units were not
+  // slow, they left the line uncounted (a reject bin whose station doesn't count `rejects`).
+  const missing = released - completed - rejected;
+  const beltsEmpty = String(read['Belts (units / room)'] ?? '').split('·').every((belt) => Number(belt.split('/')[0]) === 0);
+  const allWaiting = stations.length > 0 && stations.every(([, text]) => String(text).startsWith('WAITING'));
+  if (released >= runSize && missing > 0 && beltsEmpty && allWaiting) {
+    return { ...result, lost: missing, problem: { check: 'lineRun', message: `${missing} of the ${runSize} units were lost: every unit was released, the belts are empty and every station is waiting, yet ${completed} completed and ${rejected} rejected. A station kept ${missing === 1 ? 'one' : 'them'} back (a reject bin?) without counting ${missing === 1 ? 'it' : 'them'} in status.rejects (handbook 14.1). (${where})`, time: seconds, count: 1 } };
+  }
+  return { ...result, problem: { check: 'lineRun', message: `the run of ${runSize} didn't finish in ${seconds} s: ${completed} completed, ${rejected} rejected, ${released} released (${where})`, time: seconds, count: 1 } };
+}
+
 /** How each check is described in reports. */
 export const CHECKS = Object.freeze({
   unnamed: 'Every object has a name',
@@ -253,6 +287,8 @@ export class StationRun {
     }
     this.transitions.forEach((entry, index) => {
       const end = this.transitions[index + 1]?.time ?? this.time;
+      // A line that FINISHED its run rests on its last step: that is the end, not a stall.
+      if (entry.state === 'FINISHED') return;
       if (end - entry.time > this.stallSeconds) {
         warnings.push({ check: 'stalled', message: `"${entry.step}" showed for ${(end - entry.time).toFixed(1)} s`, time: entry.time, count: 1 });
       }

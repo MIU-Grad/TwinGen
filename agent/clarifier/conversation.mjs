@@ -11,20 +11,25 @@
  */
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { checklistText, MAX_QUESTIONS, MAX_QUESTIONS_PER_TURN, TOPIC_IDS } from './checklist.mjs';
+import {
+  LINE_TOPIC_IDS, MAX_QUESTIONS, MAX_QUESTIONS_PER_TURN, QUESTIONS_PER_EXTRA_STATION, STATION_TOPIC_IDS, checklistText, lineChecklistText,
+} from './checklist.mjs';
 import { checkTurn, initialState, nextState, turnSchema } from './turn.mjs';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url));
 export const MAX_REPAIRS = 2;
 
-/** The clarifier's system prompt: CLARIFIER.md with the checklist and the kit summary filled in. */
+/** The clarifier's system prompt: CLARIFIER.md with both checklists and the kit summary filled in. */
 export function clarifierPrompt() {
   return readFileSync(`${HERE}CLARIFIER.md`, 'utf8')
+    .replaceAll('{{LINE_CHECKLIST}}', lineChecklistText())
     .replaceAll('{{CHECKLIST}}', checklistText())
     .replaceAll('{{KIT_SUMMARY}}', readFileSync(`${HERE}KIT_SUMMARY.md`, 'utf8').trim())
     .replaceAll('{{MAX_QUESTIONS}}', String(MAX_QUESTIONS))
+    .replaceAll('{{PER_EXTRA_STATION}}', String(QUESTIONS_PER_EXTRA_STATION))
     .replaceAll('{{MAX_PER_TURN}}', String(MAX_QUESTIONS_PER_TURN))
-    .replaceAll('{{TOPIC_COUNT}}', String(TOPIC_IDS.length));
+    .replaceAll('{{LINE_TOPIC_COUNT}}', String(LINE_TOPIC_IDS.length))
+    .replaceAll('{{STATION_TOPIC_COUNT}}', String(STATION_TOPIC_IDS.length));
 }
 
 export { turnSchema };

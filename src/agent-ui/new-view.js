@@ -6,12 +6,15 @@
 // page follows them through its events (and asks again every few seconds while one runs).
 import { api, ApiUnavailable, follow } from './api.js';
 import { h, icon, notice, prose, toast } from './dom.js';
-import { renderSpec, writingView } from './spec-cards.js';
+import { renderSpec } from './spec-cards.js';
+import { writingView } from './spec-writing.js';
+import { renderLineDocs } from './line-docs.js';
 import { thread } from './thread.js';
 import { buildLaunch, renderRun } from './run-view.js';
+import { renderLineBuild } from './line-build-view.js';
 import { agentOrb, readingView, thinkingCard } from './reading.js';
 import { autopilotHeld, autopilotNext, autopilotOn, setApprovalsMode, setAutopilotHeld } from './autopilot.js';
-import { SOURCES, answersMessage, builtStation, clarifierThread, lastTurn, preparingNote, questionsOf, reachOf, replyIntro, topicCounts, topicGroups } from './model.js';
+import { SOURCES, answersMessage, builtStation, clarifierThread, lastTurn, preparingNote, questionLimit, questionsOf, reachOf, replyIntro, briefSections, topicCells, topicCounts } from './model.js';
 
 const BUILD_KEY = 'twingen.agent.build';
 const CONFIRM = 'Yes, that is right. Go ahead.';
@@ -176,6 +179,7 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
     specApprove: () => post('spec/approve'),
     buildStart: () => post('build/start'),
     buildStop: () => post('build/stop'),
+    stepRetry: (step, { review = false } = {}) => post('build/retry', { step, review }),
     reviewStart: () => post('review/start'),
     reviewStop: () => post('review/stop'),
     repaint: () => paint(),
@@ -232,8 +236,12 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
       else if (!b.spec?.current) {
         view = b.error && !b.busy
           ? notice({ iconName: 'circle-alert', title: 'The Spec writer stopped', body: b.error, action: h('button', { type: 'button', class: 'ag-btn is-primary is-small ag-notice-action', disabled: state.busy, onclick: () => actions.specWrite() }, icon('refresh-ccw', 14), 'Try again') })
-          : writingView(b, state.busySince);
-      } else view = renderSpec(state, actions);
+          : writingView(state, actions);
+      } else view = b.spec.kind === 'line' ? renderLineDocs(state, actions) : renderSpec(state, actions);
+    } else if (b?.spec?.kind === 'line' && b.spec.current?.meta?.status === 'approved') {
+      // A line: the product, each station, then the line the program joins (step 1.4).
+      view = renderLineBuild(state, actions);
+      if (!state.health) api('/health').then((r) => { state.health = r; paint(); }).catch(() => { state.health = {}; });
     } else if (b?.spec?.current?.meta?.status === 'approved') {
       view = b.build ? renderRun(state, actions) : buildLaunch(state, actions);
       if (!state.health) api('/health').then((r) => { state.health = r; paint(); }).catch(() => { state.health = {}; });
@@ -334,6 +342,14 @@ function unavailable(error) {
   return notice({ iconName: 'cloud', title: 'The Station Builder needs the agent server', body: error.message });
 }
 
+/** The Clarifier's saved opening description when it is on Mock ({ text, name }), else null. */
+function mockOpening(crew) {
+  const choice = crew?.crew?.roles?.clarifier;
+  if (choice?.runsOn !== 'mock') return null;
+  const set = (crew.mockSets?.clarifier ?? []).find((s) => s.id === choice.mock) ?? crew.mockSets?.clarifier?.[0];
+  return set?.opening ? { text: set.opening, name: set.name } : null;
+}
+
 /** Mock replays a saved conversation: say so where you write. */
 function mockNote(crew, role, what) {
   const choice = crew?.crew?.roles?.[role];
@@ -363,18 +379,22 @@ function briefDoneView(state, actions) {
 }
 
 /**
- * The brief's 17 topics as a board: a bar of where the values came from (each part a filter),
- * then the topics in four groups. Assumed ones stand out: they are the ones to read.
+ * The brief as a board: a bar of where the values came from (each part a filter), then the line's
+ * topics and one part per station (D42), each in its groups. Assumed ones stand out: they are the
+ * ones to read.
  */
 function briefBoard(c, state, actions) {
   const counts = topicCounts(c.brief);
   const filter = state.briefFilter ?? 'all';
   const setFilter = (f) => { state.briefFilter = filter === f ? 'all' : f; actions.repaint(); };
-  const groups = topicGroups(c.brief, c.topicTitles, filter);
+  const sections = briefSections(c.brief, c.topicTitles, filter);
   const parts = ['user', 'accepted', 'assumed', 'open'].filter((k) => counts[k] > 0);
   const total = Math.max(1, counts.total);
   const fresh = state.lastBoard !== filter;
   state.lastBoard = filter;
+  const all = filter === 'all' ? sections : briefSections(c.brief, c.topicTitles);
+  state.briefClosed ??= new Set(); // parts the user folded; every part starts open
+  let g = 0; // runs across the parts, so the groups come in one after the other
   return h('div', { class: `ag-board${fresh ? ' is-fresh' : ''}` },
     h('div', { class: 'ag-board-head' },
       h('div', { class: 'ag-board-split', role: 'img', 'aria-label': parts.map((k) => `${counts[k]} ${SOURCES[k].label.toLowerCase()}`).join(', ') },
@@ -382,15 +402,100 @@ function briefBoard(c, state, actions) {
       h('div', { class: 'ag-board-filters', role: 'group', 'aria-label': 'Show topics' },
         h('button', { type: 'button', class: `ag-filter${filter === 'all' ? ' is-on' : ''}`, 'aria-pressed': String(filter === 'all'), onclick: () => setFilter('all') }, 'All', h('b', {}, String(counts.total))),
         parts.map((k) => h('button', { type: 'button', class: `ag-filter is-${k}${filter === k ? ' is-on' : ''}`, 'aria-pressed': String(filter === k), onclick: () => setFilter(k) },
-          h('i', { class: 'ag-swatch' }), SOURCES[k].label, h('b', {}, String(counts[k])))))),
+          h('i', { class: 'ag-swatch' }), SOURCES[k].label, h('b', {}, String(counts[k])))),
+        sections.length > 1 && h('button', { type: 'button', class: 'ag-link-btn ag-fold-all', onclick: (e) => foldAll(e, state) },
+          icon(state.briefClosed.size ? 'chevrons-up-down' : 'chevrons-down-up', 14), state.briefClosed.size ? 'Open all' : 'Close all'))),
+    all.length > 2 && lineRoute(all, state, actions),
     counts.assumed > 0 && filter === 'all' && h('p', { class: 'ag-board-hint' }, icon('lightbulb', 14),
       `${counts.assumed} ${counts.assumed === 1 ? 'value was' : 'values were'} assumed. They are marked in amber: read those first.`),
-    h('div', { class: 'ag-board-groups' }, groups.map((g, gi) => h('section', { class: 'ag-board-group', style: { '--g': gi } },
-      h('h3', {}, icon(g.icon, 15), g.name, h('span', {}, String(g.items.length))),
-      h('div', { class: 'ag-tiles' }, g.items.map((t, i) => topicTile(t, i)))))),
+    h('div', { class: 'ag-board-parts' }, sections.map((part, pi) => {
+      const open = !state.briefClosed.has(part.id);
+      const groups = part.groups.map((group) => h('section', { class: 'ag-board-group', style: { '--g': g++ } },
+        h('h3', {}, icon(group.icon, 15), group.name, h('span', {}, String(group.items.length))),
+        h('div', { class: 'ag-tiles' }, group.items.map((t, i) => topicTile(t, i)))));
+      return h('section', { class: `ag-part${part.code ? '' : ' is-line'}${open ? '' : ' is-closed'}`, id: `brief-part-${part.id}`, 'data-part': part.id, style: { '--p': pi } },
+        partHead(part, open, { at: all.findIndex((x) => x.id === part.id), of: all.length - 1 }, state),
+        h('div', { class: 'ag-part-body', id: `brief-body-${part.id}`, inert: open ? undefined : '' }, h('div', { class: 'ag-part-inner' }, h('div', { class: 'ag-board-groups' }, groups))));
+    })),
     (c.brief?.conflicts ?? []).filter((x) => !x.resolved).length > 0 && h('div', { class: 'ag-banner' }, icon('triangle-alert', 16),
       h('div', {}, c.brief.conflicts.filter((x) => !x.resolved).map((x) => h('p', {}, x.text)))),
     (c.brief?.notes ?? []).length > 0 && h('aside', { class: 'ag-worth' }, h('strong', {}, icon('info', 14), 'Worth knowing'), h('ul', {}, c.brief.notes.map((n) => h('li', {}, n)))));
+}
+
+/**
+ * A part's header, which opens and closes it: the station's code as a badge (a route for the
+ * line), its name, what it is about in one line, and its own bar of where the values came from.
+ */
+function partHead(part, open, place, state) {
+  const c = part.counts;
+  const kinds = ['user', 'accepted', 'assumed', 'open'].filter((k) => c[k] > 0);
+  return h('button', { type: 'button', class: 'ag-part-head', 'aria-expanded': String(open), 'aria-controls': `brief-body-${part.id}`, onclick: (e) => togglePart(e.currentTarget.closest('.ag-part'), state) },
+    h('span', { class: 'ag-part-badge', 'aria-hidden': 'true' }, part.code ? h('b', {}, part.code) : icon('route', 22)),
+    h('span', { class: 'ag-part-title' },
+      h('small', {}, part.code ? `Station ${place.at} of ${place.of}` : 'The whole line'),
+      h('strong', {}, part.code ? part.stationName ?? part.name : part.name),
+      part.lede && h('em', {}, part.lede)),
+    h('span', { class: 'ag-part-meta' },
+      h('span', { class: 'ag-part-bar', role: 'img', 'aria-label': kinds.map((k) => `${c[k]} ${SOURCES[k].label.toLowerCase()}`).join(', ') },
+        kinds.map((k) => h('i', { class: `is-${k}`, style: { flexGrow: c[k] } }))),
+      h('span', { class: 'ag-part-stats' },
+        c.user > 0 && h('span', { class: 'is-user' }, `${c.user} from you`),
+        c.assumed > 0 && h('span', { class: 'is-assumed' }, `${c.assumed} assumed`),
+        c.open > 0 && h('span', { class: 'is-open' }, `${c.open} open`),
+        h('span', {}, `${c.total} topics`))),
+    h('span', { class: 'ag-part-chev', 'aria-hidden': 'true' }, icon('chevron-down', 18)));
+}
+
+/** Opens or closes one part in place (a repaint would replay every tile's entrance), and remembers it. */
+function togglePart(section, state, force) {
+  const open = force ?? section.classList.contains('is-closed');
+  section.classList.toggle('is-closed', !open);
+  section.querySelector('.ag-part-head')?.setAttribute('aria-expanded', String(open));
+  const body = section.querySelector('.ag-part-body');
+  if (open) body.removeAttribute('inert'); else body.setAttribute('inert', '');
+  if (open) state.briefClosed.delete(section.dataset.part); else state.briefClosed.add(section.dataset.part);
+  syncFoldAll(section.closest('.ag-board'), state);
+}
+
+/** "Close all" while anything is open, "Open all" once something is closed. */
+function foldAll(e, state) {
+  const board = e.currentTarget.closest('.ag-board');
+  const open = state.briefClosed.size > 0;
+  board.querySelectorAll('.ag-part').forEach((section) => togglePart(section, state, open));
+}
+function syncFoldAll(board, state) {
+  const button = board?.querySelector('.ag-fold-all');
+  if (!button) return;
+  const closed = state.briefClosed.size > 0;
+  button.replaceChildren(icon(closed ? 'chevrons-up-down' : 'chevrons-down-up', 14), closed ? 'Open all' : 'Close all');
+}
+
+/**
+ * The line at a glance, above the parts: the line, then each station joined by a moving belt.
+ * A click opens that part and scrolls to it (clearing a filter that hides it).
+ */
+function lineRoute(parts, state, actions) {
+  const go = (id) => {
+    let section = document.getElementById(`brief-part-${id}`);
+    if (!section) {
+      state.briefFilter = 'all';
+      actions.repaint();
+      section = document.getElementById(`brief-part-${id}`);
+    }
+    if (!section) return;
+    if (section.classList.contains('is-closed')) togglePart(section, state, true);
+    section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+  const stations = parts.filter((p) => p.code);
+  const line = parts.find((p) => !p.code);
+  return h('nav', { class: 'ag-route', 'aria-label': 'Jump to a part of the brief' },
+    line && h('button', { type: 'button', class: 'ag-route-stop is-line', onclick: () => go(line.id) },
+      h('span', { class: 'ag-route-dot' }, icon('route', 14)), h('span', {}, h('b', {}, 'Line'), h('small', {}, `${stations.length} stations`))),
+    stations.map((p, i) => [
+      h('span', { class: 'ag-route-belt', 'aria-hidden': 'true', style: { '--i': i } }),
+      h('button', { type: 'button', class: 'ag-route-stop', onclick: () => go(p.id), title: p.lede || p.name },
+        h('span', { class: 'ag-route-dot' }, p.code), h('span', {}, h('b', {}, p.stationName ?? p.name), h('small', {}, `${p.counts.user} from you · ${p.counts.assumed} assumed`))),
+    ]));
 }
 
 /** One topic: its title, where its value came from, the value (long ones open on a click). */
@@ -413,6 +518,10 @@ function topicTile(t, i) {
 function composerView(state, actions) {
   const input = h('textarea', { class: 'ag-compose-input', rows: 4, maxlength: 8000, placeholder: 'For example: a six-axis arm places a bearing on a shaft and a press pushes it down, one every 20 seconds…', 'aria-label': 'Describe the station', 'data-autofocus': true,
     onkeydown: (e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) send(); } });
+  // On Mock the Clarifier replays a saved conversation: its own opening description is filled in,
+  // so the brief, the documents and the build all match that saved run.
+  const opening = mockOpening(state.crew);
+  if (opening) input.value = opening.text;
   const send = () => {
     const text = input.value.trim();
     if (!text) return input.focus();
@@ -428,12 +537,14 @@ function composerView(state, actions) {
         h('div', { class: 'ag-compose-bar' },
           h('span', { class: 'ag-compose-hint' }, h('kbd', {}, '⌘'), h('kbd', {}, 'Enter'), 'to send'),
           h('button', { type: 'button', class: 'ag-btn is-primary', disabled: state.busy, onclick: send }, state.busy ? 'Reading…' : 'Start', icon('arrow-right', 16)))),
-      h('div', { class: 'ag-examples' },
-        h('span', {}, 'Try'),
-        EXAMPLES.map((ex) => h('button', { type: 'button', class: 'ag-example', onclick: () => { input.value = ex; input.focus(); } }, ex)))),
+      opening
+        ? h('p', { class: 'ag-compose-mock' }, icon('flask-conical', 13), `Filled in from the saved run “${opening.name}”: send it as it is, and every step replays that run.`)
+        : h('div', { class: 'ag-examples' },
+          h('span', {}, 'Try'),
+          EXAMPLES.map((ex) => h('button', { type: 'button', class: 'ag-example', onclick: () => { input.value = ex; input.focus(); } }, ex)))),
     h('aside', { class: 'ag-start-crew', 'aria-label': 'Who works on this' },
       h('h2', {}, 'Spec extraction crew'),
-      crewCard('message-circle-question-mark', 'Clarifier', 'Goes through 17 topics with you. Asks at most 10 questions, each with a default, and marks what it assumed.'),
+      crewCard('message-circle-question-mark', 'Clarifier', 'Goes through the line and each of its stations with you. Asks at most 10 questions (3 more per extra station), each with a default, and marks what it assumed.'),
       crewCard('scroll-text', 'Spec writer', 'Writes the station spec from the brief, lists every guess, and shows each change you ask for as a before and after.'),
       autopilotOn()
         ? h('div', { class: 'ag-start-gate is-auto' }, h('span', { class: 'ag-gate-mark' }, icon('zap', 14)), h('p', {}, h('strong', {}, 'Autopilot is on.'), ' The crew takes its suggested answers, approves the spec once its checks pass, then builds and reviews the station.'))
@@ -499,17 +610,20 @@ function clarifyView(state, actions) {
             : h('div', { class: 'ag-talk-compose' }, threadComposer(state, summary ? 'Say what to change…' : 'Add something, or ask a question…', actions.say))))));
 }
 
-/** The 17 topics as a grid of cells, lit as they are settled: the brief filling up. */
+/** Every topic as a grid of cells, lit as they are settled: the brief filling up. One row of cells per part (line, then each station). */
 function topicMap(c) {
   const counts = topicCounts(c.brief);
-  const topics = c.brief?.topics ?? [];
+  const cells = topicCells(c.brief, c.topicTitles);
+  const parts = [...new Set(cells.map((t) => t.code))];
   const pct = counts.total ? Math.round((counts.settled / counts.total) * 100) : 0;
   return h('article', { class: 'ag-map' },
     h('header', {},
       h('div', { class: 'ag-ring', style: { '--p': pct } }, h('strong', {}, String(counts.settled)), h('small', {}, `of ${counts.total}`)),
-      h('div', {}, h('strong', {}, 'Topics settled'), h('p', {}, `${c.questionsAsked ?? 0} of 10 questions asked so far`))),
-    h('ol', { class: 'ag-map-grid' }, topics.map((t) => h('li', { class: `is-${t.source}`, title: `${c.topicTitles?.[t.id] ?? t.id}: ${SOURCES[t.source]?.label ?? t.source}` },
-      h('span', {}, c.topicTitles?.[t.id] ?? t.id)))),
+      h('div', {}, h('strong', {}, 'Topics settled'), h('p', {}, `${c.questionsAsked ?? 0} of ${c.questionLimit ?? questionLimit(c.brief)} questions asked so far`))),
+    parts.map((code) => h('div', { class: 'ag-map-part' },
+      parts.length > 1 && h('small', {}, code === 'Line' ? 'The line' : code),
+      h('ol', { class: 'ag-map-grid' }, cells.filter((t) => t.code === code).map((t) => h('li', { class: `is-${t.source}`, title: `${t.fullTitle}: ${SOURCES[t.source]?.label ?? t.source}` },
+        h('span', {}, t.title)))))),
     h('div', { class: 'ag-map-key' }, ['user', 'accepted', 'assumed', 'open'].map((k) => h('span', { class: `is-${k}` }, h('i'), SOURCES[k].short))));
 }
 

@@ -4,7 +4,7 @@ judged it. Fix what the reviewer found, without breaking what already works.
 
 ## What you have
 
-- **The station:** `src/station/generated/{{SLUG}}/`, with its `spec.json` (approved: build
+- **The station:** `src/station/generated/{{FOLDER}}/`, with its `spec.json` (approved: build
   what it says, don't change it) and the builder's `NOTES.md`. It is the only folder you can
   write to (besides `verify-out/`).
 - **The review:** `/review/review.json`, the reviewer's structured answer: a verdict per
@@ -20,7 +20,8 @@ judged it. Fix what the reviewer found, without breaking what already works.
 
 ## Rules
 
-- Import only from `../../kit/*.js`, your own folder and `three`. No imported models.
+- Import only from the kit (`kit/*.js`), your own folder and `three`, as the station already
+  does. No imported models.
 - Keep the manifest's id and name. Stay within the budget (handbook section 10).
 - The reviewer can be wrong. If a problem isn't real (the screenshot doesn't show it, or the
   spec says otherwise), don't change the code for it: say why in `NOTES.md`. If a fix would
@@ -33,7 +34,7 @@ judged it. Fix what the reviewer found, without breaking what already works.
   a few screenshots. Add `--cam focus:<id> --t <seconds>` to look at what you fixed, at the
   moment the reviewer's screenshot shows. **One verify at a time.** Don't run `--review`: the
   reviewer's screenshots are taken again after you finish.
-- `npx eslint src/station/generated/{{SLUG}}` must report nothing.
+- `npx eslint src/station/generated/{{FOLDER}}` must report nothing.
 - Every check and every `code` criterion must still pass when you finish.
 
 ## Time

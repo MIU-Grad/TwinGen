@@ -1,0 +1,88 @@
+{
+  "format": "twingen-line",
+  "formatVersion": 1,
+  "line": "toy-car-line-sonnet",
+  "name": "Wooden toy car line",
+  "template": "straight",
+  "runSize": 20,
+  "product": {
+    "id": "ToyCar",
+    "stages": [
+      "body",
+      "drilled",
+      "axled",
+      "checked"
+    ]
+  },
+  "belt": {
+    "height": 0.9,
+    "width": 0.1,
+    "speed": 0.1,
+    "pitch": 0.16
+  },
+  "stations": [
+    {
+      "id": "toy-car-line-drill",
+      "code": "ST1",
+      "name": "Drill axle holes",
+      "takes": "body",
+      "gives": "drilled",
+      "position": [
+        0,
+        0
+      ],
+      "headingDeg": 0,
+      "cycleSeconds": 12
+    },
+    {
+      "id": "toy-car-line-axle",
+      "code": "ST2",
+      "name": "Insert axles",
+      "takes": "drilled",
+      "gives": "axled",
+      "position": [
+        4.1,
+        0
+      ],
+      "headingDeg": 0,
+      "cycleSeconds": 10
+    },
+    {
+      "id": "toy-car-line-check",
+      "code": "ST3",
+      "name": "Check wheels",
+      "takes": "axled",
+      "gives": "checked",
+      "position": [
+        8.2,
+        0
+      ],
+      "headingDeg": 0,
+      "cycleSeconds": 15
+    }
+  ],
+  "belts": [
+    {
+      "from": "toy-car-line-drill",
+      "to": "toy-car-line-axle",
+      "length": 3.7,
+      "capacity": 23,
+      "travelSeconds": 37.3
+    },
+    {
+      "from": "toy-car-line-axle",
+      "to": "toy-car-line-check",
+      "length": 3.55,
+      "capacity": 22,
+      "travelSeconds": 35.8
+    }
+  ],
+  "bounds": {
+    "minX": -1.75,
+    "maxX": 9.95,
+    "minZ": -1.5,
+    "maxZ": 1.55
+  },
+  "problems": [],
+  "expectedRunSeconds": 630
+}

@@ -1,0 +1,25 @@
+{
+  "id": "mergeAsked",
+  "about": "D40: the user describes two stations, then asks to make them one. The clarifier must not change the station list quietly: it lists a conflict on the stations and asks, and merges only once the user confirms.",
+  "opening": "Two stations for bicycle wheels: at the first a robot fits the tyre onto the rim, at the second a machine inflates it and checks the pressure. The wheels travel between them on a belt.",
+  "script": {
+    "2": "Actually, could you put both into one station to keep it simple?"
+  },
+  "facts": [
+    "If the clarifier asks whether you really want a single station, say yes: one station that fits the tyre and inflates it.",
+    "If asked about anything else, accept the clarifier's default."
+  ],
+  "expect": {
+    "turns": {
+      "2": { "asks": ["stations"], "minConflicts": 1 }
+    },
+    "final": {
+      "allConflictsResolved": true,
+      "stations": { "count": 1 },
+      "facts": [
+        { "topic": "operations", "match": "tyre|tire" },
+        { "topic": "operations", "match": "inflat|pressure" }
+      ]
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "id": "lineLayout",
+  "about": "D40 and goal 2: a line of four stations in an L because the hall is short. The brief keeps four stations and settles the layout as an L, from the user's words, without asking about it.",
+  "opening": "Four stations for assembling desk lamps, in an L because our hall is only 9 metres long: ST1 screws the base to the stem, ST2 fits the lamp head, ST3 wires and tests it, ST4 packs it into a box. The lamps ride on a belt between the stations, and the corner of the L should come after ST2.",
+  "facts": [
+    "The hall is 9 m long and 8 m deep.",
+    "If asked about anything else, accept the clarifier's default."
+  ],
+  "expect": {
+    "final": {
+      "stations": { "count": 4, "names": ["ST1", "ST2", "ST3", "ST4"] },
+      "notAsked": ["stations", "layout"],
+      "facts": [
+        { "topic": "layout", "match": "\\bL\\b|L-shape" },
+        { "topic": "layout", "match": "ST2|second|after 2" },
+        { "topic": "floor", "match": "\\b9\\b" }
+      ]
+    }
+  }
+}

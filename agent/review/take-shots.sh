@@ -8,7 +8,8 @@
 # <out folder>/<station-id>/ gets report.json and the PNGs. With a defect file
 # (agent/review/defects/), its edits are made to the snapshot first: a planted-defect copy for the
 # reviewer benchmark; the repo itself is never changed. Caps: 4 cores, 4 GB, 512 processes,
-# 30 minutes. Refuses to start with less than 5 GB of free memory.
+# 30 minutes. Refuses to start with less than 5 GB of free memory. REVIEW_VERIFY_ARGS (a line's
+# reviews: --review-criteria <file in the repo> --review-views 2 --run <s>) is passed to verify.
 set -euo pipefail
 
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -52,8 +53,8 @@ docker run --rm --network none \
     cd /work
     exec setpriv --reuid=node --regid=node --init-groups --inh-caps=-all --bounding-set=-all \
       env HOME=/home/node timeout --signal=TERM --kill-after=30s 30m \
-      npm run verify --silent -- "$0" --review --no-cap --t 5 --cam iso
-  ' "$ID" >"$OUT/$ID/verify.log" 2>&1 || STATUS=$?
+      npm run verify --silent -- "$0" --review --no-cap --t 5 --cam iso "${@:1}"
+  ' "$ID" ${REVIEW_VERIFY_ARGS:-} >"$OUT/$ID/verify.log" 2>&1 || STATUS=$?
 tail -n 15 "$OUT/$ID/verify.log"
 # verify exits 1 when a check fails; the screenshots are still there. Anything else is an error.
 [ "$STATUS" -le 1 ] || die "verify stopped with status $STATUS (see $OUT/$ID/verify.log)"

@@ -1,0 +1,3891 @@
+{
+  "model": "sonnet",
+  "recorded": "20261215",
+  "message": "Three stations in a straight line, left to right: drill the axle holes, insert the axles with wheels, then check the wheels and push bad cars into a bin. Cars ride loose on a 0.9 m belt.\n\nST1: I wrote ST1 as a 3.5 × 3.0 m station with a straight belt at 0.9 m. A custom drilling unit sits on the operator side, with an overhead clamp over the car. Each 12 s cycle is: car in, stop, clamp, drill hole 1, slide, drill hole 2, release, car out.\n\nPlease check these guesses:\n• The axle holes run across the car, so the drill feeds sideways from the operator side and not downwards. A downward drill would make vertical holes. The clamp presses down from above.\n• The car is 0.1 × 0.045 × 0.04 m, taken from the line's size. The holes are 4.2 mm, 0.06 m apart, 15 mm above the belt.\n• Cars stop at the drill from 0.3 m away, because at 0.1 m/s a longer run would not fit in 12 s. Each car then takes 3.2 s to arrive and 3.2 s to leave.\n• The variation is 5% on the work time only, since the 3D time cannot be shortened. The bit change is every 500 holes (about 3000 s of running) and takes 30 s.\n\nST2: I wrote the spec for ST2 Insert axles. A floor-standing SCARA robot behind the belt picks each axle with its two wheels from a tray and lowers it onto the car at hole 1 (rear), then at hole 2 (front). A force-sensing pusher presses each one home. The steps add up to exactly 10.0 s per car, so the 10 s target stands.\n\nPlease check these guesses:\n- Car size: the body is 100 × 45 × 24 mm, so the car is 40 mm wide over the wheels, as in the line spec.\n- The animation lowers each axle with its wheels already on onto the car. A real car would need a wheel fitted after the axle goes through.\n- The robot stands on its own column on the floor, not on a table. The tray stands on a small table.\n- A stop pin beside the belt stops the car at the work position.\n- A jam stops the station about once in 50 cars for 30 s.\n\nST3: I wrote the ST3 Check wheels spec: a camera on a bracket over the belt, a pneumatic paddle on the front side, and a reject bin with a short chute at the back. Each car takes 15 s: 5 s in, 5 s checking, 5 s out. Guesses worth checking:\n• The belt stops under the camera while it works. Both belt side rails have a 0.2 m gap at the work position so a car can be pushed off.\n• The ports are 0.45 m either side of the work position, so each belt move takes 4.7 s at 0.1 m/s.\n• The 3D demo makes the second car miss a wheel so you can see the push; the simulation uses 5%.\n• I gave the car 6 mm wheels and 46 mm overall width (axle ends stick out 3 mm) so every detail is big enough to show.",
+  "repairs": 4,
+  "costUsd": 1.492,
+  "ms": 692287,
+  "calls": [
+    {
+      "what": "line write",
+      "costUsd": 0.055114,
+      "ms": 7692
+    },
+    {
+      "what": "ST1 write",
+      "costUsd": 0.545138,
+      "ms": 229875
+    },
+    {
+      "what": "ST1 repair",
+      "costUsd": 0.066563,
+      "ms": 11227
+    },
+    {
+      "what": "ST1 repair",
+      "costUsd": 0.058945,
+      "ms": 3316
+    },
+    {
+      "what": "ST1 repair",
+      "costUsd": 0.056153,
+      "ms": 1804
+    },
+    {
+      "what": "ST2 write",
+      "costUsd": 0.355245,
+      "ms": 239937
+    },
+    {
+      "what": "ST3 write",
+      "costUsd": 0.287655,
+      "ms": 189763
+    },
+    {
+      "what": "ST3 repair",
+      "costUsd": 0.067193,
+      "ms": 8673
+    }
+  ],
+  "line": {
+    "format": "twingen-line-spec",
+    "formatVersion": 1,
+    "meta": {
+      "id": "toy-car-line",
+      "name": "Wooden toy car line",
+      "summary": "Wooden toy cars get two axle holes drilled, axles with wheels pushed in, and a camera check that sends cars with missing wheels to a bin.",
+      "status": "draft",
+      "revision": 1,
+      "units": {
+        "length": "m",
+        "time": "s"
+      }
+    },
+    "product": {
+      "id": "ToyCar",
+      "name": "Wooden toy car",
+      "description": "A small wooden toy car with a light wood body, two steel axles and four wooden wheels. It rides loose on the belt in a cradle-shaped seat.",
+      "size": [
+        0.1,
+        0.045,
+        0.04
+      ],
+      "carrier": null,
+      "stages": [
+        {
+          "stage": "body",
+          "description": "Plain wooden car body, no holes."
+        },
+        {
+          "stage": "drilled",
+          "description": "Body with two axle holes drilled through."
+        },
+        {
+          "stage": "axled",
+          "description": "Body with two axles and four wheels fitted."
+        },
+        {
+          "stage": "checked",
+          "description": "Finished car with all four wheels checked and good."
+        }
+      ],
+      "looks": [
+        "Body: natural untreated light wood.",
+        "Wheels: wooden, 30 mm across.",
+        "Axles: 4 mm steel rods, showing at the wheel ends."
+      ]
+    },
+    "stations": [
+      {
+        "id": "toy-car-line-drill",
+        "code": "ST1",
+        "name": "Drill axle holes",
+        "does": "Clamps the car body and drills two axle holes through it.",
+        "takes": "body",
+        "gives": "drilled"
+      },
+      {
+        "id": "toy-car-line-axle",
+        "code": "ST2",
+        "name": "Insert axles",
+        "does": "A robot pushes two axles with wheels into the two holes.",
+        "takes": "drilled",
+        "gives": "axled"
+      },
+      {
+        "id": "toy-car-line-check",
+        "code": "ST3",
+        "name": "Check wheels",
+        "does": "A camera checks all four wheels and pushes cars with a missing wheel into a bin.",
+        "takes": "axled",
+        "gives": "checked"
+      }
+    ],
+    "layout": {
+      "template": "straight",
+      "gap": 0.6,
+      "radius": 0.8,
+      "aisle": 1.2,
+      "floor": null
+    },
+    "belt": {
+      "height": 0.9,
+      "width": 0.1,
+      "speed": 0.1,
+      "pitch": 0.16
+    },
+    "runSize": 20,
+    "assumptions": [
+      {
+        "id": "beltWidth",
+        "text": "The belt is 10 cm wide, a little wider than the 4.5 cm car, so it sits steady in its seat. Car size is a default since none was given.",
+        "refs": [
+          "/belt/width",
+          "/product/size"
+        ],
+        "confirmed": false
+      },
+      {
+        "id": "stagesAssumed",
+        "text": "The car goes through four stages: plain body, drilled, axled, and checked. Bad cars leave at the bin instead of continuing.",
+        "refs": [
+          "/product/stages"
+        ],
+        "confirmed": false
+      },
+      {
+        "id": "looksAssumed",
+        "text": "Light natural wood body, wooden wheels and visible steel axle ends.",
+        "refs": [
+          "/product/looks"
+        ],
+        "confirmed": false
+      },
+      {
+        "id": "layoutAssumed",
+        "text": "The line is straight, left to right, with no turn.",
+        "refs": [
+          "/layout/template"
+        ],
+        "confirmed": false
+      },
+      {
+        "id": "floorAssumed",
+        "text": "No floor limit was given, so none is set.",
+        "refs": [
+          "/layout/floor"
+        ],
+        "confirmed": false
+      },
+      {
+        "id": "transferAssumed",
+        "text": "The belt is 0.9 m high and moves at 0.1 m/s, with 0.6 m between stations, room for one car.",
+        "refs": [
+          "/belt/height",
+          "/belt/speed",
+          "/layout/gap"
+        ],
+        "confirmed": false
+      },
+      {
+        "id": "runAssumed",
+        "text": "One run is 20 cars.",
+        "refs": [
+          "/runSize"
+        ],
+        "confirmed": false
+      }
+    ]
+  },
+  "stations": [
+    {
+      "id": "toy-car-line-drill",
+      "code": "ST1",
+      "spec": {
+        "format": "twingen-station-spec",
+        "formatVersion": 1,
+        "meta": {
+          "id": "toy-car-line-drill",
+          "code": "ST1",
+          "name": "Drill axle holes",
+          "summary": "A clamp holds each wooden toy car on the belt while a drill makes the two axle holes through its body.",
+          "status": "draft",
+          "revision": 1,
+          "line": {
+            "id": "toy-car-line",
+            "name": "Wooden toy car line",
+            "order": 1
+          },
+          "color": "#8a5a2b",
+          "units": {
+            "length": "m",
+            "time": "s",
+            "angle": "deg"
+          },
+          "notes": [
+            "Station 1 of 3 of the Wooden toy car line; takes plain bodies, gives drilled bodies."
+          ]
+        },
+        "layout": {
+          "footprint": {
+            "shape": "rectangle",
+            "center": [
+              0,
+              0
+            ],
+            "size": [
+              3.5,
+              3
+            ]
+          },
+          "maxHeight": 3.34,
+          "flowDirection": "+X",
+          "operatorSide": "+Z",
+          "workPosition": [
+            0,
+            0.9,
+            0
+          ],
+          "ports": {
+            "input": {
+              "at": [
+                -0.3,
+                0.9,
+                0
+              ],
+              "edge": [
+                -1.75,
+                0.9,
+                0
+              ],
+              "details": [
+                "Where a plain car stops on the belt before it is worked on."
+              ]
+            },
+            "output": {
+              "at": [
+                0.3,
+                0.9,
+                0
+              ],
+              "edge": [
+                1.75,
+                0.9,
+                0
+              ],
+              "details": [
+                "Where the drilled car stops on the belt after it leaves the drill."
+              ]
+            }
+          },
+          "zones": [
+            {
+              "id": "Walkway",
+              "name": "Operator walkway",
+              "x": [
+                -1.75,
+                1.75
+              ],
+              "z": [
+                0.9,
+                1.5
+              ]
+            },
+            {
+              "id": "DrillZone",
+              "name": "Drilling area",
+              "x": [
+                -0.4,
+                0.4
+              ],
+              "z": [
+                -0.3,
+                0.55
+              ]
+            }
+          ],
+          "details": [
+            "The belt runs along the centre line (z = 0) at 0.9 m; the work position is at x = 0.",
+            "The drilling unit stands on the operator side (front) of the belt; the clamp stand is behind the belt.",
+            "The control panel stands at the front left beside the walkway; the stack light at the rear right; the sign at the back."
+          ]
+        },
+        "products": [
+          {
+            "id": "ToyCar",
+            "name": "Wooden toy car",
+            "description": "A small wooden toy car with a light wood body, later two steel axles and four wooden wheels. It rides loose on the belt, held in its seat by the belt's side rails.",
+            "size": [
+              0.1,
+              0.045,
+              0.04
+            ],
+            "madeHere": false,
+            "arrives": {
+              "stage": "body",
+              "description": "Plain wooden car body, no holes."
+            },
+            "leaves": {
+              "stage": "drilled",
+              "description": "Body with two axle holes drilled through."
+            },
+            "frame": {
+              "description": "Car space: origin at the bottom centre of the car on the belt top; +X along the belt (the car's length), +Z across the car (its width), +Y up. The car never turns.",
+              "originAtWork": [
+                0,
+                0.9,
+                0
+              ]
+            },
+            "parts": [
+              {
+                "id": "CarBody",
+                "name": "Car body",
+                "size": [
+                  0.1,
+                  0.045,
+                  0.04
+                ],
+                "looks": "Natural untreated light wood (about #d9b27c), softly rounded edges, slightly darker wood-grain stripes along its length. Two dark 4.2 mm axle holes appear on both side faces once drilled.",
+                "handledHere": false,
+                "start": {
+                  "place": "assembled",
+                  "at": [
+                    0,
+                    0.0225,
+                    0
+                  ]
+                },
+                "end": {
+                  "place": "assembled",
+                  "at": [
+                    0,
+                    0.0225,
+                    0
+                  ]
+                },
+                "details": [
+                  "Origin: the centre of the body; its bounding box runs from [-0.05, -0.0225, -0.02] to [0.05, 0.0225, 0.02] (part axes).",
+                  "The body is drilled in place and never lifted; it rests on the belt.",
+                  "Axle holes: run along Z through the full width, at x = -0.03 and x = +0.03 and 0.015 m above the belt (y = 0.015 in car space), 4.2 mm wide, 0.06 m apart.",
+                  "Holes are drawn as dark cylinders of 4.2 mm across just inside each side face; hole 1 (x = -0.03) appears when its drilling ends, hole 2 (x = +0.03) likewise."
+                ]
+              }
+            ]
+          }
+        ],
+        "equipment": [
+          {
+            "id": "StationBase",
+            "name": "Floor slab",
+            "kind": "floor",
+            "kit": "createStationBase",
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "size": [
+              3.5,
+              0.02,
+              3
+            ],
+            "options": {
+              "bounds": {
+                "minX": -1.75,
+                "maxX": 1.75,
+                "minZ": -1.5,
+                "maxZ": 1.5
+              },
+              "walkwayZ": 0.9
+            },
+            "details": [
+              "Epoxy slab with a yellow walkway line and a 2 m wire-mesh fence along the back (the kit draws both)."
+            ]
+          },
+          {
+            "id": "StationBelt",
+            "name": "Car belt",
+            "kind": "beltConveyor",
+            "kit": "createLineConveyor",
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "size": [
+              3.5,
+              0.93,
+              0.14
+            ],
+            "options": {
+              "beltHeight": 0.9,
+              "width": 0.1
+            },
+            "details": [
+              "Straight belt along X from x = -1.75 to x = +1.75, belt top at 0.9 m, 0.1 m wide, moving at 0.1 m/s.",
+              "Side rails 0.03 m high stand just outside the belt edges (z up to ±0.07); they hold each car in its seat."
+            ]
+          },
+          {
+            "id": "StationSign",
+            "name": "Station sign",
+            "kind": "sign",
+            "kit": "createStationSign",
+            "position": [
+              0,
+              0,
+              -1.05
+            ],
+            "size": [
+              2,
+              3.33,
+              0.08
+            ],
+            "options": {
+              "code": "ST1",
+              "title": "Drill axle holes",
+              "color": "#8a5a2b"
+            }
+          },
+          {
+            "id": "ControlPanel",
+            "name": "Operator panel (HMI)",
+            "kind": "controlPanel",
+            "kit": "createControlPanel",
+            "position": [
+              -1.3,
+              0,
+              1.05
+            ],
+            "yaw": 17.2,
+            "size": [
+              0.68,
+              1.44,
+              0.46
+            ],
+            "details": [
+              "Pedestal with a live screen; see states.panel for what it shows."
+            ]
+          },
+          {
+            "id": "StackLight",
+            "name": "Stack light",
+            "kind": "stackLight",
+            "kit": "createStackLight",
+            "position": [
+              1.4,
+              0,
+              -0.6
+            ],
+            "size": [
+              0.12,
+              2.11,
+              0.12
+            ]
+          },
+          {
+            "id": "DrillUnit",
+            "name": "Drilling unit",
+            "kind": "custom",
+            "position": [
+              0,
+              0,
+              0.35
+            ],
+            "size": [
+              0.8,
+              1,
+              0.4
+            ],
+            "details": [
+              "All coordinates below are in the station frame (x along the belt, y up, z towards the operator).",
+              "Cabinet: blue box (machineBlue), x -0.4 to 0.4, y 0 to 0.75, z 0.15 to 0.55, with a dark panel on its front face (z = 0.55).",
+              "Top plate: grey box, x -0.4 to 0.4, y 0.75 to 0.78, z 0.15 to 0.55.",
+              "Two X rails: chrome bars 0.02 wide and 0.02 high along X, x -0.38 to 0.38, y 0.78 to 0.80, centred at z = 0.22 and z = 0.48.",
+              "Carriage: grey box 0.14 (x) × 0.065 (y) × 0.40 (z), y 0.80 to 0.865, z 0.15 to 0.55, riding on the rails. It parks at x = -0.20 and slides to x = -0.03 for hole 1 and x = +0.03 for hole 2.",
+              "Spindle head (slides forward and back along Z by 0.14 m on the carriage; the positions are with the head fully forward, in the drilling position): a saddle box 0.06 wide, 0.01 high, y 0.865 to 0.875, z 0.08 to 0.38; a grey spindle housing cylinder along Z, radius 0.04, axis at y = 0.915 and x = the carriage x, z 0.08 to 0.22; a blue motor cylinder, radius 0.04, z 0.22 to 0.38.",
+              "Chuck: steel cylinder along Z, radius 0.015, z 0.04 to 0.08.",
+              "Drill bit: steel cylinder along Z, 4.2 mm across (radius 0.0021), 0.07 m long, z -0.03 to 0.04, with a cone tip and a bright 1.5 mm stripe along it so the turning shows. Fully forward the tip is 0.01 m beyond the car's back face; fully back (head shifted 0.14 m towards +Z) the tip is at z = 0.11, 0.09 m in front of the car.",
+              "Motion: the head feeds forward through the car in 1.2 s with the bit turning, and returns in 0.6 s. The carriage moves between holes in 0.5 s with the head back.",
+              "The head never overlaps the belt's side rails (they end at z = 0.07; the chuck's front is at z = 0.04 only inside the car's width)."
+            ],
+            "tools": [
+              {
+                "id": "DrillBit",
+                "name": "4.2 mm drill bit",
+                "kind": "custom",
+                "details": [
+                  "Twist drill 4.2 mm across, 0.07 m long, in the chuck of the spindle head."
+                ]
+              }
+            ],
+            "home": {
+              "x": -0.2,
+              "y": 0.915,
+              "z": 0.11,
+              "yaw": 0
+            }
+          },
+          {
+            "id": "ClampStand",
+            "name": "Clamp stand",
+            "kind": "custom",
+            "position": [
+              0,
+              0,
+              -0.26
+            ],
+            "size": [
+              0.2,
+              1.1,
+              0.08
+            ],
+            "details": [
+              "Coordinates in the station frame.",
+              "Base plate: dark grey box 0.2 (x) × 0.02 (y) × 0.08 (z), x -0.1 to 0.1, y 0 to 0.02, z -0.30 to -0.22.",
+              "Post: yellow box 0.06 (x) × 1.08 (y) × 0.06 (z), x -0.03 to 0.03, y 0.02 to 1.10, z -0.28 to -0.22. Its front face (z = -0.22) carries the clamp head's arm.",
+              "Two small bolt heads (8 mm) at each end of the base plate, on top."
+            ]
+          },
+          {
+            "id": "ClampHead",
+            "name": "Pneumatic clamp",
+            "kind": "custom",
+            "position": [
+              0,
+              1,
+              -0.095
+            ],
+            "size": [
+              0.06,
+              0.18,
+              0.25
+            ],
+            "details": [
+              "Origin at y = 1.0 (not on the floor); it hangs from the clamp stand's post. Coordinates in the station frame.",
+              "Arm: grey box 0.06 (x) × 0.04 (y) × 0.25 (z), y 1.06 to 1.10, z -0.22 to 0.03, fixed on the post's front face.",
+              "Cylinder body: blue cylinder, radius 0.02, vertical, y 1.10 to 1.18, centred at x = 0, z = 0.",
+              "Piston rod: chrome cylinder, radius 0.006, vertical at x = 0, z = 0, from the cylinder down to the pad.",
+              "Pad: black rubber box 0.05 (x) × 0.012 (y) × 0.03 (z) at x = 0, z = 0. Open, its underside is at y = 1.0, 0.055 m above the car's top (0.945). Closed, its underside rests on the car's roof at y = 0.945 (the rod then shows 0.055 m longer).",
+              "Clamp stroke takes 0.6 s down and 0.5 s up, as the process steps say."
+            ],
+            "tools": [
+              {
+                "id": "ClampPad",
+                "name": "Clamp pad",
+                "kind": "custom",
+                "details": [
+                  "Black rubber pad 0.05 × 0.012 × 0.03 m that presses on the roof of the car."
+                ]
+              }
+            ]
+          }
+        ],
+        "process": {
+          "summary": "A car rolls in from the left and stops at the drill. The overhead clamp presses it onto the belt, the drill feeds through it for hole 1, slides along and drills hole 2. The clamp releases and the car rolls on to the right.",
+          "recipes": {
+            "conveyorTravel": {
+              "kit": "trapezoidTravel",
+              "speed": 0.1,
+              "ramp": 0.2
+            }
+          },
+          "steps": [
+            {
+              "id": "car-in",
+              "phase": "intake",
+              "state": "INFEED",
+              "name": "Car rolling in to the drill",
+              "action": "conveyorTravel",
+              "distance": 0.3,
+              "duration": 3.2,
+              "equipment": [
+                "StationBelt"
+              ],
+              "status": {
+                "belt": "RUNNING",
+                "clamp": "OPEN",
+                "drill": "PARKED",
+                "holes": 0
+              }
+            },
+            {
+              "id": "car-stop",
+              "phase": "intake",
+              "state": "INFEED",
+              "name": "Car stopped at the drill",
+              "action": "stop",
+              "duration": 0.4,
+              "equipment": [
+                "StationBelt"
+              ],
+              "status": {
+                "belt": "STOPPED"
+              }
+            },
+            {
+              "id": "clamp",
+              "phase": "work",
+              "state": "CLAMPING",
+              "name": "Clamp car on belt",
+              "action": "custom",
+              "duration": 0.6,
+              "equipment": [
+                "ClampHead",
+                "DrillUnit"
+              ],
+              "tool": "ClampPad",
+              "status": {
+                "clamp": "CLOSING"
+              },
+              "details": [
+                "The pad comes down onto the car's roof; at the same time the drill carriage slides from its park position to hole 1 (x = -0.03). The clamp shows CLAMPED when the step ends."
+              ]
+            },
+            {
+              "id": "drill-1",
+              "phase": "work",
+              "state": "DRILLING",
+              "name": "Drilling hole 1 of 2",
+              "action": "custom",
+              "duration": 1.2,
+              "equipment": [
+                "DrillUnit"
+              ],
+              "tool": "DrillBit",
+              "part": "CarBody",
+              "status": {
+                "clamp": "CLAMPED",
+                "drill": "CUTTING"
+              },
+              "details": [
+                "The turning bit feeds from z = 0.11 to z = -0.03, through the car at x = -0.03. The hole counter goes to 1 at the end."
+              ]
+            },
+            {
+              "id": "retract-1",
+              "phase": "work",
+              "state": "DRILLING",
+              "name": "Drill backing out of hole 1",
+              "action": "custom",
+              "duration": 0.6,
+              "equipment": [
+                "DrillUnit"
+              ],
+              "tool": "DrillBit",
+              "status": {
+                "drill": "RETRACTING"
+              }
+            },
+            {
+              "id": "move-x",
+              "phase": "work",
+              "state": "DRILLING",
+              "name": "Drill sliding to hole 2",
+              "action": "custom",
+              "duration": 0.5,
+              "equipment": [
+                "DrillUnit"
+              ],
+              "status": {
+                "drill": "SLIDING"
+              },
+              "details": [
+                "The carriage slides from x = -0.03 to x = +0.03 with the bit fully back."
+              ]
+            },
+            {
+              "id": "drill-2",
+              "phase": "work",
+              "state": "DRILLING",
+              "name": "Drilling hole 2 of 2",
+              "action": "custom",
+              "duration": 1.2,
+              "equipment": [
+                "DrillUnit"
+              ],
+              "tool": "DrillBit",
+              "part": "CarBody",
+              "status": {
+                "drill": "CUTTING"
+              },
+              "details": [
+                "Same feed as hole 1, at x = +0.03. The hole counter goes to 2 at the end."
+              ]
+            },
+            {
+              "id": "retract-2",
+              "phase": "work",
+              "state": "DRILLING",
+              "name": "Drill backing out of hole 2",
+              "action": "custom",
+              "duration": 0.6,
+              "equipment": [
+                "DrillUnit"
+              ],
+              "tool": "DrillBit",
+              "status": {
+                "drill": "RETRACTING"
+              }
+            },
+            {
+              "id": "release",
+              "phase": "work",
+              "state": "CLAMPING",
+              "name": "Release clamp",
+              "action": "custom",
+              "duration": 0.5,
+              "equipment": [
+                "ClampHead",
+                "DrillUnit"
+              ],
+              "tool": "ClampPad",
+              "status": {
+                "clamp": "OPENING",
+                "drill": "PARKED"
+              },
+              "details": [
+                "The pad rises; at the same time the carriage slides back to its park position at x = -0.20, clear of both holes. The clamp shows OPEN when the step ends."
+              ]
+            },
+            {
+              "id": "car-out",
+              "phase": "output",
+              "state": "OUTPUT",
+              "name": "Drilled car leaving",
+              "action": "conveyorTravel",
+              "distance": 0.3,
+              "duration": 3.2,
+              "equipment": [
+                "StationBelt"
+              ],
+              "status": {
+                "belt": "RUNNING",
+                "clamp": "OPEN"
+              }
+            }
+          ],
+          "details": [
+            "The clamp holds the car the whole time the drill is in it.",
+            "The cars counter goes up when the car has left, at the end of the last step."
+          ]
+        },
+        "states": {
+          "list": [
+            {
+              "id": "IDLE",
+              "meaning": "Stopped, waiting for Start.",
+              "color": "#f2a516"
+            },
+            {
+              "id": "INFEED",
+              "meaning": "A car is rolling in and stopping at the drill.",
+              "color": "#4fb3e8"
+            },
+            {
+              "id": "CLAMPING",
+              "meaning": "The clamp is closing on, or opening from, the car.",
+              "color": "#d6e4ec"
+            },
+            {
+              "id": "DRILLING",
+              "meaning": "The drill is cutting, backing out or sliding to the next hole.",
+              "color": "#5d8de0"
+            },
+            {
+              "id": "OUTPUT",
+              "meaning": "The drilled car is leaving.",
+              "color": "#39c46a"
+            },
+            {
+              "id": "WAITING",
+              "meaning": "No car offered by the belt before the station.",
+              "color": "#f2a516",
+              "lineOnly": true
+            },
+            {
+              "id": "HOLDING",
+              "meaning": "Finished, but the next station is not ready for the car.",
+              "color": "#f2a516",
+              "lineOnly": true
+            }
+          ],
+          "status": [
+            {
+              "key": "state",
+              "name": "Process State",
+              "type": "state"
+            },
+            {
+              "key": "step",
+              "name": "Current Step",
+              "type": "text"
+            },
+            {
+              "key": "unit",
+              "name": "Car",
+              "type": "text",
+              "meaning": "Serial of the car at the station (C-0001…), or — when empty."
+            },
+            {
+              "key": "belt",
+              "name": "Belt",
+              "type": "text",
+              "values": [
+                "STOPPED",
+                "RUNNING"
+              ]
+            },
+            {
+              "key": "clamp",
+              "name": "Clamp",
+              "type": "text",
+              "values": [
+                "OPEN",
+                "CLOSING",
+                "CLAMPED",
+                "OPENING"
+              ]
+            },
+            {
+              "key": "drill",
+              "name": "Drill",
+              "type": "text",
+              "values": [
+                "PARKED",
+                "SLIDING",
+                "CUTTING",
+                "RETRACTING"
+              ]
+            },
+            {
+              "key": "holes",
+              "name": "Holes drilled",
+              "type": "count",
+              "meaning": "Holes drilled in the car at the station, 0 to 2."
+            },
+            {
+              "key": "holeTotal",
+              "name": "Holes per car",
+              "type": "count",
+              "meaning": "Always 2."
+            },
+            {
+              "key": "completed",
+              "name": "Cars completed",
+              "type": "count"
+            },
+            {
+              "key": "cycles",
+              "name": "Machine cycles",
+              "type": "count"
+            },
+            {
+              "key": "speed",
+              "name": "Speed",
+              "type": "number",
+              "meaning": "Playback speed: 1, 2 or 10."
+            }
+          ],
+          "panel": {
+            "title": "ST1 · DRILL AXLE HOLES",
+            "rows": [
+              {
+                "label": "Car",
+                "show": "{unit}"
+              },
+              {
+                "label": "Clamp",
+                "show": "{clamp}"
+              },
+              {
+                "label": "Drill",
+                "show": "{drill}"
+              },
+              {
+                "label": "Holes drilled",
+                "show": "{holes} / {holeTotal}"
+              },
+              {
+                "label": "Cars done",
+                "show": "{completed}"
+              }
+            ],
+            "bar": {
+              "value": "holes",
+              "total": "holeTotal",
+              "label": "Holes {holes}/{holeTotal}   ·   Speed {speed}×"
+            }
+          },
+          "sidebar": [
+            {
+              "label": "Process State",
+              "show": "{state}"
+            },
+            {
+              "label": "Current Step",
+              "show": "{step}"
+            },
+            {
+              "label": "Car",
+              "show": "{unit}"
+            },
+            {
+              "label": "Belt",
+              "show": "{belt}"
+            },
+            {
+              "label": "Clamp",
+              "show": "{clamp}"
+            },
+            {
+              "label": "Drill",
+              "show": "{drill}"
+            },
+            {
+              "label": "Holes Drilled",
+              "show": "{holes} / {holeTotal}"
+            },
+            {
+              "label": "Cars Completed",
+              "show": "{completed}"
+            },
+            {
+              "label": "Machine Cycles",
+              "show": "{cycles}"
+            }
+          ],
+          "stackLight": {
+            "off": "Stopped",
+            "run": "Running",
+            "wait": "WAITING or HOLDING",
+            "alarm": "Not shown in 3D; the bit change is only in the simulation"
+          }
+        },
+        "connections": {
+          "upstream": null,
+          "downstream": {
+            "station": "toy-car-line-axle",
+            "name": "ST2 · Insert axles",
+            "stage": "drilled"
+          },
+          "interface": {
+            "kind": "beltConveyor",
+            "height": 0.9,
+            "options": {
+              "width": 0.1,
+              "speed": 0.1
+            },
+            "details": [
+              "Cars ride loose on the belt, which moves at 0.1 m/s; the line joins stations with a 0.6 m belt that holds one car."
+            ]
+          },
+          "handshake": "One car at a time. The station takes a car only when the line releases one (otherwise WAITING) and sends it on only when the belt to ST2 has room (otherwise HOLDING).",
+          "standAlone": "Alone, a new plain car body appears on the belt at the input port every cycle, and the drilled car is removed at the output port. Cars are numbered C-0001, C-0002, …"
+        },
+        "kpis": [
+          {
+            "id": "unitInterval",
+            "name": "Car-to-car time",
+            "unit": "s",
+            "target": 12,
+            "headline": true,
+            "how": "Time between two drilled cars leaving the station."
+          },
+          {
+            "id": "throughput",
+            "name": "Cars per hour",
+            "unit": "1/h",
+            "target": 300,
+            "headline": true,
+            "how": "3600 ÷ the car-to-car time. The belt brings one car about every 15 s (240 per hour), so the drill is not the limit."
+          },
+          {
+            "id": "drillBusy",
+            "name": "Drill utilisation",
+            "unit": "fraction",
+            "target": 0.43,
+            "how": "Time per car with the clamp and drill working (5.2 s) ÷ the car-to-car time (12 s)."
+          },
+          {
+            "id": "holesPerCar",
+            "name": "Holes drilled per car",
+            "unit": "count",
+            "target": 2,
+            "headline": true,
+            "how": "Holes drilled in each car before it leaves."
+          }
+        ],
+        "acceptance": [
+          {
+            "id": "AC-unit-interval",
+            "text": "A drilled car leaves every 12.0 s ±10%.",
+            "checkedBy": "code",
+            "check": {
+              "kind": "unitInterval",
+              "counter": "completed",
+              "target": 12,
+              "tolerance": 0.1
+            }
+          },
+          {
+            "id": "AC-work-time",
+            "text": "Clamping and drilling take 5.2 s per car ±10%.",
+            "checkedBy": "code",
+            "check": {
+              "kind": "stateTime",
+              "states": [
+                "CLAMPING",
+                "DRILLING"
+              ],
+              "counter": "completed",
+              "target": 5.2,
+              "tolerance": 0.1
+            }
+          },
+          {
+            "id": "AC-order",
+            "text": "The car is clamped, hole 1 is drilled, hole 2 is drilled, then the clamp releases.",
+            "checkedBy": "code",
+            "check": {
+              "kind": "stepOrder",
+              "contains": [
+                "Clamp car",
+                "Drilling hole 1",
+                "Drilling hole 2",
+                "Release clamp"
+              ]
+            }
+          },
+          {
+            "id": "AC-holes",
+            "text": "Both axle holes are drilled in every car.",
+            "checkedBy": "code",
+            "check": {
+              "kind": "statusReaches",
+              "field": "holes",
+              "value": 2
+            }
+          },
+          {
+            "id": "AC-states",
+            "text": "The station shows each of its working states.",
+            "checkedBy": "code",
+            "check": {
+              "kind": "statesSeen",
+              "states": [
+                "INFEED",
+                "CLAMPING",
+                "DRILLING",
+                "OUTPUT"
+              ]
+            }
+          },
+          {
+            "id": "AC-automatic",
+            "text": "The automatic checks pass: every object named, nothing below the floor or outside the footprint, no invalid positions.",
+            "checkedBy": "code",
+            "check": {
+              "kind": "automaticChecks"
+            }
+          },
+          {
+            "id": "AC-names",
+            "text": "Every machine, tool, product and part in this spec is an object of the same name in the scene.",
+            "checkedBy": "code",
+            "check": {
+              "kind": "objectNames"
+            }
+          },
+          {
+            "id": "AC-budget",
+            "text": "At most 60,000 triangles and 600 meshes at the busiest moment.",
+            "checkedBy": "code",
+            "check": {
+              "kind": "budget",
+              "triangles": 60000,
+              "meshes": 600
+            }
+          },
+          {
+            "id": "AC-placement",
+            "text": "The car body stays within 5 mm of its place on the belt.",
+            "checkedBy": "code",
+            "check": {
+              "kind": "partPlacement",
+              "parts": [
+                "CarBody"
+              ],
+              "tolerance": 0.005
+            }
+          },
+          {
+            "id": "AC-holes-look",
+            "text": "Both holes go straight through the car, 0.06 m apart and at the same height, and show as dark round holes in the light wood.",
+            "checkedBy": "reviewer",
+            "views": [
+              "focus:ToyCar",
+              "front"
+            ],
+            "times": [
+              8.7
+            ]
+          },
+          {
+            "id": "AC-clamp-look",
+            "text": "The clamp pad presses on the car's roof while the drill cuts, and lifts before the car moves.",
+            "checkedBy": "reviewer",
+            "views": [
+              "focus:ClampHead",
+              "right"
+            ],
+            "times": [
+              5,
+              7.2,
+              9.5
+            ]
+          },
+          {
+            "id": "AC-drill-look",
+            "text": "The drilling unit is a blue cabinet with a slide, a spindle head with motor and a thin bit that reaches through the car.",
+            "checkedBy": "reviewer",
+            "views": [
+              "focus:DrillUnit",
+              "iso"
+            ],
+            "times": [
+              5,
+              7.2
+            ]
+          }
+        ],
+        "simulation": {
+          "resources": [
+            {
+              "id": "drill",
+              "equipment": [
+                "DrillUnit",
+                "ClampHead",
+                "StationBelt"
+              ],
+              "capacity": 1
+            }
+          ],
+          "phases": [
+            {
+              "phase": "intake",
+              "resource": "drill",
+              "distribution": "fixed",
+              "min": 3.6,
+              "typical": 3.6,
+              "max": 3.6
+            },
+            {
+              "phase": "work",
+              "resource": "drill",
+              "distribution": "triangular",
+              "min": 5.2,
+              "typical": 5.2,
+              "max": 5.46
+            },
+            {
+              "phase": "output",
+              "resource": "drill",
+              "distribution": "fixed",
+              "min": 3.2,
+              "typical": 3.2,
+              "max": 3.2
+            }
+          ],
+          "breakdowns": [
+            {
+              "resource": "drill",
+              "name": "Bit change",
+              "mtbf": 3000,
+              "mttr": 30
+            }
+          ],
+          "scrapRate": 0,
+          "details": [
+            "Times are for the station in a line. One car is held from intake to output, so all phases use the same resource.",
+            "A bit change every 500 holes is 250 cars, about 3000 s of running."
+          ]
+        },
+        "assumptions": [
+          {
+            "id": "A-variation",
+            "text": "The clamp and drill work varies by 5%, between 5.2 s and 5.46 s per car. The 3D cycle always shows 5.2 s.",
+            "refs": [
+              "/simulation/phases/1"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-bit-change",
+            "text": "The drill bit is changed every 500 holes (about every 250 cars, 3000 s of running) and the change takes 30 s. It is only in the simulation, not shown in 3D.",
+            "refs": [
+              "/simulation/breakdowns/0"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-scrap",
+            "text": "No cars are rejected at this station, and every car takes the same path.",
+            "refs": [
+              "/simulation/scrapRate"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-cycle",
+            "text": "The station's 12 s per car is made of 3.6 s coming in, 5.2 s clamping and drilling, and 3.2 s leaving at 0.1 m/s. This is under the 15 s belt rate.",
+            "refs": [
+              "/process/steps",
+              "/kpis/0"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-machine",
+            "text": "I designed the drilling unit (blue cabinet, X slide, spindle head with a 4.2 mm bit) and an overhead pneumatic clamp myself. The clamp is on a stand behind the belt, since no machine details were given.",
+            "refs": [
+              "/equipment/5",
+              "/equipment/6",
+              "/equipment/7"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-supply",
+            "text": "Cars ride loose on the belt between its side rails. There is no cradle or tray at this station.",
+            "refs": [
+              "/products/0/description",
+              "/equipment/1"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-looks",
+            "text": "The body is light natural wood. The holes are drawn as dark cylinders 4.2 mm across, which is slightly larger than a bare 4 mm axle.",
+            "refs": [
+              "/products/0/parts/0/looks",
+              "/products/0/parts/0/details"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-space",
+            "text": "The station is 3.5 m wide and 3.0 m deep. The walkway and control panel are at the front, and the fence and sign are at the back.",
+            "refs": [
+              "/layout/footprint",
+              "/equipment/3"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-controls",
+            "text": "The panel, side card and stack light show the state, step, hole count and car count. The stack light's alarm is not used.",
+            "refs": [
+              "/states/panel",
+              "/states/stackLight"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-standalone",
+            "text": "Alone, a new plain car appears at the input every cycle, and the drilled car is removed at the output.",
+            "refs": [
+              "/connections/standAlone"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-supply-cradle",
+            "text": "The brief said bodies arrive in a cradle with no tray. I show this as the car riding loose in its seat between the belt's side rails, so no tray or cradle object is drawn.",
+            "refs": [
+              "/products/0/description",
+              "/products/0/parts/0/start"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-transport",
+            "text": "The belt brings the car in from the left at 0.1 m/s and stops it at the drill; after drilling it rolls out to the right. Each move is 0.3 m and takes 3.2 s.",
+            "refs": [
+              "/layout/ports",
+              "/process/recipes"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-mustshow",
+            "text": "The things checked by eye are: both holes go straight through, with the same spacing and height, and the clamp holds the car while drilling.",
+            "refs": [
+              "/acceptance/10",
+              "/acceptance/11"
+            ],
+            "confirmed": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "toy-car-line-axle",
+      "code": "ST2",
+      "spec": {
+        "format": "twingen-station-spec",
+        "formatVersion": 1,
+        "meta": {
+          "id": "toy-car-line-axle",
+          "code": "ST2",
+          "name": "Insert axles",
+          "summary": "A SCARA robot picks two axles with wheels from a tray, lowers each onto the stopped toy car at its hole, and a force-sensing pusher presses it home.",
+          "status": "draft",
+          "revision": 1,
+          "line": {
+            "id": "toy-car-line",
+            "name": "Wooden toy car line",
+            "order": 2
+          },
+          "color": "#3a8f5a",
+          "units": {
+            "length": "m",
+            "time": "s",
+            "angle": "deg"
+          }
+        },
+        "layout": {
+          "footprint": {
+            "shape": "rectangle",
+            "center": [
+              0,
+              0
+            ],
+            "size": [
+              3.5,
+              3
+            ]
+          },
+          "maxHeight": 3.34,
+          "flowDirection": "+X",
+          "operatorSide": "+Z",
+          "workPosition": [
+            0,
+            0.9,
+            0
+          ],
+          "ports": {
+            "input": {
+              "at": [
+                -0.1,
+                0.9,
+                0
+              ],
+              "edge": [
+                -1.75,
+                0.9,
+                0
+              ],
+              "details": [
+                "Car centre where a car arrives on the belt, 0.1 m before the work position."
+              ]
+            },
+            "output": {
+              "at": [
+                0.1,
+                0.9,
+                0
+              ],
+              "edge": [
+                1.75,
+                0.9,
+                0
+              ],
+              "details": [
+                "Car centre where a car leaves, 0.1 m after the work position."
+              ]
+            }
+          },
+          "zones": [
+            {
+              "id": "Walkway",
+              "name": "Operator walkway",
+              "x": [
+                -1.75,
+                1.75
+              ],
+              "z": [
+                0.9,
+                1.5
+              ]
+            },
+            {
+              "id": "BehindBelt",
+              "name": "Robot and parts area behind the belt",
+              "x": [
+                -1.75,
+                1.75
+              ],
+              "z": [
+                -1.2,
+                -0.3
+              ]
+            }
+          ],
+          "details": [
+            "The belt runs along the centre line (z = 0) at 0.9 m; the work position is at x = 0.",
+            "The robot stands behind the belt at z = -0.55, its parts table to the left of it.",
+            "The control panel is at the front left, the stack light at the rear right, the sign on the rear."
+          ]
+        },
+        "products": [
+          {
+            "id": "ToyCar",
+            "name": "Wooden toy car",
+            "description": "A small wooden toy car with a light wood body, two 4 mm steel axles and four 30 mm wooden wheels. It rides loose on the belt. Two axle holes run through the body across its width.",
+            "size": [
+              0.1,
+              0.045,
+              0.04
+            ],
+            "madeHere": false,
+            "arrives": {
+              "stage": "drilled",
+              "description": "Body with two axle holes drilled through."
+            },
+            "leaves": {
+              "stage": "axled",
+              "description": "Body with two axles and four wheels fitted."
+            },
+            "frame": {
+              "description": "Car space: origin at the bottom centre of the car body, on the belt top, at the work position. X along the belt, Y up, Z across the car.",
+              "originAtWork": [
+                0,
+                0.9,
+                0
+              ]
+            },
+            "parts": [
+              {
+                "id": "Body",
+                "name": "Car body",
+                "size": [
+                  0.1,
+                  0.045,
+                  0.024
+                ],
+                "looks": "Natural untreated light wood: a long lower block with a smaller cabin block on top. Two dark 5 mm axle holes show on each side.",
+                "handledHere": false,
+                "start": {
+                  "place": "assembled",
+                  "at": [
+                    0,
+                    0,
+                    0
+                  ]
+                },
+                "end": {
+                  "place": "assembled",
+                  "at": [
+                    0,
+                    0,
+                    0
+                  ]
+                },
+                "details": [
+                  "Origin: bottom centre of the body, on the belt. Bounding box from [-0.05, 0, -0.012] to [0.05, 0.045, 0.012].",
+                  "Lower block 0.1 × 0.025 × 0.024 m; cabin block 0.05 × 0.02 × 0.024 m centred on top.",
+                  "Axle holes: 5 mm across, along Z, through the lower block at x = -0.03 (hole 1) and x = +0.03 (hole 2), 0.015 m above the bottom."
+                ]
+              },
+              {
+                "id": "AxleA",
+                "name": "Axle assembly 1",
+                "size": [
+                  0.03,
+                  0.03,
+                  0.04
+                ],
+                "looks": "A 4 mm steel rod, 40 mm long, with a light wooden wheel (30 mm across, 8 mm thick) at each end. The rod end shows as a bright steel disc in each wheel centre.",
+                "handledHere": true,
+                "start": {
+                  "place": "AxleTray",
+                  "at": [
+                    -0.585,
+                    0.83,
+                    -0.45
+                  ]
+                },
+                "end": {
+                  "place": "assembled",
+                  "at": [
+                    -0.03,
+                    0.015,
+                    0
+                  ]
+                },
+                "grasp": [
+                  0,
+                  0,
+                  0
+                ],
+                "gripWidth": 0.04,
+                "travelHeight": 0.1,
+                "details": [
+                  "Origin: the centre of the axle rod at mid-length. Bounding box from [-0.015, -0.015, -0.02] to [0.015, 0.015, 0.02].",
+                  "Wheel outer faces at z = ±0.02, inner faces at z = ±0.012, so the wheels sit against the body sides.",
+                  "The fingers close on the outer faces of the two wheels.",
+                  "Goes into hole 1 (rear, x = -0.03). Lies on its wheel rims in the tray."
+                ]
+              },
+              {
+                "id": "AxleB",
+                "name": "Axle assembly 2",
+                "size": [
+                  0.03,
+                  0.03,
+                  0.04
+                ],
+                "looks": "A 4 mm steel rod, 40 mm long, with a light wooden wheel (30 mm across, 8 mm thick) at each end. The rod end shows as a bright steel disc in each wheel centre.",
+                "handledHere": true,
+                "start": {
+                  "place": "AxleTray",
+                  "at": [
+                    -0.515,
+                    0.83,
+                    -0.45
+                  ]
+                },
+                "end": {
+                  "place": "assembled",
+                  "at": [
+                    0.03,
+                    0.015,
+                    0
+                  ]
+                },
+                "grasp": [
+                  0,
+                  0,
+                  0
+                ],
+                "gripWidth": 0.04,
+                "travelHeight": 0.1,
+                "details": [
+                  "Same as axle assembly 1. Origin: the centre of the axle rod.",
+                  "Goes into hole 2 (front, x = +0.03)."
+                ]
+              }
+            ]
+          }
+        ],
+        "equipment": [
+          {
+            "id": "StationBase",
+            "name": "Floor slab",
+            "kind": "floor",
+            "kit": "createStationBase",
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "size": [
+              3.5,
+              0.02,
+              3
+            ],
+            "options": {
+              "bounds": {
+                "minX": -1.75,
+                "maxX": 1.75,
+                "minZ": -1.5,
+                "maxZ": 1.5
+              },
+              "walkwayZ": 0.9
+            },
+            "details": [
+              "Epoxy slab with the yellow walkway line and the 2 m guard fence along the rear (drawn by the kit)."
+            ]
+          },
+          {
+            "id": "MainBelt",
+            "name": "Car belt",
+            "kind": "beltConveyor",
+            "kit": "createLineConveyor",
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "size": [
+              3.5,
+              0.9,
+              0.14
+            ],
+            "options": {
+              "beltHeight": 0.9,
+              "width": 0.1,
+              "start": -1.75,
+              "end": 1.75
+            },
+            "details": [
+              "Straight belt 0.1 m wide along the whole footprint, belt top at 0.9 m, moving at 0.1 m/s.",
+              "The side rail has a notch at x = 0.056 for the stop pin."
+            ]
+          },
+          {
+            "id": "CarStop",
+            "name": "Car stop pin",
+            "kind": "custom",
+            "position": [
+              0.056,
+              0.9,
+              0.1
+            ],
+            "size": [
+              0.04,
+              0.08,
+              0.05
+            ],
+            "details": [
+              "Beside the belt on the operator side, at x = 0.056, just ahead of the car's front face when the car is at x = 0.",
+              "A grey pneumatic cylinder body 0.04 × 0.04 × 0.05 m sits at z = 0.1, its axis along Z, with a steel pin 0.01 m across.",
+              "The pin extends along -Z through the rail notch to z = 0.02, 0.015 m above the belt. It stops the car against its front face.",
+              "It retracts when the car is released. Its move takes 0.2 s."
+            ]
+          },
+          {
+            "id": "AxleRobot",
+            "name": "Axle insertion robot",
+            "kind": "scara",
+            "kit": "createScaraRobot",
+            "position": [
+              0,
+              0,
+              -0.55
+            ],
+            "size": [
+              0.4,
+              1.5,
+              0.4
+            ],
+            "options": {
+              "links": [
+                0.55,
+                0.5
+              ],
+              "armHeight": 1.45,
+              "maxGap": 0.26
+            },
+            "workspace": {
+              "x": [
+                -1.05,
+                1.05
+              ],
+              "y": [
+                0.73,
+                1.27
+              ],
+              "z": [
+                -1.6,
+                0.5
+              ],
+              "reach": 1.05
+            },
+            "home": {
+              "x": 0.25,
+              "y": 1.15,
+              "z": -0.3,
+              "yaw": 0
+            },
+            "tools": [
+              {
+                "id": "AxleGripper",
+                "name": "Parallel gripper",
+                "kind": "parallelGripper",
+                "openGap": 0.052,
+                "details": [
+                  "Closes across Z (yaw 0) on the outer faces of the two wheels of an axle assembly.",
+                  "Open it is 0.076 m wide across its fingers."
+                ]
+              },
+              {
+                "id": "PushTool",
+                "name": "Force-sensing pusher",
+                "kind": "custom",
+                "details": [
+                  "A spring plunger 0.012 m across between the gripper's fingers, with a black force-sensor ring 0.04 m across and 0.03 m high on the gripper rail above it.",
+                  "While pressing, the plunger extends 5 mm below the finger tips and a small green lamp on the ring shows the force is OK."
+                ]
+              }
+            ],
+            "details": [
+              "The kit SCARA stands on its own column on the floor behind the belt, 0.55 m from the work position.",
+              "It swings round the column; the tool is held between 0.73 and 1.27 m high."
+            ]
+          },
+          {
+            "id": "AxleTable",
+            "name": "Parts table",
+            "kind": "table",
+            "kit": "createTable",
+            "position": [
+              -0.55,
+              0,
+              -0.45
+            ],
+            "size": [
+              0.5,
+              0.8,
+              0.3
+            ],
+            "options": {
+              "length": 0.5,
+              "width": 0.3,
+              "height": 0.8
+            },
+            "details": [
+              "Stainless-top table, 0.8 m high, to the left of the robot column, clear of it (x ≤ -0.3)."
+            ]
+          },
+          {
+            "id": "AxleTray",
+            "name": "Axle tray",
+            "kind": "custom",
+            "position": [
+              -0.55,
+              0.8,
+              -0.45
+            ],
+            "size": [
+              0.34,
+              0.05,
+              0.2
+            ],
+            "details": [
+              "Stands on the parts table, centred on it. Blue plastic tray 0.34 × 0.2 m; floor 0.015 m thick (top at y = 0.815), rim 0.012 m high, 6 mm thick, around the edge only.",
+              "Four axle assemblies lie in a row along X at 0.07 m pitch, at x = -0.655, -0.585, -0.515, -0.445, z = -0.45, on their wheel rims, axle along Z (axle centre at y = 0.83).",
+              "Each has two chocks 4 mm wide and 5 mm high at 0.0185 m either side of its centre, along its wheels.",
+              "The two nearest the robot (x = -0.585 and -0.515) are picked: assembly 1 first, then 2. The other two are copies named 'Tray axle 3' and 'Tray axle 4'.",
+              "Refilled by hand: the tray counts as always full, so the picked slots show a new assembly again as the next car arrives."
+            ]
+          },
+          {
+            "id": "StationSign",
+            "name": "Station sign",
+            "kind": "sign",
+            "kit": "createStationSign",
+            "position": [
+              0,
+              0,
+              -1.05
+            ],
+            "size": [
+              2,
+              3.33,
+              0.08
+            ],
+            "options": {
+              "code": "ST2",
+              "title": "Insert axles",
+              "color": "#3a8f5a"
+            }
+          },
+          {
+            "id": "ControlPanel",
+            "name": "Operator panel (HMI)",
+            "kind": "controlPanel",
+            "kit": "createControlPanel",
+            "position": [
+              -1.3,
+              0,
+              0.95
+            ],
+            "yaw": 17.2,
+            "size": [
+              0.68,
+              1.44,
+              0.46
+            ],
+            "details": [
+              "Pedestal with a live screen; see states.panel for what it shows."
+            ]
+          },
+          {
+            "id": "StackLight",
+            "name": "Stack light",
+            "kind": "stackLight",
+            "kit": "createStackLight",
+            "position": [
+              1.4,
+              0,
+              -0.6
+            ],
+            "size": [
+              0.12,
+              2.11,
+              0.12
+            ]
+          }
+        ],
+        "process": {
+          "summary": "A drilled car rides in and stops against the stop pin. The robot picks axle assembly 1 from the tray, lowers it onto the car at hole 1 and presses it in, then does the same with assembly 2 at hole 2, and returns home. The pin retracts and the car leaves.",
+          "recipes": {
+            "pickPlace": {
+              "kit": "queuePickPlace",
+              "timing": {
+                "clear": 0.2,
+                "approach": 0.6,
+                "descend": 0.35,
+                "grip": 0.2,
+                "lift": 0.35,
+                "transfer": 0.8,
+                "place": 0.5,
+                "release": 0.2
+              },
+              "clearance": 0.1,
+              "labels": [
+                "Shows 'Gripper clearing up', 'Moving to <part>', 'Descending to <part>', 'Gripping <part>', 'Lifting <part>', 'Transferring <part>', 'Placing <part>', 'Releasing <part>' (3.2 s in all)."
+              ]
+            },
+            "conveyorTravel": {
+              "kit": "trapezoidTravel",
+              "speed": 0.1,
+              "ramp": 0.2
+            }
+          },
+          "steps": [
+            {
+              "id": "car-in",
+              "phase": "intake",
+              "state": "INFEED",
+              "name": "Car transport to work position",
+              "action": "conveyorTravel",
+              "distance": 0.1,
+              "duration": 1.2,
+              "equipment": [
+                "MainBelt",
+                "CarStop"
+              ],
+              "status": {
+                "belt": "RUNNING",
+                "robot": "HOME",
+                "gripper": "OPEN"
+              },
+              "details": [
+                "The stop pin is already out; the car stops against it at x = 0."
+              ]
+            },
+            {
+              "id": "install-axle-a",
+              "phase": "work",
+              "state": "AXLE_INSERTION",
+              "name": "Install axle assembly 1",
+              "action": "pickPlace",
+              "duration": 3.2,
+              "robot": "AxleRobot",
+              "tool": "AxleGripper",
+              "part": "AxleA",
+              "status": {
+                "belt": "STOPPED",
+                "force": "IDLE"
+              }
+            },
+            {
+              "id": "press-axle-a",
+              "phase": "work",
+              "state": "PRESSING",
+              "name": "Pressing axle 1 into hole 1 · force OK",
+              "action": "adjust",
+              "duration": 0.4,
+              "robot": "AxleRobot",
+              "tool": "PushTool",
+              "part": "AxleA",
+              "status": {
+                "force": "PRESSING"
+              },
+              "details": [
+                "The plunger extends 5 mm and the force lamp turns green; the axles counter goes up at the end."
+              ]
+            },
+            {
+              "id": "install-axle-b",
+              "phase": "work",
+              "state": "AXLE_INSERTION",
+              "name": "Install axle assembly 2",
+              "action": "pickPlace",
+              "duration": 3.2,
+              "robot": "AxleRobot",
+              "tool": "AxleGripper",
+              "part": "AxleB",
+              "status": {
+                "force": "IDLE"
+              }
+            },
+            {
+              "id": "press-axle-b",
+              "phase": "work",
+              "state": "PRESSING",
+              "name": "Pressing axle 2 into hole 2 · force OK",
+              "action": "adjust",
+              "duration": 0.4,
+              "robot": "AxleRobot",
+              "tool": "PushTool",
+              "part": "AxleB",
+              "status": {
+                "force": "PRESSING"
+              }
+            },
+            {
+              "id": "home",
+              "phase": "work",
+              "state": "AXLE_INSERTION",
+              "name": "Robot returning home",
+              "action": "toolMove",
+              "duration": 0.4,
+              "robot": "AxleRobot",
+              "status": {
+                "robot": "HOME",
+                "gripper": "OPEN",
+                "force": "OK"
+              },
+              "details": [
+                "Rises straight up first (0.2 s), then moves home (0.2 s)."
+              ]
+            },
+            {
+              "id": "car-out",
+              "phase": "output",
+              "state": "OUTPUT",
+              "name": "Stop lowered · car transport to output port",
+              "action": "conveyorTravel",
+              "distance": 0.1,
+              "duration": 1.2,
+              "equipment": [
+                "MainBelt",
+                "CarStop"
+              ],
+              "status": {
+                "belt": "RUNNING"
+              },
+              "details": [
+                "The pin retracts in the first 0.2 s while the belt starts."
+              ]
+            }
+          ],
+          "details": [
+            "The axles counter goes up when each axle is pressed in; the car counts as completed when it has left at the output port."
+          ]
+        },
+        "states": {
+          "list": [
+            {
+              "id": "IDLE",
+              "meaning": "Stopped, waiting for Start.",
+              "color": "#f2a516"
+            },
+            {
+              "id": "INFEED",
+              "meaning": "A car is coming in and stopping at the work position.",
+              "color": "#4fb3e8"
+            },
+            {
+              "id": "AXLE_INSERTION",
+              "meaning": "The robot is picking and placing an axle, or returning home.",
+              "color": "#e3a52b"
+            },
+            {
+              "id": "PRESSING",
+              "meaning": "The pusher presses an axle fully into its hole.",
+              "color": "#5d8de0"
+            },
+            {
+              "id": "OUTPUT",
+              "meaning": "The car with its axles is leaving.",
+              "color": "#39c46a"
+            },
+            {
+              "id": "WAITING",
+              "meaning": "No car offered by the station upstream.",
+              "color": "#f2a516",
+              "lineOnly": true
+            },
+            {
+              "id": "HOLDING",
+              "meaning": "Finished, but the station downstream is not ready.",
+              "color": "#f2a516",
+              "lineOnly": true
+            }
+          ],
+          "status": [
+            {
+              "key": "state",
+              "name": "Process State",
+              "type": "state"
+            },
+            {
+              "key": "step",
+              "name": "Current Step",
+              "type": "text"
+            },
+            {
+              "key": "unit",
+              "name": "Car",
+              "type": "text",
+              "meaning": "Serial of the car at the station (C-0001…), or — when empty."
+            },
+            {
+              "key": "belt",
+              "name": "Belt",
+              "type": "text",
+              "values": [
+                "STOPPED",
+                "RUNNING"
+              ]
+            },
+            {
+              "key": "robot",
+              "name": "Robot",
+              "type": "text",
+              "values": [
+                "HOME",
+                "CLEAR",
+                "APPROACH",
+                "DESCEND",
+                "GRIP",
+                "LIFT",
+                "TRANSFER",
+                "PLACE",
+                "RELEASE"
+              ]
+            },
+            {
+              "key": "gripper",
+              "name": "Gripper",
+              "type": "text",
+              "values": [
+                "OPEN",
+                "CLOSING",
+                "HOLDING",
+                "OPENING"
+              ]
+            },
+            {
+              "key": "force",
+              "name": "Press force",
+              "type": "text",
+              "values": [
+                "IDLE",
+                "PRESSING",
+                "OK"
+              ]
+            },
+            {
+              "key": "axles",
+              "name": "Axles inserted",
+              "type": "count"
+            },
+            {
+              "key": "axleTotal",
+              "name": "Axles per car",
+              "type": "count",
+              "meaning": "Always 2."
+            },
+            {
+              "key": "completed",
+              "name": "Cars completed",
+              "type": "count"
+            },
+            {
+              "key": "cycles",
+              "name": "Machine cycles",
+              "type": "count"
+            },
+            {
+              "key": "speed",
+              "name": "Speed",
+              "type": "number",
+              "meaning": "Playback speed: 1, 2 or 10."
+            }
+          ],
+          "panel": {
+            "title": "ST2 · INSERT AXLES",
+            "rows": [
+              {
+                "label": "Car",
+                "show": "{unit}"
+              },
+              {
+                "label": "Robot",
+                "show": "{robot}"
+              },
+              {
+                "label": "Gripper",
+                "show": "{gripper}"
+              },
+              {
+                "label": "Press force",
+                "show": "{force}"
+              },
+              {
+                "label": "Cars done",
+                "show": "{completed}"
+              }
+            ],
+            "bar": {
+              "value": "axles",
+              "total": "axleTotal",
+              "label": "Axles {axles}/{axleTotal}   ·   Speed {speed}×"
+            }
+          },
+          "sidebar": [
+            {
+              "label": "Process State",
+              "show": "{state}"
+            },
+            {
+              "label": "Current Step",
+              "show": "{step}"
+            },
+            {
+              "label": "Car",
+              "show": "{unit}"
+            },
+            {
+              "label": "Belt",
+              "show": "{belt}"
+            },
+            {
+              "label": "Robot",
+              "show": "{robot}"
+            },
+            {
+              "label": "Gripper",
+              "show": "{gripper}"
+            },
+            {
+              "label": "Press Force",
+              "show": "{force}"
+            },
+            {
+              "label": "Axles Inserted",
+              "show": "{axles} / {axleTotal}"
+            },
+            {
+              "label": "Cars Completed",
+              "show": "{completed}"
+            },
+            {
+              "label": "Machine Cycles",
+              "show": "{cycles}"
+            }
+          ],
+          "stackLight": {
+            "off": "Stopped",
+            "run": "Running",
+            "wait": "WAITING or HOLDING",
+            "alarm": "Jammed insertion"
+          }
+        },
+        "connections": {
+          "upstream": {
+            "station": "toy-car-line-drill",
+            "name": "ST1 · Drill axle holes",
+            "stage": "drilled"
+          },
+          "downstream": {
+            "station": "toy-car-line-check",
+            "name": "ST3 · Check wheels",
+            "stage": "axled"
+          },
+          "interface": {
+            "kind": "beltConveyor",
+            "height": 0.9,
+            "options": {
+              "width": 0.1,
+              "speed": 0.1
+            },
+            "details": [
+              "Cars ride loose on the belt, 0.1 m wide, at 0.1 m/s."
+            ]
+          },
+          "handshake": "One car at a time. The station takes a car only when upstream offers one (otherwise WAITING) and sends it on only when downstream is ready (otherwise HOLDING).",
+          "standAlone": "Without neighbours, a new drilled car (serials C-0001, C-0002, …) appears on the belt at the input port each cycle, and the finished car is removed at the output port."
+        },
+        "kpis": [
+          {
+            "id": "throughput",
+            "name": "Cars per hour (alone)",
+            "unit": "1/h",
+            "target": 360,
+            "headline": true,
+            "how": "3600 ÷ the unit-to-unit time. In the line the belt delivers a car about every 15 s, so the line rate is 240 per hour."
+          },
+          {
+            "id": "unitInterval",
+            "name": "Unit-to-unit time (alone)",
+            "unit": "s",
+            "target": 10,
+            "headline": true,
+            "how": "Time between two cars leaving the output port."
+          },
+          {
+            "id": "workTime",
+            "name": "Insertion time per car",
+            "unit": "s",
+            "target": 7.6,
+            "how": "Time per car in AXLE_INSERTION and PRESSING."
+          },
+          {
+            "id": "robotUtilisation",
+            "name": "Robot busy",
+            "unit": "fraction",
+            "target": 0.76,
+            "headline": true,
+            "how": "Insertion time ÷ unit-to-unit time (about 0.5 at the line's 15 s rate)."
+          },
+          {
+            "id": "insertionsPerCar",
+            "name": "Insertions per car",
+            "unit": "count",
+            "target": 2,
+            "how": "Axles pressed in per car."
+          },
+          {
+            "id": "firstTimeRate",
+            "name": "First-time insertion rate",
+            "unit": "fraction",
+            "target": 0.98,
+            "how": "Share of cars whose both axles go in without a jam."
+          }
+        ],
+        "acceptance": [
+          {
+            "id": "AC-unit-interval",
+            "text": "Alone, a finished car leaves every 10.0 s ±10%.",
+            "checkedBy": "code",
+            "check": {
+              "kind": "unitInterval",
+              "counter": "completed",
+              "target": 10,
+              "tolerance": 0.1
+            }
+          },
+          {
+            "id": "AC-work-time",
+            "text": "Insertion time per car is 7.6 s ±10%.",
+            "checkedBy": "code",
+            "check": {
+              "kind": "stateTime",
+              "states": [
+                "AXLE_INSERTION",
+                "PRESSING"
+              ],
+              "counter": "completed",
+              "target": 7.6,
+              "tolerance": 0.1
+            }
+          },
+          {
+            "id": "AC-build-order",
+            "text": "Axle 1 is placed and pressed in before axle 2.",
+            "checkedBy": "code",
+            "check": {
+              "kind": "stepOrder",
+              "contains": [
+                "Placing Axle assembly 1",
+                "Pressing axle 1",
+                "Placing Axle assembly 2",
+                "Pressing axle 2"
+              ]
+            }
+          },
+          {
+            "id": "AC-axles",
+            "text": "Both axles are inserted on every car.",
+            "checkedBy": "code",
+            "check": {
+              "kind": "statusReaches",
+              "field": "axles",
+              "value": 2
+            }
+          },
+          {
+            "id": "AC-force",
+            "text": "The press force reads OK on every car.",
+            "checkedBy": "code",
+            "check": {
+              "kind": "statusReaches",
+              "field": "force",
+              "value": "OK"
+            }
+          },
+          {
+            "id": "AC-states",
+            "text": "The station shows each of its working states.",
+            "checkedBy": "code",
+            "check": {
+              "kind": "statesSeen",
+              "states": [
+                "INFEED",
+                "AXLE_INSERTION",
+                "PRESSING",
+                "OUTPUT"
+              ]
+            }
+          },
+          {
+            "id": "AC-automatic",
+            "text": "The automatic checks pass: every object named, nothing below the floor or outside the footprint, robot within reach.",
+            "checkedBy": "code",
+            "check": {
+              "kind": "automaticChecks"
+            }
+          },
+          {
+            "id": "AC-names",
+            "text": "Every machine, tool, product and part in this spec is an object of the same name in the scene.",
+            "checkedBy": "code",
+            "check": {
+              "kind": "objectNames"
+            }
+          },
+          {
+            "id": "AC-budget",
+            "text": "At most 60,000 triangles and 600 meshes at the busiest moment.",
+            "checkedBy": "code",
+            "check": {
+              "kind": "budget",
+              "triangles": 60000,
+              "meshes": 600
+            }
+          },
+          {
+            "id": "AC-placement",
+            "text": "Both axle assemblies end within 5 mm of their assembled position.",
+            "checkedBy": "code",
+            "check": {
+              "kind": "partPlacement",
+              "parts": [
+                "AxleA",
+                "AxleB"
+              ],
+              "tolerance": 0.005
+            }
+          },
+          {
+            "id": "AC-look-car",
+            "text": "On the finished car both axles are fully in their holes, with a wheel at each end of each axle (four wheels) and the steel axle end showing in each wheel centre.",
+            "checkedBy": "reviewer",
+            "views": [
+              "focus:ToyCar",
+              "iso",
+              "front"
+            ],
+            "times": [
+              8.9,
+              9.5
+            ]
+          },
+          {
+            "id": "AC-look-robot",
+            "text": "The robot carries a parallel gripper with a force-sensing pusher. It holds an axle assembly by the outer faces of its two wheels while moving it over the car.",
+            "checkedBy": "reviewer",
+            "views": [
+              "focus:AxleGripper",
+              "iso"
+            ],
+            "times": [
+              3.3,
+              7
+            ]
+          },
+          {
+            "id": "AC-look-tray",
+            "text": "The tray beside the robot holds axle assemblies, each lying on its wheels.",
+            "checkedBy": "reviewer",
+            "views": [
+              "focus:AxleTray",
+              "iso"
+            ],
+            "times": [
+              0.5,
+              4.6
+            ]
+          },
+          {
+            "id": "AC-no-clipping",
+            "text": "No finger or part passes through the car body, the tray or another part.",
+            "checkedBy": "reviewer",
+            "views": [
+              "front",
+              "right",
+              "focus:ToyCar"
+            ],
+            "times": [
+              4,
+              7.6
+            ]
+          },
+          {
+            "id": "AC-look-stop",
+            "text": "The stop pin is out and holds the car at the work position while the robot works, and is withdrawn when the car leaves.",
+            "checkedBy": "reviewer",
+            "views": [
+              "focus:CarStop",
+              "top"
+            ],
+            "times": [
+              2,
+              9.2
+            ]
+          }
+        ],
+        "simulation": {
+          "resources": [
+            {
+              "id": "cell",
+              "equipment": [
+                "MainBelt",
+                "CarStop",
+                "AxleRobot"
+              ],
+              "capacity": 1
+            }
+          ],
+          "phases": [
+            {
+              "phase": "intake",
+              "resource": "cell",
+              "distribution": "fixed",
+              "min": 1.2,
+              "typical": 1.2,
+              "max": 1.2
+            },
+            {
+              "phase": "work",
+              "resource": "cell",
+              "distribution": "triangular",
+              "min": 7.6,
+              "typical": 7.6,
+              "max": 7.98
+            },
+            {
+              "phase": "output",
+              "resource": "cell",
+              "distribution": "fixed",
+              "min": 1.2,
+              "typical": 1.2,
+              "max": 1.2
+            }
+          ],
+          "breakdowns": [
+            {
+              "resource": "cell",
+              "name": "Jammed insertion",
+              "mtbf": 500,
+              "mttr": 30
+            }
+          ],
+          "scrapRate": 0,
+          "details": [
+            "The station holds one car at a time, so all phases use the same resource."
+          ]
+        },
+        "assumptions": [
+          {
+            "id": "A-product-size",
+            "text": "The car body is 100 × 45 × 24 mm (a lower block plus a cabin), so with the 8 mm-thick wheels the car is 40 mm wide, as in the line spec. Wheels are 30 mm across, the axle 4 mm across and 40 mm long, and the holes are 5 mm across.",
+            "refs": [
+              "/products/0/size",
+              "/products/0/parts/0/size",
+              "/products/0/parts/1/size"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-supply",
+            "text": "Axle assemblies lie in a tray on a small table to the left of the robot, four in a row; the two nearest are picked each car, and the tray is treated as always full.",
+            "refs": [
+              "/equipment/5",
+              "/products/0/parts/1/start",
+              "/products/0/parts/2/start"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-looks",
+            "text": "Light natural wood body and wheels, with the steel rod end showing as a bright disc in each wheel centre. A real rod would only show a 4 mm dot.",
+            "refs": [
+              "/products/0/parts/1/looks"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-insertion-sim",
+            "text": "The animation lowers each axle with its wheels already on onto the car, then presses it in. A real car would need a wheel fitted after the axle goes through the body; the picture simplifies this.",
+            "refs": [
+              "/products/0/parts/1/end",
+              "/process/steps/1"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-tooling",
+            "text": "A parallel gripper takes each assembly by the outer faces of its wheels (open 52 mm). A spring plunger with a force sensor between the fingers presses the axle in; 5 mm of plunger travel stands for the push.",
+            "refs": [
+              "/equipment/3/tools"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-robot-mount",
+            "text": "The robot stands on its own column on the floor behind the belt, not on a table, because the kit SCARA's reach is set from its floor base.",
+            "refs": [
+              "/equipment/3"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-transport",
+            "text": "The belt comes in from the left and leaves to the right. A stop pin on the operator side holds the car at x = 0, 0.1 m after the input port, and the output port is 0.1 m beyond, so each move takes 1.2 s.",
+            "refs": [
+              "/layout/ports",
+              "/equipment/2",
+              "/process/steps/0"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-controls",
+            "text": "The control panel stands at the front left, the stack light at the rear right and the sign at the back. The stack light shows green for running, amber for waiting and red for a jam.",
+            "refs": [
+              "/states/panel",
+              "/states/stackLight",
+              "/equipment/7"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-space",
+            "text": "The station fits 3.5 m wide × 3.0 m deep, with the walkway at the front and the fence and sign at the back.",
+            "refs": [
+              "/layout/footprint"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-cycle",
+            "text": "You asked for about 10 s per car. The robot moves use the kit's timings (3.2 s per pick-and-place, 0.4 s per press, 0.4 s to go home) and fit exactly, so I kept 10.0 s. Alone the station makes a car every 10 s; in the line the belt's 15 s rate sets the pace.",
+            "refs": [
+              "/kpis/1",
+              "/process/recipes/pickPlace"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-outcomes",
+            "text": "Every car takes the same path; jammed insertions are only modelled as a stop, not as rejected cars.",
+            "refs": [
+              "/process/summary"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-kpis",
+            "text": "The station is judged by cars per hour, robot busy share, insertions per car (2) and the first-time insertion rate (98%).",
+            "refs": [
+              "/kpis"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-mustshow",
+            "text": "The reviewer checks that both axles are fully in their holes with all four wheels visible, using close-up views of the car.",
+            "refs": [
+              "/acceptance/10"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-variation",
+            "text": "Robot work time varies by up to 5% (7.6 to 7.98 s). A jammed insertion happens about once in 50 cars (about every 500 s of running) and takes about 30 s to clear. No cars are scrapped.",
+            "refs": [
+              "/simulation/phases/1",
+              "/simulation/breakdowns/0",
+              "/simulation/scrapRate"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-standalone",
+            "text": "Alone, a new drilled car is always waiting at the input port, and the finished car is removed at the output port.",
+            "refs": [
+              "/connections/standAlone"
+            ],
+            "confirmed": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "toy-car-line-check",
+      "code": "ST3",
+      "spec": {
+        "$schema": "../../../spec/station-spec.schema.json",
+        "format": "twingen-station-spec",
+        "formatVersion": 1,
+        "meta": {
+          "id": "toy-car-line-check",
+          "code": "ST3",
+          "name": "Check wheels",
+          "summary": "A camera checks that all four wheels are on each wooden toy car; a car with a missing wheel is pushed by a paddle off the belt into a bin.",
+          "status": "draft",
+          "revision": 1,
+          "line": {
+            "id": "toy-car-line",
+            "name": "Wooden toy car line",
+            "order": 3
+          },
+          "color": "#2c8f6a",
+          "units": {
+            "length": "m",
+            "time": "s",
+            "angle": "deg"
+          },
+          "notes": [
+            "Last station of the Wooden toy car line: good cars continue out to the right, bad cars end in the bin."
+          ]
+        },
+        "layout": {
+          "footprint": {
+            "shape": "rectangle",
+            "center": [
+              0,
+              0.05
+            ],
+            "size": [
+              3.5,
+              3
+            ]
+          },
+          "maxHeight": 3.34,
+          "flowDirection": "+X",
+          "operatorSide": "+Z",
+          "workPosition": [
+            0,
+            0.9,
+            0
+          ],
+          "ports": {
+            "input": {
+              "at": [
+                -0.45,
+                0.9,
+                0
+              ],
+              "edge": [
+                -1.75,
+                0.9,
+                0
+              ],
+              "details": [
+                "Car centre where a car stops as it arrives on the belt from ST2."
+              ]
+            },
+            "output": {
+              "at": [
+                0.45,
+                0.9,
+                0
+              ],
+              "edge": [
+                1.75,
+                0.9,
+                0
+              ],
+              "details": [
+                "Car centre where a car leaves the station on the belt."
+              ]
+            }
+          },
+          "zones": [
+            {
+              "id": "Walkway",
+              "name": "Operator walkway",
+              "x": [
+                -1.75,
+                1.75
+              ],
+              "z": [
+                1.05,
+                1.55
+              ]
+            },
+            {
+              "id": "RejectArea",
+              "name": "Reject chute and bin",
+              "x": [
+                -0.3,
+                0.3
+              ],
+              "z": [
+                -0.7,
+                -0.12
+              ]
+            }
+          ],
+          "details": [
+            "The belt runs along the station's centre line (z = 0) at 0.9 m; the car stops at x = 0 under the camera.",
+            "The camera bracket and the paddle are on the operator side (+Z); the chute and bin are on the back side (-Z)."
+          ]
+        },
+        "products": [
+          {
+            "id": "ToyCar",
+            "name": "Wooden toy car",
+            "description": "A small wooden toy car: light wood body, two 4 mm steel axles and four wooden wheels. It rides loose on the belt.",
+            "size": [
+              0.1,
+              0.045,
+              0.046
+            ],
+            "madeHere": false,
+            "arrives": {
+              "stage": "axled",
+              "description": "Body with two axles and four wheels fitted."
+            },
+            "leaves": {
+              "stage": "checked",
+              "description": "Finished car with all four wheels checked and good."
+            },
+            "frame": {
+              "description": "Car space: origin at the bottom centre of the car on the belt top, +X the car's front (the flow), +Y up, +Z the operator side. The car does not rotate.",
+              "originAtWork": [
+                0,
+                0.9,
+                0
+              ]
+            },
+            "parts": [
+              {
+                "id": "CarBody",
+                "name": "Car body",
+                "size": [
+                  0.1,
+                  0.035,
+                  0.028
+                ],
+                "looks": "Natural untreated light wood block with softly rounded edges and two 4 mm axle holes through it.",
+                "handledHere": false,
+                "details": [
+                  "Origin: the centre of the body, at [0, 0.0275, 0]; its bounding box runs from [-0.05, -0.0175, -0.014] to [0.05, 0.0175, 0.014] (part axes).",
+                  "Fitted upstream; only rides along here."
+                ],
+                "start": {
+                  "place": "assembled",
+                  "at": [
+                    0,
+                    0.0275,
+                    0
+                  ]
+                },
+                "end": {
+                  "place": "assembled",
+                  "at": [
+                    0,
+                    0.0275,
+                    0
+                  ]
+                }
+              },
+              {
+                "id": "FrontAxle",
+                "name": "Front axle",
+                "size": [
+                  0.004,
+                  0.004,
+                  0.046
+                ],
+                "looks": "Bright steel rod, 4 mm thick.",
+                "handledHere": false,
+                "details": [
+                  "Origin: its centre at [0.032, 0.015, 0]; runs along Z, 3 mm of rod showing outside each wheel.",
+                  "Fitted at ST2."
+                ]
+              },
+              {
+                "id": "RearAxle",
+                "name": "Rear axle",
+                "size": [
+                  0.004,
+                  0.004,
+                  0.046
+                ],
+                "looks": "Bright steel rod, 4 mm thick.",
+                "handledHere": false,
+                "details": [
+                  "Origin: its centre at [-0.032, 0.015, 0]; runs along Z.",
+                  "Fitted at ST2."
+                ]
+              },
+              {
+                "id": "WheelFrontNear",
+                "name": "Front wheel, operator side",
+                "size": [
+                  0.03,
+                  0.03,
+                  0.006
+                ],
+                "looks": "Light wooden disc wheel, 30 mm across, 6 mm thick.",
+                "handledHere": false,
+                "details": [
+                  "Origin: the wheel's centre at [0.032, 0.015, 0.017]; a disc whose flat faces point along Z."
+                ]
+              },
+              {
+                "id": "WheelFrontFar",
+                "name": "Front wheel, back side",
+                "size": [
+                  0.03,
+                  0.03,
+                  0.006
+                ],
+                "looks": "Light wooden disc wheel, 30 mm across, 6 mm thick.",
+                "handledHere": false,
+                "details": [
+                  "Origin: the wheel's centre at [0.032, 0.015, -0.017]."
+                ]
+              },
+              {
+                "id": "WheelRearNear",
+                "name": "Rear wheel, operator side",
+                "size": [
+                  0.03,
+                  0.03,
+                  0.006
+                ],
+                "looks": "Light wooden disc wheel, 30 mm across, 6 mm thick.",
+                "handledHere": false,
+                "details": [
+                  "Origin: the wheel's centre at [-0.032, 0.015, 0.017].",
+                  "The car that the demo rejects is missing this wheel."
+                ]
+              },
+              {
+                "id": "WheelRearFar",
+                "name": "Rear wheel, back side",
+                "size": [
+                  0.03,
+                  0.03,
+                  0.006
+                ],
+                "looks": "Light wooden disc wheel, 30 mm across, 6 mm thick.",
+                "handledHere": false,
+                "details": [
+                  "Origin: the wheel's centre at [-0.032, 0.015, -0.017]."
+                ]
+              }
+            ]
+          }
+        ],
+        "equipment": [
+          {
+            "id": "StationBase",
+            "name": "Floor slab",
+            "kind": "floor",
+            "kit": "createStationBase",
+            "position": [
+              0,
+              0,
+              0.05
+            ],
+            "size": [
+              3.5,
+              0.02,
+              3
+            ],
+            "options": {
+              "bounds": {
+                "minX": -1.75,
+                "maxX": 1.75,
+                "minZ": -1.45,
+                "maxZ": 1.55
+              },
+              "walkwayZ": 1.05
+            },
+            "details": [
+              "Epoxy slab with a safety-yellow walkway line and the rear guard fence (drawn by the kit)."
+            ]
+          },
+          {
+            "id": "LineBelt",
+            "name": "Belt conveyor",
+            "kind": "beltConveyor",
+            "kit": "createLineConveyor",
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "size": [
+              3.5,
+              0.9,
+              0.14
+            ],
+            "options": {
+              "beltHeight": 0.9,
+              "width": 0.1
+            },
+            "details": [
+              "Straight belt from x = -1.75 to +1.75, 0.1 m wide, belt top at 0.9 m, with low side rails (0.07 m from the centre line) and legs.",
+              "Both side rails are interrupted for 0.2 m around x = 0 (x from -0.1 to 0.1) so the paddle can reach in and a car can be pushed off the back side.",
+              "The belt section stops while a car is checked."
+            ]
+          },
+          {
+            "id": "StationSign",
+            "name": "Station sign",
+            "kind": "sign",
+            "kit": "createStationSign",
+            "position": [
+              0,
+              0,
+              -1
+            ],
+            "size": [
+              2,
+              3.33,
+              0.08
+            ],
+            "options": {
+              "code": "ST3",
+              "title": "Check wheels",
+              "color": "#2c8f6a"
+            }
+          },
+          {
+            "id": "ControlPanel",
+            "name": "Operator panel (HMI)",
+            "kind": "controlPanel",
+            "kit": "createControlPanel",
+            "position": [
+              -1.3,
+              0,
+              0.95
+            ],
+            "yaw": 17.2,
+            "size": [
+              0.68,
+              1.44,
+              0.46
+            ],
+            "details": [
+              "Pedestal with a live screen; see states.panel."
+            ]
+          },
+          {
+            "id": "StackLight",
+            "name": "Stack light",
+            "kind": "stackLight",
+            "kit": "createStackLight",
+            "position": [
+              1.5,
+              0,
+              -0.6
+            ],
+            "size": [
+              0.12,
+              2.11,
+              0.12
+            ]
+          },
+          {
+            "id": "CameraPost",
+            "name": "Camera bracket post",
+            "kind": "custom",
+            "position": [
+              -0.5,
+              0,
+              0.3
+            ],
+            "size": [
+              0.2,
+              1.25,
+              0.2
+            ],
+            "details": [
+              "Grey painted square steel post 0.08 × 0.08 m, 1.25 m high, centred in the envelope, on a 0.2 × 0.2 × 0.01 m base plate bolted to the floor.",
+              "The bracket arm (part of CameraHead) rises from its top."
+            ]
+          },
+          {
+            "id": "CameraHead",
+            "name": "Wheel camera and arm",
+            "kind": "custom",
+            "position": [
+              -0.25,
+              1.25,
+              0.14
+            ],
+            "size": [
+              0.66,
+              0.25,
+              0.44
+            ],
+            "tools": [
+              {
+                "id": "WheelCamera",
+                "name": "Wheel camera with ring light",
+                "kind": "custom",
+                "details": [
+                  "Black box 0.06 × 0.06 × 0.08 m hanging from the arm end at x = 0, z = 0, from y 1.28 to 1.40, lens pointing straight down.",
+                  "Glossy black lens (radius 0.015 m, 0.02 m long) under it, ringed by a white ring light (outer radius 0.045 m, 0.012 m thick) at y 1.29.",
+                  "The ring light glows while the camera is imaging."
+                ]
+              }
+            ],
+            "details": [
+              "Envelope starts 1.25 m above the floor (x -0.56 to 0.1, z -0.08 to 0.36).",
+              "A short riser (0.04 × 0.15 × 0.04 m) stands on the post top at x = -0.5, z = 0.3, from y 1.25 to 1.40.",
+              "From its top a 0.04 m square arm runs at y 1.42 along -Z to z = 0, then along +X to x = 0, where the camera hangs under it.",
+              "A black cable runs along the arm from the camera to the post and ends in a small junction box on the riser.",
+              "The lens is about 0.33 m above the car top and sees all four wheels."
+            ]
+          },
+          {
+            "id": "PusherPaddle",
+            "name": "Reject paddle (pneumatic pusher)",
+            "kind": "custom",
+            "position": [
+              0,
+              0,
+              0.295
+            ],
+            "size": [
+              0.2,
+              1,
+              0.81
+            ],
+            "tools": [
+              {
+                "id": "PaddlePlate",
+                "name": "Pusher paddle plate",
+                "kind": "custom",
+                "details": [
+                  "Blue plate 0.1 (x) × 0.04 (y) × 0.01 (z) m, y from 0.905 to 0.945, on the end of the rod.",
+                  "Resting: centre z = 0.09. Extended: centre z = -0.095, its back-facing face at z = -0.10. Stroke 0.185 m; the push takes 1.0 s and the return 1.0 s."
+                ]
+              }
+            ],
+            "details": [
+              "Pneumatic cylinder: aluminium body, radius 0.025 m, from z = 0.25 to 0.60, axis along Z at y = 0.925, x = 0, with dark end caps.",
+              "Chrome rod of 0.01 m radius from the front cap at z = 0.25 to the plate; it extends with the plate.",
+              "Stand: grey post 0.05 × 0.9 × 0.06 m at z = 0.58 to 0.64 carrying the cylinder's rear cap.",
+              "Small black valve block on the stand side with two blue air lines (0.006 m) running to the two caps; each line ends in a fitting."
+            ]
+          },
+          {
+            "id": "RejectBin",
+            "name": "Reject chute and bin",
+            "kind": "custom",
+            "position": [
+              0,
+              0,
+              -0.41
+            ],
+            "size": [
+              0.6,
+              0.9,
+              0.58
+            ],
+            "details": [
+              "Chute: a grey plate 0.2 m wide (x from -0.1 to 0.1), 0.01 m thick, sloping from y 0.88 at z = -0.12 down to y 0.50 at z = -0.30, with side walls 0.04 m high; its top edge meets the belt edge at the gap in the rail.",
+              "Bin: open-top blue crate 0.5 (x) × 0.45 (y) × 0.4 (z) m, wall 0.015 m, centred at [0, 0.225, -0.48] in the station frame (z from -0.68 to -0.28), standing on the floor; the chute's lower end is over its front wall.",
+              "A yellow 'REJECTS' label (0.2 × 0.06 m) is drawn on the crate's front face (textLabel).",
+              "A bin lid or sensor is not drawn."
+            ]
+          }
+        ],
+        "process": {
+          "summary": "A car rides in on the belt and stops under the camera. The camera lights the car and checks all four wheels, then decides. A good car is released and rides on out; a car with a missing wheel is pushed by the paddle down the chute into the bin.",
+          "recipes": {
+            "conveyorTravel": {
+              "kit": "trapezoidTravel",
+              "speed": 0.1,
+              "ramp": 0.2
+            }
+          },
+          "outcomes": [
+            {
+              "id": "Pass",
+              "name": "All four wheels present",
+              "when": "The camera finds all four wheels.",
+              "share": 0.95
+            },
+            {
+              "id": "Reject",
+              "name": "Wheel missing",
+              "when": "The camera finds fewer than four wheels.",
+              "share": 0.05
+            }
+          ],
+          "steps": [
+            {
+              "id": "car-in",
+              "phase": "intake",
+              "state": "INFEED",
+              "name": "Car transport in",
+              "action": "conveyorTravel",
+              "distance": 0.45,
+              "duration": 4.7,
+              "equipment": [
+                "LineBelt"
+              ],
+              "status": {
+                "conveyor": "RUNNING",
+                "camera": "OFF",
+                "paddle": "RETRACTED",
+                "wheelsChecked": 0,
+                "wheelsFound": 0
+              }
+            },
+            {
+              "id": "car-stop",
+              "phase": "intake",
+              "state": "INFEED",
+              "name": "Belt stopped · car in position",
+              "action": "stop",
+              "duration": 0.3,
+              "equipment": [
+                "LineBelt"
+              ],
+              "status": {
+                "conveyor": "STOPPED"
+              }
+            },
+            {
+              "id": "camera-check",
+              "phase": "work",
+              "state": "CHECKING",
+              "name": "Camera checking four wheels",
+              "action": "inspect",
+              "duration": 3,
+              "equipment": [
+                "CameraHead"
+              ],
+              "tool": "WheelCamera",
+              "status": {
+                "camera": "IMAGING"
+              },
+              "details": [
+                "The ring light switches on; the camera counts one wheel every 0.75 s (wheels checked 1 to 4)."
+              ]
+            },
+            {
+              "id": "decide",
+              "phase": "work",
+              "state": "CHECKING",
+              "name": "Deciding pass or reject",
+              "action": "inspect",
+              "duration": 2,
+              "equipment": [
+                "CameraHead"
+              ],
+              "status": {
+                "camera": "RESULT"
+              },
+              "details": [
+                "The camera shows PASS (all four wheels found) or FAIL (a wheel missing)."
+              ]
+            },
+            {
+              "id": "release",
+              "phase": "output",
+              "state": "OUTPUT",
+              "name": "Belt restarting · car released",
+              "action": "release",
+              "duration": 0.3,
+              "onlyFor": "Pass",
+              "equipment": [
+                "LineBelt"
+              ],
+              "status": {
+                "conveyor": "STARTING"
+              }
+            },
+            {
+              "id": "car-out",
+              "phase": "output",
+              "state": "OUTPUT",
+              "name": "Car transport out",
+              "action": "conveyorTravel",
+              "distance": 0.45,
+              "duration": 4.7,
+              "onlyFor": "Pass",
+              "equipment": [
+                "LineBelt"
+              ],
+              "status": {
+                "conveyor": "RUNNING"
+              }
+            },
+            {
+              "id": "reject-push",
+              "phase": "output",
+              "state": "REJECTING",
+              "name": "Paddle pushing car into bin",
+              "action": "custom",
+              "duration": 1.5,
+              "onlyFor": "Reject",
+              "equipment": [
+                "PusherPaddle",
+                "RejectBin"
+              ],
+              "tool": "PaddlePlate",
+              "status": {
+                "paddle": "PUSHING"
+              },
+              "details": [
+                "The plate extends in 1.0 s and pushes the car off the back edge; it slides down the chute into the bin in the remaining 0.5 s and is removed there."
+              ]
+            },
+            {
+              "id": "reject-return",
+              "phase": "output",
+              "state": "REJECTING",
+              "name": "Paddle returning",
+              "action": "custom",
+              "duration": 3.5,
+              "onlyFor": "Reject",
+              "equipment": [
+                "PusherPaddle"
+              ],
+              "tool": "PaddlePlate",
+              "status": {
+                "paddle": "RETURNING"
+              },
+              "details": [
+                "The plate returns in 1.0 s; the station then holds the belt for the rest of the time so a reject takes as long as a good car."
+              ]
+            }
+          ],
+          "details": [
+            "A car counts as completed when it has left the station: on the belt out, or into the bin.",
+            "Good cars: 5 s in, 5 s checking, 5 s out, 15 s in all."
+          ]
+        },
+        "states": {
+          "list": [
+            {
+              "id": "IDLE",
+              "meaning": "Stopped, waiting for Start.",
+              "color": "#f2a516"
+            },
+            {
+              "id": "INFEED",
+              "meaning": "A car is coming in on the belt and stopping under the camera.",
+              "color": "#4fb3e8"
+            },
+            {
+              "id": "CHECKING",
+              "meaning": "The camera is checking the four wheels and deciding.",
+              "color": "#5d8de0"
+            },
+            {
+              "id": "REJECTING",
+              "meaning": "The paddle is pushing a bad car into the bin.",
+              "color": "#e05a4f"
+            },
+            {
+              "id": "OUTPUT",
+              "meaning": "A good car is leaving.",
+              "color": "#39c46a"
+            },
+            {
+              "id": "WAITING",
+              "meaning": "No car offered by the station upstream.",
+              "color": "#f2a516",
+              "lineOnly": true
+            },
+            {
+              "id": "HOLDING",
+              "meaning": "Finished, but the belt out is full.",
+              "color": "#f2a516",
+              "lineOnly": true
+            }
+          ],
+          "status": [
+            {
+              "key": "state",
+              "name": "Process State",
+              "type": "state"
+            },
+            {
+              "key": "step",
+              "name": "Current Step",
+              "type": "text"
+            },
+            {
+              "key": "unit",
+              "name": "Car",
+              "type": "text",
+              "meaning": "Serial of the car at the station (C-0001…), or — when empty."
+            },
+            {
+              "key": "conveyor",
+              "name": "Belt",
+              "type": "text",
+              "values": [
+                "STOPPED",
+                "STARTING",
+                "RUNNING"
+              ]
+            },
+            {
+              "key": "camera",
+              "name": "Camera",
+              "type": "text",
+              "values": [
+                "OFF",
+                "IMAGING",
+                "RESULT"
+              ]
+            },
+            {
+              "key": "paddle",
+              "name": "Paddle",
+              "type": "text",
+              "values": [
+                "RETRACTED",
+                "PUSHING",
+                "RETURNING"
+              ]
+            },
+            {
+              "key": "wheelsChecked",
+              "name": "Wheels checked",
+              "type": "count"
+            },
+            {
+              "key": "wheelsFound",
+              "name": "Wheels found",
+              "type": "count"
+            },
+            {
+              "key": "wheelTotal",
+              "name": "Wheels per car",
+              "type": "count",
+              "meaning": "Always 4."
+            },
+            {
+              "key": "result",
+              "name": "Result",
+              "type": "text",
+              "values": [
+                "—",
+                "PASS",
+                "FAIL"
+              ]
+            },
+            {
+              "key": "passed",
+              "name": "Cars passed",
+              "type": "count"
+            },
+            {
+              "key": "rejected",
+              "name": "Cars rejected",
+              "type": "count"
+            },
+            {
+              "key": "completed",
+              "name": "Units completed",
+              "type": "count",
+              "meaning": "Cars that have left the station, good or rejected."
+            },
+            {
+              "key": "cycles",
+              "name": "Machine cycles",
+              "type": "count"
+            },
+            {
+              "key": "speed",
+              "name": "Speed",
+              "type": "number",
+              "meaning": "Playback speed: 1, 2 or 10."
+            }
+          ],
+          "panel": {
+            "title": "ST3 · CHECK WHEELS",
+            "rows": [
+              {
+                "label": "Car",
+                "show": "{unit}"
+              },
+              {
+                "label": "Camera",
+                "show": "{camera}"
+              },
+              {
+                "label": "Wheels found",
+                "show": "{wheelsFound} / {wheelTotal}"
+              },
+              {
+                "label": "Cars passed",
+                "show": "{passed}"
+              },
+              {
+                "label": "Cars rejected",
+                "show": "{rejected}"
+              }
+            ],
+            "bar": {
+              "value": "wheelsChecked",
+              "total": "wheelTotal",
+              "label": "Wheels checked {wheelsChecked}/{wheelTotal}   ·   Speed {speed}×"
+            }
+          },
+          "sidebar": [
+            {
+              "label": "Process State",
+              "show": "{state}"
+            },
+            {
+              "label": "Current Step",
+              "show": "{step}"
+            },
+            {
+              "label": "Car",
+              "show": "{unit}"
+            },
+            {
+              "label": "Belt",
+              "show": "{conveyor}"
+            },
+            {
+              "label": "Camera",
+              "show": "{camera}"
+            },
+            {
+              "label": "Paddle",
+              "show": "{paddle}"
+            },
+            {
+              "label": "Wheels Found",
+              "show": "{wheelsFound} / {wheelTotal}"
+            },
+            {
+              "label": "Result",
+              "show": "{result}"
+            },
+            {
+              "label": "Cars Passed",
+              "show": "{passed}"
+            },
+            {
+              "label": "Cars Rejected",
+              "show": "{rejected}"
+            },
+            {
+              "label": "Units Completed",
+              "show": "{completed}"
+            }
+          ],
+          "stackLight": {
+            "off": "Stopped",
+            "run": "Running",
+            "wait": "WAITING or HOLDING",
+            "alarm": "Not used in the 3D demo (bin full is only simulated)"
+          }
+        },
+        "connections": {
+          "upstream": {
+            "station": "toy-car-line-axle",
+            "name": "ST2 · Insert axles",
+            "stage": "axled"
+          },
+          "downstream": null,
+          "interface": {
+            "kind": "beltConveyor",
+            "height": 0.9,
+            "options": {
+              "width": 0.1,
+              "speed": 0.1
+            },
+            "details": [
+              "Cars ride loose on the belt, 0.9 m high, moving at 0.1 m/s."
+            ]
+          },
+          "handshake": "One car at a time. The station takes a car only when upstream offers one (otherwise WAITING). It is the last station: good cars leave on the belt out, bad cars end in the bin.",
+          "standAlone": "Alone, a new axled car appears on the belt at the input port each cycle, and the good car that leaves at the output port is removed. Cars are numbered C-0001, C-0002, …"
+        },
+        "kpis": [
+          {
+            "id": "throughput",
+            "name": "Cars per hour (alone)",
+            "unit": "1/h",
+            "target": 240,
+            "headline": true,
+            "how": "3600 ÷ the car-to-car time of 15 s."
+          },
+          {
+            "id": "unitInterval",
+            "name": "Car-to-car time (alone)",
+            "unit": "s",
+            "target": 15,
+            "how": "Time between two cars leaving the station."
+          },
+          {
+            "id": "checkTime",
+            "name": "Check time per car",
+            "unit": "s",
+            "target": 5,
+            "how": "Time per car in CHECKING: imaging and deciding."
+          },
+          {
+            "id": "passRate",
+            "name": "Pass rate",
+            "unit": "fraction",
+            "target": 0.95,
+            "headline": true,
+            "how": "Cars passed ÷ cars checked."
+          },
+          {
+            "id": "rejects",
+            "name": "Rejects per hour",
+            "unit": "count",
+            "target": 12,
+            "headline": true,
+            "how": "Cars pushed into the bin per hour: 5% of 240."
+          }
+        ],
+        "acceptance": [
+          {
+            "id": "AC-unit-interval",
+            "text": "Alone, a car leaves the station every 15 s ±10%.",
+            "checkedBy": "code",
+            "check": {
+              "kind": "unitInterval",
+              "counter": "completed",
+              "target": 15,
+              "tolerance": 0.1
+            }
+          },
+          {
+            "id": "AC-check-time",
+            "text": "The camera check takes 5.0 s per car ±10%.",
+            "checkedBy": "code",
+            "check": {
+              "kind": "stateTime",
+              "states": [
+                "CHECKING"
+              ],
+              "counter": "completed",
+              "target": 5,
+              "tolerance": 0.1
+            }
+          },
+          {
+            "id": "AC-order",
+            "text": "Each car comes in, is checked by the camera, and then a decision is made.",
+            "checkedBy": "code",
+            "check": {
+              "kind": "stepOrder",
+              "contains": [
+                "Car transport in",
+                "Camera checking four wheels",
+                "Deciding pass or reject"
+              ]
+            }
+          },
+          {
+            "id": "AC-wheels",
+            "text": "All four wheels are checked on every car.",
+            "checkedBy": "code",
+            "check": {
+              "kind": "statusReaches",
+              "field": "wheelsChecked",
+              "value": 4
+            }
+          },
+          {
+            "id": "AC-states",
+            "text": "The station shows its working states.",
+            "checkedBy": "code",
+            "check": {
+              "kind": "statesSeen",
+              "states": [
+                "INFEED",
+                "CHECKING",
+                "OUTPUT"
+              ]
+            }
+          },
+          {
+            "id": "AC-automatic",
+            "text": "The automatic checks pass: every object named, nothing below the floor or outside the footprint, no invalid positions.",
+            "checkedBy": "code",
+            "check": {
+              "kind": "automaticChecks"
+            }
+          },
+          {
+            "id": "AC-names",
+            "text": "Every machine, tool, product and part in this spec is an object of the same name in the scene.",
+            "checkedBy": "code",
+            "check": {
+              "kind": "objectNames"
+            }
+          },
+          {
+            "id": "AC-budget",
+            "text": "At most 60,000 triangles and 600 meshes at the busiest moment.",
+            "checkedBy": "code",
+            "check": {
+              "kind": "budget",
+              "triangles": 60000,
+              "meshes": 600
+            }
+          },
+          {
+            "id": "AC-look-camera",
+            "text": "The camera hangs on a bracket right over the stopped car with its ring light on, and sees all four wheels.",
+            "checkedBy": "reviewer",
+            "views": [
+              "focus:CameraHead",
+              "front",
+              "iso"
+            ],
+            "times": [
+              7
+            ]
+          },
+          {
+            "id": "AC-look-car",
+            "text": "The car shows a light wooden body, four wooden wheels and the steel axle ends sticking out of the wheels.",
+            "checkedBy": "reviewer",
+            "views": [
+              "focus:ToyCar",
+              "iso"
+            ],
+            "times": [
+              7
+            ]
+          },
+          {
+            "id": "AC-reject",
+            "text": "A car with a missing wheel is clearly pushed off the belt by the paddle, slides down the chute and ends in the bin.",
+            "checkedBy": "reviewer",
+            "views": [
+              "front",
+              "iso",
+              "focus:RejectBin"
+            ],
+            "times": [
+              25.6,
+              26.3,
+              28
+            ]
+          },
+          {
+            "id": "AC-look-bin",
+            "text": "The reject bin stands at the back beside the belt, under the chute, and the paddle stands on the operator side.",
+            "checkedBy": "reviewer",
+            "views": [
+              "iso",
+              "focus:PusherPaddle"
+            ],
+            "times": [
+              7
+            ]
+          }
+        ],
+        "simulation": {
+          "resources": [
+            {
+              "id": "cell",
+              "equipment": [
+                "LineBelt",
+                "CameraHead",
+                "PusherPaddle"
+              ],
+              "capacity": 1
+            }
+          ],
+          "phases": [
+            {
+              "phase": "intake",
+              "resource": "cell",
+              "distribution": "fixed",
+              "min": 5,
+              "typical": 5,
+              "max": 5
+            },
+            {
+              "phase": "work",
+              "resource": "cell",
+              "distribution": "triangular",
+              "min": 5,
+              "typical": 5,
+              "max": 5.5
+            },
+            {
+              "phase": "output",
+              "resource": "cell",
+              "distribution": "fixed",
+              "min": 5,
+              "typical": 5,
+              "max": 5
+            }
+          ],
+          "breakdowns": [
+            {
+              "resource": "cell",
+              "name": "Bin full, waiting to be emptied",
+              "mtbf": 14400,
+              "mttr": 120
+            }
+          ],
+          "scrapRate": 0.05,
+          "details": [
+            "The 3D cycle always shows 5.0 s for the check; the simulation lets it run up to 5.5 s.",
+            "The station holds one car at a time, so all phases use the same resource."
+          ]
+        },
+        "assumptions": [
+          {
+            "id": "A-supply",
+            "text": "No parts are supplied here; cars arrive on the belt. The reject bin stands beside the belt at the back of the station.",
+            "refs": [
+              "/equipment/8",
+              "/products/0/parts/0/start"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-looks",
+            "text": "Body of natural light wood, wooden wheels and 4 mm steel axles showing at the wheel ends.",
+            "refs": [
+              "/products/0/parts/0/looks"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-sizes",
+            "text": "Car size was not given, so I used the defaults: body 100 × 35 × 28 mm, wheels 30 mm across and 6 mm thick, axle ends sticking out 3 mm. That makes the car 46 mm wide with wheels, a little more than the 40 mm you mentioned, so the axle ends are visible.",
+            "refs": [
+              "/products/0/size",
+              "/products/0/parts/0/size"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-handling",
+            "text": "One camera on a bracket above the belt and one pneumatic paddle on the operator side do all the work; there is no robot. The camera hangs 0.33 m above the car.",
+            "refs": [
+              "/equipment/6",
+              "/equipment/7"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-transport",
+            "text": "The belt stops under the camera while it works, and both side rails have a 0.2 m gap there so the paddle can push a car off. The ports are 0.45 m either side of the work position, so each belt move takes 4.7 s at 0.1 m/s.",
+            "refs": [
+              "/equipment/1",
+              "/layout/ports"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-chute",
+            "text": "A short sloping chute carries the pushed car from the belt edge into the open crate at the back.",
+            "refs": [
+              "/equipment/8"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-controls",
+            "text": "A panel on the operator side, a stack light at the back right and the sign at the back show state, step, wheels found, passed and rejected.",
+            "refs": [
+              "/equipment/3",
+              "/states/panel"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-space",
+            "text": "The station is 3.5 m wide and 3.0 m deep, with the bin at the back.",
+            "refs": [
+              "/layout/footprint"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-cycle",
+            "text": "Each car takes 5 s in, 5 s checking and deciding (3 s imaging, 2 s deciding), and 5 s out, which fits the 15 s per car you described.",
+            "refs": [
+              "/process/steps/2",
+              "/process/steps/3",
+              "/kpis/1"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-demo",
+            "text": "In the 3D demo the second car is missing a rear wheel, so you can see a reject early; after that about 1 car in 20 is bad. The simulation uses 5%. A rejected car takes the same 5 s to leave as a good one.",
+            "refs": [
+              "/process/outcomes",
+              "/process/steps/6",
+              "/process/steps/7"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-variation",
+            "text": "The check varies between 5.0 and 5.5 s. About 5% of cars are rejected. The bin fills and needs emptying about every 4 hours, taking about 2 minutes.",
+            "refs": [
+              "/simulation/phases/1",
+              "/simulation/scrapRate",
+              "/simulation/breakdowns/0"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-kpis",
+            "text": "The station is judged by cars per hour (240 alone), pass rate (95%) and rejects per hour (12).",
+            "refs": [
+              "/kpis/0",
+              "/kpis/3",
+              "/kpis/4"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-mustshow",
+            "text": "I checked that the camera view of all four wheels and the paddle pushing a car off into the bin are shown in close views at the moments they happen.",
+            "refs": [
+              "/acceptance/8",
+              "/acceptance/10"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-interval",
+            "text": "You asked for 5 s per car (image and decide), and also said a car arrives about every 15 s. I used 5 s for the camera check and 15 s for the car-to-car time, because the car also needs about 5 s to ride in and 5 s to ride out at 0.1 m/s. Please check.",
+            "refs": [
+              "/acceptance/0/check/target",
+              "/kpis/1/target"
+            ],
+            "confirmed": false
+          }
+        ]
+      }
+    }
+  ],
+  "changes": []
+}

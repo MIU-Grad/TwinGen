@@ -8,19 +8,28 @@
 #
 # Output: agent/review/runs/loop/<slug>-<time>/round<N>/ (shots/, packet/ with reviews/ and
 # fix/), and loop.txt, the round-by-round record. Everything runs one at a time.
+#
+# A line (step 1.6, line-build.mjs) sets, in the environment:
+#   REVIEW_SPEC          the spec (or a whole line's review document); by default the spec.json
+#                        of generated/<slug>/, else the one whose meta.id is <slug> (a station in a line)
+#   REVIEW_VERIFY_ARGS   more arguments for verify (take-shots.sh): --review-criteria, --review-views
+#   MAX_FIX_ROUNDS       (default 2)
+#   FIX_FOLDER, FIX_LINE where the fixer works (run-fix.sh)
 set -euo pipefail
 
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 HERE="$REPO/agent/review"
-MAX_FIX_ROUNDS=2
+MAX_FIX_ROUNDS="${MAX_FIX_ROUNDS:-2}"
 
 die() { echo "run-loop: $*" >&2; exit 1; }
 [ $# -ge 1 ] || die "usage: agent/review/run-loop.sh <slug> [builder model] [reviewer model]"
 SLUG="$1"; BUILDER="${2:-sonnet}"; REVIEWER="${3:-opus}"
-SPEC="$REPO/src/station/generated/$SLUG/spec.json"
-[ -f "$SPEC" ] || die "no spec at $SPEC"
+SPEC="${REVIEW_SPEC:-$REPO/src/station/generated/$SLUG/spec.json}"
+[ -f "$SPEC" ] || SPEC="$(node "$HERE/find-spec.mjs" "$SLUG" 2>/dev/null)" || true
+[ -f "$SPEC" ] || die "no spec for $SLUG"
 LOOP="$HERE/runs/loop/$SLUG-$(date +%Y%m%d-%H%M)"
 mkdir -p "$LOOP"
+echo "loop record: $LOOP"
 log() { echo "$*" | tee -a "$LOOP/loop.txt"; }
 log "loop: $SLUG, builder $BUILDER, reviewer $REVIEWER, at most $MAX_FIX_ROUNDS fix rounds, started $(date '+%F %H:%M')"
 

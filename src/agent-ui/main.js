@@ -128,8 +128,8 @@ function paintChrome() {
         ? h('a', { class: 'ag-btn is-primary', href: `#/${next.id}` }, `Next: ${next.short}`, icon('arrow-right', 16))
         : h('span', { class: 'ag-stepfoot-locked' }, h('small', {}, LOCKED[next.id]), h('button', { type: 'button', class: 'ag-btn is-primary', disabled: true }, `Next: ${next.short}`, icon('arrow-right', 16)))
       : localStorage.getItem(BUILT_KEY)
-      ? h('a', { class: 'ag-btn is-primary', href: twinHref() }, icon('play', 16), 'Open the station in the twin')
-      : h('span', { class: 'ag-stepfoot-locked' }, h('small', {}, 'Build the station first'), h('button', { type: 'button', class: 'ag-btn is-primary', disabled: true }, icon('play', 16), 'Open the station in the twin'))));
+      ? h('a', { class: 'ag-btn is-primary', href: twinHref() }, icon('play', 16), 'Open it in the twin')
+      : h('span', { class: 'ag-stepfoot-locked' }, h('small', {}, 'Build it first'), h('button', { type: 'button', class: 'ag-btn is-primary', disabled: true }, icon('play', 16), 'Open it in the twin'))));
 }
 
 /** The footer's crew console: kept across repaints, so its state and timers live on. */

@@ -21,14 +21,26 @@ export function mockManifest() {
   return cache.get('manifest');
 }
 
-/** The saved runs each role can replay; the fixer replays as part of the review loop. */
+/**
+ * The saved runs each role can replay; the fixer replays as part of the review loop. Each of the
+ * Clarifier's carries `opening`, the description the saved conversation started with: the Brief
+ * step fills it in on Mock, so the brief, the documents and the build all match that saved run.
+ */
 export function mockSets() {
   const manifest = mockManifest();
-  return { clarifier: manifest.clarifier, specWriter: manifest.specWriter, builder: manifest.builder, reviewer: manifest.review, fixer: manifest.review };
+  if (!cache.has('clarifierSets')) {
+    cache.set('clarifierSets', manifest.clarifier.map((entry) => {
+      let opening = null;
+      try { opening = JSON.parse(readFileSync(path.join(REPO, entry.file), 'utf8')).log?.[0]?.user ?? null; } catch { /* a missing recording: no opening */ }
+      return { ...entry, opening };
+    }));
+  }
+  return { clarifier: cache.get('clarifierSets'), specWriter: manifest.specWriter, builder: manifest.builder, reviewer: manifest.review, fixer: manifest.review };
 }
 
-export function mockSet(role, id) {
-  const sets = mockSets()[role] ?? [];
+/** A saved run of a role: the one with this id, else the first one `fits` (e.g. a line's, or a station's). */
+export function mockSet(role, id, fits = () => true) {
+  const sets = (mockSets()[role] ?? []).filter(fits);
   const entry = sets.find((set) => set.id === id) ?? sets[0];
   if (!entry) throw new Error(`no saved run for ${role}`);
   if (!cache.has(entry.file)) cache.set(entry.file, JSON.parse(readFileSync(path.join(REPO, entry.file), 'utf8')));
@@ -72,7 +84,7 @@ export function mockClarifierSuggestion(setId, cursor) {
 export class MockSpecWriter extends SpecWriter {
   constructor({ setId, cursor = 0, delayMs = 1500, ...options }) {
     super({ ...options, call: async () => { throw new Error('a mock spec writer makes no calls'); } });
-    const { entry, data } = mockSet('specWriter', setId);
+    const { entry, data } = mockSet('specWriter', setId, (set) => set.kind !== 'line');
     this.setId = entry.id;
     this.recording = data;
     this.cursor = cursor;
@@ -128,5 +140,39 @@ export class MockSpecWriter extends SpecWriter {
 /** The recorded change the next mock proposal replays (the composer offers it). */
 export function mockSpecSuggestion(setId, cursor) {
   const { data } = mockSet('specWriter', setId);
-  return data.changes[cursor]?.request ?? null;
+  return data.changes?.[cursor]?.request ?? null;
+}
+
+/**
+ * The line spec writer on a saved line run (step 1.4): the real LineSpecWriter (line-writer.mjs),
+ * whose two model calls answer from the recording instead of Claude. The line write gives the
+ * recorded line spec, each station write the next recorded station spec, in line order; a repair
+ * gives an empty patch (what was recorded is already repaired), and a change is declined (the run
+ * has no recorded change). So every check, cross-check and the layout check run for real on the
+ * recorded documents, against the brief this build really has.
+ */
+export function mockLineCalls({ setId, delayMs = 1400 } = {}) {
+  const { entry, data } = mockSet('specWriter', setId, (set) => set.kind === 'line');
+  let written = 0;
+  const answer = async (value, ms = delayMs) => {
+    await wait(ms);
+    return { output: JSON.stringify(value), costUsd: 0, ms, usage: null };
+  };
+  const noChange = { kind: 'noChange', message: 'This saved line run has no recorded changes. To ask for one, put the Spec writer on Subscription in the crew settings.' };
+  return {
+    setId: entry.id,
+    recording: data,
+    callLine: (text) => {
+      if (text.includes('<user_message>')) return answer(noChange, delayMs / 2);
+      if (text.includes('<current_spec>')) return answer({ patch: [] }, delayMs / 2);
+      return answer({ message: data.message.split('\n\n')[0], spec: structuredClone(data.line) });
+    },
+    call: (text) => {
+      if (text.includes('<user_message>')) return answer(noChange, delayMs / 2);
+      if (text.includes('<current_spec>')) return answer({ patch: [] }, delayMs / 2);
+      const station = data.stations[Math.min(written, data.stations.length - 1)];
+      written += 1;
+      return answer({ message: `${station.code} as recorded.`, spec: structuredClone(station.spec) }, delayMs * 2);
+    },
+  };
 }

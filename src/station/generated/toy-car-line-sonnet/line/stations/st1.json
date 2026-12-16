@@ -1,0 +1,1128 @@
+{
+  "format": "twingen-station-spec",
+  "formatVersion": 1,
+  "meta": {
+    "id": "toy-car-line-drill",
+    "code": "ST1",
+    "name": "Drill axle holes",
+    "summary": "A clamp holds each wooden toy car on the belt while a drill makes the two axle holes through its body.",
+    "status": "approved",
+    "revision": 1,
+    "line": {
+      "id": "toy-car-line",
+      "name": "Wooden toy car line",
+      "order": 1
+    },
+    "color": "#8a5a2b",
+    "units": {
+      "length": "m",
+      "time": "s",
+      "angle": "deg"
+    },
+    "notes": [
+      "Station 1 of 3 of the Wooden toy car line; takes plain bodies, gives drilled bodies."
+    ]
+  },
+  "layout": {
+    "footprint": {
+      "shape": "rectangle",
+      "center": [
+        0,
+        0
+      ],
+      "size": [
+        3.5,
+        3
+      ]
+    },
+    "maxHeight": 3.34,
+    "flowDirection": "+X",
+    "operatorSide": "+Z",
+    "workPosition": [
+      0,
+      0.9,
+      0
+    ],
+    "ports": {
+      "input": {
+        "at": [
+          -0.3,
+          0.9,
+          0
+        ],
+        "edge": [
+          -1.75,
+          0.9,
+          0
+        ],
+        "details": [
+          "Where a plain car stops on the belt before it is worked on."
+        ]
+      },
+      "output": {
+        "at": [
+          0.3,
+          0.9,
+          0
+        ],
+        "edge": [
+          1.75,
+          0.9,
+          0
+        ],
+        "details": [
+          "Where the drilled car stops on the belt after it leaves the drill."
+        ]
+      }
+    },
+    "zones": [
+      {
+        "id": "Walkway",
+        "name": "Operator walkway",
+        "x": [
+          -1.75,
+          1.75
+        ],
+        "z": [
+          0.9,
+          1.5
+        ]
+      },
+      {
+        "id": "DrillZone",
+        "name": "Drilling area",
+        "x": [
+          -0.4,
+          0.4
+        ],
+        "z": [
+          -0.3,
+          0.55
+        ]
+      }
+    ],
+    "details": [
+      "The belt runs along the centre line (z = 0) at 0.9 m; the work position is at x = 0.",
+      "The drilling unit stands on the operator side (front) of the belt; the clamp stand is behind the belt.",
+      "The control panel stands at the front left beside the walkway; the stack light at the rear right; the sign at the back."
+    ]
+  },
+  "products": [
+    {
+      "id": "ToyCar",
+      "name": "Wooden toy car",
+      "description": "A small wooden toy car with a light wood body, later two steel axles and four wooden wheels. It rides loose on the belt, held in its seat by the belt's side rails.",
+      "size": [
+        0.1,
+        0.045,
+        0.04
+      ],
+      "madeHere": false,
+      "arrives": {
+        "stage": "body",
+        "description": "Plain wooden car body, no holes."
+      },
+      "leaves": {
+        "stage": "drilled",
+        "description": "Body with two axle holes drilled through."
+      },
+      "frame": {
+        "description": "Car space: origin at the bottom centre of the car on the belt top; +X along the belt (the car's length), +Z across the car (its width), +Y up. The car never turns.",
+        "originAtWork": [
+          0,
+          0.9,
+          0
+        ]
+      },
+      "parts": [
+        {
+          "id": "CarBody",
+          "name": "Car body",
+          "size": [
+            0.1,
+            0.045,
+            0.04
+          ],
+          "looks": "Natural untreated light wood (about #d9b27c), softly rounded edges, slightly darker wood-grain stripes along its length. Two dark 4.2 mm axle holes appear on both side faces once drilled.",
+          "handledHere": true,
+          "start": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.0225,
+              0
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.0225,
+              0
+            ]
+          },
+          "details": [
+            "Origin: the centre of the body; its bounding box runs from [-0.05, -0.0225, -0.02] to [0.05, 0.0225, 0.02] (part axes).",
+            "The body is drilled in place and never lifted; it rests on the belt.",
+            "Axle holes: run along Z through the full width, at x = -0.03 and x = +0.03 and 0.015 m above the belt (y = 0.015 in car space), 4.2 mm wide, 0.06 m apart.",
+            "Holes are drawn as dark cylinders of 4.2 mm across just inside each side face; hole 1 (x = -0.03) appears when its drilling ends, hole 2 (x = +0.03) likewise."
+          ]
+        }
+      ]
+    }
+  ],
+  "equipment": [
+    {
+      "id": "StationBase",
+      "name": "Floor slab",
+      "kind": "floor",
+      "kit": "createStationBase",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        3.5,
+        0.02,
+        3
+      ],
+      "options": {
+        "bounds": {
+          "minX": -1.75,
+          "maxX": 1.75,
+          "minZ": -1.5,
+          "maxZ": 1.5
+        },
+        "walkwayZ": 0.9
+      },
+      "details": [
+        "Epoxy slab with a yellow walkway line and a 2 m wire-mesh fence along the back (the kit draws both)."
+      ]
+    },
+    {
+      "id": "StationBelt",
+      "name": "Car belt",
+      "kind": "beltConveyor",
+      "kit": "createLineConveyor",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        3.5,
+        0.93,
+        0.14
+      ],
+      "options": {
+        "beltHeight": 0.9,
+        "width": 0.1
+      },
+      "details": [
+        "Straight belt along X from x = -1.75 to x = +1.75, belt top at 0.9 m, 0.1 m wide, moving at 0.1 m/s.",
+        "Side rails 0.03 m high stand just outside the belt edges (z up to ±0.07); they hold each car in its seat."
+      ]
+    },
+    {
+      "id": "StationSign",
+      "name": "Station sign",
+      "kind": "sign",
+      "kit": "createStationSign",
+      "position": [
+        0,
+        0,
+        -1.05
+      ],
+      "size": [
+        2,
+        3.33,
+        0.08
+      ],
+      "options": {
+        "code": "ST1",
+        "title": "Drill axle holes",
+        "color": "#8a5a2b"
+      }
+    },
+    {
+      "id": "ControlPanel",
+      "name": "Operator panel (HMI)",
+      "kind": "controlPanel",
+      "kit": "createControlPanel",
+      "position": [
+        -1.3,
+        0,
+        1.05
+      ],
+      "yaw": 17.2,
+      "size": [
+        0.68,
+        1.44,
+        0.46
+      ],
+      "details": [
+        "Pedestal with a live screen; see states.panel for what it shows."
+      ]
+    },
+    {
+      "id": "StackLight",
+      "name": "Stack light",
+      "kind": "stackLight",
+      "kit": "createStackLight",
+      "position": [
+        1.4,
+        0,
+        -0.6
+      ],
+      "size": [
+        0.12,
+        2.11,
+        0.12
+      ]
+    },
+    {
+      "id": "DrillUnit",
+      "name": "Drilling unit",
+      "kind": "custom",
+      "position": [
+        0,
+        0,
+        0.35
+      ],
+      "size": [
+        0.8,
+        1,
+        0.4
+      ],
+      "details": [
+        "All coordinates below are in the station frame (x along the belt, y up, z towards the operator).",
+        "Cabinet: blue box (machineBlue), x -0.4 to 0.4, y 0 to 0.75, z 0.15 to 0.55, with a dark panel on its front face (z = 0.55).",
+        "Top plate: grey box, x -0.4 to 0.4, y 0.75 to 0.78, z 0.15 to 0.55.",
+        "Two X rails: chrome bars 0.02 wide and 0.02 high along X, x -0.38 to 0.38, y 0.78 to 0.80, centred at z = 0.22 and z = 0.48.",
+        "Carriage: grey box 0.14 (x) × 0.065 (y) × 0.40 (z), y 0.80 to 0.865, z 0.15 to 0.55, riding on the rails. It parks at x = -0.20 and slides to x = -0.03 for hole 1 and x = +0.03 for hole 2.",
+        "Spindle head (slides forward and back along Z by 0.14 m on the carriage; the positions are with the head fully forward, in the drilling position): a saddle box 0.06 wide, 0.01 high, y 0.865 to 0.875, z 0.08 to 0.38; a grey spindle housing cylinder along Z, radius 0.04, axis at y = 0.915 and x = the carriage x, z 0.08 to 0.22; a blue motor cylinder, radius 0.04, z 0.22 to 0.38.",
+        "Chuck: steel cylinder along Z, radius 0.015, z 0.04 to 0.08.",
+        "Drill bit: steel cylinder along Z, 4.2 mm across (radius 0.0021), 0.07 m long, z -0.03 to 0.04, with a cone tip and a bright 1.5 mm stripe along it so the turning shows. Fully forward the tip is 0.01 m beyond the car's back face; fully back (head shifted 0.14 m towards +Z) the tip is at z = 0.11, 0.09 m in front of the car.",
+        "Motion: the head feeds forward through the car in 1.2 s with the bit turning, and returns in 0.6 s. The carriage moves between holes in 0.5 s with the head back.",
+        "The head never overlaps the belt's side rails (they end at z = 0.07; the chuck's front is at z = 0.04 only inside the car's width)."
+      ],
+      "tools": [
+        {
+          "id": "DrillBit",
+          "name": "4.2 mm drill bit",
+          "kind": "custom",
+          "details": [
+            "Twist drill 4.2 mm across, 0.07 m long, in the chuck of the spindle head."
+          ]
+        }
+      ],
+      "home": {
+        "x": -0.2,
+        "y": 0.915,
+        "z": 0.11,
+        "yaw": 0
+      }
+    },
+    {
+      "id": "ClampStand",
+      "name": "Clamp stand",
+      "kind": "custom",
+      "position": [
+        0,
+        0,
+        -0.26
+      ],
+      "size": [
+        0.2,
+        1.1,
+        0.08
+      ],
+      "details": [
+        "Coordinates in the station frame.",
+        "Base plate: dark grey box 0.2 (x) × 0.02 (y) × 0.08 (z), x -0.1 to 0.1, y 0 to 0.02, z -0.30 to -0.22.",
+        "Post: yellow box 0.06 (x) × 1.08 (y) × 0.06 (z), x -0.03 to 0.03, y 0.02 to 1.10, z -0.28 to -0.22. Its front face (z = -0.22) carries the clamp head's arm.",
+        "Two small bolt heads (8 mm) at each end of the base plate, on top."
+      ]
+    },
+    {
+      "id": "ClampHead",
+      "name": "Pneumatic clamp",
+      "kind": "custom",
+      "position": [
+        0,
+        1,
+        -0.095
+      ],
+      "size": [
+        0.06,
+        0.18,
+        0.25
+      ],
+      "details": [
+        "Origin at y = 1.0 (not on the floor); it hangs from the clamp stand's post. Coordinates in the station frame.",
+        "Arm: grey box 0.06 (x) × 0.04 (y) × 0.25 (z), y 1.06 to 1.10, z -0.22 to 0.03, fixed on the post's front face.",
+        "Cylinder body: blue cylinder, radius 0.02, vertical, y 1.10 to 1.18, centred at x = 0, z = 0.",
+        "Piston rod: chrome cylinder, radius 0.006, vertical at x = 0, z = 0, from the cylinder down to the pad.",
+        "Pad: black rubber box 0.05 (x) × 0.012 (y) × 0.03 (z) at x = 0, z = 0. Open, its underside is at y = 1.0, 0.055 m above the car's top (0.945). Closed, its underside rests on the car's roof at y = 0.945 (the rod then shows 0.055 m longer).",
+        "Clamp stroke takes 0.6 s down and 0.5 s up, as the process steps say."
+      ],
+      "tools": [
+        {
+          "id": "ClampPad",
+          "name": "Clamp pad",
+          "kind": "custom",
+          "details": [
+            "Black rubber pad 0.05 × 0.012 × 0.03 m that presses on the roof of the car."
+          ]
+        }
+      ]
+    }
+  ],
+  "process": {
+    "summary": "A car rolls in from the left and stops at the drill. The overhead clamp presses it onto the belt, the drill feeds through it for hole 1, slides along and drills hole 2. The clamp releases and the car rolls on to the right.",
+    "recipes": {
+      "conveyorTravel": {
+        "kit": "trapezoidTravel",
+        "speed": 0.1,
+        "ramp": 0.2
+      }
+    },
+    "steps": [
+      {
+        "id": "car-in",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Car rolling in to the drill",
+        "action": "conveyorTravel",
+        "distance": 0.3,
+        "duration": 3.2,
+        "equipment": [
+          "StationBelt"
+        ],
+        "status": {
+          "belt": "RUNNING",
+          "clamp": "OPEN",
+          "drill": "PARKED",
+          "holes": 0
+        }
+      },
+      {
+        "id": "car-stop",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Car stopped at the drill",
+        "action": "stop",
+        "duration": 0.4,
+        "equipment": [
+          "StationBelt"
+        ],
+        "status": {
+          "belt": "STOPPED"
+        }
+      },
+      {
+        "id": "clamp",
+        "phase": "work",
+        "state": "CLAMPING",
+        "name": "Clamp car on belt",
+        "action": "custom",
+        "duration": 0.6,
+        "equipment": [
+          "ClampHead",
+          "DrillUnit"
+        ],
+        "tool": "ClampPad",
+        "status": {
+          "clamp": "CLOSING"
+        },
+        "details": [
+          "The pad comes down onto the car's roof; at the same time the drill carriage slides from its park position to hole 1 (x = -0.03). The clamp shows CLAMPED when the step ends."
+        ]
+      },
+      {
+        "id": "drill-1",
+        "phase": "work",
+        "state": "DRILLING",
+        "name": "Drilling hole 1 of 2",
+        "action": "custom",
+        "duration": 1.2,
+        "equipment": [
+          "DrillUnit"
+        ],
+        "tool": "DrillBit",
+        "part": "CarBody",
+        "status": {
+          "clamp": "CLAMPED",
+          "drill": "CUTTING"
+        },
+        "details": [
+          "The turning bit feeds from z = 0.11 to z = -0.03, through the car at x = -0.03. The hole counter goes to 1 at the end."
+        ]
+      },
+      {
+        "id": "retract-1",
+        "phase": "work",
+        "state": "DRILLING",
+        "name": "Drill backing out of hole 1",
+        "action": "custom",
+        "duration": 0.6,
+        "equipment": [
+          "DrillUnit"
+        ],
+        "tool": "DrillBit",
+        "status": {
+          "drill": "RETRACTING"
+        }
+      },
+      {
+        "id": "move-x",
+        "phase": "work",
+        "state": "DRILLING",
+        "name": "Drill sliding to hole 2",
+        "action": "custom",
+        "duration": 0.5,
+        "equipment": [
+          "DrillUnit"
+        ],
+        "status": {
+          "drill": "SLIDING"
+        },
+        "details": [
+          "The carriage slides from x = -0.03 to x = +0.03 with the bit fully back."
+        ]
+      },
+      {
+        "id": "drill-2",
+        "phase": "work",
+        "state": "DRILLING",
+        "name": "Drilling hole 2 of 2",
+        "action": "custom",
+        "duration": 1.2,
+        "equipment": [
+          "DrillUnit"
+        ],
+        "tool": "DrillBit",
+        "part": "CarBody",
+        "status": {
+          "drill": "CUTTING"
+        },
+        "details": [
+          "Same feed as hole 1, at x = +0.03. The hole counter goes to 2 at the end."
+        ]
+      },
+      {
+        "id": "retract-2",
+        "phase": "work",
+        "state": "DRILLING",
+        "name": "Drill backing out of hole 2",
+        "action": "custom",
+        "duration": 0.6,
+        "equipment": [
+          "DrillUnit"
+        ],
+        "tool": "DrillBit",
+        "status": {
+          "drill": "RETRACTING"
+        }
+      },
+      {
+        "id": "release",
+        "phase": "work",
+        "state": "CLAMPING",
+        "name": "Release clamp",
+        "action": "custom",
+        "duration": 0.5,
+        "equipment": [
+          "ClampHead",
+          "DrillUnit"
+        ],
+        "tool": "ClampPad",
+        "status": {
+          "clamp": "OPENING",
+          "drill": "PARKED"
+        },
+        "details": [
+          "The pad rises; at the same time the carriage slides back to its park position at x = -0.20, clear of both holes. The clamp shows OPEN when the step ends."
+        ]
+      },
+      {
+        "id": "car-out",
+        "phase": "output",
+        "state": "OUTPUT",
+        "name": "Drilled car leaving",
+        "action": "conveyorTravel",
+        "distance": 0.3,
+        "duration": 3.2,
+        "equipment": [
+          "StationBelt"
+        ],
+        "status": {
+          "belt": "RUNNING",
+          "clamp": "OPEN"
+        }
+      }
+    ],
+    "details": [
+      "The clamp holds the car the whole time the drill is in it.",
+      "The cars counter goes up when the car has left, at the end of the last step."
+    ]
+  },
+  "states": {
+    "list": [
+      {
+        "id": "IDLE",
+        "meaning": "Stopped, waiting for Start.",
+        "color": "#f2a516"
+      },
+      {
+        "id": "INFEED",
+        "meaning": "A car is rolling in and stopping at the drill.",
+        "color": "#4fb3e8"
+      },
+      {
+        "id": "CLAMPING",
+        "meaning": "The clamp is closing on, or opening from, the car.",
+        "color": "#d6e4ec"
+      },
+      {
+        "id": "DRILLING",
+        "meaning": "The drill is cutting, backing out or sliding to the next hole.",
+        "color": "#5d8de0"
+      },
+      {
+        "id": "OUTPUT",
+        "meaning": "The drilled car is leaving.",
+        "color": "#39c46a"
+      },
+      {
+        "id": "WAITING",
+        "meaning": "No car offered by the belt before the station.",
+        "color": "#f2a516",
+        "lineOnly": true
+      },
+      {
+        "id": "HOLDING",
+        "meaning": "Finished, but the next station is not ready for the car.",
+        "color": "#f2a516",
+        "lineOnly": true
+      }
+    ],
+    "status": [
+      {
+        "key": "state",
+        "name": "Process State",
+        "type": "state"
+      },
+      {
+        "key": "step",
+        "name": "Current Step",
+        "type": "text"
+      },
+      {
+        "key": "unit",
+        "name": "Car",
+        "type": "text",
+        "meaning": "Serial of the car at the station (C-0001…), or — when empty."
+      },
+      {
+        "key": "belt",
+        "name": "Belt",
+        "type": "text",
+        "values": [
+          "STOPPED",
+          "RUNNING"
+        ]
+      },
+      {
+        "key": "clamp",
+        "name": "Clamp",
+        "type": "text",
+        "values": [
+          "OPEN",
+          "CLOSING",
+          "CLAMPED",
+          "OPENING"
+        ]
+      },
+      {
+        "key": "drill",
+        "name": "Drill",
+        "type": "text",
+        "values": [
+          "PARKED",
+          "SLIDING",
+          "CUTTING",
+          "RETRACTING"
+        ]
+      },
+      {
+        "key": "holes",
+        "name": "Holes drilled",
+        "type": "count",
+        "meaning": "Holes drilled in the car at the station, 0 to 2."
+      },
+      {
+        "key": "holeTotal",
+        "name": "Holes per car",
+        "type": "count",
+        "meaning": "Always 2."
+      },
+      {
+        "key": "completed",
+        "name": "Cars completed",
+        "type": "count"
+      },
+      {
+        "key": "cycles",
+        "name": "Machine cycles",
+        "type": "count"
+      },
+      {
+        "key": "speed",
+        "name": "Speed",
+        "type": "number",
+        "meaning": "Playback speed: 1, 2 or 10."
+      }
+    ],
+    "panel": {
+      "title": "ST1 · DRILL AXLE HOLES",
+      "rows": [
+        {
+          "label": "Car",
+          "show": "{unit}"
+        },
+        {
+          "label": "Clamp",
+          "show": "{clamp}"
+        },
+        {
+          "label": "Drill",
+          "show": "{drill}"
+        },
+        {
+          "label": "Holes drilled",
+          "show": "{holes} / {holeTotal}"
+        },
+        {
+          "label": "Cars done",
+          "show": "{completed}"
+        }
+      ],
+      "bar": {
+        "value": "holes",
+        "total": "holeTotal",
+        "label": "Holes {holes}/{holeTotal}   ·   Speed {speed}×"
+      }
+    },
+    "sidebar": [
+      {
+        "label": "Process State",
+        "show": "{state}"
+      },
+      {
+        "label": "Current Step",
+        "show": "{step}"
+      },
+      {
+        "label": "Car",
+        "show": "{unit}"
+      },
+      {
+        "label": "Belt",
+        "show": "{belt}"
+      },
+      {
+        "label": "Clamp",
+        "show": "{clamp}"
+      },
+      {
+        "label": "Drill",
+        "show": "{drill}"
+      },
+      {
+        "label": "Holes Drilled",
+        "show": "{holes} / {holeTotal}"
+      },
+      {
+        "label": "Cars Completed",
+        "show": "{completed}"
+      },
+      {
+        "label": "Machine Cycles",
+        "show": "{cycles}"
+      }
+    ],
+    "stackLight": {
+      "off": "Stopped",
+      "run": "Running",
+      "wait": "WAITING or HOLDING",
+      "alarm": "Not shown in 3D; the bit change is only in the simulation"
+    }
+  },
+  "connections": {
+    "upstream": null,
+    "downstream": {
+      "station": "toy-car-line-axle",
+      "name": "ST2 · Insert axles",
+      "stage": "drilled"
+    },
+    "interface": {
+      "kind": "beltConveyor",
+      "height": 0.9,
+      "options": {
+        "width": 0.1,
+        "speed": 0.1
+      },
+      "details": [
+        "Cars ride loose on the belt, which moves at 0.1 m/s; the line joins stations with a 0.6 m belt that holds one car."
+      ]
+    },
+    "handshake": "One car at a time. The station takes a car only when the line releases one (otherwise WAITING) and sends it on only when the belt to ST2 has room (otherwise HOLDING).",
+    "standAlone": "Alone, a new plain car body appears on the belt at the input port every cycle, and the drilled car is removed at the output port. Cars are numbered C-0001, C-0002, …"
+  },
+  "kpis": [
+    {
+      "id": "unitInterval",
+      "name": "Car-to-car time",
+      "unit": "s",
+      "target": 12,
+      "headline": true,
+      "how": "Time between two drilled cars leaving the station."
+    },
+    {
+      "id": "throughput",
+      "name": "Cars per hour",
+      "unit": "1/h",
+      "target": 300,
+      "headline": true,
+      "how": "3600 ÷ the car-to-car time. The belt brings one car about every 15 s (240 per hour), so the drill is not the limit."
+    },
+    {
+      "id": "drillBusy",
+      "name": "Drill utilisation",
+      "unit": "fraction",
+      "target": 0.43,
+      "how": "Time per car with the clamp and drill working (5.2 s) ÷ the car-to-car time (12 s)."
+    },
+    {
+      "id": "holesPerCar",
+      "name": "Holes drilled per car",
+      "unit": "count",
+      "target": 2,
+      "headline": true,
+      "how": "Holes drilled in each car before it leaves."
+    }
+  ],
+  "acceptance": [
+    {
+      "id": "AC-unit-interval",
+      "text": "A drilled car leaves every 12.0 s ±10%.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "unitInterval",
+        "counter": "completed",
+        "target": 12,
+        "tolerance": 0.1
+      }
+    },
+    {
+      "id": "AC-work-time",
+      "text": "Clamping and drilling take 5.2 s per car ±10%.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "stateTime",
+        "states": [
+          "CLAMPING",
+          "DRILLING"
+        ],
+        "counter": "completed",
+        "target": 5.2,
+        "tolerance": 0.1
+      }
+    },
+    {
+      "id": "AC-order",
+      "text": "The car is clamped, hole 1 is drilled, hole 2 is drilled, then the clamp releases.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "stepOrder",
+        "contains": [
+          "Clamp car",
+          "Drilling hole 1",
+          "Drilling hole 2",
+          "Release clamp"
+        ]
+      }
+    },
+    {
+      "id": "AC-holes",
+      "text": "Both axle holes are drilled in every car.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statusReaches",
+        "field": "holes",
+        "value": 2
+      }
+    },
+    {
+      "id": "AC-states",
+      "text": "The station shows each of its working states.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statesSeen",
+        "states": [
+          "INFEED",
+          "CLAMPING",
+          "DRILLING",
+          "OUTPUT"
+        ]
+      }
+    },
+    {
+      "id": "AC-automatic",
+      "text": "The automatic checks pass: every object named, nothing below the floor or outside the footprint, no invalid positions.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "automaticChecks"
+      }
+    },
+    {
+      "id": "AC-names",
+      "text": "Every machine, tool, product and part in this spec is an object of the same name in the scene.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "objectNames"
+      }
+    },
+    {
+      "id": "AC-budget",
+      "text": "At most 60,000 triangles and 600 meshes at the busiest moment.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "budget",
+        "triangles": 60000,
+        "meshes": 600
+      }
+    },
+    {
+      "id": "AC-placement",
+      "text": "The car body stays within 5 mm of its place on the belt.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "partPlacement",
+        "parts": [
+          "CarBody"
+        ],
+        "tolerance": 0.005
+      }
+    },
+    {
+      "id": "AC-holes-look",
+      "text": "Both holes go straight through the car, 0.06 m apart and at the same height, and show as dark round holes in the light wood.",
+      "checkedBy": "reviewer",
+      "views": [
+        "focus:ToyCar",
+        "front"
+      ],
+      "times": [
+        8.7
+      ]
+    },
+    {
+      "id": "AC-clamp-look",
+      "text": "The clamp pad presses on the car's roof while the drill cuts, and lifts before the car moves.",
+      "checkedBy": "reviewer",
+      "views": [
+        "focus:ClampHead",
+        "right"
+      ],
+      "times": [
+        5,
+        7.2,
+        9.5
+      ]
+    },
+    {
+      "id": "AC-drill-look",
+      "text": "The drilling unit is a blue cabinet with a slide, a spindle head with motor and a thin bit that reaches through the car.",
+      "checkedBy": "reviewer",
+      "views": [
+        "focus:DrillUnit",
+        "iso"
+      ],
+      "times": [
+        5,
+        7.2
+      ]
+    }
+  ],
+  "simulation": {
+    "resources": [
+      {
+        "id": "drill",
+        "equipment": [
+          "DrillUnit",
+          "ClampHead",
+          "StationBelt"
+        ],
+        "capacity": 1
+      }
+    ],
+    "phases": [
+      {
+        "phase": "intake",
+        "resource": "drill",
+        "distribution": "fixed",
+        "min": 3.6,
+        "typical": 3.6,
+        "max": 3.6
+      },
+      {
+        "phase": "work",
+        "resource": "drill",
+        "distribution": "triangular",
+        "min": 5.2,
+        "typical": 5.2,
+        "max": 5.46
+      },
+      {
+        "phase": "output",
+        "resource": "drill",
+        "distribution": "fixed",
+        "min": 3.2,
+        "typical": 3.2,
+        "max": 3.2
+      }
+    ],
+    "breakdowns": [
+      {
+        "resource": "drill",
+        "name": "Bit change",
+        "mtbf": 3000,
+        "mttr": 30
+      }
+    ],
+    "scrapRate": 0,
+    "details": [
+      "Times are for the station in a line. One car is held from intake to output, so all phases use the same resource.",
+      "A bit change every 500 holes is 250 cars, about 3000 s of running."
+    ]
+  },
+  "assumptions": [
+    {
+      "id": "A-variation",
+      "text": "The clamp and drill work varies by 5%, between 5.2 s and 5.46 s per car. The 3D cycle always shows 5.2 s.",
+      "refs": [
+        "/simulation/phases/1"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-bit-change",
+      "text": "The drill bit is changed every 500 holes (about every 250 cars, 3000 s of running) and the change takes 30 s. It is only in the simulation, not shown in 3D.",
+      "refs": [
+        "/simulation/breakdowns/0"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-scrap",
+      "text": "No cars are rejected at this station, and every car takes the same path.",
+      "refs": [
+        "/simulation/scrapRate"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-cycle",
+      "text": "The station's 12 s per car is made of 3.6 s coming in, 5.2 s clamping and drilling, and 3.2 s leaving at 0.1 m/s. This is under the 15 s belt rate.",
+      "refs": [
+        "/process/steps",
+        "/kpis/0"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-machine",
+      "text": "I designed the drilling unit (blue cabinet, X slide, spindle head with a 4.2 mm bit) and an overhead pneumatic clamp myself. The clamp is on a stand behind the belt, since no machine details were given.",
+      "refs": [
+        "/equipment/5",
+        "/equipment/6",
+        "/equipment/7"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-supply",
+      "text": "Cars ride loose on the belt between its side rails. There is no cradle or tray at this station.",
+      "refs": [
+        "/products/0/description",
+        "/equipment/1"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-looks",
+      "text": "The body is light natural wood. The holes are drawn as dark cylinders 4.2 mm across, which is slightly larger than a bare 4 mm axle.",
+      "refs": [
+        "/products/0/parts/0/looks",
+        "/products/0/parts/0/details"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-space",
+      "text": "The station is 3.5 m wide and 3.0 m deep. The walkway and control panel are at the front, and the fence and sign are at the back.",
+      "refs": [
+        "/layout/footprint",
+        "/equipment/3"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-controls",
+      "text": "The panel, side card and stack light show the state, step, hole count and car count. The stack light's alarm is not used.",
+      "refs": [
+        "/states/panel",
+        "/states/stackLight"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-standalone",
+      "text": "Alone, a new plain car appears at the input every cycle, and the drilled car is removed at the output.",
+      "refs": [
+        "/connections/standAlone"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-supply-cradle",
+      "text": "The brief said bodies arrive in a cradle with no tray. I show this as the car riding loose in its seat between the belt's side rails, so no tray or cradle object is drawn.",
+      "refs": [
+        "/products/0/description",
+        "/products/0/parts/0/start"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-transport",
+      "text": "The belt brings the car in from the left at 0.1 m/s and stops it at the drill; after drilling it rolls out to the right. Each move is 0.3 m and takes 3.2 s.",
+      "refs": [
+        "/layout/ports",
+        "/process/recipes"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-mustshow",
+      "text": "The things checked by eye are: both holes go straight through, with the same spacing and height, and the clamp holds the car while drilling.",
+      "refs": [
+        "/acceptance/10",
+        "/acceptance/11"
+      ],
+      "confirmed": true
+    }
+  ]
+}

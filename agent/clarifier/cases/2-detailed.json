@@ -15,7 +15,7 @@
         { "topic": "handling", "match": "six[- ]axis|6[- ]axis" },
         { "topic": "space", "match": "4\\.7" },
         { "topic": "outcomes", "match": "reject" },
-        { "topic": "neighbours", "match": "ST6" }
+        { "topic": "transfer", "match": "ST6" }
       ]
     }
   }

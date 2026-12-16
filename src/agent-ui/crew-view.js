@@ -1,11 +1,13 @@
 // Meet the crew, step 1: a guided walkthrough. How a station gets built, then one crew at a time,
-// each a card per role (Runs on, Model or saved run, Effort behind Advanced, Spent); the lineup of
-// crew bots at the top shows where you are. Choices are saved through PUT /agent-api/crew into
+// drawn as a small production line (crew-bay.js): AI agents as pods with their model and Runs on,
+// plain-code steps as stations between them, roles still to come on a bench; the lineup of crew
+// bots at the top shows where you are. Choices are saved through PUT /agent-api/crew into
 // agent/config/crew.json; Claude runs in the sandbox on the subscription (D28), with no key here.
 import markUrl from '../assets/twingen-mark.png';
 import { api, ApiUnavailable, money } from './api.js';
 import { h, icon, notice, toast } from './dom.js';
-import { FLOW, GROUPS, PRESET_ICONS, crewMembers, mockAllCrew, mockMode, mockProblems, mockScenarios, presetCrew, roleChoices, sandboxProblem, withRole } from './model.js';
+import { FLOW, GROUPS, PRESET_ICONS, REPLAY_HUE, crewMembers, mockAllCrew, mockMode, mockProblems, mockReviewNote, mockScenarios, modelLook, presetCrew, withRole } from './model.js';
+import { crewBench, crewLine, makeupChips, makeupLine, pipelineView } from './crew-bay.js';
 import { approvalsMode, setApprovalsMode } from './autopilot.js';
 
 const STAGE_KEY = 'twingen.agent.crewStage';
@@ -128,7 +130,7 @@ export async function renderCrew(root, { refreshSpend, setNav = () => {} }) {
         roster()),
       h('div', { class: `ag-stage is-${stage.id} ${enter ?? ''}`.trim(), 'aria-live': 'polite' },
         stage.id === 'flow'
-          ? h('div', { class: 'ag-stage-flow' }, flowStrip(FLOW, memberById, approvalsMode() === 'auto'), approvals(), totals())
+          ? h('div', { class: 'ag-stage-flow' }, flowStrip(FLOW, memberById, approvalsMode() === 'auto', lookOf), approvals(), totals())
           : bay(stage.group)),
     );
     enter = null;
@@ -168,6 +170,7 @@ export async function renderCrew(root, { refreshSpend, setNav = () => {} }) {
     const scenarios = mockScenarios(data);
     const problems = mockProblems(data);
     const at = scenarios.find((x) => x.id === scenario);
+    const review = mockReviewNote(at);
     return h('div', { class: 'ag-mockbar' },
       h('div', { class: 'ag-mockbar-row' },
         h('span', { class: 'ag-mockbar-label' }, icon('flask-conical', 14), 'Saved run for every agent'),
@@ -177,7 +180,8 @@ export async function renderCrew(root, { refreshSpend, setNav = () => {} }) {
             title: `${x.name}${x.other.length ? `. ${x.other.map((o) => `${o.name} replays “${o.set}”`).join('; ')}` : ''}`,
             onclick: () => useMock(x.id),
           }, scenarioName(x.id))))),
-      at && at.other.length > 0 && h('small', { class: 'ag-mockbar-note' }, `${at.other.map((o) => o.name).join(', ')} only ${at.other.length === 1 ? 'has' : 'have'} one saved run each, so ${at.other.length === 1 ? 'it replays' : 'they replay'} ${[...new Set(at.other.map((o) => `“${o.set}”`))].join(' and ')}.`),
+      // Said plainly: whether this saved run was ever visually reviewed (the Visual reviewer and Fixer).
+      review && mockReviewBanner(review),
       problems.length > 0 && h('div', { class: 'ag-mock-alert', role: 'alert' },
         icon('triangle-alert', 15),
         h('div', {}, h('strong', {}, 'These saved runs don’t go together.'), problems.map((p) => h('p', {}, p.text))),
@@ -185,7 +189,12 @@ export async function renderCrew(root, { refreshSpend, setNav = () => {} }) {
   }
 
   const membersOf = (groupId) => members.filter((m) => m.group === groupId);
-  const countOf = (n) => `Team of ${n}`;
+  /** The look of the model a role runs now (Replay's own when on Mock), or null for plain code. */
+  const lookOf = (m) => {
+    const choice = m?.llm ? data.crew.roles[m.id] : null;
+    if (!choice) return null;
+    return choice.runsOn === 'mock' ? { hue: REPLAY_HUE, short: 'Replay', version: '' } : modelLook(choice.model, data.prices?.models);
+  };
 
   /** The lineup: one bot per crew on a floor line; the crew on screen steps forward. */
   function roster() {
@@ -194,79 +203,22 @@ export async function renderCrew(root, { refreshSpend, setNav = () => {} }) {
       GROUPS.map((g, i) => h('button', {
         type: 'button', class: `ag-roster-unit is-${g.id}${g.id === at ? ' is-current' : ''}`, style: { '--i': i },
         'aria-current': g.id === at ? 'step' : null, onclick: () => goStage(i + 1),
-      }, botHead(g.id), h('strong', {}, shortName(g)), h('small', {}, countOf(membersOf(g.id).length)))));
+      }, botHead(g.id), h('strong', {}, shortName(g)), h('small', {}, makeupLine(membersOf(g.id))))));
   }
 
-  /** One crew: its bot large beside its name and team size, then its members in the layout that suits the crew. */
+  /** One crew: its bot large beside its name and what it is made of, then its line (or, for the Pipeline, its ledger). */
   function bay(group) {
     const list = membersOf(group.id);
+    const ctx = { data, health, members, setRole, auto: approvalsMode() === 'auto' };
     return h('section', { class: `ag-bay is-${group.id}`, 'aria-labelledby': `bay-${group.id}-name` },
       h('header', { class: 'ag-bay-head' },
         h('div', { class: 'ag-bay-bot' }, botHead(group.id)),
         h('div', { class: 'ag-bay-title' },
           h('h2', { id: `bay-${group.id}-name` }, group.name),
-          h('p', {}, group.summary)),
-        h('span', { class: 'ag-bay-status' }, icon('users', 14), countOf(list.length))),
-      group.id === 'spec' ? specBay(list)
-        : group.id === 'running' ? h('div', { class: 'ag-bay-body' }, list.map((m) => botCard(m, { wide: true })))
-          : h('div', { class: 'ag-bay-body' }, list.map((m, i) => botCard(m, { lead: i === 0 }))));
-  }
-
-  /** Clarifier hands the brief to the Spec writer: two cards and the handover between them. */
-  function specBay(list) {
-    const [first, ...rest] = list;
-    return h('div', { class: 'ag-bay-body' },
-      botCard(first),
-      rest.length > 0 && h('div', { class: 'ag-handover', 'aria-hidden': 'true' }, h('span', {}, icon('arrow-right', 16)), h('small', {}, 'hands over')),
-      rest.map((m) => botCard(m)));
-  }
-
-  function botCard(m, { lead = false, wide = false } = {}) {
-    const spent = data.spent.roles[m.id]?.totalUsd ?? 0;
-    const runs = data.spent.roles[m.id]?.runs?.length ?? 0;
-    return h('article', { class: `ag-bot${lead ? ' is-lead' : ''}${wide ? ' is-wide' : ''}${m.built ? '' : ' is-later'}` },
-      h('div', { class: 'ag-bot-top' },
-        h('span', { class: `ag-avatar is-${m.group}` }, icon(m.icon, 18)),
-        h('div', { class: 'ag-bot-name' },
-          h('strong', {}, m.name)),
-        m.llm && h('span', { class: `ag-bot-spent${spent > 0 ? ' has-spend' : ''}`, title: `Spent at API prices, ${runs} run${runs === 1 ? '' : 's'} on this machine` }, money(spent))),
-      h('p', { class: 'ag-bot-job' }, m.job),
-      lead && phases(),
-      wide ? h('div', { class: 'ag-bot-foot' }, config(m), flowTrace()) : config(m));
-  }
-
-  /** Runs on, model (or saved run) and (behind Advanced) effort; plain-code roles run locally for free. */
-  function config(m) {
-    if (!m.built) return h('div', { class: 'ag-bot-config is-local' }, h('span', { class: 'ag-local' }, icon('clock', 14), m.notBuilt ?? 'Not built yet'));
-    if (!m.llm) return h('div', { class: 'ag-bot-config is-local' }, h('span', { class: 'ag-local' }, icon('cpu', 14), 'Local', h('span', { class: 'ag-local-sep' }), 'free'));
-    const c = roleChoices(m, data);
-    const problem = c.runsOnValue === 'subscription' ? sandboxProblem(health) : null;
-    const clash = mockProblems(data).some((p) => p.roles.includes(m.id));
-    return h('div', { class: `ag-bot-config${data.crew.advanced ? ' has-effort' : ''}${clash ? ' is-clash' : ''}` },
-      clash && h('small', { class: 'ag-clash', title: 'This role doesn’t match the other agents’ saved runs: see the alert at the top' }, icon('triangle-alert', 12), 'Doesn’t match the others'),
-      h('label', { class: 'ag-field' }, h('span', {}, 'Runs on'),
-        select(`${m.name}: runs on`, c.runsOn, c.runsOnValue, (v) => setRole(m.id, { runsOn: v })),
-        problem && h('small', { class: 'ag-nokey', title: problem === 'Not signed in' ? `No token in ${health.tokenFile} (agent/pilot/README.md)` : 'agent/pilot/README.md has the one-time setup' }, icon('key-round', 12), problem)),
-      h('label', { class: 'ag-field' }, h('span', {}, c.modelLabel),
-        select(`${m.name}: ${c.modelLabel.toLowerCase()}`, c.models, c.modelValue, (v) => setRole(m.id, c.runsOnValue === 'mock' ? { mock: v } : { model: v })),
-        h('small', { class: 'ag-price', title: c.tested ? `Benchmark: ${c.tested}${c.untested.length ? `. Not yet tested here: ${c.untested.join(', ')}` : ''}` : 'USD per million tokens, input / output' }, c.tested ? `${c.price} · ${c.tested}` : c.price)),
-      data.crew.advanced && h('label', { class: 'ag-field' }, h('span', {}, 'Effort'),
-        select(`${m.name}: effort`, [{ value: '', label: 'Model default' }, ...data.efforts.map((e) => ({ value: e, label: e }))], c.effort ?? '', (v) => setRole(m.id, { effort: v || null }))));
-  }
-
-  /** The Builder's work, in the sandbox, from the approved spec to a checked station. */
-  function phases() {
-    const steps = [['book-open', 'Read', 'The handbook and the approved spec'], ['pencil-ruler', 'Write', 'The station’s code, on top of the kit'], ['shield-check', 'Verify', 'npm run verify until the code criteria pass']];
-    return h('ol', { class: 'ag-phases', 'aria-label': 'What the Builder does' },
-      steps.map(([ic, name, line], i) => h('li', { style: { '--i': i } },
-        h('span', { class: 'ag-phase-icon' }, icon(ic, 15)),
-        h('div', {}, h('strong', {}, name), h('small', {}, line)),
-        h('span', { class: 'ag-phase-gate', title: 'In the sandbox: offline but for Claude, 4 cores, 6 GB, 45 minutes at most' }, icon('lock', 12)))));
-  }
-
-  /** The Pipeline's own card shows the nodes it moves the work through. */
-  function flowTrace() {
-    return h('ol', { class: 'ag-trace', 'aria-label': 'Nodes' }, FLOW.map((s) => h('li', { class: s.gate ? 'is-gate' : '' }, h('code', {}, s.node))));
+          h('p', {}, group.summary),
+          crewBench(list)),
+        makeupChips(list)),
+      group.id === 'running' ? pipelineView(list[0], ctx) : crewLine(group, list, ctx));
   }
 
   /**
@@ -328,30 +280,28 @@ export async function renderCrew(root, { refreshSpend, setNav = () => {} }) {
   paint();
 }
 
-function select(label, options, value, onChange) {
-  return h('span', { class: 'ag-select' },
-    h('select', { 'aria-label': label, onchange: (e) => onChange(e.target.value) },
-      options.map((o) => h('option', { value: o.value, selected: o.value === value, disabled: o.disabled, title: o.detail }, o.label))),
-    icon('chevron-down', 14));
-}
-
 /** clarify → spec → approve (gate) → build → checks → review → fix ↺ review */
-function flowStrip(flow, memberById, auto = false) {
+function flowStrip(flow, memberById, auto = false, lookOf = () => null) {
   const fixAt = flow.findIndex((s) => s.loopsTo);
   const loopFrom = flow.findIndex((s) => s.node === flow[fixAt]?.loopsTo);
   return h('section', { class: 'ag-flow', 'aria-label': 'How a station gets built' },
     h('div', { class: 'ag-flow-head' },
       h('h2', {}, 'How a station gets built'),
-      h('p', {}, auto ? 'Each crew hands its work to the next. On Autopilot the crew approves the spec itself once its checks pass.' : 'Each crew hands its work to the next. Nothing is built before you approve the spec.')),
+      h('p', {}, auto ? 'Each crew hands its work to the next. On Autopilot the crew approves the spec itself once its checks pass.' : 'Each crew hands its work to the next. Nothing is built before you approve the spec.'),
+      h('div', { class: 'ag-flow-legend', 'aria-hidden': 'true' },
+        h('span', { class: 'is-agent' }, h('i'), 'AI agent'), h('span', { class: 'is-code' }, h('i'), 'Plain code'), h('span', { class: 'is-gate' }, h('i'), auto ? 'Autopilot' : 'Your gate'))),
     h('ol', { class: 'ag-flow-steps', style: { '--n': flow.length } },
       h('li', { class: 'ag-flow-track', 'aria-hidden': 'true' }),
       flow.map((s, i) => {
         const by = s.by ? memberById[s.by] : null;
-        return h('li', { class: `ag-step${s.gate ? ' is-gate' : ''}`, style: { '--i': i } },
+        const look = lookOf(by);
+        const kind = s.gate ? 'gate' : by?.llm ? 'agent' : 'code';
+        return h('li', { class: `ag-step is-${kind}`, style: { '--i': i, '--hue': look?.hue ?? null } },
           h('span', { class: 'ag-step-dot' }, icon(s.gate ? (auto ? 'zap' : 'lock') : by?.icon ?? 'circle-check', 18)),
           h('strong', {}, s.gate && auto ? 'Autopilot approves' : s.label),
           h('small', {}, s.gate ? (auto ? 'Once the spec’s checks pass' : 'Nothing is built before this') : by?.name),
-          h('code', {}, s.node));
+          look ? h('span', { class: 'ag-step-model' }, h('i'), `${look.short} ${look.version}`.trim())
+            : h('code', {}, kind === 'code' ? 'plain code' : s.node));
       }),
       loopFrom >= 0 && h('li', { class: 'ag-flow-loop', style: { gridColumn: `${loopFrom + 1} / ${fixAt + 2}` }, 'aria-label': 'Fix loops back to the visual review', title: 'The Fixer applies the review’s findings and the station is reviewed again, at most two fix rounds, then it is handed to you' },
         icon('refresh-ccw', 13), 'Until the review accepts')));
@@ -383,4 +333,11 @@ function skeleton() {
     h('div', { class: 'ag-skel ag-skel-title' }), h('div', { class: 'ag-skel ag-skel-flow' }),
     h('div', { class: 'ag-skel-row' }, [0, 1, 2].map(() => h('div', { class: 'ag-skel ag-skel-tile' }))),
     h('div', { class: 'ag-skel ag-skel-bay' }));
+}
+
+/** The Mock note on the visual review (mockReviewNote): no reviewer or fixer used, or another station's review. */
+export function mockReviewBanner(note) {
+  return h('div', { class: `ag-mock-review is-${note.kind}`, role: 'note' },
+    icon('eye-off', 16),
+    h('div', {}, h('strong', {}, note.title), h('p', {}, note.text)));
 }
