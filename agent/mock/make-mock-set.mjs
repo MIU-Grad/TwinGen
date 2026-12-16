@@ -9,10 +9,11 @@
  *   node agent/mock/make-mock-set.mjs --line   only the line set (step 1.4): added to the manifest,
  *                                              everything else left as it is
  *
- * The line set (kind 'line'): the clarifier's conversation and the spec writer's documents of one
- * live line run made on the page (a build record in agent/builds/), and a line build: each step
- * replays the saved bearing-press build, and the line step is the handbook's example line (EX4)
- * with its verify report and screenshots (no line was built live yet: milestone 6).
+ * The line set (kind 'line'): one live line run made on the page (a build record in agent/builds/),
+ * whole: the clarifier's conversation, the spec writer's documents and the line build, each step
+ * (the product, every station, the line check) with its Builder transcript, result, notes and
+ * screenshots. It also drops the saved runs listed in DROPPED. The whole-set mode below needs the
+ * older run records (bearing press, ST2 review loop), which may no longer be on this machine.
  *
  * Writes agent/mock/manifest.json and one folder per role. Screenshots are shrunk to 960 px
  * JPEGs with ffmpeg (or sips on a Mac without it). Re-run it when a better recording exists; the sources are listed below.
@@ -22,7 +23,6 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { upgradeTurn } from '../clarifier/brief.mjs';
-import { lineData } from '../line-builder/line-files.mjs';
 import { readTranscript } from '../server/transcript.mjs';
 import { readLoop, readSummary } from '../server/records.mjs';
 
@@ -74,11 +74,17 @@ const SOURCES = {
   ],
 };
 
-// The line set (step 1.4). `build` is a page build of a 3-station line (git-ignored, on this machine).
+// The line set (step 1.4). `build` is a page build of a 3-station line (git-ignored, on this
+// machine): its clarifier, spec writer and line build are all one live run, so every role of the
+// scenario replays the same line (the product, ST1, ST2, ST3 and the line check, each its own step).
 const LINE_SOURCES = {
   build: { id: 'toy-car-line', name: 'Wooden toy car line, 3 stations (live run of 2026-12-15)', dir: 'agent/builds/cb773a1b' },
-  verify: { id: 'line-demo', name: "A line build replayed: the bearing-press build for each step, then the handbook's example line (EX4)", dir: 'agent/pilot/runs/line-demo-verify-20261215', station: 'line-demo', shots: ['t8-iso', 't30-iso', 't8-top', 't30-top'] },
+  // How many of each station step's screenshots to keep (the first ones: iso, front…), and the line's.
+  stationShots: 4,
+  lineShots: 4,
 };
+// Saved runs of other kinds that are no longer kept (removed from the manifest and agent/mock/).
+const DROPPED = { clarifier: ['labelling'], specWriter: ['labelling'], builder: ['line-demo'] };
 
 /** The line set into agent/mock/, and into the manifest beside what is there. */
 async function makeLineSet() {
@@ -110,34 +116,53 @@ async function makeLineSet() {
   });
   manifest.specWriter = [...keep(manifest.specWriter), { id, kind: 'line', name, model: record.spec.model, station: first.line.meta.name, stations: first.line.stations.length, changes: [], file: `agent/mock/spec-writer/${id}.json` }];
 
-  // The line build: the example line's verify report, screenshots and line data.
-  const source = LINE_SOURCES.verify;
-  const report = json(at(source.dir, source.station, 'report.json'));
-  rmSync(path.join(HERE, `builder/${source.id}`), { recursive: true, force: true });
-  const shots = source.shots.map((shotName) => {
-    const entry = report.screenshots.find((item) => item.file.endsWith(`/${shotName}.png`));
-    return { file: shot(at(source.dir, source.station, `${shotName}.png`), `builder/${source.id}/${shotName}.jpg`), time: entry?.time ?? null, cam: entry?.cam ?? null, criterion: null };
+  // The line build: every step as it ran (its Builder transcript, summary, result, notes and
+  // screenshots), and the line check's report, belts and screenshots.
+  const build = record.build;
+  if (build?.kind !== 'line' || build.status !== 'passed') throw new Error(`${LINE_SOURCES.build.dir}: the line build hasn't passed (${build?.status}); finish it first`);
+  rmSync(path.join(HERE, `builder/${id}`), { recursive: true, force: true });
+  const steps = build.steps.map((step) => {
+    const runDir = step.run ? at(step.run) : null;
+    const transcript = runDir && existsSync(path.join(runDir, 'transcript.jsonl')) ? readTranscript(readFileSync(path.join(runDir, 'transcript.jsonl'), 'utf8')) : [];
+    const start = Date.parse(transcript.find((event) => event.at)?.at);
+    const events = transcript.map((event) => ({ t: event.at ? Math.round((Date.parse(event.at) - start) / 1000) : null, kind: event.kind, tool: event.tool ?? null, text: event.text, costUsd: event.costUsd ?? null }));
+    const keepShots = step.key === 'line' ? LINE_SOURCES.lineShots : LINE_SOURCES.stationShots;
+    const shots = (step.result?.shots ?? []).slice(0, keepShots).map((item) => ({ ...item, file: shot(at(item.file), `builder/${id}/${step.code.toLowerCase()}/${path.basename(item.file, '.png')}.jpg`) }));
+    return {
+      key: step.key,
+      code: step.code,
+      name: step.name,
+      status: step.status,
+      costUsd: round(step.costUsd ?? 0),
+      minutes: step.minutes ?? null,
+      events,
+      result: { ...step.result, ...(step.result?.shots ? { shots } : {}) },
+    };
   });
-  const exampleSpec = json(at('src/station/examples/line-demo/line/line-spec.json'));
-  const { PUCK_PRESSES } = await import('../../src/station/examples/line-demo/press/PuckPressDefinition.js');
-  const pressSpecs = Object.fromEntries(exampleSpec.stations.map((entry, i) => {
-    const { bounds, ports } = PUCK_PRESSES[i];
-    return [entry.id, { layout: { footprint: { shape: 'rectangle', center: [0, (bounds.minZ + bounds.maxZ) / 2], size: [bounds.maxX - bounds.minX, bounds.maxZ - bounds.minZ] }, ports } }];
-  }));
-  const data = lineData(exampleSpec, pressSpecs, { slug: 'line-demo' });
-  const compact = { passed: report.passed, time: report.time, triangles: report.triangles, meshes: report.meshes, problems: report.problems, warnings: report.warnings, consoleErrors: report.consoleErrors.length, criteria: [], line: report.line };
-  write(path.join(HERE, `builder/${source.id}.json`), {
+  write(path.join(HERE, `builder/${id}.json`), {
     kind: 'line',
-    station: source.station,
-    recorded: source.dir.match(/(\d{8})/)[1],
-    report: compact,
-    result: { report: compact, data: { belts: data.belts, stations: data.stations, runSize: data.runSize, expectedRunSeconds: report.line?.seconds ?? null, template: data.template }, shots },
+    model: build.model,
+    line: build.line,
+    recorded: (build.startedAt ?? '').slice(0, 10).replace(/-/g, ''),
+    costUsd: round(steps.reduce((sum, step) => sum + step.costUsd, 0)),
+    steps,
   });
-  manifest.builder = [...keep(manifest.builder), { id: source.id, kind: 'line', name: source.name, station: source.station, file: `agent/mock/builder/${source.id}.json` }];
+  const stepsMinutes = steps.reduce((sum, step) => sum + (step.minutes ?? 0), 0);
+  manifest.builder = [...keep(manifest.builder), { id, kind: 'line', name: `Wooden toy car line built by ${build.model === 'sonnet' ? 'Sonnet' : build.model}: product, 3 stations, the line runs to the end`, model: build.model, station: build.line, minutes: stepsMinutes, costUsd: round(steps.reduce((sum, step) => sum + step.costUsd, 0)), file: `agent/mock/builder/${id}.json` }];
+
+  // What is no longer kept.
+  for (const [role, ids] of Object.entries(DROPPED)) {
+    manifest[role] = manifest[role].filter((entry) => !ids.includes(entry.id));
+    for (const dropped of ids) {
+      const folder = { clarifier: 'clarifier', specWriter: 'spec-writer', builder: 'builder' }[role];
+      rmSync(path.join(HERE, folder, `${dropped}.json`), { force: true });
+      rmSync(path.join(HERE, folder, dropped), { recursive: true, force: true });
+    }
+  }
 
   manifest.line = { made: new Date().toISOString().slice(0, 10), from: LINE_SOURCES.build.dir };
   write(path.join(HERE, 'manifest.json'), manifest);
-  console.log(`line set written: clarifier and spec writer "${id}" (${first.line.stations.length} stations), builder "${source.id}"`);
+  console.log(`line set written: clarifier, spec writer and builder "${id}" (${first.line.stations.length} stations, ${steps.length} build steps); dropped ${Object.values(DROPPED).flat().join(', ')}`);
 }
 
 if (process.argv.includes('--line')) {

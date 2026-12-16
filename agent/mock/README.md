@@ -4,16 +4,17 @@ Saved runs that the Station Builder page (agent.html) replays when a role is on 
 no Docker. The real checks still run on what is replayed (the clarifier's turn checks, the spec
 writer's five layers), so a mock run exercises everything but the model.
 
-| Role | Saved runs |
-| --- | --- |
-| Clarifier | `bearing-press` (with two injection attempts), `labelling` (everything given up front) |
-| Spec writer | `bearing-press` (the spec built end to end), `labelling` (three changes asked: one made, two declined) |
-| Builder | `bearing-press` (Sonnet, 38 min, all 10 code criteria; replayed in 40 s, with its real report, screenshots and notes) |
-| Reviewer and fixer | `st2-loop` (Opus reviewing, Sonnet fixing, accepted after 2 fix rounds; one line every 2 s) |
-| A line (step 1.4) | `toy-car-line` for the Clarifier (Haiku, 5 turns) and the Spec writer (Sonnet: the line spec and 3 station specs, replayed through the real `LineSpecWriter` and its checks); `line-demo` for the Builder (each step replays the bearing-press build; the line step is the handbook's example line with its real verify report and 4 screenshots) |
+Two scenarios, each one real run replayed by every role that has a part in it:
 
-`manifest.json` lists them with their source runs. A replayed build or review is the saved
-station, not the one in the spec you approved; the screens say so.
+| Scenario | Clarifier | Spec writer | Builder | Visual reviewer and Fixer |
+| --- | --- | --- | --- | --- |
+| `bearing-press` (one station) | Sonnet, with two injection attempts | the spec built end to end | Sonnet, 38 min, all 10 code criteria; replayed in 40 s with its real report, screenshots and notes | no review of the bearing press was recorded: they replay `st2-loop` (Opus reviewing, Sonnet fixing ST2, accepted after 2 fix rounds) |
+| `toy-car-line` (a line of 3 stations, live run of 2026-12-15) | Haiku, 5 turns | Sonnet: the line spec and 3 station specs, replayed through the real `LineSpecWriter` and its checks | Sonnet: the product, ST1, ST2, ST3, each its own transcript, report, notes and screenshots, then the line check (20 cars, 18 done, 2 rejected by ST3) and its 4 screenshots; the twin opens `src/station/generated/toy-car-line-sonnet/` | no part: a line isn't reviewed yet |
+
+`manifest.json` lists them with their source runs. Choose the scenario on Meet the crew and keep
+the Clarifier's suggested messages: the documents and the build are then the saved run's own. (The
+carton-labelling conversation and the patched-together `line-demo` build were dropped on
+2026-12-16.)
 
 ## Remaking it
 
@@ -27,6 +28,8 @@ early clarifier runs' running cost totals, and shrinks the screenshots to 960 px
 ffmpeg so the whole set stays about 1.2 MB.
 
 `node --import ./agent/spec-writer/register-json.mjs agent/mock/make-mock-set.mjs --line` remakes only
-the line set (from the page build `agent/builds/cb773a1b` and the example line's verify run in
-`agent/pilot/runs/line-demo-verify-20261215/`), leaving the rest as it is. Without ffmpeg (a Mac),
-`sips` shrinks the screenshots.
+the line set, from the page build `agent/builds/cb773a1b` (its clarifier, spec writer and line
+build, which must have passed) and the run records its steps name in `agent/pilot/runs/`, leaving
+the rest as it is; it also drops the saved runs listed in `DROPPED`. Without ffmpeg (a Mac), `sips`
+shrinks the screenshots. The whole-set mode needs the older run records, which may no longer be on
+this machine.

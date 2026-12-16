@@ -140,13 +140,17 @@ export function mockScenarios(payload) {
   const roles = modelRoles(payload);
   return (payload.mockSets.clarifier ?? []).map((set) => {
     const own = roles.filter((role) => (payload.mockSets[role.id] ?? []).some((s) => s.id === set.id)).map((role) => role.id);
-    const other = roles.filter((role) => !own.includes(role.id) && (payload.mockSets[role.id] ?? []).length).map((role) => ({ role: role.id, name: role.name, set: sameKind(payload.mockSets[role.id], set).name }));
-    return { id: set.id, name: set.name, kind: set.kind ?? 'station', own, other, complete: other.length === 0 };
+    const rest = roles.filter((role) => !own.includes(role.id));
+    // Another saved run of the same kind stands in; a role with none of this kind has no part in it
+    // (the review of a line isn't offered yet: the Visual reviewer and Fixer sit a line out).
+    const other = rest.filter((role) => sameKind(payload.mockSets[role.id] ?? [], set)).map((role) => ({ role: role.id, name: role.name, set: sameKind(payload.mockSets[role.id], set).name }));
+    const none = rest.filter((role) => !sameKind(payload.mockSets[role.id] ?? [], set)).map((role) => ({ role: role.id, name: role.name }));
+    return { id: set.id, name: set.name, kind: set.kind ?? 'station', own, other, none, complete: other.length === 0 };
   });
 }
 
-/** A role's saved run for a scenario that has none of its own: one of the same kind (a line's for a line, step 1.4). */
-const sameKind = (sets, scenario) => sets.find((s) => (s.kind === 'line') === (scenario?.kind === 'line')) ?? sets[0];
+/** A role's saved run for a scenario that has none of its own: one of the same kind (a line's for a line, step 1.4), or null. */
+const sameKind = (sets, scenario) => sets.find((s) => (s.kind === 'line') === (scenario?.kind === 'line')) ?? null;
 
 /** Every role on Mock, each replaying the saved run of `scenarioId` (or one of the same kind). */
 export function mockAllCrew(payload, scenarioId) {
@@ -154,7 +158,9 @@ export function mockAllCrew(payload, scenarioId) {
   const scenario = (payload.mockSets.clarifier ?? []).find((s) => s.id === scenarioId);
   for (const role of modelRoles(payload)) {
     const sets = payload.mockSets[role.id] ?? [];
-    crew.roles[role.id] = { ...crew.roles[role.id], runsOn: 'mock', mock: (sets.find((s) => s.id === scenarioId) ?? (sets.length ? sameKind(sets, scenario) : null))?.id ?? null };
+    // A role with no saved run of this kind still goes on Mock (on its first saved run): it has no
+    // part in this scenario (the review of a line), so nothing of it is replayed.
+    crew.roles[role.id] = { ...crew.roles[role.id], runsOn: 'mock', mock: (sets.find((s) => s.id === scenarioId) ?? sameKind(sets, scenario) ?? sets[0] ?? null)?.id ?? null };
   }
   return crew;
 }

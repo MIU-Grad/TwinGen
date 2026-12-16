@@ -21,10 +21,21 @@ export function mockManifest() {
   return cache.get('manifest');
 }
 
-/** The saved runs each role can replay; the fixer replays as part of the review loop. */
+/**
+ * The saved runs each role can replay; the fixer replays as part of the review loop. Each of the
+ * Clarifier's carries `opening`, the description the saved conversation started with: the Brief
+ * step fills it in on Mock, so the brief, the documents and the build all match that saved run.
+ */
 export function mockSets() {
   const manifest = mockManifest();
-  return { clarifier: manifest.clarifier, specWriter: manifest.specWriter, builder: manifest.builder, reviewer: manifest.review, fixer: manifest.review };
+  if (!cache.has('clarifierSets')) {
+    cache.set('clarifierSets', manifest.clarifier.map((entry) => {
+      let opening = null;
+      try { opening = JSON.parse(readFileSync(path.join(REPO, entry.file), 'utf8')).log?.[0]?.user ?? null; } catch { /* a missing recording: no opening */ }
+      return { ...entry, opening };
+    }));
+  }
+  return { clarifier: cache.get('clarifierSets'), specWriter: manifest.specWriter, builder: manifest.builder, reviewer: manifest.review, fixer: manifest.review };
 }
 
 /** A saved run of a role: the one with this id, else the first one `fits` (e.g. a line's, or a station's). */

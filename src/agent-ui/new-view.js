@@ -342,6 +342,14 @@ function unavailable(error) {
   return notice({ iconName: 'cloud', title: 'The Station Builder needs the agent server', body: error.message });
 }
 
+/** The Clarifier's saved opening description when it is on Mock ({ text, name }), else null. */
+function mockOpening(crew) {
+  const choice = crew?.crew?.roles?.clarifier;
+  if (choice?.runsOn !== 'mock') return null;
+  const set = (crew.mockSets?.clarifier ?? []).find((s) => s.id === choice.mock) ?? crew.mockSets?.clarifier?.[0];
+  return set?.opening ? { text: set.opening, name: set.name } : null;
+}
+
 /** Mock replays a saved conversation: say so where you write. */
 function mockNote(crew, role, what) {
   const choice = crew?.crew?.roles?.[role];
@@ -510,6 +518,10 @@ function topicTile(t, i) {
 function composerView(state, actions) {
   const input = h('textarea', { class: 'ag-compose-input', rows: 4, maxlength: 8000, placeholder: 'For example: a six-axis arm places a bearing on a shaft and a press pushes it down, one every 20 seconds…', 'aria-label': 'Describe the station', 'data-autofocus': true,
     onkeydown: (e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) send(); } });
+  // On Mock the Clarifier replays a saved conversation: its own opening description is filled in,
+  // so the brief, the documents and the build all match that saved run.
+  const opening = mockOpening(state.crew);
+  if (opening) input.value = opening.text;
   const send = () => {
     const text = input.value.trim();
     if (!text) return input.focus();
@@ -525,9 +537,11 @@ function composerView(state, actions) {
         h('div', { class: 'ag-compose-bar' },
           h('span', { class: 'ag-compose-hint' }, h('kbd', {}, '⌘'), h('kbd', {}, 'Enter'), 'to send'),
           h('button', { type: 'button', class: 'ag-btn is-primary', disabled: state.busy, onclick: send }, state.busy ? 'Reading…' : 'Start', icon('arrow-right', 16)))),
-      h('div', { class: 'ag-examples' },
-        h('span', {}, 'Try'),
-        EXAMPLES.map((ex) => h('button', { type: 'button', class: 'ag-example', onclick: () => { input.value = ex; input.focus(); } }, ex)))),
+      opening
+        ? h('p', { class: 'ag-compose-mock' }, icon('flask-conical', 13), `Filled in from the saved run “${opening.name}”: send it as it is, and every step replays that run.`)
+        : h('div', { class: 'ag-examples' },
+          h('span', {}, 'Try'),
+          EXAMPLES.map((ex) => h('button', { type: 'button', class: 'ag-example', onclick: () => { input.value = ex; input.focus(); } }, ex)))),
     h('aside', { class: 'ag-start-crew', 'aria-label': 'Who works on this' },
       h('h2', {}, 'Spec extraction crew'),
       crewCard('message-circle-question-mark', 'Clarifier', 'Goes through the line and each of its stations with you. Asks at most 10 questions (3 more per extra station), each with a default, and marks what it assumed.'),

@@ -147,8 +147,8 @@ describe('the spec', () => {
   });
 
   it('finds the time per unit however the spec names it', () => {
-    const labelling = json('agent/mock/spec-writer/labelling.json').spec;
-    expect(specNumbers(labelling)).toMatchObject({ perHour: 300, cycle: 12 });
+    const bearing = json('agent/mock/spec-writer/bearing-press.json').spec;
+    expect(specNumbers(bearing)).toMatchObject({ perHour: 180, cycle: 20 });
     expect(specNumbers({ acceptance: [{ check: { kind: 'unitInterval', target: 15 } }] })).toMatchObject({ perHour: 240, cycle: 15 });
   });
 
@@ -310,24 +310,25 @@ describe('Mock for the whole crew', () => {
   const sets = { clarifier: manifest.clarifier, specWriter: manifest.specWriter, builder: manifest.builder, reviewer: manifest.review, fixer: manifest.review };
   const full = (crew = defaultCrew()) => ({ ...payload(crew), mockSets: sets });
 
-  it('offers one scenario per saved conversation, saying which roles replay another station', () => {
+  it('offers one scenario per saved conversation, saying which roles replay another one', () => {
     const scenarios = mockScenarios(full());
-    expect(scenarios.map((x) => x.id)).toEqual(['bearing-press', 'labelling', 'toy-car-line']);
-    const labelling = scenarios.find((x) => x.id === 'labelling');
-    expect(labelling.own).toEqual(['clarifier', 'specWriter']);
-    expect(labelling.other.map((o) => o.role)).toEqual(['builder', 'fixer', 'reviewer']);
-    // The saved line (step 1.4): its Builder replays the line build, not the bearing press.
+    expect(scenarios.map((x) => x.id)).toEqual(['bearing-press', 'toy-car-line']);
+    const bearing = scenarios.find((x) => x.id === 'bearing-press');
+    expect(bearing.own).toEqual(['clarifier', 'specWriter', 'builder']);
+    expect(bearing.other.map((o) => o.role)).toEqual(['fixer', 'reviewer']);
+    // The saved line (step 1.4): one live run for every role it has; the review of a line isn't
+    // offered yet, so the Visual reviewer and Fixer have no part (not another station's review).
     const line = scenarios.find((x) => x.id === 'toy-car-line');
-    expect(line).toMatchObject({ kind: 'line', own: ['clarifier', 'specWriter'] });
-    expect(line.other.find((o) => o.role === 'builder').set).toMatch(/line build replayed/);
-    expect(mockAllCrew(full(), 'toy-car-line').roles.builder.mock).toBe('line-demo');
+    expect(line).toMatchObject({ kind: 'line', own: ['clarifier', 'specWriter', 'builder'], other: [], complete: true });
+    expect(line.none.map((o) => o.role)).toEqual(['fixer', 'reviewer']);
+    expect(mockAllCrew(full(), 'toy-car-line').roles.builder.mock).toBe('toy-car-line');
   });
 
   it('puts every role on Mock on the same station in one step, and back live with a preset', () => {
-    const crew = mockAllCrew(full(), 'labelling');
+    const crew = mockAllCrew(full(), 'bearing-press');
     expect(Object.values(crew.roles).every((r) => r.runsOn === 'mock')).toBe(true);
-    expect([crew.roles.clarifier.mock, crew.roles.specWriter.mock, crew.roles.builder.mock]).toEqual(['labelling', 'labelling', 'bearing-press']);
-    expect(mockMode(full(crew))).toMatchObject({ mode: 'mock', scenario: 'labelling' });
+    expect([crew.roles.clarifier.mock, crew.roles.specWriter.mock, crew.roles.builder.mock]).toEqual(['bearing-press', 'bearing-press', 'bearing-press']);
+    expect(mockMode(full(crew))).toMatchObject({ mode: 'mock', scenario: 'bearing-press' });
     expect(mockProblems(full(crew))).toEqual([]);
     const back = presetCrew(full(crew), 'quality');
     expect(mockMode(full(back)).mode).toBe('live');
@@ -335,7 +336,7 @@ describe('Mock for the whole crew', () => {
   });
 
   it('flags a Spec writer replaying another station than the Clarifier (the spec checks fail)', () => {
-    const crew = withRole(mockAllCrew(full(), 'labelling'), 'specWriter', { mock: 'bearing-press' });
+    const crew = withRole(mockAllCrew(full(), 'bearing-press'), 'specWriter', { mock: 'toy-car-line' });
     const problems = mockProblems(full(crew));
     expect(problems).toHaveLength(1);
     expect(problems[0].roles).toEqual(['specWriter']);

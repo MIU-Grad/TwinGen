@@ -27,8 +27,8 @@
  * (the program writes the line, the check runs on this computer). Each step keeps what its earlier
  * tries cost (earlierCostUsd, tries); the build's status is worked out again from every step.
  *
- * On Mock each step replays the saved bearing-press build at speed, and the line step shows the
- * handbook's example line (EX4) with its real verify report: a replay never claims to be this line.
+ * On Mock the whole build replays a saved live line build (the toy-car line): each step its own
+ * Builder transcript at speed, then its real result; the twin opens that saved line.
  *
  * The record (build.build, kind 'line'): status, startedAt, finishedAt, line (its folder name),
  * steps [{ key, code, name, does, status (waiting, running, passed, failed, skipped, stopped),
@@ -166,7 +166,8 @@ export class LineBuild {
   static start(build, config) {
     const spec = build.spec;
     const taken = (slug) => existsSync(path.join(GENERATED, slug));
-    const { slug } = config.runsOn === 'mock' ? { slug: 'line-demo' } : lineSlug(spec.current, config.model, taken);
+    // On Mock the line is the saved build's own (its folder in src/station/generated/).
+    const { slug } = config.runsOn === 'mock' ? { slug: mockSet('builder', config.mock, (set) => set.kind === 'line').data.line } : lineSlug(spec.current, config.model, taken);
     return {
       ...config,
       kind: 'line',
@@ -369,45 +370,47 @@ export class LineBuild {
   // ---- Mock (D18) ----------------------------------------------------------------------------
 
   /**
-   * A replay: each step replays the saved bearing-press build at speed (its events, report and
-   * screenshots), then the line step shows the handbook's example line with its real verify
-   * report. Costs nothing; every step says it is a replay.
+   * A replay of a saved live line build (agent/mock/builder/<id>.json, kind 'line'): each step
+   * plays its own Builder transcript at speed, then ends as it really ended, with its report,
+   * notes and screenshots; the line step ends with the line's real check. The record's line is the
+   * saved build's (its folder in src/station/generated/), so the twin opens that line. Costs
+   * nothing; each step keeps what it cost live (recordedCostUsd).
    */
   async replay() {
     const { record } = this;
-    const { entry, data } = mockSet('builder', null, (set) => set.kind !== 'line');
-    const line = mockSet('builder', null, (set) => set.kind === 'line');
-    record.mock = line.entry.id;
+    const { entry, data } = mockSet('builder', record.mock, (set) => set.kind === 'line');
+    record.mock = entry.id;
     record.model = data.model;
-    const last = Math.max(1, ...data.events.map((event) => event.t ?? 0));
-    const play = async (span) => {
+    record.line = data.line;
+    record.station = data.line;
+    /** The saved step for a step of this build: the same station, else the same place in the line. */
+    const savedStep = (step, i) => data.steps.find((saved) => saved.key === step.key) ?? data.steps[i];
+    const play = async (saved) => {
+      const events = saved?.events ?? [];
+      const last = Math.max(1, ...events.map((event) => event.t ?? 0));
+      // The step's real length, squeezed: 3 s, plus 0.4 s a minute it really took, at most 12 s.
+      const span = Math.min(12_000, 3000 + (saved?.minutes ?? 0) * 400);
       let clock = 0;
-      // The saved build's events, squeezed into `span` ms: the builder reading, writing, checking.
-      for (const event of data.events) {
+      for (const event of events) {
         const due = ((event.t ?? 0) / last) * span * this.pace;
         await wait(Math.max(0, due - clock));
         clock = Math.max(clock, due);
         if (this.stopped) return false;
         this.pipeline.pushEvent(this.build, record, { ...event, replayAt: new Date().toISOString() });
       }
-      return true;
+      if (!events.length) await wait(span * this.pace);
+      return !this.stopped;
     };
-    const steps = record.steps;
-    for (let i = 0; i < steps.length; i += 1) {
+    for (let i = 0; i < record.steps.length; i += 1) {
       const step = this.begin(i);
-      if (step.key === 'line') {
-        await wait(4000 * this.pace);
-        if (this.stopped) return this.halt(step);
-        this.end(step, line.data.report.passed ? 'passed' : 'failed', { result: { ...structuredClone(line.data.result), replayOf: line.entry.id } });
-        continue;
-      }
-      if (!(await play(step.key === 'product' ? 5000 : 9000))) return this.halt(step);
-      const result = step.key === 'product'
-        ? { report: { passed: true, problems: [], stages: this.build.spec.current.product.stages.map((item) => item.stage) }, notes: null, doc: null, replayOf: entry.id }
-        : { summary: data.summary, report: data.report, notes: data.notes, shots: data.shots, replayOf: entry.id, recordedCostUsd: data.summary.costUsd };
-      this.end(step, 'passed', { result });
+      const saved = savedStep(step, i);
+      if (!(await play(saved))) return this.halt(step);
+      this.end(step, saved?.status ?? 'failed', {
+        minutes: saved?.minutes ?? null,
+        result: saved ? { ...structuredClone(saved.result), replayOf: entry.id, recordedCostUsd: saved.costUsd } : { why: `The saved run "${entry.id}" has no step for ${step.code}.` },
+      });
     }
-    this.pipeline.ledger(this.build, { role: 'builder', what: 'line build (replay)', model: `mock:${line.entry.id}`, runsOn: 'mock', costUsd: 0 });
+    this.pipeline.ledger(this.build, { role: 'builder', what: 'line build (replay)', model: `mock:${entry.id}`, runsOn: 'mock', costUsd: 0 });
     return this.finish();
   }
 }

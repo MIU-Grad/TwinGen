@@ -8,7 +8,7 @@ import { stationBrief } from '../clarifier/brief.mjs';
 import { Conversation } from '../clarifier/conversation.mjs';
 import { existingStations } from '../spec-writer/prompt.mjs';
 import st2Loop from '../mock/review/st2-loop.json';
-import labellingClarifier from '../mock/clarifier/labelling.json';
+import bearingClarifier from '../mock/clarifier/bearing-press.json';
 import { applyPreset, defaultCrew, MODEL_ROLES, PRESETS, presetOf, ROLES, validateCrew } from './crew.mjs';
 import { MockSpecWriter, mockClarifierEngine, mockLineCalls, mockSets } from './mock.mjs';
 import { LineBuild, lineSteps } from './line-build.mjs';
@@ -43,9 +43,16 @@ describe('the crew (D17)', () => {
   });
 
   it('keeps a mock choice that names a saved run', () => {
-    const { crew, problems } = validateCrew({ roles: { clarifier: { runsOn: 'mock', mock: 'labelling' } } }, { mockSets: mockSets() });
+    const { crew, problems } = validateCrew({ roles: { clarifier: { runsOn: 'mock', mock: 'bearing-press' } } }, { mockSets: mockSets() });
     expect(problems).toEqual([]);
-    expect(crew.roles.clarifier).toMatchObject({ runsOn: 'mock', mock: 'labelling' });
+    expect(crew.roles.clarifier).toMatchObject({ runsOn: 'mock', mock: 'bearing-press' });
+  });
+
+  it("gives each of the Clarifier's saved runs its opening description, for the Brief step on Mock", () => {
+    const sets = mockSets().clarifier;
+    expect(sets.map((set) => set.id)).toEqual(['bearing-press', 'toy-car-line']);
+    expect(sets.find((set) => set.id === 'toy-car-line').opening).toMatch(/^I want a small line for wooden toy cars, with three stations/);
+    expect(sets.find((set) => set.id === 'bearing-press').opening).toMatch(/bearing press/);
   });
 
   it('turns custom as soon as a row differs from every preset, and back with a preset', () => {
@@ -109,30 +116,24 @@ describe('the transcript reader', () => {
 
 describe('mock mode (D18)', () => {
   it('replays a saved conversation through the real clarifier checks', async () => {
-    const conversation = new Conversation({ engine: mockClarifierEngine({ setId: 'labelling', delayMs: 0 }) });
-    for (const entry of labellingClarifier.log) await conversation.send(entry.user);
+    const conversation = new Conversation({ engine: mockClarifierEngine({ setId: 'bearing-press', delayMs: 0 }) });
+    for (const entry of bearingClarifier.log) await conversation.send(entry.user);
     expect(conversation.done).toBe(true);
-    expect(conversation.brief.station).toBe('ST7 carton labelling station');
+    expect(conversation.brief.station).toBe('Bearing press station');
     // Recorded before D40 as one station; stored as a line of one (make-mock-set.mjs, brief.mjs).
-    expect(conversation.brief.stations).toEqual([{ id: 'st1', code: 'ST1', name: 'ST7 carton labelling station' }]);
+    expect(conversation.brief.stations).toEqual([{ id: 'st1', code: 'ST1', name: 'Bearing press station' }]);
     expect(conversation.log.every((entry) => entry.costUsd === 0)).toBe(true);
   });
 
-  it('replays the saved spec and its recorded change through the real spec checks', async () => {
-    const conversation = new Conversation({ engine: mockClarifierEngine({ setId: 'labelling', delayMs: 0 }) });
-    for (const entry of labellingClarifier.log) await conversation.send(entry.user);
-    const writer = new MockSpecWriter({ setId: 'labelling', delayMs: 0, brief: stationBrief(conversation.brief, 'st1'), stations: existingStations() });
+  it('replays the saved spec through the real spec checks, and declines a change it has no recording of', async () => {
+    const conversation = new Conversation({ engine: mockClarifierEngine({ setId: 'bearing-press', delayMs: 0 }) });
+    for (const entry of bearingClarifier.log) await conversation.send(entry.user);
+    const writer = new MockSpecWriter({ setId: 'bearing-press', delayMs: 0, brief: stationBrief(conversation.brief, 'st1'), stations: existingStations() });
     const written = await writer.write();
     expect(written.problems).toEqual([]);
-    const change = await writer.propose('Make it faster: one carton every 10 seconds.');
-    expect(change.kind).toBe('changes');
-    expect(change.problems).toEqual([]);
-    expect(change.lines.some((line) => line.startsWith('Process › Steps'))).toBe(true);
-    writer.accept();
-    expect(writer.spec.meta.revision).toBe(2);
-    // The next two recorded requests were declined by the spec writer, then the recording ends.
-    expect((await writer.propose('another')).kind).toBe('noChange');
-    expect((await writer.propose('another')).kind).toBe('noChange');
+    expect(writer.spec.meta.name).toBe('Bearing Press Station');
+    // The recording asked for no change: a change on Mock is declined.
+    expect((await writer.propose('Make it faster')).kind).toBe('noChange');
     expect((await writer.propose('another')).message).toMatch(/no more recorded changes/);
   });
 });
@@ -239,7 +240,7 @@ describe('a line build', () => {
     expect(steps[0].name).toBe('Wooden toy car');
   });
 
-  it('replays on Mock: every step in order, the line step with the example line and its run to the end', async () => {
+  it('replays on Mock the saved live toy-car build: each step its own transcript and real result, the real line', async () => {
     const build = newBuild('Wooden toy car line');
     build.spec = approvedLine();
     build.build = LineBuild.start(build, { runsOn: 'mock', model: 'sonnet', effort: null, mock: null });
@@ -258,12 +259,18 @@ describe('a line build', () => {
     expect(seen[0]).toBe('Building the product (1 of 5).');
     expect(seen[2]).toBe('Building ST2 Insert axles (3 of 5).');
     expect(record.steps[0].result.report.stages).toEqual(['body', 'drilled', 'axled', 'checked']);
-    expect(record.steps[1].result.replayOf).toBe('bearing-press');
+    // ST1 is the real drill station: its own notes, criteria and screenshots, and what it cost live.
+    expect(record.steps[1].result).toMatchObject({ replayOf: 'toy-car-line', report: { passed: true } });
+    expect(record.steps[1].result.notes).toMatch(/drill/i);
+    expect(record.steps[1].result.shots[0].file).toMatch(/^agent\/mock\/builder\/toy-car-line\/st1\//);
+    expect(record.steps[1].result.recordedCostUsd).toBeGreaterThan(0);
+    expect(record.steps[1].events.length).toBeGreaterThan(0);
     const line = record.steps.at(-1).result;
-    expect(line.replayOf).toBe('line-demo');
-    expect(line.report.line).toMatchObject({ finished: true, completed: 6, runSize: 6 });
+    expect(line.replayOf).toBe('toy-car-line');
+    // The real line check: 20 cars, 2 of them rejected by ST3 (D44).
+    expect(line.report.line).toMatchObject({ finished: true, completed: 18, rejected: 2, runSize: 20 });
     expect(line.data.belts).toHaveLength(2);
-    expect(record.station).toBe('line-demo');
+    expect(record.station).toBe('toy-car-line-sonnet');
     expect(ledger).toEqual([expect.objectContaining({ role: 'builder', runsOn: 'mock', costUsd: 0 })]);
     expect(stageOf({ ...build, clarifier: { done: true }, spec: { ...build.spec, current: { meta: { status: 'approved' } } } })).toBe('done');
   });
