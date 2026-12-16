@@ -144,7 +144,7 @@
             0.04
           ],
           "looks": "Natural untreated light wood (about #d9b27c), softly rounded edges, slightly darker wood-grain stripes along its length. Two dark 4.2 mm axle holes appear on both side faces once drilled.",
-          "handledHere": false,
+          "handledHere": true,
           "start": {
             "place": "assembled",
             "at": [
