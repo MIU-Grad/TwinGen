@@ -329,6 +329,8 @@ export function lineRuntime(line, { cameraManager = null, controls = null } = {}
     get root() { return line.root; },
     // The automatic checks allow a line the triangle budget of a station for each of its stations.
     stationCount: line.specs.length,
+    // Each station's object in the scene, in line order (the part editor finds a part's station by it).
+    get stationRoots() { return (line.stations ?? []).map((station) => station.root); },
     async show() {
       await line.show();
       cameraManager?.frameObject(line.root, controls);

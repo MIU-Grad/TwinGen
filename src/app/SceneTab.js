@@ -3,6 +3,8 @@ import { BuiltInScenes } from '../station/BuiltInScenes.js';
 import { BUILT_IN_SCENES, PRODUCTION_LINES, builtInPlace, getBuiltInScene } from '../station/registry.js';
 import { lastSceneId, listScenes, rememberLastScene } from '../studio/SceneStore.js';
 import { isFileScene, SCENE_FILES } from '../scenes/index.js';
+import { PartEditor } from '../part-editor/PartEditor.js';
+import { isEditableLine } from '../part-editor/lineSpecs.js';
 
 const BUILT_IN_PREFIX = 'builtin:';
 const DEFAULT_SCENE = `${BUILT_IN_PREFIX}factory`;
@@ -42,6 +44,10 @@ export class SceneTab {
       },
       onError: (message) => view.status.error(message),
     });
+
+    // Generated lines only: click a part and say how it should look (D45).
+    this.partEditor = new PartEditor({ view, builtIn: this.builtIn });
+    ui.editLine.addEventListener('click', () => this.partEditor.enter());
 
     this.picker = new PickerMenu({ root: ui.pickerRoot, noun: 'scene', groups: () => this.groups(), onChoose: (item) => this.open(item.id) });
     ui.newScene.addEventListener('click', () => {
@@ -154,16 +160,21 @@ export class SceneTab {
   }
 
   async openBuiltIn(id) {
+    this.partEditor.exit();
     this.editor.exit();
     this.setSource('builtin');
     rememberLastScene(`${BUILT_IN_PREFIX}${id}`);
     const opened = await this.builtIn.open(id);
+    const editable = opened && isEditableLine(id);
+    this.ui.editLine.hidden = !editable;
+    this.ui.builtInHint.hidden = Boolean(editable);
     if (opened) this.showCurrent();
     // It couldn't be built (the error is shown): don't leave an empty tab behind.
     else if (this.active) await this.openEditor();
   }
 
   async openEditor(sceneId = null) {
+    this.partEditor.exit();
     this.builtIn.close();
     this.setSource('editor');
     await this.editor.enter(sceneId);
@@ -197,6 +208,7 @@ export class SceneTab {
     this.active = false;
     this.picker.close();
     this.picker.root.hidden = true;
+    this.partEditor.exit();
     this.builtIn.close();
     this.editor.exit();
     this.setSource(null);
@@ -204,6 +216,7 @@ export class SceneTab {
 
   update(deltaTime) {
     this.builtIn.update(deltaTime);
+    this.partEditor.update();
     this.editor.update(deltaTime);
   }
 }

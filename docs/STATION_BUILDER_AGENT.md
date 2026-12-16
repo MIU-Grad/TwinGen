@@ -1270,3 +1270,7 @@ Measured on `generated/toy-car-line-sonnet` (three stations, without the product
 ### Left out for now
 
 The swappable tools of #50 (standalone finger gripper, vacuum gripper, screwdriver): changing a tool's type changes how parts are picked up, which is behaviour. The belts between stations, which the program builds from the line spec. Imported models (D13).
+
+### Progress
+
+- **Steps 1–3: done 2026-12-16** (Omar, `feature/part-editor`). New: `agent/editor/versions.mjs` (`LineVersions`: propose, keep, discard, undo, save; + test, on a copy of the real toy-car line), `src/part-editor/` (`PartEditor.js`, `partPath.js` + test, `lineSpecs.js`, `partEditor.css`), the Mock line build `agent/mock/builder/toy-car-line.json` (made from a real verify run of the line: 630 s simulated, 18 completed, 2 rejected, no problems). Changed: `SceneTab.js` (the *Edit line* button, shown for generated lines), `Line.js` (`lineRuntime` gives `stationRoots`), `registry.js` (drafts are not scenes), `line-build.mjs` (a Mock line build ends with the saved line chosen in Crew). Not yet: the agent itself; *Preview change* is disabled.
