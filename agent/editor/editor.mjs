@@ -1,6 +1,6 @@
 /*
  * The part editor (#50, D45, docs/STATION_BUILDER_AGENT.md section 27): a sentence about one
- * clicked part of a generated line becomes a checked candidate version of that line, for the user
+ * clicked part of a generated line, or several similar ones chosen together, becomes a checked candidate version of that line, for the user
  * to keep or not. Any generated line works: everything is read from the line's own folder.
  *
  *   const editor = new PartEditing({ crew: () => crew });
@@ -27,10 +27,10 @@ import { Bench } from './bench.mjs';
 import { BENCH, serveBench } from './bench-server.mjs';
 import { runSceneCheck } from './check-run.mjs';
 import { claudeEnv, findClaude } from './claude-command.mjs';
-import { buildContext, productNames, readLine, readTarget } from './context.mjs';
+import { buildContext, productNames, readLine, readTargets } from './context.mjs';
 import { mockEditEngine } from './mock.mjs';
 import { findPictures } from './pictures.mjs';
-import { REPLY_SCHEMA, SYSTEM, againMessage, firstMessage, repairMessage } from './prompt.mjs';
+import { REPLY_SCHEMA, SYSTEM, againMessage, firstMessage, repairMessage, untouchedMessage } from './prompt.mjs';
 import { REPLACE_SCHEMA, REPLACE_SYSTEM, replaceAgainMessage, replaceMessage, replaceRepairMessage } from './replace-prompt.mjs';
 import { LineVersions } from './versions.mjs';
 
@@ -39,6 +39,8 @@ const RECORDS = path.join(REPO, 'agent/edits');
 const REPAIRS = 2;
 // Answers take seconds, a long one a minute and a half: after this the call hangs, and a first one is made again.
 const CALL_TIMEOUT_MS = 150_000;
+// Several parts at once: the same change written in the files of several stations.
+const SEVERAL_TIMEOUT_MS = 300_000;
 const NO_ANSWER = /timed out after/;
 // A replacement is one long call: the model designs, tests and looks until it is satisfied.
 const REPLACE_TIMEOUT_MS = 45 * 60_000;
@@ -58,9 +60,9 @@ export function readEditLog(records = RECORDS) {
 
 /**
  * The model on the user's own Claude Code, or a saved edit on Mock (D18). `replace`: the agent that
- * replaces a part, which works with the tools of its bench.
+ * replaces a part, which works with the tools of its bench. `several`: more than one part is chosen.
  */
-export function engineFor(choice, { replace = false } = {}) {
+export function engineFor(choice, { replace = false, several = false } = {}) {
   if (choice.runsOn === 'mock') return mockEditEngine({ setId: choice.mock });
   const command = findClaude();
   if (!command) throw new EditError('Claude Code was not found on this computer. Install it and sign in (run claude once), or set TWINGEN_CLAUDE to where it is.');
@@ -69,7 +71,7 @@ export function engineFor(choice, { replace = false } = {}) {
     effort: choice.effort,
     system: replace ? REPLACE_SYSTEM : SYSTEM,
     schema: replace ? REPLACE_SCHEMA : REPLY_SCHEMA,
-    timeoutMs: replace ? REPLACE_TIMEOUT_MS : CALL_TIMEOUT_MS,
+    timeoutMs: replace ? REPLACE_TIMEOUT_MS : several ? SEVERAL_TIMEOUT_MS : CALL_TIMEOUT_MS,
     ...(replace ? { budgetUsd: REPLACE_BUDGET_USD } : {}),
     cwd: mkdtempSync(path.join(os.tmpdir(), 'twingen-edit-')),
     command,
@@ -86,6 +88,9 @@ function callProblem(error) {
   if (/limit|429|overloaded|529/i.test(message) && !/budget/i.test(message)) return `Claude can't take the request now: ${message.replace(/^claude:\s*(success|error)?\s*/i, '')}`;
   return message;
 }
+
+/** The chosen parts in a few words, for the log. */
+const partName = ([first, ...more]) => (more.length ? `${first.name} and ${more.length} more` : first.name);
 
 const REFUSED = { edits: [], spec: [], also: [] };
 
@@ -140,14 +145,14 @@ export class PartEditing {
     const versions = this.versions(line);
     const folder = versions.folder();
     const read = readLine(folder);
-    const target = readTarget(body, read);
+    const targets = readTargets(body, read);
     // A candidate that was not kept makes room for the next try.
     const last = this.jobs.get(line);
     if (last?.n && !versions.entry(last.n).kept) versions.discard(last.n);
-    const job = { status: 'running', stage: 'asking', request, part: target.name, choice: { station: target.station, path: target.path, all: target.all }, startedAt: new Date().toISOString(), costUsd: 0, n: null, message: null, advice: null, suggestions: [], times: null, lines: [], also: [], error: null };
+    const job = { status: 'running', stage: 'asking', request, part: partName(targets), choice: targets.map(({ station, path: steps, all }) => ({ station, path: steps, all })), startedAt: new Date().toISOString(), costUsd: 0, n: null, message: null, advice: null, suggestions: [], times: null, lines: [], also: [], untouched: [], error: null };
     this.jobs.set(line, job);
     this.active = { job, stop: () => {} };
-    const done = this.make({ line, job, versions, folder, read, target, request })
+    const done = this.make({ line, job, versions, folder, read, targets, request })
       .catch((error) => {
         job.status = error instanceof Stopped ? 'stopped' : 'failed';
         job.error = error instanceof Stopped ? null : callProblem(error);
@@ -163,17 +168,19 @@ export class PartEditing {
     return this.view(line);
   }
 
-  async make({ line, job, versions, folder, read, target, request }) {
+  async make({ line, job, versions, folder, read, targets, request }) {
+    const [target] = targets;
+    const several = targets.length > 1;
     const { active } = this;
     const alive = () => { if (active.stopped) throw new Stopped('stopped'); };
-    const context = buildContext(folder, read, target);
-    // "No, darker than that": the same part of the same version goes on in the same conversation.
-    const about = JSON.stringify([folder, target.station, target.path, target.all, this.choice]);
+    const context = buildContext(folder, read, targets);
+    // "No, darker than that": the same choice of the same version goes on in the same conversation.
+    const about = JSON.stringify([folder, job.choice, this.choice]);
     let session = this.sessions.get(line);
     const again = session?.about === about;
     if (!again) {
       this.endSession(line);
-      session = { about, engine: this.engine(this.choice) };
+      session = { about, engine: this.engine(this.choice, { several }) };
     }
     this.sessions.set(line, session);
     if (session.bench) {
@@ -183,19 +190,24 @@ export class PartEditing {
     }
 
     let text = again ? againMessage(request) : firstMessage(context, request);
+    let reminded = false;
     for (let attempt = 0; ; attempt += 1) {
       job.stage = attempt ? 'repairing' : 'asking';
       active.stop = () => session.engine.stop?.();
-      const ask = () => session.engine.send(text, { line, target, request });
+      const ask = () => session.engine.send(text, { line, target, targets, request });
       const { output, costUsd = 0 } = await ask().catch((error) => {
         alive();
         if (again || attempt || !NO_ANSWER.test(error.message)) throw error;
-        session.engine = this.engine(this.choice);
+        session.engine = this.engine(this.choice, { several });
         return ask();
       }).catch((error) => { alive(); throw error; });
       job.costUsd += costUsd;
       alive();
       const reply = { ...REFUSED, ...output };
+      if (reply.kind === 'replace' && (several || target.belt)) {
+        Object.assign(job, { status: 'refused', message: several ? 'Another kind of part is designed and tested for one place at a time. Choose one of them, keep the result, and then do the next.' : 'The belts between the stations can be wider, narrower or another colour, but not another kind of thing.' });
+        return;
+      }
       if (reply.kind === 'replace') {
         if (target.product || !target.machine) {
           Object.assign(job, { status: 'refused', message: target.product ? 'That would change what the line makes, not how. Only parts of machines can be replaced by another kind.' : 'The whole station is chosen. Choose the machine or the part you want replaced, and ask again.' });
@@ -212,8 +224,8 @@ export class PartEditing {
         return;
       }
       job.stage = 'checking';
-      target.also = reply.also;
-      const { files, specs, lines, problems } = applyReply(folder, read, target, context, reply);
+      targets.forEach((one) => { one.also = reply.also; });
+      const { files, specs, lines, problems } = applyReply(folder, read, targets, context, reply);
       let checked = { also: [] };
       let entry = null;
       if (!problems.length) {
@@ -222,7 +234,7 @@ export class PartEditing {
           checked = await this.check({
             before: folder,
             after: versions.folder(entry.n),
-            target,
+            target: targets,
             stations: read.stations.map((station) => ({ folder: station.folder, code: station.code, machines: station.spec.equipment.map((item) => item.id) })),
             products: productNames(read),
             product: target.product ? { id: read.line.product.id, stages: read.line.product.stages.map(({ stage }) => stage) } : null,
@@ -235,10 +247,19 @@ export class PartEditing {
           throw error;
         }
       }
+      const untouched = checked.untouched ?? [];
+      const namesOf = (list) => list.map((index) => [read.stations.find((item) => item.folder === targets[index].station)?.code, targets[index].name].filter(Boolean).join(' '));
+      // Forgotten, or already as asked: the model is asked once, then the user is told.
+      if (!problems.length && untouched.length && !reminded && attempt < REPAIRS) {
+        reminded = true;
+        versions.discard(entry.n);
+        text = untouchedMessage(namesOf(untouched));
+        continue;
+      }
       if (!problems.length) {
         versions.describe(entry.n, { message: reply.message });
         job.checkSeconds = Math.round((checked.ms ?? 0) / 100) / 10;
-        Object.assign(job, { status: 'ready', n: entry.n, message: reply.message, advice: reply.advice || null, lines, also: checked.also.map((id) => read.stations.find((item) => item.folder === target.station)?.spec.equipment.find((item) => item.id === id)?.name ?? id) });
+        Object.assign(job, { status: 'ready', n: entry.n, message: reply.message, advice: reply.advice || null, lines, untouched: namesOf(untouched), also: [...new Set(checked.also.map((id) => read.stations.filter((item) => targets.some((one) => one.station === item.folder)).flatMap((item) => item.spec.equipment).find((item) => item.id === id)?.name ?? id))] });
         return;
       }
       if (entry) versions.discard(entry.n);

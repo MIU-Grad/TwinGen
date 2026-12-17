@@ -6,6 +6,7 @@ import { LinePreview } from './LinePreview.js';
 import { act, lineState, listed, openLine } from './editorApi.js';
 import { loadLineSpecs } from './lineSpecs.js';
 import { objectAt, partPath, stepsTo } from './partPath.js';
+import { findSimilar, groupAlike, partOf, similarKeys } from './similar.js';
 import './partEditor.css';
 
 /*
@@ -18,6 +19,9 @@ import './partEditor.css';
  * of the line that passed its checks, which is shown in place of the line (LinePreview.js) until
  * the user keeps it, asks again or discards it. Kept edits can be undone, and Save line writes
  * them as a line of its own. Without the server a part can still be looked at.
+ *
+ * Holding Shift adds similar parts to the choice (similar.js, D47): the ones that can be added are
+ * tinted, anything else turns red under the pointer. One request then changes them all.
  *
  * A part can also become another kind of thing (D46): the agent then designs and tests it, which
  * takes minutes, so the panel says what it is doing. What it has to say about the change (worse
@@ -34,6 +38,9 @@ const EDGE = 12; // px kept free at the edges of the view
 const POLL_MS = 600;
 const TOUCH_MS = 1500; // full frame rate for this long after the view was touched (the camera glides)
 const MAX_MESHES = 24; // described to the model
+const MOST_PARTS = 40; // chosen at once (agent/editor/context.mjs)
+// Shift held this long without another key is for choosing, not for a capital letter.
+const SHIFT_MS = 150;
 
 const STAGES = {
   asking: 'Working out the change',
@@ -89,9 +96,15 @@ export class PartEditor {
     this.ticket = 0;
     this.hoverTint = new SelectionHighlight({ opacity: 0.22 });
     this.selectTint = new SelectionHighlight({ color: 0xffb13d, opacity: 0.6 });
+    this.similarTint = new SelectionHighlight({ opacity: 0.28 });
+    this.wrongTint = new SelectionHighlight({ color: 0xff4d4d, opacity: 0.5 });
+    this.more = []; // parts chosen with the first one: [{ path, level, all }]
+    this.similar = new Map();
     this.box = new THREE.Box3();
     this.corner = new THREE.Vector3();
     this.onKey = (event) => this.key(event);
+    this.onKeyUp = (event) => { if (event.key === 'Shift') this.setAdding(false); };
+    this.onBlur = () => this.setAdding(false);
     this.buildDom();
     // Moving the pointer or the camera brings the full frame rate back at once (see calm).
     this.touchedAt = 0;
@@ -125,7 +138,9 @@ export class PartEditor {
     this.bar.hidden = false;
     document.body.dataset.partEditing = '';
     document.addEventListener('keydown', this.onKey);
-    this.view.picker.setHandler((hit) => this.select(hit?.object ?? null), () => this.runtime.root, {
+    document.addEventListener('keyup', this.onKeyUp);
+    window.addEventListener('blur', this.onBlur);
+    this.view.picker.setHandler((hit, event) => (event.shiftKey && this.path ? this.toggleSimilar(hit?.object ?? null) : this.select(hit?.object ?? null)), () => this.runtime.root, {
       owner: OWNER,
       cursor: 'pointer',
       filter: (hit) => isShown(hit.object),
@@ -152,6 +167,8 @@ export class PartEditor {
     this.builtIn.held = false;
     delete document.body.dataset.partEditing;
     document.removeEventListener('keydown', this.onKey);
+    document.removeEventListener('keyup', this.onKeyUp);
+    window.removeEventListener('blur', this.onBlur);
     if (this.view.picker.owner === OWNER) this.view.picker.setHandler(null);
     this.runtime = null;
     this.stations = [];
@@ -176,6 +193,12 @@ export class PartEditor {
   }
 
   key(event) {
+    clearTimeout(this.shiftTimer);
+    if (event.key === 'Shift') {
+      if (!event.repeat && this.pointer) this.shiftTimer = setTimeout(() => this.setAdding(true), SHIFT_MS);
+      return;
+    }
+    this.setAdding(false);
     if (event.key !== 'Escape') return;
     event.preventDefault();
     if (this.locked) return;
@@ -195,13 +218,17 @@ export class PartEditor {
     return (this.job?.status === 'ready' && this.job.folder) || this.state.folder || null;
   }
 
-  /** Chooses the part an edit was asked for before the page was left. */
-  choose({ station, path, all }) {
+  /** Chooses the parts an edit was asked for before the page was left. */
+  choose([first, ...more]) {
+    ({ path: this.path, level: this.level, all: this.all } = this.recall(first));
+    this.more = more.map((part) => this.recall(part));
+  }
+
+  recall({ station, path, all }) {
     const top = station ? this.stations.find((item) => item.folder === station)?.root : this.runtime.root;
     const object = this.find(top, path) ?? top;
-    this.path = this.describe(object) ?? { object, place: 'station', product: !station, levels: [{ object, id: object.name, name: path.at(-1)?.name ?? object.name, kind: 'station', alike: [object] }] };
-    this.level = Math.max(0, this.path.levels.findIndex((level) => level.object === object));
-    this.all = all;
+    const found = this.describe(object) ?? { object, place: 'station', product: !station, levels: [{ object, id: object.name, name: path.at(-1)?.name ?? object.name, kind: 'station', alike: [object] }] };
+    return { path: found, level: Math.max(0, found.levels.findIndex((level) => level.object === object)), all };
   }
 
   /**
@@ -236,26 +263,26 @@ export class PartEditor {
   /** Shows a version, with the same part chosen in it. */
   async showVersion(folder) {
     const { ticket } = this;
-    const level = this.path?.levels[this.level];
-    const chosen = level && { ...stepsTo(level.object, this), all: this.all };
-    const at = this.stations.indexOf(chosen?.station);
+    const chosen = this.items.map(({ path, level, all }) => {
+      const steps = this.stepsOf(path.levels[level].object);
+      return { ...steps, all, at: this.stations.indexOf(steps.station) };
+    });
     this.hover(null);
     this.selectTint.clear();
     const runtime = await this.preview.show(folder ?? null);
     if (!runtime || ticket !== this.ticket) return;
     this.runtime = runtime;
     this.bindStations();
-    if (chosen) {
-      const top = chosen.station ? this.stations[at].root : runtime.root;
-      const object = chosen.path.length ? this.find(top, chosen.path) : top;
+    const [first, ...more] = chosen.map(({ station, path: steps, all, at }) => {
+      const top = station ? this.stations[at].root : runtime.root;
+      const object = steps.length ? this.find(top, steps) : top;
       const path = object && this.describe(object);
-      // Not there at this moment (a finished car): the panel keeps what was chosen.
-      if (path) {
-        this.path = path;
-        this.level = Math.max(0, path.levels.findIndex((item) => item.object === object));
-        this.all = chosen.all;
-      }
-    }
+      return path && { path, level: Math.max(0, path.levels.findIndex((item) => item.object === object)), all };
+    });
+    // Not there at this moment (a finished car): the panel keeps what was chosen.
+    if (first) ({ path: this.path, level: this.level, all: this.all } = first);
+    this.more = more.filter(Boolean);
+    this.findSimilar();
     this.setRunning(this.running);
     this.renderPanel();
     this.tint();
@@ -291,7 +318,8 @@ export class PartEditor {
   send() {
     const request = this.request.value.trim();
     if (!request || this.job?.status === 'running') return undefined;
-    const body = { ...this.describeChoice(), request };
+    const parts = this.items.map((item) => this.describeChoice(item));
+    const body = { ...(parts.length > 1 ? { parts } : parts[0]), request };
     return this.task(async () => {
       this.message = null;
       this.take(await act(this.line, 'edit', body));
@@ -346,10 +374,15 @@ export class PartEditor {
     });
   }
 
-  /** The chosen part as the server and the model need it. */
-  describeChoice() {
-    const level = this.path.levels[this.level];
-    const { station, path } = stepsTo(level.object, this);
+  /** Where an object is in the line shown now, to find it again in another version. */
+  stepsOf(object) {
+    return stepsTo(object, { root: this.runtime.root, stations: this.stations });
+  }
+
+  /** A chosen part as the server and the model need it. */
+  describeChoice({ path: chosen, level: index, all }) {
+    const level = chosen.levels[index];
+    const { station, path } = this.stepsOf(level.object);
     const meshes = [];
     const size = (object) => this.box.setFromObject(object).getSize(this.corner).toArray();
     level.object.traverse((object) => {
@@ -358,11 +391,11 @@ export class PartEditor {
       meshes.push({ name: object.name, size: size(object), color: material.color && `#${material.color.getHexString()}`, metalness: material.metalness, roughness: material.roughness });
     });
     return {
-      station: this.path.product ? null : station?.folder ?? null,
-      product: this.path.product,
+      station: chosen.product ? null : station?.folder ?? null,
+      product: chosen.product,
       path,
       name: level.name,
-      all: this.all,
+      all,
       count: level.alike.length,
       size: size(level.object),
       meshes,
@@ -376,6 +409,12 @@ export class PartEditor {
   }
 
   hover(object, event) {
+    this.pointer = event ? { object, event } : null;
+    this.setAdding(Boolean(event?.shiftKey), { again: false });
+    if (this.adding) {
+      this.hoverSimilar(object, event);
+      return;
+    }
     const path = this.locked ? null : this.describe(object);
     const tinted = path ? object : null;
     if (this.hovered !== tinted) {
@@ -387,14 +426,128 @@ export class PartEditor {
     const part = path.levels.at(-1);
     const machine = path.levels.findLast((level) => level.kind !== 'part' && level !== part);
     this.label.replaceChildren(el('strong', '', part.name), machine ? ` ${machine.name}` : '');
+    this.placeLabel(event);
+  }
+
+  placeLabel(event) {
     const frame = this.view.container.getBoundingClientRect();
     this.label.style.transform = `translate(${event.clientX - frame.left + 14}px, ${event.clientY - frame.top + 16}px)`;
+  }
+
+  // ---- Choosing similar parts with Shift -------------------------------------------------------
+
+  /** Everything chosen: the first part, then the ones added to it. */
+  get items() {
+    return this.path ? [{ path: this.path, level: this.level, all: this.all }, ...this.more] : [];
+  }
+
+  /** The objects one choice is about. The belts between stations are one setting, so all of them. */
+  objectsOf({ path, level: index, all }) {
+    if (path.place === 'line') return this.runtime.root.children.filter((child) => this.describe(child)?.place === 'line');
+    const level = path.levels[index];
+    return all ? level.alike : [level.object];
+  }
+
+  findSimilar() {
+    const key = this.path && similarKeys(this.path, this.level)[0];
+    this.similar = findSimilar(key, { root: this.runtime.root, stations: this.stations, shown: isShown });
+  }
+
+  /** Shift is down over the view: what can be added is tinted, until it is let go. */
+  setAdding(on, { again = true } = {}) {
+    clearTimeout(this.shiftTimer);
+    const adding = Boolean(on && this.active && this.path && !this.locked);
+    if (adding === Boolean(this.adding)) return;
+    this.adding = adding;
+    this.hovered = null;
+    this.hoverTint.clear();
+    this.wrongTint.clear();
+    this.label.classList.remove('is-wrong');
+    if (adding) this.findSimilar();
+    this.tintSimilar();
+    if (again && this.pointer) this.hover(this.pointer.object, { clientX: this.pointer.event.clientX, clientY: this.pointer.event.clientY, shiftKey: adding });
+  }
+
+  tintSimilar() {
+    const chosen = new Set(this.targets);
+    this.similarTint.set(this.adding ? [...this.similar.keys()].filter((object) => !chosen.has(object)) : []);
+  }
+
+  hoverSimilar(object, event) {
+    const pointed = object && this.describe(object);
+    const part = object && partOf(object, this.similar);
+    const chosen = part && this.targets.includes(part);
+    this.label.hidden = !pointed;
+    this.label.classList.toggle('is-wrong', Boolean(pointed && !part));
+    if (this.hovered !== (part ?? object)) {
+      this.hovered = part ?? object;
+      this.hoverTint.set(part && !chosen ? [part] : []);
+      this.wrongTint.set(pointed && !part ? [object] : []);
+    }
+    if (!pointed) return;
+    const name = (part ? this.similar.get(part) : pointed).levels.at(-1).name;
+    this.label.replaceChildren(el('strong', '', name), ` ${part ? `Click to ${chosen ? 'remove' : 'add'}` : this.whyNot(pointed)}`);
+    this.placeLabel(event);
+  }
+
+  whyNot(pointed) {
+    if (this.path.product) return 'The product is changed on its own';
+    if (pointed.product) return 'The product can’t be added to machine parts';
+    if (!this.similar.size) return 'Choose a machine or a part first, not the whole station';
+    return `Not similar to ${this.path.levels[this.level].name}`;
+  }
+
+  /** Shift+click: adds a similar part, or takes a chosen one out. */
+  toggleSimilar(object) {
+    if (!this.active || this.locked) return;
+    this.setAdding(true, { again: false });
+    const part = object && partOf(object, this.similar);
+    if (!part) return;
+    const { items } = this;
+    const at = items.findIndex((item) => this.objectsOf(item).includes(part));
+    if (at >= 0) {
+      if (items.length > 1) this.setItems(items.filter((_, index) => index !== at));
+    } else if (items.length >= MOST_PARTS) this.say(`At most ${MOST_PARTS} parts can be changed at once.`, 'warn');
+    else {
+      const path = this.similar.get(part);
+      this.setItems([...items, { path, level: path.levels.length - 1, all: false }]);
+    }
+    // The label under the pointer says what another click would do.
+    if (this.pointer) this.hoverSimilar(this.pointer.object, this.pointer.event);
+  }
+
+  selectAllSimilar() {
+    const groups = groupAlike(this.similar);
+    const items = groups.filter(({ path }, index) => path.place !== 'line' || groups.findIndex((other) => other.path.place === 'line') === index)
+      .map(({ path, all }) => ({ path, level: path.levels.length - 1, all }));
+    if (items.length > MOST_PARTS) {
+      this.say(`There are too many of them to change at once (at most ${MOST_PARTS}).`, 'warn');
+      return;
+    }
+    // The part chosen first stays first, with the panel beside it.
+    const { object } = this.path.levels[this.level];
+    const own = items.findIndex((item) => this.objectsOf(item).includes(object));
+    const first = { path: this.path, level: this.level, all: items[own]?.all ?? this.all };
+    this.setItems([first, ...items.filter((_, index) => index !== own)]);
+  }
+
+  setItems([first, ...more]) {
+    if (this.job) this.job = null;
+    this.message = null;
+    ({ path: this.path, level: this.level, all: this.all } = first);
+    this.more = more;
+    this.hovered = null;
+    this.renderPanel();
+    this.tint();
+    this.tintSimilar();
+    this.request.focus({ preventScroll: true });
   }
 
   select(object) {
     if (this.active && this.locked) return;
     if (this.job) this.job = null; // a refusal or an error of the part chosen before
     this.message = null;
+    this.more = [];
     this.path = this.describe(object);
     this.panel.hidden = !this.path;
     if (!this.path) {
@@ -410,16 +563,16 @@ export class PartEditor {
   chooseLevel(index) {
     this.level = index;
     this.all = false;
+    this.more = [];
+    this.findSimilar();
     this.renderPanel();
     this.tint();
     this.request.focus({ preventScroll: true });
   }
 
-  /** The objects the change is about: the chosen level, or all of its kind beside it. */
+  /** The objects the change is about. */
   get targets() {
-    const level = this.path?.levels[this.level];
-    if (!level) return [];
-    return this.all ? level.alike : [level.object];
+    return this.items.flatMap((item) => this.objectsOf(item));
   }
 
   /** The tint marks what is chosen, but would hide the very colour a preview is about. */
@@ -455,6 +608,9 @@ export class PartEditor {
     });
     this.allText = el('span');
     this.allRow = el('label', 'pe-all', this.allInput, this.allText);
+    this.similarButton = button('pe-button', '', () => this.selectAllSimilar());
+    this.chips = el('div', 'pe-chips');
+    this.chips.setAttribute('aria-label', 'Chosen parts');
     this.note = el('p', 'pe-note');
     this.request = el('textarea', 'pe-request');
     this.request.rows = 3;
@@ -480,7 +636,7 @@ export class PartEditor {
     this.toggle.setAttribute('aria-label', 'Compare');
     this.closeButton = button('pe-close', '', () => this.select(null), X);
     this.closeButton.setAttribute('aria-label', 'Close');
-    this.panel = el('section', 'pe-panel', el('div', 'pe-head', this.crumbs, this.closeButton), this.facts, this.allRow, this.result, this.toggle, this.request, this.note, el('div', 'pe-actions', this.stopButton, this.discardButton, this.sendButton, this.keepButton));
+    this.panel = el('section', 'pe-panel', el('div', 'pe-head', this.crumbs, this.closeButton), this.facts, this.chips, this.allRow, this.similarButton, this.result, this.toggle, this.request, this.note, el('div', 'pe-actions', this.stopButton, this.discardButton, this.sendButton, this.keepButton));
     this.panel.setAttribute('aria-label', 'Change this part');
     this.panel.hidden = true;
     this.stage = el('div', 'pe-stage');
@@ -508,7 +664,7 @@ export class PartEditor {
     const { status } = this.job ?? {};
     const ready = status === 'ready';
     const running = status === 'running';
-    const cannot = Boolean(this.state.offline) || this.path.place === 'line' || this.working;
+    const cannot = Boolean(this.state.offline) || this.working;
     this.request.disabled = cannot || running;
     this.sendButton.hidden = running;
     this.sendButton.disabled = cannot || !this.request.value.trim();
@@ -542,6 +698,7 @@ export class PartEditor {
       parts.push(el('p', '', job.message), ...this.adviceParts(job));
       if (job.times) parts.push(el('p', 'pe-also', paceText(job.times)));
       if (job.also.length) parts.push(el('p', 'pe-also', `Changed with it: ${job.also.slice(0, 5).join(', ')}${job.also.length > 5 ? ` and ${job.also.length - 5} more` : ''}.`));
+      if (job.untouched?.length) parts.push(el('p', 'pe-also', `Stayed as before: ${job.untouched.join(', ')}.`));
       if (job.lines.length) parts.push(el('details', '', el('summary', '', `${plural(job.lines.length, 'line')} of the spec`), list(job.lines)));
     } else if (job?.status === 'refused') {
       tone = 'warn';
@@ -573,12 +730,26 @@ export class PartEditor {
   }
 
   noteText() {
-    if (this.path.place === 'line') return 'This belt joins two stations. The program builds it from the line spec, so it can’t be edited here yet.';
     if (this.state.offline) return this.state.offline;
     if (this.job?.status === 'ready') return 'Keep it, or say what is not right yet.';
     const { runsOn, model } = this.state.crew;
-    const by = runsOn === 'mock' ? 'On Mock: only the saved edits can be replayed (Crew page).' : `Claude ${model[0].toUpperCase()}${model.slice(1)}, on your plan. Change how it looks, or replace it with another kind of part.`;
+    const by = runsOn === 'mock' ? 'On Mock: only the saved edits can be replayed (Crew page).' : `Claude ${model[0].toUpperCase()}${model.slice(1)}, on your plan. ${this.more.length ? 'One change for all of them: colour, size or shape.' : 'Change how it looks, or replace it with another kind of part.'}`;
+    const belts = this.items.some(({ path }) => path.place === 'line') ? 'The belts between stations change together, in width and colour only. ' : '';
+    if (belts) return `${belts}${by}`;
     return this.path.product ? `This is the product: every station will show the change. ${by}` : by;
+  }
+
+  renderChips(several) {
+    this.chips.hidden = !several;
+    this.chips.replaceChildren(...(several ? this.items : []).map((item, index) => {
+      const level = item.path.levels[item.level];
+      const count = this.objectsOf(item).length;
+      const name = `${item.path.station ? `${item.path.station.code} ` : ''}${level.name}${count > 1 ? ` × ${count}` : ''}`;
+      const remove = button('pe-chip-remove', '×', () => this.setItems(this.items.filter((_, at) => at !== index)));
+      remove.setAttribute('aria-label', `Remove ${name}`);
+      remove.disabled = Boolean(this.locked);
+      return el('span', 'pe-chip', name, remove);
+    }));
   }
 
   renderPanel() {
@@ -594,10 +765,17 @@ export class PartEditor {
       return crumb;
     }));
     const size = this.box.setFromObject(level.object).getSize(this.corner).toArray();
-    this.facts.textContent = `${KINDS[level.kind]} · ${metres(size)}`;
+    const several = this.more.length > 0;
+    const count = this.targets.length;
+    this.facts.textContent = several ? `${count} similar parts chosen` : `${KINDS[level.kind]} · ${metres(size)}`;
+    this.renderChips(several);
+    const rest = [...this.similar.keys()].filter((object) => !this.targets.includes(object)).length;
+    this.similarButton.hidden = Boolean(this.locked) || !rest;
+    this.similarButton.textContent = `Select all ${count + rest} similar parts`;
+    this.similarButton.title = 'Or hold Shift and click the ones you want';
     this.allInput.checked = this.all;
     this.allInput.disabled = Boolean(this.locked);
-    this.allRow.hidden = level.alike.length < 2;
+    this.allRow.hidden = several || level.alike.length < 2;
     this.allText.textContent = `All ${level.alike.length} “${level.name}” here`;
     this.renderResult();
     this.note.textContent = this.noteText();

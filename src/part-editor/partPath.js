@@ -7,6 +7,7 @@
  *   {
  *     place      'station' | 'line' (a belt between stations, built by the program)
  *     station    the entry of `stations` it is in, or null
+ *                such a belt has one level: it can only be chosen whole
  *     levels     [{ object, id, name, kind, alike }], outermost first. kind: station, equipment,
  *                tool, product or part; alike: the objects beside it with the same name, itself
  *                included (the six legs of a belt)
@@ -87,9 +88,11 @@ export function partPath(object, { root, stations }) {
       alike: item.parent.children.filter((other) => other.name === item.name),
     };
   });
+  // A belt between stations is one thing: the program builds all of it from the line spec.
+  if (!station && !product) return { place: 'line', station, levels: [{ ...levels[0], name: 'Belt between stations', kind: 'equipment' }], entry, product };
   // A robot's joint groups between the machine and its tool (J1 › J2 › … › Tool) say nothing to a
   // user pointing at the tool, so they are left out. Clicking an arm link still shows its joint.
   const lastKnown = levels.findLastIndex((level) => level.kind !== 'part');
   const told = levels.filter((level, index) => level.kind !== 'part' || index > lastKnown);
-  return { place: station || product ? 'station' : 'line', station, levels: told, entry, product };
+  return { place: 'station', station, levels: told, entry, product };
 }

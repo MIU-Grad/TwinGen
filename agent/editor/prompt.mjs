@@ -22,6 +22,12 @@ THE FILES
 - No new files, no new imports except three and the kit, no loading from the network, no timers, no Math.random.
 - Write code in the style of the file. No comments about the edit or the request.
 
+SEVERAL PARTS AT ONCE
+When the choice block is a list, the user chose these similar parts together, perhaps in different stations, and the request is about every one of them. Do the same to each, with the same numbers and the same colour, so they still match: work out one new value for a size that is the same on all of them now. "20% wider" where they differ means 20% of each one's own. Make the edits in each station's own files and patch each station's own spec. An id in "also" then counts in each chosen station. If one of them already is as asked, leave it. In the message, say it once for all of them.
+
+THE BELTS BETWEEN STATIONS
+They belong to the line, not to a station, and share one entry, /belt of the spec document "line". There is no code for them: the program builds them from that entry. Change only /belt/width (metres) and /belt/looks: { "belt": "#rrggbb", "frame": "#rrggbb" }, where belt is the surface and frame the side rails and legs; keep only the ones that differ from the normal dark belt on an aluminium frame, and when looks isn't there yet, add the whole object at /belt/looks. Their length, height, speed and spacing follow from the layout and the pace of the line, and their shape is fixed: refuse those when only these belts are chosen; when station belts are chosen with them, do what can be done for each and say in the message what stayed.
+
 KEEP TO THE CHOICE
 Change the chosen part. Change the rest of its machine only when the request needs it (a longer arm needs a longer cable). Other machines stay as they are; if one really must follow (a tray on a table that gets taller), list its id in "also" and patch its position in the spec too (its specPath is in the machines block). When the request says "this machine", the machine is meant, not only the part.
 
@@ -73,6 +79,8 @@ export function firstMessage(context, request) {
   ].join('\n\n');
 }
 
-export const againMessage = (request) => `The user looked at the result and wants it different. The files and specs are again exactly as in my first message, so send all edits against those: what was asked before, corrected by what the user says now. Leave out only what the user takes back. If your last answer was a refusal, take this as a new request. About the same part:\n\n${block('request', request)}`;
+export const againMessage = (request) => `The user looked at the result and wants it different. The files and specs are again exactly as in my first message, so send all edits against those: what was asked before, corrected by what the user says now. Leave out only what the user takes back. If your last answer was a refusal, take this as a new request. About the same choice:\n\n${block('request', request)}`;
 
 export const repairMessage = (problems) => `That edit can't be shown to the user yet. The automatic checks found:\n${problems.map((problem) => `- ${problem}`).join('\n')}\n\nThe files are unchanged: send the whole corrected reply, with all edits against the files as first given. If the request can't be done without changing what the line does, refuse.`;
+
+export const untouchedMessage = (names) => `That edit works, but these chosen parts look the same as before:\n${names.map((name) => `- ${name}`).join('\n')}\n\nThe files are unchanged: send the whole reply again, with the change made to these too. If they already are as the user asked, or can't be, send the same reply and say so in the message.`;

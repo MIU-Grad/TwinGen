@@ -96,9 +96,11 @@ export function compare(before, after) {
  * The target in a request. `machine` is the name of the machine the part belongs to (the part
  * itself when it is one), `also` other machines of the station the edit says it must change too.
  */
-export const targetOf = ({ station = null, path = [], all = false, product = false, machine = null, also = [] }) => ({ station, path, all, product, machine, also });
+export const targetOf = ({ station = null, path = [], all = false, product = false, belt = false, machine = null, also = [] }) => ({ station, path, all, product, belt, machine, also });
 
 export function scopeOf({ station, path, product }, target) {
+  // Between the stations there are only their belts, and products riding on them.
+  if (target.belt) return station === null && !product ? 'part' : 'outside';
   if (target.product) {
     // Only product files can change then, so anything else that did is drawn by them too (the
     // spare axles in a tray).

@@ -4,8 +4,9 @@
  *
  *   readLine(folder)          → { line, stations: [{ code, name, folder, spec }] }
  *   readTarget(body, line)    → the checked target of a request (throws on anything odd)
- *   buildContext(folder, line, target, { replace })  → { choice, specs, machines, files, kit } for the
- *                                         prompt. `replace`: another kind of part (D46), so the cycle
+ *   readTargets(body, line)   → the same for several parts chosen together (body.parts), as a list
+ *   buildContext(folder, line, targets, { replace })  → { choice, specs, machines, files, kit } for the
+ *                                         prompt, of one target or a list. `replace`: another kind of part (D46), so the cycle
  *                                         is open too, and the product's code can be read
  */
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -15,6 +16,9 @@ import { stationFolder } from '../line-builder/line-files.mjs';
 import { importsOf } from '../../src/station/importRules.js';
 
 const KIT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../src/station/kit');
+// The belts between the stations, as ProductionLine names them. They are one setting of the line.
+const LINE_BELT = /^Belt \d+→\d+$/;
+const MOST_PARTS = 40;
 const read = (...parts) => readFileSync(path.join(...parts), 'utf8').replace(/\r\n/g, '\n');
 const json = (...parts) => JSON.parse(read(...parts));
 
@@ -46,17 +50,19 @@ export function readTarget(body, { stations }) {
   if (!Array.isArray(steps) || steps.length > 40 || !steps.every((step) => typeof step?.name === 'string' && step.name.length <= 120 && Number.isInteger(step.index) && step.index >= 0)) throw new Error('No part is chosen.');
   const station = stations.find((item) => item.folder === body.station) ?? null;
   const product = Boolean(body.product);
-  if (!station && !product) throw new Error("The belts between stations are built by the program, so they can't be edited here.");
+  const belt = !station && !product && LINE_BELT.test(steps[0]?.name ?? '');
+  if (!station && !product && !belt) throw new Error('No part is chosen.');
   if (product && !steps.length) throw new Error('No part is chosen.');
   const ids = new Set(station?.spec.equipment.map((equipment) => equipment.id));
   return {
-    station: product ? null : station.folder,
+    station: product || belt ? null : station.folder,
     product,
+    belt,
     path: steps.map(({ name, index }) => ({ name, index })),
     all: Boolean(body.all),
     // The machine: the spec's, else the outermost object of the station the part belongs to.
-    machine: product ? null : steps.findLast((step) => ids.has(step.name))?.name ?? steps[0]?.name ?? null,
-    name: shortText(body.name) ?? steps.at(-1)?.name ?? station.name,
+    machine: product || belt ? null : steps.findLast((step) => ids.has(step.name))?.name ?? steps[0]?.name ?? null,
+    name: belt ? 'Belts between the stations' : shortText(body.name) ?? steps.at(-1)?.name ?? station.name,
     size: numbers(body.size, 3),
     count: Number.isInteger(body.count) && body.count > 0 ? body.count : 1,
     meshes: (Array.isArray(body.meshes) ? body.meshes : []).slice(0, 24).map((mesh) => ({
@@ -69,6 +75,17 @@ export function readTarget(body, { stations }) {
   };
 }
 
+/** The parts of a request: one, or several similar ones that were chosen together. */
+export function readTargets(body, line) {
+  const parts = Array.isArray(body?.parts) ? body.parts : [body];
+  if (!parts.length) throw new Error('No part is chosen.');
+  if (parts.length > MOST_PARTS) throw new Error(`Choose at most ${MOST_PARTS} parts at once.`);
+  const all = parts.map((part) => readTarget(part, line));
+  const targets = all.filter((target, index) => !target.belt || all.findIndex((other) => other.belt) === index);
+  if (targets.length > 1 && targets.some((target) => target.product)) throw new Error('The product is changed on its own: choose it without other parts.');
+  return targets;
+}
+
 /** The kit files behind these builder names ('createTable' → 'Equipment.js'). */
 function kitFiles(builders) {
   const wanted = new Set(['Geometry.js', 'Materials.js']);
@@ -77,7 +94,38 @@ function kitFiles(builders) {
   return sources.filter(({ file }) => wanted.has(file)).map(({ file, source }) => ({ name: file, text: source }));
 }
 
-export function buildContext(folder, { line, stations }, target, { replace = false } = {}) {
+/** The belts between the stations: no code to change, only their entry in the line spec. */
+function beltContext({ line }, target) {
+  return {
+    choice: {
+      line: line.meta.name,
+      station: 'none: the line itself',
+      machine: 'the belts between the stations',
+      chosen: 'all belts between the stations (they share one entry in the line spec)',
+      drawnAs: target.meshes,
+    },
+    specs: [{ doc: 'line', path: '/belt', value: line.belt }],
+    machines: [],
+    files: [],
+    kit: [],
+  };
+}
+
+const unique = (items, key) => [...new Map(items.map((item) => [key(item), item])).values()];
+
+export function buildContext(folder, line, targets, options = {}) {
+  const contexts = [targets].flat().map((target) => (target.belt ? beltContext(line, target) : partContext(folder, line, target, options)));
+  if (contexts.length === 1) return contexts[0];
+  return {
+    choice: contexts.map(({ choice }) => choice),
+    specs: unique(contexts.flatMap(({ specs }) => specs), ({ doc, path: at }) => `${doc}${at}`),
+    machines: unique([targets].flat().flatMap(({ station }, index) => contexts[index].machines.map((machine) => ({ station, ...machine }))), ({ station, id }) => `${station}/${id}`),
+    files: unique(contexts.flatMap(({ files }) => files), ({ name }) => name),
+    kit: unique(contexts.flatMap(({ kit }) => kit), ({ name }) => name),
+  };
+}
+
+function partContext(folder, { line, stations }, target, { replace = false } = {}) {
   const station = stations.find((item) => item.folder === target.station) ?? null;
   const equipment = station?.spec.equipment ?? [];
   const own = target.product ? 'product' : target.station;

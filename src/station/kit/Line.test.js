@@ -18,7 +18,7 @@ globalThis.document ??= { createElement: () => ({ width: 1, height: 1, getContex
 const footprint = ({ bounds }) => ({ center: [0, (bounds.minZ + bounds.maxZ) / 2], size: [bounds.maxX - bounds.minX, bounds.maxZ - bounds.minZ] });
 
 /** The example line (src/station/examples/line-demo/) in any template. */
-function exampleLine(template, { runSize = 4, presses = PUCK_PRESSES } = {}) {
+function exampleLine(template, { runSize = 4, presses = PUCK_PRESSES, looks } = {}) {
   return new ProductionLine({
     scene: new THREE.Scene(),
     renderer: null,
@@ -27,7 +27,7 @@ function exampleLine(template, { runSize = 4, presses = PUCK_PRESSES } = {}) {
     layout: { template, gap: 1.4, radius: 0.8, aisle: 1.5 },
     product: { create: product.createProduct, stage: product.STAGES[0] },
     runSize,
-    belt: { width: 0.34, speed: 0.3, pitch: 0.42 },
+    belt: { width: 0.34, speed: 0.3, pitch: 0.42, looks },
   });
 }
 
@@ -121,6 +121,22 @@ describe('a line', () => {
       expect.objectContaining({ from: 'P2', to: 'P3' }),
     ]);
     line.buffers.forEach((buffer) => expect(buffer.capacity).toBe(Math.floor(buffer.length / 0.42 + 1e-6)));
+  });
+
+  it('colours the belts between the stations, and only those, without changing the run', () => {
+    const build = (looks) => {
+      const line = exampleLine('L', { looks });
+      line.build();
+      const named = (name) => line.belts[0].conveyor.root.getObjectByName(name).material;
+      return { line, belt: named('Belt'), rail: named('Side rail') };
+    };
+    const plain = build(null);
+    const coloured = build({ belt: '#cc2222', frame: '#2255aa' });
+    expect(plain.belt.color.getHexString()).toBe('ffffff');
+    expect(coloured.belt.color.getHexString()).toBe('cc2222');
+    expect(coloured.rail.color.getHexString()).toBe('2255aa');
+    expect(coloured.line.materials.aluminium.color.getHexString()).toBe(plain.rail.color.getHexString());
+    expect(coloured.line.buffers).toEqual(plain.line.buffers);
   });
 
   it('refuses stations whose belts are at different heights', () => {

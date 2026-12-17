@@ -3,8 +3,10 @@
  * wrote, so check-run.mjs starts it with read-only access to this repository and an empty
  * environment.
  *
- *   input on stdin: { before, after, target, stations: [{ folder, code, machines }], products }  (two line folders)
- *   output: one JSON line { problems, also, changed, lineSeconds, ms }; also: the names of what else changed
+ *   input on stdin: { before, after, target, stations: [{ folder, code, machines }], products }  (two line folders;
+ *                   target: the chosen part, or a list of them)
+ *   output: one JSON line { problems, also, untouched, changed, lineSeconds, ms }; also: the names of what else
+ *                   changed; untouched: which of several chosen parts (their places in the list) did not
  *
  * Both lines are built and run side by side, without a browser, until the original finishes its
  * run. An edit may change how things look, never what they do:
@@ -57,7 +59,7 @@ function listed(names) {
 
 async function check({ before: beforeFolder, after: afterFolder, target: asked, stations, products: ids, product }) {
   const started = Date.now();
-  const target = targetOf(asked);
+  const targets = [asked].flat().map(targetOf);
   const products = new Set(ids);
   const before = new Run(beforeFolder, { stations, products });
   const after = new Run(afterFolder, { stations, products });
@@ -99,20 +101,29 @@ async function check({ before: beforeFolder, after: afterFolder, target: asked, 
   if (behaviour) problems.push(`An edit may change how the line looks, never what it does: ${behaviour}`);
 
   const followers = new Set();
-  const machines = new Set(stations.find((station) => station.folder === target.station)?.machines);
+  const inChosen = (folder) => targets.some((target) => target.station && target.station === folder);
+  const machines = new Set(stations.filter((station) => inChosen(station.folder)).flatMap((station) => station.machines));
+  const touched = new Set();
   const scopes = { part: [], machine: [], also: [], outside: [] };
   changes.forEach(({ where, what, atRest }) => {
     // A product rides on what was edited: where it is may change with it, how it looks may not.
-    const kinds = where.product && !target.product ? [...what].filter((one) => one !== 'position') : [...what];
+    const kinds = where.product && !targets.some((target) => target.product) ? [...what].filter((one) => one !== 'position') : [...what];
     if (!kinds.length) return;
-    let scope = scopeOf(where, target);
+    const found = targets.map((target) => scopeOf(where, target));
+    const scope = ['part', 'machine', 'also', 'outside'].find((one) => found.includes(one));
+    found.forEach((one, index) => {
+      // A change elsewhere in the machine counts for a part only when no other chosen part is in it.
+      const { station, machine } = targets[index];
+      const alone = targets.filter((other) => other.station === station && other.machine === machine).length === 1;
+      if (one === 'part' || (one === 'machine' && alone)) touched.add(index);
+    });
     // Same shape, same place at rest, and only on its way somewhere else: a robot that reaches
     // higher for what now stands higher. Its steps and times are checked above.
-    if (scope === 'outside' && !atRest && kinds.join() === 'position' && where.station === target.station) {
+    if (scope === 'outside' && !atRest && kinds.join() === 'position' && inChosen(where.station)) {
       followers.add(where.path.find((step) => machines.has(step.name))?.name ?? where.path[0].name);
       return;
     }
-    scopes[scope].push(scope === 'outside' ? `${nameOf(where)} (${kinds.join(', ')})` : alsoName(where, scope, target));
+    scopes[scope].push(scope === 'outside' ? `${nameOf(where)} (${kinds.join(', ')})` : alsoName(where, scope, targets[found.indexOf(scope)]));
   });
   if (!Object.values(scopes).some((names) => names.length)) problems.push('Nothing in the 3D view changed: the edit has no visible effect on the chosen part');
   if (scopes.outside.length && !behaviour) problems.push(`These parts changed too, and they are not the chosen part or its machine: ${listed(scopes.outside)}`);
@@ -121,6 +132,7 @@ async function check({ before: beforeFolder, after: afterFolder, target: asked, 
   });
   return {
     problems,
+    untouched: targets.length > 1 ? targets.flatMap((_, index) => (touched.has(index) ? [] : [index])) : [],
     also: [...new Set([...scopes.machine, ...scopes.also, ...followers])],
     changed: changes.size,
     lineSeconds: Math.round(before.time),

@@ -3,8 +3,9 @@
  * building the line (D45, section 27): which files and spec fields it may touch, that each edit
  * fits its file, the import rules, code an edit has no use for, and the spec's own checks.
  *
- *   applyReply(folder, line, target, context, reply) → { files, specs, lines, problems }
+ *   applyReply(folder, line, targets, context, reply) → { files, specs, lines, problems }
  *
+ * `targets`: the chosen part, or a list of them.
  * `files` and `specs` go to LineVersions.propose; `lines` say what changed in the spec, in words.
  */
 import { readFileSync } from 'node:fs';
@@ -12,6 +13,7 @@ import path from 'node:path';
 import { applyPatch, describeChanges, diffSpecs } from '../spec-writer/patch.mjs';
 import { validateSpec } from '../../src/spec/validateSpec.js';
 import { validateLineSpec } from '../../src/spec/validateLineSpec.js';
+import { changedBelt } from '../line-builder/line-files.mjs';
 import { importProblems } from '../../src/station/importRules.js';
 import { productDocProblems } from '../../src/station/productRules.js';
 
@@ -22,6 +24,9 @@ const PRODUCT_FIELDS = /^\/products\/\d+\/((size|description)(\/|$)|parts\/\d+\/
 // still does the same is checked on the running line.
 const PART_PLACE = /^\/products\/\d+\/parts\/\d+\/(start|end)\/at(\/|$)/;
 const LINE_FIELDS = /^\/product\/(size|looks|description)(\/|$)/;
+// The belts between the stations. Their speed and pitch are the pace of the line.
+const BELT_FIELDS = /^\/belt\/(width|looks)(\/|$)/;
+const BELT_RAIL = 0.03; // LineConveyor.js: the side rails outside the belt
 
 /** What an edit that changes looks never needs: the page, the network, timers, code made of text. */
 const NO_USE = /\b(process|globalThis|window|document|self|eval|Function|fetch|XMLHttpRequest|WebSocket|EventSource|Worker|localStorage|sessionStorage|indexedDB|navigator|location|postMessage|setTimeout|setInterval|requestAnimationFrame|Date|performance|__proto__|constructor\s*\[|\w*Loader)\b|\bimport\s*\(|\bMath\.random\b/g;
@@ -72,7 +77,18 @@ export function packStationSpec(folder, doc, before, changed, problems) {
   };
 }
 
-function applyEdits(target, context, edits, problems) {
+/** What is wrong with the size of the belts between the stations, for this line. */
+function beltProblems({ belt, layout, product }) {
+  const widest = layout.template === 'straight' ? Infinity : 2 * (layout.radius - BELT_RAIL);
+  return [
+    ...(belt.width >= widest ? [`The belts between the stations can't be ${belt.width} m wide: they would close up in the curves (less than ${widest.toFixed(2)} m)`] : []),
+    ...(belt.width < product.size[2] ? [`The belts between the stations can't be ${belt.width} m wide: the product is ${product.size[2]} m wide`] : []),
+  ];
+}
+
+const readText = (...parts) => readFileSync(path.join(...parts), 'utf8').replace(/\r\n/g, '\n');
+
+function applyEdits(targets, context, edits, problems) {
   const files = new Map();
   edits.forEach(({ file, old, new: text }) => {
     const known = context.files.find((item) => item.name === file);
@@ -89,7 +105,7 @@ function applyEdits(target, context, edits, problems) {
     if (!file.endsWith('.js')) return;
     problems.push(...codeProblems(file, before, source));
   });
-  if (target.product) {
+  if (targets.some((target) => target.product)) {
     const text = (name) => files.get(name) ?? context.files.find((item) => item.name === name)?.text ?? null;
     const before = context.files.find((item) => item.name === 'product/PRODUCT.md')?.text ?? null;
     const was = productDocProblems(before, context.files.find((item) => item.name === 'product/index.js')?.text ?? '');
@@ -100,6 +116,7 @@ function applyEdits(target, context, edits, problems) {
 
 /** Is this spec field one this edit may change? */
 function mayChange(target, station, doc, pointer) {
+  if (target.belt) return doc === 'line' && BELT_FIELDS.test(pointer);
   if (target.product) return doc === 'line' ? LINE_FIELDS.test(pointer) : PRODUCT_FIELDS.test(pointer);
   if (doc !== target.station) return false;
   if (PART_PLACE.test(pointer)) return true;
@@ -108,20 +125,21 @@ function mayChange(target, station, doc, pointer) {
   return Boolean(id) && (!target.path.length || id === target.machine || target.also.includes(id));
 }
 
-export function applyReply(folder, line, target, context, reply) {
+export function applyReply(folder, line, chosen, context, reply) {
   const problems = [];
-  const station = line.stations.find((item) => item.folder === target.station) ?? null;
-  const unknown = target.product ? [] : reply.also.filter((id) => !station.spec.equipment.some((item) => item.id === id));
+  const targets = [chosen].flat();
+  const stationOf = (target) => line.stations.find((item) => item.folder === target.station) ?? null;
+  const unknown = targets.some((target) => target.product) ? [] : reply.also.filter((id) => !targets.some((target) => stationOf(target)?.spec.equipment.some((item) => item.id === id)));
   if (unknown.length) problems.push(`"also" names ${unknown.join(', ')}, which is not a machine of this station`);
-  const files = applyEdits(target, context, reply.edits, problems);
+  const files = applyEdits(targets, context, reply.edits, problems);
   const specs = {};
   const lines = [];
 
   new Set(reply.spec.map((operation) => operation.doc)).forEach((doc) => {
     const operations = reply.spec.filter((operation) => operation.doc === doc);
-    const refused = operations.filter((operation) => !mayChange(target, station, doc, operation.path));
+    const refused = operations.filter((operation) => !targets.some((target) => mayChange(target, stationOf(target), doc, operation.path)));
     if (refused.length) {
-      problems.push(`The spec patch may not change ${refused.map((operation) => `${doc}${operation.path}`).join(', ')} (only fields about looks and place, of the chosen machine and of the machines whose id is in "also")`);
+      problems.push(`The spec patch may not change ${refused.map((operation) => `${doc}${operation.path}`).join(', ')} (only fields about looks and place, of the chosen machine and of the machines whose id is in "also"; of the belts between stations only /belt/width and /belt/looks)`);
       return;
     }
     const owner = line.stations.find((item) => item.folder === doc);
@@ -135,7 +153,7 @@ export function applyReply(folder, line, target, context, reply) {
       const packed = packStationSpec(folder, doc, before, after, problems);
       Object.assign(files, packed.files);
       Object.assign(specs, packed.specs);
-      lines.push(...packed.lines);
+      lines.push(...packed.lines.map((text) => (targets.length > 1 ? `${owner.code}: ${text}` : text)));
       return;
     }
     const changes = diffSpecs(before, after);
@@ -144,7 +162,12 @@ export function applyReply(folder, line, target, context, reply) {
     lines.push(...describeChanges(changes, before, after));
     after.meta.revision += 1;
     specs['line/line-spec.json'] = asText(after);
+    if (JSON.stringify(after.belt) === JSON.stringify(before.belt)) return;
+    problems.push(...beltProblems(after));
+    const { manifest, data } = changedBelt({ manifest: readText(folder, 'line/manifest.js'), data: readText(folder, 'line/line.json') }, after.belt);
+    specs['line/manifest.js'] = manifest;
+    specs['line/line.json'] = data;
   });
-  if (!problems.length && !Object.keys(files).some((name) => name.endsWith('.js'))) problems.push('No code changed, so the 3D view would look the same');
+  if (!problems.length && !specs['line/manifest.js'] && !Object.keys(files).some((name) => name.endsWith('.js'))) problems.push('No code changed, so the 3D view would look the same');
   return { files, specs, lines, problems };
 }

@@ -1,5 +1,5 @@
 import { group } from './Geometry.js';
-import { createKitMaterials } from './Materials.js';
+import { createBeltMaterial, createKitMaterials } from './Materials.js';
 import { trapezoidDuration } from './Motion.js';
 import { createLineConveyor } from './LineConveyor.js';
 import { layoutLine } from './LineLayout.js';
@@ -26,7 +26,8 @@ const layoutOf = (stations) => stations.map(({ footprint, ports }) => ({ footpri
  *     layout: { template: 'L', gap: 1.2, radius: 0.8, aisle: 1.5, turnAfter },   (LineLayout.js)
  *     product: { create({ stage, serial }) → product, stage },   the first station's stage
  *     runSize: 8,              products released at the first station per run
- *     belt: { width: 0.4, speed: 0.3, pitch: 0.5 },   pitch = belt length one product needs
+ *     belt: { width: 0.4, speed: 0.3, pitch: 0.5 },   pitch = belt length one product needs;
+ *                              looks: { belt: '#rrggbb', frame: '#rrggbb' } colours them (optional)
  *   })
  *
  * Between two stations a product rides from one's output point to the next's input point. The
@@ -92,8 +93,9 @@ export class ProductionLine {
       return station;
     });
 
+    const beltMaterials = this.beltMaterials();
     this.belts = this.layout.joins.map((join, index) => {
-      const conveyor = createLineConveyor({ materials: this.materials, path: join.belt, beltHeight: this.beltHeight, width: this.belt.width, name: `Belt ${index + 1}→${index + 2}` });
+      const conveyor = createLineConveyor({ materials: beltMaterials, path: join.belt, beltHeight: this.beltHeight, width: this.belt.width, name: `Belt ${index + 1}→${index + 2}` });
       root.add(conveyor.root);
       const length = join.travel.length;
       return { index, conveyor, path: join.travel, length, items: [], capacity: Math.max(1, Math.floor(length / this.belt.pitch + 1e-9)) };
@@ -103,6 +105,20 @@ export class ProductionLine {
 
     this.connectPorts();
     this.reset();
+  }
+
+  /** The kit's materials, with the colours this line's belts have of their own. */
+  beltMaterials() {
+    const { belt, frame } = this.belt.looks ?? {};
+    const materials = { ...this.materials };
+    if (belt) materials.belt = createBeltMaterial(belt);
+    if (frame) {
+      materials.aluminium = this.materials.aluminium.clone();
+      materials.aluminium.color.set(frame);
+      // Bare metal takes little colour; a coloured frame is painted.
+      Object.assign(materials.aluminium, { metalness: 0.3, roughness: 0.45 });
+    }
+    return materials;
   }
 
   connectPorts() {

@@ -108,6 +108,13 @@
 .pe-facts { font-family: var(--font-mono); font-size: 0.7rem; }
 .pe-all { display: flex; align-items: center; gap: 0.4rem; cursor: pointer; }
 
+.pe-label.is-wrong { border-color: #f2777a; color: #f2a3a5; }
+.pe-chips { display: flex; flex-wrap: wrap; gap: 0.3rem; max-height: 6.5rem; overflow-y: auto; }
+.pe-chip { display: inline-flex; align-items: center; gap: 0.2rem; padding: 0.1rem 0.15rem 0.1rem 0.5rem; border-radius: 999px; background: rgba(255, 177, 61, 0.16); color: #ffc670; font-size: 0.72rem; }
+.pe-chip-remove { width: 1.2rem; height: 1.2rem; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; line-height: 1; }
+.pe-chip-remove:hover:not(:disabled) { background: rgba(255, 177, 61, 0.3); }
+.pe-chip-remove:disabled { cursor: default; opacity: 0.45; }
+
 .pe-request {
   width: 100%;
   padding: 0.5rem 0.6rem;

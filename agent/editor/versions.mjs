@@ -33,8 +33,8 @@ const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const LINE_ID = /^[a-z0-9][a-z0-9-]*$/;
 // What an edit may change: a station's or the product's own files. line/ is written by the program.
 const EDITABLE_FILE = /^(?!line\/)[a-z0-9-]+\/[\w-]+\.(js|json|md)$/;
-// The specs the program keeps in line/; only the program changes them, through `specs`.
-const LINE_SPEC = /^line\/(line-spec|stations\/[a-z0-9-]+)\.json$/;
+// What the program keeps in line/; only the program changes it, through `specs`.
+const LINE_SPEC = /^line\/((line-spec|line|stations\/[a-z0-9-]+)\.json|manifest\.js)$/;
 const EDITED = /-edited(-\d+)?$/;
 
 /** The name a line is saved under: an edited line keeps its own, another gets the first free one. */
@@ -77,7 +77,7 @@ export class LineVersions {
 
   propose({ files, request, lines = [], specs = {} }) {
     const names = Object.keys(files);
-    if (!names.length) throw new Error('The edit changes no file.');
+    if (!names.length && !Object.keys(specs).length) throw new Error('The edit changes no file.');
     const refused = names.filter((name) => !EDITABLE_FILE.test(name));
     if (refused.length) throw new Error(`An edit can't write ${refused.join(', ')}.`);
     const from = this.folder();
