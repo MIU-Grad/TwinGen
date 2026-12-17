@@ -102,10 +102,12 @@ class Theatre {
     const tile = (id, label) => {
       const value = h('strong', {}, '–');
       const sub = h('span', {}, '');
-      r.tiles[id] = { value, sub, el: h('div', { class: 'ag-th-tile' }, h('em', {}, label), value, sub) };
+      r.tiles[id] = { value, sub, el: h('div', { class: `ag-th-tile ag-th-tile-${id}` }, h('em', {}, label), value, sub) };
       return r.tiles[id].el;
     };
-    r.hudRight = h('div', { class: 'ag-th-glass ag-th-hud-right' }, tile('good', 'Good cars'), tile('oee', 'OEE so far'), tile('down', 'Down'), tile('scrap', 'Scrap'));
+    r.hudRight = h('div', { class: 'ag-th-glass ag-th-hud-right' },
+      tile('good', 'Good cars'), tile('oee', 'OEE so far'), tile('down', 'Down'), tile('scrap', 'Scrap'),
+      tile('throughput', 'Throughput'), tile('mtbf', 'MTBF'), tile('mttr', 'MTTR'));
     r.switch = h('div', { class: 'ag-th-switch', role: 'group', 'aria-label': 'Which scenario the 3D shows' });
     r.banner = h('p', { class: 'ag-th-glass ag-th-banner', hidden: true });
     r.overlay = h('div', { class: 'ag-th-overlay', hidden: true });
@@ -158,7 +160,7 @@ class Theatre {
       r.stage, r.transport, r.timeline, r.legend,
       h('div', { class: 'ag-th-below' },
         h('article', { class: 'ag-card ag-th-card' }, h('h3', {}, icon('timer', 15), 'This shift so far'), r.table),
-        h('article', { class: 'ag-card ag-th-card' }, h('h3', {}, icon('chart-column', 15), 'Over 30 shifts'), r.verdict)));
+        h('article', { class: 'ag-card ag-th-card' }, h('h3', {}, icon('chart-column', 15), 'Shift performance'), r.verdict)));
 
     // Scrubbing: press on the timeline, drag, let go to jump.
     let dragging = false;
@@ -553,7 +555,11 @@ class Theatre {
       c.bar.style.width = `${Math.min(100, (s.utilisation ?? 0) * 100)}%`;
       set(c.busy, s.utilisation === null ? 'busy –' : `busy ${pct(s.utilisation, 0)}`);
       if (!s.known) set(c.facts, 'No station KPIs in this shift: it was run by an older agent server. Restart npm run agent, then load the shift again.');
-      else set(c.facts, `${num(s.units)} cars${s.scrap ? ` · ${num(s.scrap)} scrap` : ''} · ${num(s.downMinutes, 1)} min down · ${num(s.stops)} stop${s.stops === 1 ? '' : 's'}${s.starved ? ` · starved ${pct(s.starved, 0)}` : ''}${s.blocked ? ` · blocked ${pct(s.blocked, 0)}` : ''}`);
+      else {
+        const scenario = this.results?.scenarios?.find((entry) => entry.id === this.viewId());
+        const reliability = this.stationReliabilityFor(scenario, s.id);
+        set(c.facts, `${num(s.units)} cars${s.scrap ? ` · ${num(s.scrap)} scrap` : ''} · ${num(s.downMinutes, 1)} min down · ${num(s.stops)} stop${s.stops === 1 ? '' : 's'}${s.starved ? ` · starved ${pct(s.starved, 0)}` : ''}${s.blocked ? ` · blocked ${pct(s.blocked, 0)}` : ''}${reliability.mtbf == null ? '' : ` · MTBF ${num(reliability.mtbf / 3600, 1)} h · MTTR ${num(reliability.mttr, 1)} s`}`);
+      }
       const row = over.find((o) => o.id === s.id);
       set(c.tag, row?.bottleneck ? 'Bottleneck' : '');
     });
@@ -565,10 +571,14 @@ class Theatre {
       const s = list[i];
       const box = pill.querySelector('.ag-th-pill-kpis');
       if (!s || !box) return;
-      const [cars, oee, down, bar] = box.children;
+      const [cars, oee, down, mtbf, mttr, bar] = box.children;
+      const scenario = this.results?.scenarios?.find((entry) => entry.id === this.viewId());
+      const reliability = this.stationReliabilityFor(scenario, s.id);
       set(cars.firstChild, s.units === null ? '–' : num(s.units));
       set(oee.firstChild, s.oee === null ? '–' : pct(s.oee, 0));
       set(down.firstChild, s.downMinutes === null ? '–' : num(s.downMinutes, 1));
+      set(mtbf.firstChild, reliability.mtbf == null ? '–' : `${num(reliability.mtbf / 3600, 1)} h`);
+      set(mttr.firstChild, reliability.mttr == null ? '–' : `${num(reliability.mttr, 1)} s`);
       pill.title = s.known ? '' : 'No station KPIs in this shift: restart npm run agent';
       bar.firstChild.style.width = `${Math.min(100, (s.utilisation ?? 0) * 100)}%`;
     });
@@ -682,6 +692,40 @@ class Theatre {
     set(tiles.down.sub, other ? `${names.other} ${num(other.downMinutes, 1)} min` : `${cash(hud.contribution, timeline.currency)} so far`);
     set(tiles.scrap.value, num(hud.scrap));
     set(tiles.scrap.sub, other ? `${names.other} ${num(other.scrap)}` : hud.good + hud.scrap ? `${pct(hud.scrap / (hud.good + hud.scrap))} of cars` : '');
+
+    const scenario = this.choice(this.pick.view === 'b' ? this.pick.b : this.pick.a);
+    const selected = this.results?.scenarios?.find((entry) => entry.id === scenario.id) ?? this.results?.scenarios?.find((entry) => entry.kind === 'base');
+    const comparisonId = this.pick.view === 'b' ? this.pick.a : this.pick.b;
+    const comparison = other ? (this.results?.scenarios?.find((entry) => entry.id === comparisonId) ?? null) : null;
+    const throughput = selected?.kpis?.throughputPerHour?.mean;
+    const otherThroughput = comparison?.kpis?.throughputPerHour?.mean;
+    set(tiles.throughput.value, throughput == null ? '–' : `${num(throughput, 1)}/h`);
+    set(tiles.throughput.sub, otherThroughput == null ? '30-shift mean' : `${names.other} ${num(otherThroughput, 1)}/h`);
+
+    const reliability = this.reliabilityFor(selected);
+    const otherReliability = comparison ? this.reliabilityFor(comparison) : null;
+    set(tiles.mtbf.value, reliability.mtbf == null ? '–' : `${num(reliability.mtbf / 3600, 1)} h`);
+    set(tiles.mtbf.sub, otherReliability?.mtbf == null ? `${reliability.station} · observed` : `${names.other} ${num(otherReliability.mtbf / 3600, 1)} h`);
+    set(tiles.mttr.value, reliability.mttr == null ? '–' : `${num(reliability.mttr, 1)} s`);
+    set(tiles.mttr.sub, otherReliability?.mttr == null ? `${reliability.station} · observed` : `${names.other} ${num(otherReliability.mttr, 1)} s`);
+  }
+
+  reliabilityFor(scenario) {
+    const rows = Object.values(scenario?.stations ?? {}).map((row) => row.observed).filter((observed) => Number.isFinite(Number(observed?.mtbf)) && Number.isFinite(Number(observed?.mttr)) && Number(observed?.stops) > 0);
+    const stops = rows.reduce((sum, observed) => sum + Number(observed.stops), 0);
+    return {
+      mtbf: stops ? rows.reduce((sum, observed) => sum + Number(observed.mtbf) * Number(observed.stops), 0) / stops : null,
+      mttr: stops ? rows.reduce((sum, observed) => sum + Number(observed.mttr) * Number(observed.stops), 0) / stops : null,
+      station: 'line',
+    };
+  }
+
+  stationReliabilityFor(scenario, stationId) {
+    const observed = scenario?.stations?.[stationId]?.observed;
+    return {
+      mtbf: Number.isFinite(Number(observed?.mtbf)) ? Number(observed.mtbf) : null,
+      mttr: Number.isFinite(Number(observed?.mttr)) ? Number(observed.mttr) : null,
+    };
   }
 
   names() {
@@ -704,6 +748,8 @@ class Theatre {
           h('span', {}, h('strong', {}, '0'), h('small', {}, 'cars')),
           h('span', {}, h('strong', {}, '–'), h('small', {}, 'OEE')),
           h('span', {}, h('strong', {}, '0'), h('small', {}, 'min down')),
+          h('span', {}, h('strong', {}, '–'), h('small', {}, 'MTBF')),
+          h('span', {}, h('strong', {}, '–'), h('small', {}, 'MTTR')),
           h('span', { class: 'ag-th-pill-bar', title: 'How busy it has been' }, h('i'))))));
     }
     const badges = capacityBadges(this.choice(this.viewId()).set);
@@ -971,7 +1017,26 @@ class Theatre {
     const seed = this.seed();
     const standing = seedStanding(results, this.pick.a, seed);
     const out = [];
-    if (standing) out.push(h('p', {}, `Shift ${seed} of ${this.choice(this.pick.a).name} made ${num(standing.output)} good cars: ${standing.which ? `the ${standing.which} of the 30` : `#${standing.rank} of ${standing.of}`}. Over 30 shifts the mean is ${num(base.kpis.output.mean, 1)} (95 % range ${num(base.kpis.output.low, 1)}–${num(base.kpis.output.high, 1)}).`));
+    const scenarioA = results.scenarios.find((s) => s.id === this.pick.a);
+    if (standing && scenarioA) {
+      const { mean, low, high } = base.kpis.output;
+      const difference = standing.output - mean;
+      const kind = WHICH.find((w) => w.id === standing.which);
+      out.push(
+        h('div', { class: 'ag-standing-head' },
+          h('span', {}, `${this.choice(this.pick.a).name} · Shift ${seed}`),
+          kind && h('strong', { title: kind.hint }, kind.label)),
+        h('div', { class: 'ag-standing-output' },
+          h('strong', {}, num(standing.output)), 'good units at shift end'),
+        h('div', { class: 'ag-standing-ranks', 'aria-hidden': 'true' },
+          Array.from({ length: standing.of }, (_, i) => h('i', { class: i + 1 === standing.rank ? 'is-current' : '' }))),
+        h('div', { class: 'ag-standing-head' },
+          h('b', {}, `Rank ${standing.rank} of ${standing.of}`),
+          h('span', {}, Math.abs(difference) < 0.05 ? 'At base average' : `${num(Math.abs(difference), 1)} units ${difference > 0 ? 'above' : 'below'} base average`)),
+        h('dl', { class: 'ag-standing-reference' },
+          h('div', {}, h('dt', {}, `Base average · ${base.perRun?.length || results.runs} shifts`), h('dd', {}, num(mean, 1))),
+          h('div', {}, h('dt', {}, '95% range for mean'), h('dd', {}, `${num(low, 1)}–${num(high, 1)}`))));
+    }
     const verdictOf = (id) => {
       if (id === 'base') return null;
       const scenario = results.scenarios.find((s) => s.id === id)

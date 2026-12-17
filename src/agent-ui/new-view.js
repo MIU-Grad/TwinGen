@@ -15,7 +15,7 @@ import { buildLaunch, renderRun } from './run-view.js';
 import { renderLineBuild } from './line-build-view.js';
 import { renderSim } from './sim-view.js';
 import { agentOrb, readingView, thinkingCard } from './reading.js';
-import { autopilotHeld, autopilotNext, autopilotOn, setApprovalsMode, setAutopilotHeld } from './autopilot.js';
+import { autopilotHeld, autopilotNext, autopilotOn, setAutopilotHeld } from './autopilot.js';
 import { SOURCES, answersMessage, clarifierThread, lastTurn, preparingNote, questionLimit, questionsOf, reachOf, replyIntro, briefSections, topicCells, topicCounts } from './model.js';
 
 const BUILD_KEY = 'twingen.agent.build';
@@ -91,7 +91,7 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
     b.build?.status, b.build?.station, b.review?.status, b.review?.rounds?.length, b.review?.rounds?.map((r) => Boolean(r.fix)).join(),
     simShape(b.simulation)]);
   /** The Simulation step's part of shape(): its record changes only when something finished or started. */
-  const simShape = (s) => s && [s.ready, s.rev, s.overview?.status, s.overview?.at, s.whatIfs.map((w) => `${w.id}:${w.status}`).join(), s.analyst?.status, s.analyst?.thread?.length, s.analyst?.runsOn, JSON.stringify(s.settings), (s.saved ?? []).map((x) => x.id).join()];
+  const simShape = (s) => s && [s.ready, s.rev, s.overview?.status, s.overview?.at, (s.whatIfs ?? []).map((w) => `${w.id}:${w.status}`).join(), s.analyst?.status, s.analyst?.thread?.length, s.analyst?.runsOn, JSON.stringify(s.settings), (s.saved ?? []).map((x) => x.id).join()];
 
   function take(next) {
     if (!alive) return;
@@ -280,7 +280,7 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
     }
     const active = document.activeElement;
     const keep = active && root.contains(active) && active.matches('textarea, input') ? { name: active.getAttribute('aria-label'), at: active.selectionStart } : null;
-    root.replaceChildren(...(autopilotOn() ? [autopilotBar(state, b, step, actions)] : []), view);
+    root.replaceChildren(...(autopilotOn() && state.autoStatus?.pause ? [autopilotPause(state.autoStatus, actions)] : []), view);
     // Typing goes on where it was after a repaint.
     const again = keep && [...root.querySelectorAll('textarea, input')].find((el) => el.getAttribute('aria-label') === keep.name);
     if (again) {
@@ -307,16 +307,10 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
       state.autoStatus = { pause: next.pause };
       return;
     }
-    state.autoStatus = { label: next.label };
     if (state.autoDone.has(next.key)) return;
     state.autoDone.add(next.key);
     queueMicrotask(() => actions[next.action](next.arg));
   }
-  actions.takeOver = () => {
-    setApprovalsMode('manual');
-    toast('Autopilot off: you approve each step');
-    paint();
-  };
   actions.autoResume = () => {
     setAutopilotHeld(false);
     state.autoDone.clear();
@@ -332,22 +326,14 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
   paint();
 }
 
-/** The autopilot's strip over every step: what it is doing, or why it waits for you. */
-function autopilotBar(state, b, step, actions) {
-  const s = state.autoStatus;
-  const working = state.busy || b?.build?.status === 'running' || b?.review?.status === 'running';
-  const idle = !b || !b.clarifier?.log?.length
-    ? 'Describe the station: the crew does the rest, from the questions to the visual review.'
-    : b.review?.status && b.review.status !== 'running' ? 'Done: the station is built and reviewed.'
-      : working ? 'The crew is working. Autopilot takes the next step when it finishes.' : 'Nothing to do right now.';
-  return h('div', { class: `ag-autobar${s?.pause ? ' is-paused' : working || s?.label ? ' is-on' : ''}`, role: 'status' },
-    h('span', { class: 'ag-autobar-mark' }, icon(s?.held ? 'pause' : s?.pause ? 'circle-alert' : 'zap', 15)),
-    h('p', {}, h('strong', {}, s?.held ? 'Autopilot is paused. ' : s?.pause ? 'Autopilot is waiting for you. ' : 'Autopilot. '), s?.pause ?? s?.label ?? idle),
+function autopilotPause(s, actions) {
+  return h('div', { class: 'ag-autobar is-paused', role: 'status' },
+    h('span', { class: 'ag-autobar-mark' }, icon(s.held ? 'pause' : 'circle-alert', 15)),
+    h('p', {}, h('strong', {}, s.held ? 'Autopilot is paused. ' : 'Autopilot is waiting for you. '), s.pause),
     h('div', { class: 'ag-autobar-actions' },
       s?.held && h('button', { type: 'button', class: 'ag-btn is-small', onclick: actions.autoResume }, icon('play', 14), 'Resume'),
       s?.pause && s.retry && h('button', { type: 'button', class: 'ag-btn is-small', onclick: actions.autoRetry }, icon('rotate-ccw', 14), 'Try again'),
-      s?.pause && step !== 'brief' && /saved run/.test(s.pause) && h('a', { class: 'ag-btn is-small', href: '#/crew' }, 'Meet the crew'),
-      h('button', { type: 'button', class: 'ag-btn is-small is-ghost', onclick: actions.takeOver, title: 'Switch to approving each step yourself' }, icon('user', 14), 'Take over')));
+      s?.pause && /saved run/.test(s.pause) && h('a', { class: 'ag-btn is-small', href: '#/crew' }, 'Meet the crew')));
 }
 
 /** Who reads the description: the build's Clarifier once it exists, else the crew's choice. */
