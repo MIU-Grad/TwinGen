@@ -6,7 +6,7 @@
  *   readTarget(body, line)    → the checked target of a request (throws on anything odd)
  *   readTargets(body, line)   → the same for several parts chosen together (body.parts), as a list
  *   buildContext(folder, line, targets, { replace })  → { choice, specs, machines, files, kit } for the
- *                                         prompt, of one target or a list. `replace`: another kind of part (D46), so the cycle
+ *                                         prompt, of one target or a list. `replace`: another kind of part (D47), so the cycle
  *                                         is open too, and the product's code can be read
  */
 import { existsSync, readFileSync, readdirSync } from 'node:fs';

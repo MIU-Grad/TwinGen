@@ -10,7 +10,7 @@ import { findSimilar, groupAlike, partOf, similarKeys } from './similar.js';
 import './partEditor.css';
 
 /*
- * The part editor in the 3D view (D45, docs/STATION_BUILDER_AGENT.md section 27): while a
+ * The part editor in the 3D view (D46, docs/STATION_BUILDER_AGENT.md section 27): while a
  * generated line is open, Edit line pauses it and makes its parts selectable. Hovering tints and
  * names a part; clicking selects it and opens a panel beside it with its path (each level can be
  * chosen instead), its spec entry and a box for the change in words.
@@ -20,10 +20,10 @@ import './partEditor.css';
  * the user keeps it, asks again or discards it. Kept edits can be undone, and Save line writes
  * them as a line of its own. Without the server a part can still be looked at.
  *
- * Holding Shift adds similar parts to the choice (similar.js, D47): the ones that can be added are
+ * Holding Shift adds similar parts to the choice (similar.js, D48): the ones that can be added are
  * tinted, anything else turns red under the pointer. One request then changes them all.
  *
- * A part can also become another kind of thing (D46): the agent then designs and tests it, which
+ * A part can also become another kind of thing (D47): the agent then designs and tests it, which
  * takes minutes, so the panel says what it is doing. What it has to say about the change (worse
  * times, a drawback, why it can't work and what would) is shown before the user decides.
  *

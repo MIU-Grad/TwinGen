@@ -1,6 +1,6 @@
 /*
- * What the part editor's model is told, and the reply it must give (D45, section 27). A request
- * for another kind of part goes on to the agent that replaces it (replace-prompt.mjs, D46).
+ * What the part editor's model is told, and the reply it must give (D46, section 27). A request
+ * for another kind of part goes on to the agent that replaces it (replace-prompt.mjs, D47).
  */
 
 export const SYSTEM = `You are the part editor of TwinGen, an app that shows factory lines in 3D (three.js, metres, +Y up). The user is looking at a running line, has clicked one part of one machine, and says in words what should be different. You change the code and the spec of that machine so that it looks that way. The user then sees the edited line beside the old one and keeps it or not.

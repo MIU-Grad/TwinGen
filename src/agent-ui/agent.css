@@ -507,6 +507,7 @@ a.ag-btn { text-decoration: none; }
 kbd { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 4px; border: 1px solid var(--border-strong); background: var(--raise); font: 11px var(--font-mono); color: var(--muted); }
 .ag-examples { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; }
 .ag-examples > span { color: var(--subtle); font-size: 12.5px; margin-right: 4px; }
+.ag-compose-mock { display: flex; align-items: center; gap: 8px; margin-top: 14px; color: var(--subtle); font-size: 12.5px; }
 .ag-example { padding: 7px 12px; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--muted); font-size: 12.5px; cursor: pointer; text-align: left; transition: border-color 0.2s, color 0.2s, background-color 0.2s; }
 .ag-example:hover { color: var(--text); border-color: var(--border-strong); background: var(--raise); }
 .ag-start-crew { display: grid; gap: 12px; padding: 22px; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius-panel); box-shadow: var(--shadow-panel); }
@@ -1362,6 +1363,14 @@ body.ag-preview-open { overflow: hidden; }
 .ag-lb-head .ag-spec-meta { flex-wrap: wrap; }
 .ag-lb-head code { overflow-wrap: anywhere; }
 .ag-lb-head h1 { overflow-wrap: anywhere; }
+.ag-lb-retry { justify-self: start; margin-top: 8px; }
+.ag-lb-reviewed { margin-top: 4px; }
+/* A step's visual review (step 1.6): in its card, and while it runs, beside the checklist. */
+.ag-lb-review { display: grid; gap: 12px; padding-top: 12px; border-top: 1px solid var(--border-soft); }
+.ag-lb-review h3 { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; margin: 0; font-size: 14px; font-weight: 600; }
+.ag-lb-review h3 small { color: var(--subtle); font-size: 12px; font-weight: 400; }
+.ag-lb-reviewing { display: grid; gap: 14px; align-content: start; }
+.ag-lb-review-rounds { display: grid; gap: 12px; margin-top: 12px; }
 .ag-lb-head h1 { margin-top: 10px; }
 .ag-lb-buttons { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; align-self: center; }
 .ag-lb-grid { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); }
@@ -2103,6 +2112,14 @@ body.agent-page {
 .ag-mockbar-sets button:hover { color: var(--text); border-color: var(--border-strong); }
 .ag-mockbar-sets button[aria-checked="true"] { color: #ffe3a3; border-color: rgba(240, 180, 41, 0.55); background: rgba(240, 180, 41, 0.1); }
 .ag-mockbar-note { color: var(--subtle); font-size: 12px; }
+/* Mock: whether the saved run was ever visually reviewed (mockReviewNote). */
+.ag-mock-review {
+  display: grid; grid-template-columns: auto 1fr; align-items: start; gap: 4px 10px; padding: 10px 12px; border-radius: var(--radius-control);
+  border: 1px solid rgba(240, 180, 41, 0.45); background: rgba(240, 180, 41, 0.08); color: #ffe3a3; font-size: 12.5px; line-height: 1.45;
+}
+.ag-mock-review > .ag-icon { margin-top: 1px; color: var(--warn); }
+.ag-mock-review strong { font-weight: 600; }
+.ag-mock-review p { margin: 2px 0 0; color: var(--muted); }
 .ag-mock-alert {
   display: grid; grid-template-columns: auto 1fr; align-items: start; gap: 8px 10px; padding: 10px 12px; border-radius: var(--radius-control);
   border: 1px solid rgba(255, 107, 107, 0.5); background: rgba(255, 107, 107, 0.09); color: #ffd0d0; font-size: 12.5px; line-height: 1.45;

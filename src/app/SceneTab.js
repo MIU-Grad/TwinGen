@@ -45,7 +45,7 @@ export class SceneTab {
       onError: (message) => view.status.error(message),
     });
 
-    // Generated lines only: click a part and say how it should look (D45).
+    // Generated lines only: click a part and say how it should look (D46).
     this.partEditor = new PartEditor({ view, builtIn: this.builtIn });
     ui.editLine.addEventListener('click', () => this.partEditor.enter());
 

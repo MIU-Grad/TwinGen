@@ -1,5 +1,5 @@
 /*
- * Which parts of a line can be chosen together (D47): only similar ones, so that one request makes
+ * Which parts of a line can be chosen together (D48): only similar ones, so that one request makes
  * sense for all of them.
  *
  *   similarKeys(path, index = last)   → the kinds a level of a partPath() is; [] when it has none

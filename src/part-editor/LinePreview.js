@@ -1,5 +1,5 @@
 /*
- * The versions of a line being edited, in the 3D view (D45): each is a module of its own in
+ * The versions of a line being edited, in the 3D view (D46): each is a module of its own in
  * src/station/drafts/, loaded from the dev server and shown in place of the open line, with the
  * same camera and at the same moment of its run, so only the edit differs.
  *

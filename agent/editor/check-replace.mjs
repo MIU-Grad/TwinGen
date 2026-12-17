@@ -1,5 +1,5 @@
 /*
- * The check of a part that was replaced by another kind of thing (D46, section 28): a gripper by
+ * The check of a part that was replaced by another kind of thing (D47, section 28): a gripper by
  * a suction tool, a drill by a laser. What the part does differently is the point of the edit, so
  * its own station may take other steps and other times. What must hold:
  *

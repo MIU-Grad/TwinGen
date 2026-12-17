@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { ROLES, RUNS_ON, PRESETS, EFFORTS, defaultCrew } from '../../agent/server/crew.mjs';
 import {
   FLOW, GROUPS, answersMessage, crewMakeup, modelLineup, modelLook, buildProgress, builtStation, changeRow, clarifierThread, clock, criteriaOf, crewMembers,
-  guessSections, guessSubject, guessesOf, layoutPlan, mockAllCrew, mockMode, mockProblems, mockScenarios, nodeOf, presetCrew, phasesOf, preparingNote, previousRevision, questionsOf, replyIntro, topicGroups, briefSections, topicCells, questionLimit, reachOf, roleChoices, roundProblems, sandboxProblem, specNumbers, timelineOf, topicCounts, withRole, writingNow, writingRows, lineBuildNow, lineBuildRows,
+  guessSections, guessSubject, guessesOf, layoutPlan, mockAllCrew, mockMode, mockProblems, mockScenarios, nodeOf, presetCrew, phasesOf, preparingNote, previousRevision, questionsOf, replyIntro, topicGroups, briefSections, topicCells, questionLimit, reachOf, roleChoices, roundProblems, sandboxProblem, specNumbers, timelineOf, topicCounts, withRole, writingNow, writingRows, lineBuildNow, lineBuildRows, lineRetryable, lineRetryPlan, lineRetryQuestion, lineReviewable, mockReviewNote, reviewOutcome,
 } from './model.js';
 
 const json = (file) => JSON.parse(readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8'));
@@ -147,8 +147,8 @@ describe('the spec', () => {
   });
 
   it('finds the time per unit however the spec names it', () => {
-    const labelling = json('agent/mock/spec-writer/labelling.json').spec;
-    expect(specNumbers(labelling)).toMatchObject({ perHour: 300, cycle: 12 });
+    const bearing = json('agent/mock/spec-writer/bearing-press.json').spec;
+    expect(specNumbers(bearing)).toMatchObject({ perHour: 180, cycle: 20 });
     expect(specNumbers({ acceptance: [{ check: { kind: 'unitInterval', target: 15 } }] })).toMatchObject({ perHour: 240, cycle: 15 });
   });
 
@@ -310,23 +310,25 @@ describe('Mock for the whole crew', () => {
   const sets = { clarifier: manifest.clarifier, specWriter: manifest.specWriter, builder: manifest.builder, reviewer: manifest.review, fixer: manifest.review };
   const full = (crew = defaultCrew()) => ({ ...payload(crew), mockSets: sets });
 
-  it('offers one scenario per saved conversation, saying which roles replay another station', () => {
+  it('offers one scenario per saved conversation, saying which roles replay another one', () => {
     const scenarios = mockScenarios(full());
-    expect(scenarios.map((x) => x.id)).toEqual(['bearing-press', 'labelling', 'toy-car-line']);
-    const labelling = scenarios.find((x) => x.id === 'labelling');
-    expect(labelling.own).toEqual(['clarifier', 'specWriter']);
-    expect(labelling.other.map((o) => o.role)).toEqual(['builder', 'fixer', 'reviewer']);
-    // The saved line (step 1.4): its Builder ends with the toy-car line, not the bearing press.
+    expect(scenarios.map((x) => x.id)).toEqual(['bearing-press', 'toy-car-line']);
+    const bearing = scenarios.find((x) => x.id === 'bearing-press');
+    expect(bearing.own).toEqual(['clarifier', 'specWriter', 'builder']);
+    expect(bearing.other.map((o) => o.role)).toEqual(['fixer', 'reviewer']);
+    // The saved line (step 1.4): one live run for every role it has; the review of a line isn't
+    // offered yet, so the Visual reviewer and Fixer have no part (not another station's review).
     const line = scenarios.find((x) => x.id === 'toy-car-line');
-    expect(line).toMatchObject({ kind: 'line', own: ['clarifier', 'specWriter', 'builder'] });
+    expect(line).toMatchObject({ kind: 'line', own: ['clarifier', 'specWriter', 'builder'], other: [], complete: true });
+    expect(line.none.map((o) => o.role)).toEqual(['fixer', 'reviewer']);
     expect(mockAllCrew(full(), 'toy-car-line').roles.builder.mock).toBe('toy-car-line');
   });
 
   it('puts every role on Mock on the same station in one step, and back live with a preset', () => {
-    const crew = mockAllCrew(full(), 'labelling');
+    const crew = mockAllCrew(full(), 'bearing-press');
     expect(Object.values(crew.roles).every((r) => r.runsOn === 'mock')).toBe(true);
-    expect([crew.roles.clarifier.mock, crew.roles.specWriter.mock, crew.roles.builder.mock]).toEqual(['labelling', 'labelling', 'bearing-press']);
-    expect(mockMode(full(crew))).toMatchObject({ mode: 'mock', scenario: 'labelling' });
+    expect([crew.roles.clarifier.mock, crew.roles.specWriter.mock, crew.roles.builder.mock]).toEqual(['bearing-press', 'bearing-press', 'bearing-press']);
+    expect(mockMode(full(crew))).toMatchObject({ mode: 'mock', scenario: 'bearing-press' });
     expect(mockProblems(full(crew))).toEqual([]);
     const back = presetCrew(full(crew), 'quality');
     expect(mockMode(full(back)).mode).toBe('live');
@@ -334,7 +336,7 @@ describe('Mock for the whole crew', () => {
   });
 
   it('flags a Spec writer replaying another station than the Clarifier (the spec checks fail)', () => {
-    const crew = withRole(mockAllCrew(full(), 'labelling'), 'specWriter', { mock: 'bearing-press' });
+    const crew = withRole(mockAllCrew(full(), 'bearing-press'), 'specWriter', { mock: 'toy-car-line' });
     const problems = mockProblems(full(crew));
     expect(problems).toHaveLength(1);
     expect(problems[0].roles).toEqual(['specWriter']);
@@ -403,6 +405,29 @@ describe('a line build (the Build step of a line, step 1.4)', () => {
     expect(lineBuildRows(null)).toEqual([]);
   });
 
+  it('offers Try again on a failed step, free for the line check, asked first for a Builder run', () => {
+    const ended = (statuses, extra = {}) => ({
+      kind: 'line', status: 'failed', runsOn: 'local',
+      steps: ['product', 'st1', 'st2', 'line'].map((key, i) => ({ key, code: key === 'product' ? 'Product' : key === 'line' ? 'Line' : key.toUpperCase(), status: statuses[i], costUsd: key === 'line' ? 0 : 1.5 })),
+      ...extra,
+    });
+    const lineFailed = ended(['passed', 'passed', 'passed', 'failed']);
+    expect(lineRetryable(lineFailed, 'line')).toBe(true);
+    expect(lineRetryable(lineFailed, 'st1')).toBe(false);
+    expect(lineRetryable({ ...lineFailed, runsOn: 'mock' }, 'line')).toBe(false);
+    expect(lineRetryable({ ...lineFailed, status: 'running' }, 'line')).toBe(false);
+    expect(lineRetryQuestion(lineFailed, 'line')).toBeNull();
+
+    const stationFailed = ended(['passed', 'failed', 'passed', 'failed']);
+    expect(lineRetryPlan(stationFailed, 'st1').steps.map((step) => step.code)).toEqual(['ST1', 'Line']);
+    expect(lineRetryQuestion(stationFailed, 'st1')).toMatch(/^Build ST1 again\? It is a new Builder run in the sandbox, about 25–35 minutes, paid\. Its last try cost \$1\.50\./);
+
+    const productFailed = ended(['failed', 'skipped', 'skipped', 'skipped']);
+    expect(lineRetryable(productFailed, 'product')).toBe(true);
+    expect(lineRetryable(ended(['failed', 'skipped', 'skipped', 'failed']), 'line')).toBe(false);
+    expect(lineRetryQuestion(productFailed, 'product')).toMatch(/^Build the product, ST1, ST2 again\? They are 3 new Builder runs/);
+  });
+
   it('names the step at work, then how the build ended', () => {
     expect(lineBuildNow(record)).toMatchObject({ text: 'Building ST2 Insert axles (3 of 4)', index: 2, done: 2, total: 4 });
     const line = { key: 'line', code: 'Line', status: 'passed', result: { report: { passed: true, line: { finished: true, completed: 20, runSize: 20, rejected: 1, seconds: 430 } } } };
@@ -411,5 +436,42 @@ describe('a line build (the Build step of a line, step 1.4)', () => {
     expect(lineBuildRows(done)[3].outcome).toBe('Ran the whole run: 20 of 20 done, 1 rejected within 430 s');
     const skipped = { status: 'failed', steps: [{ key: 'product', code: 'Product', status: 'failed', result: { report: { passed: false, problems: ['a', 'b'], stages: [] } } }, { key: 'st1', code: 'ST1', status: 'skipped', result: { why: 'The product failed its check, and every station builds on it.' } }] };
     expect(lineBuildRows(skipped).map((row) => row.outcome)).toEqual(['The product check found 2 problems', 'The product failed its check, and every station builds on it.']);
+  });
+
+  it('says plainly on Mock whether the saved run was visually reviewed', () => {
+    expect(mockReviewNote(null)).toBeNull();
+    expect(mockReviewNote({ name: 'ST2 loop', own: ['clarifier', 'reviewer', 'fixer'], other: [] })).toBeNull();
+    expect(mockReviewNote({ name: 'Wooden toy car line, 3 stations', own: ['clarifier'], other: [] })).toMatchObject({ kind: 'none', title: 'No visual reviewer or fixer was used in this saved run.', text: expect.stringMatching(/^The wooden toy car line was built and checked by code only/) });
+    expect(mockReviewNote({ name: 'Bearing press, with two injection attempts', own: ['clarifier'], other: [{ role: 'reviewer', name: 'Visual reviewer', set: 'ST2 review loop: accepted after 2 fix rounds' }] })).toMatchObject({ kind: 'other', title: 'No visual review of the bearing press was saved.', text: expect.stringMatching(/another station \(“ST2 review loop/) });
+  });
+
+  it('shows each step\'s visual review under its build, and offers Review again when it wasn\'t accepted', () => {
+    expect(reviewOutcome(null)).toBeNull();
+    expect(reviewOutcome({ status: 'running', rounds: [] }).text).toBe('Being reviewed: taking the screenshots');
+    expect(reviewOutcome({ status: 'running', rounds: [{ round: 0 }] }).text).toBe('Being reviewed: 1 round judged');
+    expect(reviewOutcome({ status: 'accepted', end: { fixRounds: 0 } }).text).toBe('Review accepted as built');
+    expect(reviewOutcome({ status: 'accepted', end: { fixRounds: 1 } }).text).toBe('Review accepted after 1 fix round');
+    expect(reviewOutcome({ status: 'handedOver', end: { fixRounds: 2 } }).text).toBe('Review not accepted after 2 fix rounds: built, with the review\'s findings');
+    expect(reviewOutcome({ status: 'skipped', why: 'The reviewer is on Mock.' }).text).toBe('Not reviewed: The reviewer is on Mock.');
+
+    // A built station under review is the step at work.
+    const reviewing = { kind: 'line', status: 'running', runsOn: 'local', steps: [
+      { key: 'product', code: 'Product', status: 'passed' },
+      { key: 'st1', code: 'ST1', name: 'Drill', status: 'passed', review: { status: 'running', rounds: [] } },
+      { key: 'line', code: 'Line', status: 'waiting', review: null },
+    ] };
+    expect(lineBuildNow(reviewing)).toMatchObject({ text: 'Reviewing ST1 Drill (2 of 3)', index: 1, reviewing: true });
+    expect(lineBuildRows(reviewing)[1].reviewed).toEqual({ status: 'running', text: 'Being reviewed: taking the screenshots' });
+
+    const ended = { ...reviewing, status: 'passed', steps: [
+      reviewing.steps[0],
+      { ...reviewing.steps[1], review: { status: 'handedOver', end: { fixRounds: 2 } } },
+      { key: 'line', code: 'Line', status: 'passed', review: { status: 'accepted', end: { fixRounds: 0 } } },
+    ] };
+    expect(lineReviewable(ended, 'st1')).toBe(true);
+    expect(lineReviewable(ended, 'line')).toBe(false);
+    expect(lineReviewable(ended, 'product')).toBe(false);
+    expect(lineReviewable({ ...ended, runsOn: 'mock' }, 'st1')).toBe(false);
+    expect(lineReviewable({ ...ended, status: 'running' }, 'st1')).toBe(false);
   });
 });

@@ -1,5 +1,5 @@
 /*
- * What an edit changed in the 3D line, mesh by mesh, and whether it may (D45, section 27): plain
+ * What an edit changed in the 3D line, mesh by mesh, and whether it may (D46, section 27): plain
  * functions on two built lines, the one before the edit and the one after it.
  *
  *   snapshot(root, { stationRoots, folders, products })  → Map(key → { where, shape, material, pose })

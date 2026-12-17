@@ -1,5 +1,5 @@
 /*
- * What the agent that replaces a part is told, and how it ends (D46, section 28). There is no
+ * What the agent that replaces a part is told, and how it ends (D47, section 28). There is no
  * list of tools to choose from, here or anywhere: what the new part is, how it is built and how it
  * works is the model's own knowledge of machines.
  */

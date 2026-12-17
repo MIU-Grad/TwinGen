@@ -116,7 +116,7 @@ export const ROLES = [
       sonnet: { result: '26 of 28 test edits on two lines: made as asked, or refused because they changed behaviour; 5 replacements of a part made and 1 rightly refused', cost: '$0.01–0.19 an edit, $0.15–1.15 a replacement', perStation: 0 },
     },
     untested: ['opus', 'haiku'],
-    source: 'D45 and D46, sections 27 and 28',
+    source: 'D46 and D47, sections 27 and 28',
   },
   {
     id: 'reviewer',

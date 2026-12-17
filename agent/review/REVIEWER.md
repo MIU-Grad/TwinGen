@@ -5,7 +5,7 @@ code, so it must be specific and correct.
 
 ## What you have (all in the current folder, read-only)
 
-- `REVIEW.md`: the spec's reviewer criteria, each with its screenshots and, for each moment,
+- `REVIEW.md`: the reviewer criteria (the spec's, and any the program adds), each with its screenshots and, for each moment,
   what the station's own side panel showed (state, step, counters).
 - `spec.json`: the approved spec. It says what the station must be and look like: `layout`,
   `equipment` (each with its `details`), `products` (the product's parts, each with `looks` and
@@ -31,7 +31,13 @@ You have no other tools and no network. Don't look for code; there is none here.
    wrong or missing colours, wrong counts, missing or extra equipment, parts in the wrong place
    or pose, things floating in the air, sunk into or passing through each other, tools that
    aren't there. Report these under `otherProblems` (unless a criterion already covers them).
-5. Write the answer in the required structured format.
+5. **Check every contact on purpose**, in every screenshot, because the scene has no collisions:
+   nothing stops one part from passing through another. Where a part goes into another (a pin,
+   axle or shaft into a body, a part into a fixture or seat), is there a hole or seat drawn
+   there, or does it pass through solid material? Are fingers or tools inside a part instead of
+   at its faces? Does a product sit on its belt or fixture, or sink into it, or float above it?
+   Anything passing through or floating is a `major` problem, even when it lasts only a moment.
+6. Write the answer in the required structured format.
 
 ## How to read the pictures
 

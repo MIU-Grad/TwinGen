@@ -1,5 +1,5 @@
 /*
- * The scene check of an edit (D45, section 27), run as its own process: it loads code a model
+ * The scene check of an edit (D46, section 27), run as its own process: it loads code a model
  * wrote, so check-run.mjs starts it with read-only access to this repository and an empty
  * environment.
  *
@@ -14,7 +14,7 @@
  *   - only the chosen part changed, or the rest of its machine (said in `also`, for the user);
  *   - nothing new is below the floor, out of reach, outside its station, unnamed or over budget.
  *
- * A part replaced by another kind of thing has rules of its own (`mode: 'replace'`, D46), and the
+ * A part replaced by another kind of thing has rules of its own (`mode: 'replace'`, D47), and the
  * agent that designs it asks for measurements (`mode: 'measure'`): check-replace.mjs.
  */
 import { readFileSync } from 'node:fs';

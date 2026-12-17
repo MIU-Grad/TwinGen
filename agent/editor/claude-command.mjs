@@ -1,5 +1,5 @@
 /*
- * Where Claude Code is on this machine, and a clean environment to run it in (D45 C). The other
+ * Where Claude Code is on this machine, and a clean environment to run it in (D46 C). The other
  * roles run it in the sandbox; the part editor calls it directly, as a model with no tools.
  *
  *   findClaude()   → the command or its full path, or null

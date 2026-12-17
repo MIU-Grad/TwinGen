@@ -1,6 +1,6 @@
 /*
  * A reply of the model turned into files, and everything about it that can be checked without
- * building the line (D45, section 27): which files and spec fields it may touch, that each edit
+ * building the line (D46, section 27): which files and spec fields it may touch, that each edit
  * fits its file, the import rules, code an edit has no use for, and the spec's own checks.
  *
  *   applyReply(folder, line, targets, context, reply) → { files, specs, lines, problems }

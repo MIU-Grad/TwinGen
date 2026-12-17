@@ -1,6 +1,6 @@
 /*
  * Do two things in the 3D view touch, and does one cut into the other? Plain geometry on meshes,
- * for the checks of a replaced part (D46): points spread over both surfaces, measured against the
+ * for the checks of a replaced part (D47): points spread over both surfaces, measured against the
  * other's triangles. Exact to about a millimetre, which is what a gripper check needs.
  *
  *   const a = solid(mesh);                a mesh where it stands now (world space)

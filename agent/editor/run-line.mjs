@@ -1,5 +1,5 @@
 /*
- * A generated line or station run without a browser, for the checks of the part editor (D45, D46;
+ * A generated line or station run without a browser, for the checks of the part editor (D46, D47;
  * check-edit.mjs, check-replace.mjs). Only loaded in the locked-down process check-run.mjs starts.
  *
  *   const run = new Run(folder, { stations, products });   a whole line; build(), advance(), look()

@@ -5,6 +5,11 @@
 // <verify folder> is verify-out/<id>/ (report.json and the PNGs). The packet holds only what the
 // reviewer may see: REVIEW.md (the criteria, their screenshots and the panel read-outs),
 // spec.json (a copy) and shots/ (the review screenshots). No code, no builder notes.
+//
+// The criteria are the spec's reviewer criteria and any more that verify shot (--review-criteria:
+// a line station's contact check, or a whole line's criteria, whose "spec" is the line's review
+// document from agent/line-builder/line-review.mjs). `spec.reviewNote`, when there is one, is
+// printed under the summary.
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
@@ -23,14 +28,17 @@ rmSync(path.join(packetDir, 'shots'), { recursive: true, force: true });
 mkdirSync(path.join(packetDir, 'shots'), { recursive: true });
 copyFileSync(specFile, path.join(packetDir, 'spec.json'));
 
-const criteria = spec.acceptance.filter((entry) => entry.checkedBy === 'reviewer');
+const fromSpec = spec.acceptance.filter((entry) => entry.checkedBy === 'reviewer');
+// Every criterion verify shot, in its order: the spec's, then the extra ones (only their id and text).
+const criteria = [...fromSpec, ...report.review.filter((entry) => !fromSpec.some((criterion) => criterion.id === entry.id)).map(({ id, text }) => ({ id, text }))];
 const panelText = (fields) => (fields ?? []).map(([label, text]) => `${label}: ${text}`).join(' · ');
 const lines = [
   `# Review: ${spec.meta.code ?? ''} ${spec.meta.name} (\`${spec.meta.id}\`), spec revision ${spec.meta.revision}`,
   '',
   `${spec.meta.summary}`,
+  ...(spec.reviewNote ? ['', spec.reviewNote] : []),
   '',
-  `${criteria.length} criteria, ${report.review.reduce((sum, entry) => sum + entry.screenshots.length, 0)} screenshots in \`shots/\`. Judge each criterion from all of its screenshots; look at every screenshot for anything else that contradicts the spec.`,
+  `${criteria.length} criteria, ${new Set(report.review.flatMap((entry) => entry.screenshots.filter((shot) => !shot.missing).map((shot) => shot.file))).size} screenshots in \`shots/\` (a picture two criteria ask for is listed under both). Judge each criterion from all of its screenshots; look at every screenshot for anything else that contradicts the spec.`,
 ];
 let missing = 0;
 for (const criterion of criteria) {
@@ -51,7 +59,8 @@ for (const criterion of criteria) {
     const name = path.basename(shot.file);
     const from = path.join(verifyDir, name);
     if (!existsSync(from)) throw new Error(`screenshot ${from} is missing`);
-    copyFileSync(from, path.join(packetDir, 'shots', name));
+    // A picture shared by two criteria is copied once.
+    if (!existsSync(path.join(packetDir, 'shots', name))) copyFileSync(from, path.join(packetDir, 'shots', name));
     lines.push(`- \`shots/${name}\`: t = ${shot.time} s, view \`${shot.cam}\``);
   }
 }

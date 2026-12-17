@@ -12,6 +12,11 @@
 # Output: the station changed in place in src/station/generated/<slug>/ (NOTES.md gets a
 # "Fix round" section), the run's record in <packet folder>/fix/ (transcript.jsonl, stderr.log,
 # verify-out/, summary.txt).
+#
+# A line (step 1.6) sets FIX_LINE=<line> and FIX_FOLDER: <line>/<code> for a station of it, or
+# <line> for the whole line. The folder is writable; the line's product/ and line/ are mounted
+# read-only (the product is the line's, the program writes line/), and FIXER_LINE.md is added to
+# the prompt.
 set -euo pipefail
 
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -34,7 +39,20 @@ case "$4" in
 esac
 [[ "$SLUG" =~ ^[a-z0-9-]+$ ]] || die "bad slug"
 [[ "$ROUND" =~ ^[0-9]+$ ]] || die "the round is a number"
-STATION="$REPO/src/station/generated/$SLUG"
+FOLDER="${FIX_FOLDER:-$SLUG}"
+LINE="${FIX_LINE:-}"
+[[ "$FOLDER" =~ ^[a-z0-9-]+(/[a-z0-9-]+)?$ ]] || die "bad folder"
+[ -z "$LINE" ] || [[ "$LINE" =~ ^[a-z0-9-]+$ && ( "$FOLDER" == "$LINE" || "$FOLDER" == "$LINE"/* ) ]] || die "the folder must be the line or one of its stations"
+# A line's product/ and line/ are read-only for the fixer (mounted over the writable folder when
+# the whole line is fixed).
+LINE_MOUNTS=()
+if [ -n "$LINE" ]; then
+  for part in product line; do
+    [ -d "$REPO/src/station/generated/$LINE/$part" ] || die "the line has no $part/"
+    LINE_MOUNTS+=(-v "$REPO/src/station/generated/$LINE/$part:/work/src/station/generated/$LINE/$part:ro")
+  done
+fi
+STATION="$REPO/src/station/generated/$FOLDER"
 [ -d "$STATION" ] || die "no station at $STATION"
 [ -f "$REVIEW" ] || die "no review at $REVIEW"
 [ -z "$CHECKS" ] || [ -f "$CHECKS" ] || die "no check report at $CHECKS"
@@ -52,6 +70,7 @@ mkdir -p "$RUN/verify-out"
 rsync -a --exclude-from="$PILOT/snapshot-exclude.txt" "$REPO/" "$RUN/snapshot/"
 perl -ni -e 'print unless /fonts\.(googleapis|gstatic)\.com/' "$RUN/snapshot/index.html"
 sed "s/{{ROUND}}/$ROUND/g" "$HERE/FIXER.md" >"$RUN/PROMPT.md"
+[ -z "$LINE" ] || sed "s/{{ROUND}}/$ROUND/g" "$HERE/FIXER_LINE.md" >>"$RUN/PROMPT.md"
 
 echo "run-fix: $SLUG, round $ROUND, on $MODEL, started $(date +%H:%M)…"
 START=$(date +%s)
@@ -62,6 +81,7 @@ docker run --rm --name "$NAME" \
   --cpus 4 --memory 6g --memory-swap 6g --pids-limit 512 \
   --cap-add NET_ADMIN --cap-add NET_RAW --sysctl net.ipv6.conf.all.disable_ipv6=1 \
   --env-file "$TOKEN_FILE" -e PILOT_MODEL="$MODEL" -e PILOT_EFFORT="${PILOT_EFFORT:-}" -e PILOT_SLUG="$SLUG" \
+  -e PILOT_FOLDER="$FOLDER" -e PILOT_LINE="$LINE" \
   ${GPU_ARGS[@]+"${GPU_ARGS[@]}"} \
   -v "$RUN/snapshot:/snapshot:ro" \
   -v "$RUN/PROMPT.md:/pilot/PROMPT.md:ro" \
@@ -69,7 +89,8 @@ docker run --rm --name "$NAME" \
   -v "$PACKET/REVIEW.md:/review/REVIEW.md:ro" \
   -v "$PACKET/shots:/review/shots:ro" \
   ${CHECKS:+-v "$(cd "$(dirname "$CHECKS")" && pwd)/$(basename "$CHECKS"):/review/checks.json:ro"} \
-  -v "$STATION:/work/src/station/generated/$SLUG" \
+  -v "$STATION:/work/src/station/generated/$FOLDER" \
+  ${LINE_MOUNTS[@]+"${LINE_MOUNTS[@]}"} \
   -v "$RUN/verify-out:/work/verify-out" \
   "$IMAGE" >"$RUN/transcript.jsonl" 2>"$RUN/stderr.log" || STATUS=$?
 # Stop the watchdog and its sleep: a leftover sleep keeps the output pipe open for the full limit.

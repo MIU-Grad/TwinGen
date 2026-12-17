@@ -13,7 +13,7 @@
  * GET  /agent-api/builds/:id  DELETE
  * POST /agent-api/builds/:id/<action>          clarifier/send { text } · clarifier/restart ·
  *      spec/write · spec/change { request } · spec/accept · spec/reject · spec/revert { revision } ·
- *      spec/approve · build/start · build/stop · build/line-check ·
+ *      spec/approve · build/start · build/stop · build/retry { step, review } ·
  *      review/start · review/stop
  * GET  /agent-api/lines/:line                 a generated line for the part editor (agent/editor/): its specs, kept edits and running edit
  * POST /agent-api/lines/:line/<action>        edit { station, path, request, … } · stop · keep { n } · discard { n } · undo · save
@@ -159,7 +159,7 @@ const ACTIONS = {
   'spec/approve': (build) => pipeline.specApprove(build),
   'build/start': (build) => pipeline.buildStart(build),
   'build/stop': (build) => pipeline.stop(build, 'build'),
-  'build/line-check': (build) => pipeline.lineRecheck(build),
+  'build/retry': (build, body) => pipeline.stepRetry(build, body.step, { review: body.review === true }),
   'review/start': (build) => pipeline.reviewStart(build),
   'review/stop': (build) => pipeline.stop(build, 'review'),
 };

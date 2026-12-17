@@ -88,16 +88,16 @@ subscription.
 
 ## The part editor
 
-*Edit line* in the 3D view (D45, section 27 of docs/STATION_BUILDER_AGENT.md) works on any generated
+*Edit line* in the 3D view (D46, section 27 of docs/STATION_BUILDER_AGENT.md) works on any generated
 line through `/agent-api/lines/<line>` (`agent/editor/`). It doesn't use the sandbox: it runs Claude
 Code of this computer, with your own sign-in and without any tools. It looks for `claude` on the PATH,
 in `~/.local/bin` and in the VS Code extension; `TWINGEN_CLAUDE=<path>` names another. Versions being
 edited are in `src/station/drafts/`, the list of them and the log of every edit with its cost in
 `agent/edits/` (both git-ignored).
 
-Hold Shift to choose several similar parts (all belts, say) and change them with one request (D47, section 29).
+Hold Shift to choose several similar parts (all belts, say) and change them with one request (D48, section 29).
 
-"Make this gripper a suction tool" is a replacement (D46, section 28): the agent designs the new part
+"Make this gripper a suction tool" is a replacement (D47, section 28): the agent designs the new part
 itself on a workbench, which takes several minutes and costs more than a change of looks. To see its work it draws
 pictures with Playwright's Chromium or, without that, the Edge or Chrome of this computer; when there is
 none it works by measuring alone.

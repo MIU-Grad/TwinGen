@@ -1,5 +1,5 @@
 /*
- * The versions of a line being edited (D45, section 27). The line the builder wrote is only ever
+ * The versions of a line being edited (D46, section 27). The line the builder wrote is only ever
  * read: every edit is a whole copy of it in its own folder, and saving writes another line.
  *
  *   src/station/generated/<line>/           the original, never written here

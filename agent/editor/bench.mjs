@@ -1,5 +1,5 @@
 /*
- * The workbench of the agent that replaces a part (D46, section 28). It has no files, no commands
+ * The workbench of the agent that replaces a part (D47, section 28). It has no files, no commands
  * and no network: these tools are all it can do, and plain code decides what each may touch.
  *
  *   const bench = new Bench({ versions, folder, read, target, context, request, check, pictures });

@@ -1,5 +1,5 @@
 /*
- * The part editor (#50, D45, docs/STATION_BUILDER_AGENT.md section 27): a sentence about one
+ * The part editor (#50, D46, docs/STATION_BUILDER_AGENT.md section 27): a sentence about one
  * clicked part of a generated line, or several similar ones chosen together, becomes a checked candidate version of that line, for the user
  * to keep or not. Any generated line works: everything is read from the line's own folder.
  *
@@ -8,12 +8,12 @@
  *   editor.edit(line, body)         starts an edit; the page follows it through view()
  *   editor.keep(line, n) · discard(line, n) · undo(line) · save(line) → { saved } · stop(line)
  *
- * One edit at a time on this machine. The model answers with text edits (no tools, D45 C); plain
+ * One edit at a time on this machine. The model answers with text edits (no tools, D46 C); plain
  * code checks them (apply.mjs) and builds and runs the line with them (check-edit.mjs). A reply
  * that fails goes back with the reasons, at most twice.
  *
  * When the request turns the part into another kind of thing, the first call says so and a second
- * agent takes over (D46, section 28): it designs the new part itself on a workbench (bench.mjs),
+ * agent takes over (D47, section 28): it designs the new part itself on a workbench (bench.mjs),
  * where it can change the station's code, run and measure it and look at pictures of it. What it
  * ends with passes the same gate: a check by plain code (check-replace.mjs).
  */

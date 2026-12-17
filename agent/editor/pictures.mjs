@@ -1,5 +1,5 @@
 /*
- * Pictures of one station of a line for the agent that replaces a part (D46): a browser without a
+ * Pictures of one station of a line for the agent that replaces a part (D47): a browser without a
  * window draws view/bench.html, served by a Vite server of its own, so they don't depend on the
  * user's page. Both start with the first picture and stop after a while without one.
  *

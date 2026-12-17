@@ -1,5 +1,5 @@
 /*
- * What replacing a part may change in a station's spec (D46, section 28), by plain code. The new
+ * What replacing a part may change in a station's spec (D47, section 28), by plain code. The new
  * part may do its work in its own way and its own time; what the station makes of a unit, in what
  * order, and what it was approved to achieve stay.
  *
