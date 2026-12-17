@@ -56,14 +56,39 @@ export class BuiltInScenes {
     if (!this.runtimes.has(entry.id)) {
       const building = (async () => {
         const runtime = await entry.create(this.context);
-        // Kept per scene: the first report comes while the scene is still opening.
-        runtime.listen((status, running) => { runtime.latest = { status, running }; });
+        this.follow(runtime);
         return runtime;
       })();
       building.catch(() => this.runtimes.delete(entry.id));
       this.runtimes.set(entry.id, building);
     }
     return this.runtimes.get(entry.id);
+  }
+
+  // Kept per scene: the first report comes while the scene is still opening.
+  follow(runtime) {
+    runtime.listen((status, running) => { runtime.latest = { status, running }; });
+  }
+
+  /**
+   * Shows another runtime of the open scene in its place (a version of a line being edited), with
+   * the camera where it is. A runtime starts from its beginning when it is shown.
+   */
+  async swap(runtime) {
+    const { cameraManager, controls } = this.context;
+    const { camera } = cameraManager;
+    const at = [camera.position.clone(), controls.target.clone()];
+    this.active.runtime.hide();
+    this.active.runtime = runtime;
+    await runtime.show();
+    // The scene was closed meanwhile.
+    if (this.active?.runtime !== runtime) return;
+    runtime.setSpeed(Number(this.ui.speed.value));
+    this.onShown?.(runtime.root);
+    camera.position.copy(at[0]);
+    controls.target.copy(at[1]);
+    controls.update();
+    this.renderStatus();
   }
 
   // The ABB copy Station 3 and the factory share (only one of them is shown at a time).

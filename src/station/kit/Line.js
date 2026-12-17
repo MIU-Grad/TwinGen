@@ -1,5 +1,5 @@
 import { group } from './Geometry.js';
-import { createKitMaterials } from './Materials.js';
+import { createBeltMaterial, createKitMaterials } from './Materials.js';
 import { trapezoidDuration } from './Motion.js';
 import { createLineConveyor } from './LineConveyor.js';
 import { layoutLine } from './LineLayout.js';
@@ -26,7 +26,8 @@ const layoutOf = (stations) => stations.map(({ footprint, ports }) => ({ footpri
  *     layout: { template: 'L', gap: 1.2, radius: 0.8, aisle: 1.5, turnAfter },   (LineLayout.js)
  *     product: { create({ stage, serial }) → product, stage },   the first station's stage
  *     runSize: 8,              products released at the first station per run
- *     belt: { width: 0.4, speed: 0.3, pitch: 0.5 },   pitch = belt length one product needs
+ *     belt: { width: 0.4, speed: 0.3, pitch: 0.5 },   pitch = belt length one product needs;
+ *                              looks: { belt: '#rrggbb', frame: '#rrggbb' } colours them (optional)
  *   })
  *
  * Between two stations a product rides from one's output point to the next's input point. The
@@ -54,6 +55,7 @@ export class ProductionLine {
     this.state = LINE_STATES.IDLE;
     this.released = 0;
     this.completed = 0;
+    this.time = 0; // seconds of line time since this run started
     this.onUpdate = null;
   }
 
@@ -91,8 +93,9 @@ export class ProductionLine {
       return station;
     });
 
+    const beltMaterials = this.beltMaterials();
     this.belts = this.layout.joins.map((join, index) => {
-      const conveyor = createLineConveyor({ materials: this.materials, path: join.belt, beltHeight: this.beltHeight, width: this.belt.width, name: `Belt ${index + 1}→${index + 2}` });
+      const conveyor = createLineConveyor({ materials: beltMaterials, path: join.belt, beltHeight: this.beltHeight, width: this.belt.width, name: `Belt ${index + 1}→${index + 2}` });
       root.add(conveyor.root);
       const length = join.travel.length;
       return { index, conveyor, path: join.travel, length, items: [], capacity: Math.max(1, Math.floor(length / this.belt.pitch + 1e-9)) };
@@ -102,6 +105,20 @@ export class ProductionLine {
 
     this.connectPorts();
     this.reset();
+  }
+
+  /** The kit's materials, with the colours this line's belts have of their own. */
+  beltMaterials() {
+    const { belt, frame } = this.belt.looks ?? {};
+    const materials = { ...this.materials };
+    if (belt) materials.belt = createBeltMaterial(belt);
+    if (frame) {
+      materials.aluminium = this.materials.aluminium.clone();
+      materials.aluminium.color.set(frame);
+      // Bare metal takes little colour; a coloured frame is painted.
+      Object.assign(materials.aluminium, { metalness: 0.3, roughness: 0.45 });
+    }
+    return materials;
   }
 
   connectPorts() {
@@ -229,6 +246,7 @@ export class ProductionLine {
     this.stations.forEach((station) => station.resetCycle());
     this.released = 0;
     this.completed = 0;
+    this.time = 0;
     this.state = LINE_STATES.IDLE;
     this.step = 'Ready';
     this.lastSteps = this.stations.map((station) => station.cycle.status.step);
@@ -252,6 +270,7 @@ export class ProductionLine {
       }
     });
     if (this.state === LINE_STATES.RUNNING) {
+      this.time += delta * this.speed;
       this.belts.forEach((belt) => this.advanceBelt(belt, delta * this.speed));
       if (this.released >= this.runSize && this.completed + this.rejected >= this.runSize) {
         this.state = LINE_STATES.FINISHED;
@@ -329,6 +348,10 @@ export function lineRuntime(line, { cameraManager = null, controls = null } = {}
     get root() { return line.root; },
     // The automatic checks allow a line the triangle budget of a station for each of its stations.
     stationCount: line.specs.length,
+    // Each station's object in the scene, in line order (the part editor finds a part's station by it).
+    get stationRoots() { return (line.stations ?? []).map((station) => station.root); },
+    // Where its run is, so another version of the line can be shown at the same moment.
+    get time() { return line.time; },
     async show() {
       await line.show();
       cameraManager?.frameObject(line.root, controls);

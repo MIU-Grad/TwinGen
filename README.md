@@ -44,6 +44,9 @@ To run the app with Docker Compose instead:
 docker compose up
 ```
 
+The Station Builder and *Edit line* also need the agent server, on the host: `npm run agent`
+([agent/server/README.md](agent/server/README.md), "Under docker compose").
+
 ## Deploying to Vercel
 
 The repository includes Vercel settings for the Vite production build (`npm ci`,

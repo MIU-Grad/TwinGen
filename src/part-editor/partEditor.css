@@ -1,0 +1,180 @@
+/* The part editor in the 3D view (PartEditor.js). Colours and shapes are the HUD's (style.css). */
+
+/* The part of the view no side panel covers; only used to measure it. */
+.pe-stage {
+  position: absolute;
+  top: var(--hud-top);
+  right: 0;
+  bottom: 0;
+  left: var(--hud-left);
+  pointer-events: none;
+}
+
+.pe-bar {
+  position: absolute;
+  z-index: 6;
+  top: var(--hud-top);
+  left: calc(var(--hud-left) + (100% - var(--hud-left) - var(--hud-gap)) / 2);
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  max-width: calc(100% - var(--hud-left) - var(--hud-gap) * 2);
+  padding: 0.4rem 0.4rem 0.4rem 0.8rem;
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-panel);
+  background: var(--panel-solid);
+  box-shadow: var(--shadow-panel);
+  font-size: 0.78rem;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.pe-bar[hidden], .pe-panel[hidden], .pe-label[hidden], .pe-all[hidden],
+.pe-bar [hidden], .pe-panel [hidden] { display: none; }
+.pe-bar strong { overflow: hidden; font-weight: 600; text-overflow: ellipsis; }
+.pe-bar-label, .pe-state { color: var(--muted); }
+
+.pe-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 2rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--raise);
+  color: var(--text);
+  cursor: pointer;
+  font-size: 0.78rem;
+  font-weight: 500;
+}
+
+.pe-button:hover:not(:disabled) { border-color: var(--accent); }
+.pe-button.is-primary { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+.pe-button:disabled { cursor: default; opacity: 0.45; }
+
+.pe-label { z-index: 5; max-width: 22rem; color: var(--muted); font-weight: 400; }
+.pe-label strong { color: var(--text); font-weight: 600; }
+
+.pe-panel {
+  position: absolute;
+  z-index: 7;
+  top: 0;
+  left: 0;
+  display: grid;
+  gap: 0.55rem;
+  width: 20rem;
+  padding: 0.75rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-panel);
+  background: var(--panel-solid);
+  box-shadow: var(--shadow-panel);
+  font-size: 0.78rem;
+}
+
+.pe-head { display: flex; align-items: flex-start; gap: 0.5rem; }
+.pe-crumbs { display: flex; flex: 1; flex-wrap: wrap; align-items: center; row-gap: 0.15rem; }
+
+.pe-crumb {
+  padding: 0.1rem 0.25rem;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 0.74rem;
+  text-align: left;
+}
+
+.pe-crumb:hover { background: var(--raise-2); color: var(--text); }
+.pe-crumb[aria-current] { background: rgba(255, 177, 61, 0.16); color: #ffc670; font-weight: 600; }
+.pe-crumb:not(:first-child)::before { margin-right: 0.35rem; color: var(--subtle); content: "›"; font-weight: 400; }
+
+.pe-close {
+  display: grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.pe-close:hover { background: var(--raise-2); color: var(--text); }
+.pe-facts, .pe-note { margin: 0; color: var(--muted); line-height: 1.45; }
+.pe-facts { font-family: var(--font-mono); font-size: 0.7rem; }
+.pe-all { display: flex; align-items: center; gap: 0.4rem; cursor: pointer; }
+
+.pe-label.is-wrong { border-color: #f2777a; color: #f2a3a5; }
+.pe-chips { display: flex; flex-wrap: wrap; gap: 0.3rem; max-height: 6.5rem; overflow-y: auto; }
+.pe-chip { display: inline-flex; align-items: center; gap: 0.2rem; padding: 0.1rem 0.15rem 0.1rem 0.5rem; border-radius: 999px; background: rgba(255, 177, 61, 0.16); color: #ffc670; font-size: 0.72rem; }
+.pe-chip-remove { width: 1.2rem; height: 1.2rem; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; line-height: 1; }
+.pe-chip-remove:hover:not(:disabled) { background: rgba(255, 177, 61, 0.3); }
+.pe-chip-remove:disabled { cursor: default; opacity: 0.45; }
+
+.pe-request {
+  width: 100%;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--raise-deep);
+  color: var(--text);
+  font-size: 0.8rem;
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.pe-request::placeholder { color: var(--subtle); }
+.pe-request:disabled { opacity: 0.5; }
+.pe-actions { display: flex; justify-content: flex-end; gap: 0.4rem; }
+
+.pe-result { max-height: 13rem; overflow-y: auto; padding: 0.5rem 0.6rem; border-left: 3px solid var(--border-strong); border-radius: 4px; background: var(--raise-deep); line-height: 1.45; }
+.pe-result.is-good { border-left-color: var(--accent); }
+.pe-result.is-warn { border-left-color: #ffb13d; }
+.pe-result.is-bad { border-left-color: #f2777a; }
+.pe-result p { margin: 0; overflow-wrap: anywhere; }
+.pe-result p + p, .pe-result details { margin-top: 0.35rem; }
+.pe-also, .pe-progress, .pe-result details { color: var(--muted); }
+.pe-result .pe-advice { margin-top: 0.45rem; padding: 0.4rem 0.5rem; border-radius: 4px; background: rgba(255, 177, 61, 0.12); }
+.pe-advice strong { color: #ffc670; font-weight: 600; }
+.pe-suggestions { display: grid; gap: 0.3rem; margin-top: 0.35rem; }
+.pe-suggestion { padding: 0.35rem 0.5rem; border: 1px solid var(--border-strong); border-radius: var(--radius-control); background: none; color: var(--text); cursor: pointer; font-size: 0.74rem; line-height: 1.4; text-align: left; }
+.pe-suggestion:hover { border-color: var(--accent-border); background: var(--accent-soft); }
+.pe-result summary { cursor: pointer; }
+.pe-result ul { display: grid; gap: 0.3rem; margin: 0.35rem 0 0; padding-left: 1rem; font-size: 0.72rem; }
+
+.pe-compare { display: grid; grid-template-columns: 1fr 1fr; padding: 2px; border: 1px solid var(--border-strong); border-radius: var(--radius-control); }
+.pe-toggle { min-height: 1.7rem; border: 0; border-radius: 4px; background: none; color: var(--muted); cursor: pointer; font-size: 0.76rem; }
+.pe-toggle[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-text); font-weight: 600; }
+
+.pe-panel :is(button, textarea, input):focus-visible,
+.pe-bar button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* On the line's card in the side panel. */
+.edit-line-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  width: 100%;
+  min-height: 2.2rem;
+  margin-bottom: 0.7rem;
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-control);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  cursor: pointer;
+  font-size: 0.78rem;
+  font-weight: 500;
+}
+
+.edit-line-button[hidden] { display: none; }
+.edit-line-button:hover { border-color: var(--accent); }
+.edit-line-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.edit-line-button svg { width: 16px; height: 16px; }
+
+/* Run, Pause and Done are in the bar while editing. */
+body[data-part-editing] :is(.station-actions, .edit-line-button) { display: none; }

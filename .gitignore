@@ -48,3 +48,7 @@ agent/spec-writer/runs/
 # Agent server: the app's station builds, and this machine's crew choices (D17)
 agent/builds/
 agent/config/crew.json
+
+# Part editor: versions of a line being edited (agent/editor/versions.mjs)
+src/station/drafts/
+agent/edits/

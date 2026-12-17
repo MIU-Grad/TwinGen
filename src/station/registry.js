@@ -56,7 +56,8 @@ export function collectStations(modules) {
   return { scenes, lines: productionLines, problems };
 }
 
-const modules = import.meta.glob('./**/manifest.js', { eager: true, import: 'default' });
+// drafts/ holds versions of a line being edited (agent/editor/versions.mjs): not scenes of their own.
+const modules = import.meta.glob(['./**/manifest.js', '!./drafts/**'], { eager: true, import: 'default' });
 const found = collectStations(modules);
 found.problems.forEach((problem) => console.error(`Built-in scenes: ${problem}`));
 

@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import st2 from '../station/printer-line/st2-frame/spec.json';
 
 const STATIONS = fileURLToPath(new URL('../station/', import.meta.url));
-const specFiles = readdirSync(STATIONS, { recursive: true }).filter((file) => path.basename(file) === 'spec.json');
+const specFiles = readdirSync(STATIONS, { recursive: true }).filter((file) => path.basename(file) === 'spec.json' && !file.startsWith('drafts'));
 
 // Stations draw labels on canvases; Node has none, so hand them one that draws nothing.
 const context2d = new Proxy({}, {

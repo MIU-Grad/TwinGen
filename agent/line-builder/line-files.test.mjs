@@ -45,11 +45,11 @@ beforeAll(() => {
   root = mkdtempSync(path.join(os.tmpdir(), 'twingen-line-files-'));
   const station = path.join(root, 'station');
   mkdirSync(path.join(station, 'generated'), { recursive: true });
-  symlinkSync(path.join(REPO, 'src/station/kit'), path.join(station, 'kit'));
-  symlinkSync(path.join(REPO, 'src/station/examples'), path.join(station, 'examples'));
+  symlinkSync(path.join(REPO, 'src/station/kit'), path.join(station, 'kit'), 'junction');
+  symlinkSync(path.join(REPO, 'src/station/examples'), path.join(station, 'examples'), 'junction');
   lineFolder = path.join(station, 'generated', SLUG);
   mkdirSync(lineFolder);
-  symlinkSync(path.join(EXAMPLE, 'product'), path.join(lineFolder, 'product'));
+  symlinkSync(path.join(EXAMPLE, 'product'), path.join(lineFolder, 'product'), 'junction');
   LINE_SPEC.stations.forEach((entry, i) => {
     const folder = path.join(lineFolder, stationFolder(entry.code));
     mkdirSync(folder);

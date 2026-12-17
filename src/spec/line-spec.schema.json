@@ -149,7 +149,8 @@
         "height": { "description": "Belt top above the floor.", "type": "number", "minimum": 0.3, "maximum": 2 },
         "width": { "type": "number", "exclusiveMinimum": 0, "maximum": 2 },
         "speed": { "description": "Metres per second.", "type": "number", "exclusiveMinimum": 0, "maximum": 3 },
-        "pitch": { "description": "Belt length one product needs; a belt's capacity (the buffer) is its length divided by this.", "type": "number", "exclusiveMinimum": 0, "maximum": 10 }
+        "pitch": { "description": "Belt length one product needs; a belt's capacity (the buffer) is its length divided by this.", "type": "number", "exclusiveMinimum": 0, "maximum": 10 },
+        "looks": { "description": "Their colours, when the user wants others than the normal dark belt on an aluminium frame. Leave it out otherwise.", "type": "object", "additionalProperties": false, "minProperties": 1, "properties": { "belt": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" }, "frame": { "description": "Side rails and legs.", "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" } } }
       }
     },
     "assumption": {

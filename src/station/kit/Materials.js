@@ -19,6 +19,28 @@ function beltTexture() {
   return texture;
 }
 
+/**
+ * A belt in a colour of its own (CSS colour or number): light cloth that the colour tints, with the
+ * same cleat lines. The normal belt's texture is nearly black, so tinting that one shows nothing.
+ * The speckle is the same every time: it draws no random numbers, which a line's run depends on.
+ */
+export function createBeltMaterial(color) {
+  const texture = canvasTexture(256, 64, (context, width, height) => {
+    context.fillStyle = '#ececec';
+    context.fillRect(0, 0, width, height);
+    for (let index = 0; index < 1100; index += 1) {
+      const value = 205 + ((index * 37) % 40);
+      context.fillStyle = `rgb(${value},${value},${value})`;
+      context.fillRect((index * 97) % width, (index * 61 + Math.floor(index / 64) * 7) % height, 2, 1);
+    }
+    context.fillStyle = '#a8a8a8';
+    for (let x = 0; x < width; x += 64) context.fillRect(x, 0, 3, height);
+  });
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  return new THREE.MeshStandardMaterial({ color, map: texture, metalness: 0.02, roughness: 0.82 });
+}
+
 function wireMeshTexture() {
   const texture = canvasTexture(128, 128, (context, width, height) => {
     context.clearRect(0, 0, width, height);

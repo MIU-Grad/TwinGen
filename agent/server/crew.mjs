@@ -108,9 +108,15 @@ export const ROLES = [
     id: 'partEditor',
     group: 'build',
     name: 'Part editor',
-    job: 'Rewrites one clicked part of a built station from a sentence.',
-    built: false,
-    notBuilt: 'Arrives with part editing (D14)',
+    job: 'Changes one clicked part of a built line from a sentence, or designs another kind of part in its place (Edit line in the 3D view).',
+    built: true,
+    effort: true,
+    default: 'sonnet',
+    tested: {
+      sonnet: { result: '26 of 28 test edits on two lines: made as asked, or refused because they changed behaviour; 5 replacements of a part made and 1 rightly refused', cost: '$0.01–0.19 an edit, $0.15–1.15 a replacement', perStation: 0 },
+    },
+    untested: ['opus', 'haiku'],
+    source: 'D46 and D47, sections 27 and 28',
   },
   {
     id: 'reviewer',
@@ -144,19 +150,19 @@ export const PRESETS = [
     id: 'balanced',
     name: 'Balanced',
     detail: 'The recommended defaults: Sonnet everywhere, Opus for the visual reviewer (D29, D32).',
-    models: { clarifier: 'sonnet', specWriter: 'sonnet', builder: 'sonnet', fixer: 'sonnet', reviewer: 'opus' },
+    models: { clarifier: 'sonnet', specWriter: 'sonnet', builder: 'sonnet', fixer: 'sonnet', partEditor: 'sonnet', reviewer: 'opus' },
   },
   {
     id: 'quality',
     name: 'Best quality',
     detail: 'Opus wherever the benchmark has tested it; Sonnet where it is the only tested model.',
-    models: { clarifier: 'opus', specWriter: 'sonnet', builder: 'opus', fixer: 'sonnet', reviewer: 'opus' },
+    models: { clarifier: 'opus', specWriter: 'sonnet', builder: 'opus', fixer: 'sonnet', partEditor: 'sonnet', reviewer: 'opus' },
   },
   {
     id: 'budget',
     name: 'Budget',
     detail: 'The cheapest tested model in each role: Haiku asks the questions, Sonnet reviews.',
-    models: { clarifier: 'haiku', specWriter: 'sonnet', builder: 'sonnet', fixer: 'sonnet', reviewer: 'sonnet' },
+    models: { clarifier: 'haiku', specWriter: 'sonnet', builder: 'sonnet', fixer: 'sonnet', partEditor: 'sonnet', reviewer: 'sonnet' },
   },
 ];
 

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { BUILT_IN_SCENES, PRODUCTION_LINES, builtInPlace, collectStations, getBuiltInScene } from './registry.js';
 import { defineStation, manifestProblems } from './kit/StationManifest.js';
 
-const manifests = import.meta.glob('./**/manifest.js', { eager: true, import: 'default' });
+const manifests = import.meta.glob(['./**/manifest.js', '!./drafts/**'], { eager: true, import: 'default' });
 
 describe('station manifests', () => {
   it('every manifest in the project is valid', () => {

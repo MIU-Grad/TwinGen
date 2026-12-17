@@ -26,6 +26,8 @@
  *   lineManifestSource(options)          → the manifest's text
  *   lineData(lineSpec, stationSpecs)     → line.json
  *   expectedRunSeconds(lineSpec, stationSpecs)  how long the run may take before the line check fails
+ *   changedBelt(files, belt)             → the manifest and line.json of a built line with another width or
+ *                                          other colours of its belts (the part editor)
  *   writeLineSpec(lineFolder, lineSpec, stationSpecs)  writes line-spec.json and stations/ (first)
  *   writeLineFiles(lineFolder, options)  writes manifest.js and line.json (last)
  *
@@ -146,6 +148,21 @@ export function expectedRunSeconds(lineSpec, stationSpecs) {
 
 const js = (value) => JSON.stringify(value);
 
+/** The belts between the stations, as the manifest's one line about them. */
+const beltSource = ({ width, speed, pitch, looks }) => `      belt: { width: ${js(width)}, speed: ${js(speed)}, pitch: ${js(pitch)}${looks ? `, looks: ${js(looks)}` : ''} },`;
+const BELT_LINE = /^ {6}belt: \{.*\},$/gm;
+
+/**
+ * The line's own two files with other belts between its stations: { manifest, data }, as texts.
+ * Only what is said about the belts changes, so an edited line keeps its name.
+ */
+export function changedBelt({ manifest, data }, belt) {
+  if (manifest.match(BELT_LINE)?.length !== 1) throw new Error("the line's manifest doesn't say what its belts are like");
+  const parsed = JSON.parse(data);
+  parsed.belt.width = belt.width;
+  return { manifest: manifest.replace(BELT_LINE, () => beltSource(belt)), data: `${JSON.stringify(parsed, null, 2)}\n` };
+}
+
 /**
  * The line's manifest.js. `stations`: in line order, [{ code, name, folder, file, className, spec }],
  * `folder` being the station's folder inside the line and `file`/`className` what findStationClass
@@ -168,7 +185,6 @@ export function lineManifestSource({ slug, lineSpec, stations }) {
     ].join('\n');
   });
   const layout = layoutOptions(lineSpec);
-  const { belt } = lineSpec;
   const type = `Generated line: ${stations.length} station${stations.length === 1 ? '' : 's'} joined by the kit (${lineSpec.layout.template})`;
   return `import { defineStation } from '../../../kit/StationManifest.js';
 import { lineFields } from '../../../kit/Line.js';
@@ -199,7 +215,7 @@ ${entries.join('\n')}
       layout: ${js(layout)},
       product: { create: product.createProduct, stage: ${js(lineSpec.stations[0].takes)} },
       runSize: ${js(lineSpec.runSize)},
-      belt: { width: ${js(belt.width)}, speed: ${js(belt.speed)}, pitch: ${js(belt.pitch)} },
+${beltSource(lineSpec.belt)}
     });
     return lineRuntime(line, { cameraManager, controls });
   },
