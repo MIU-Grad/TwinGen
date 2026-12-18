@@ -3823,3 +3823,186 @@ html.ag-th-locked .ag-main { animation: none !important; transform: none !import
 /* In the Factory Hall (bright walls and concrete) the glass gets darker, so the HUD stays readable. */
 .ag-th-stage.is-hall .ag-th-glass, .ag-th-stage.is-hall .ag-th-pill { background: rgba(12, 14, 18, 0.86); }
 .ag-th-stage.is-hall .ag-th-vignette { background: linear-gradient(180deg, rgba(5, 6, 8, 0.35), transparent 22%, transparent 75%, rgba(5, 6, 8, 0.45)); }
+
+/* =====================================================================================
+ * The Editor Agent on the full-screen theatre (editor-hud.js). PartEditor's own bar, panel and
+ * request box are laid out here as a chat dock: header, toolbar, conversation, composer. The
+ * shift's overlays step aside while it is open, and the stage's ring turns amber: the colour
+ * the editor tints a chosen part with.
+ * ===================================================================================== */
+
+/* The button in the full-screen header. */
+.ag-th-editbtn { display: none; flex: none; align-items: center; gap: 9px; height: 38px; padding: 0 14px 0 5px; border: 1px solid var(--border-strong); border-radius: 999px; background: #121519; color: var(--text); font: inherit; font-size: 13px; font-weight: 600; letter-spacing: -0.01em; cursor: pointer; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35); transition: border-color 0.25s var(--ease), box-shadow 0.25s var(--ease), transform 0.2s var(--ease); }
+.ag-th.is-full .ag-th-editbtn { display: inline-flex; }
+.ag-th.is-full .ag-th-editbtn[hidden] { display: none; }
+.ag-th-editbtn:hover { transform: translateY(-1px); border-color: var(--accent-border); box-shadow: 0 0 0 4px rgba(0, 193, 182, 0.08), 0 14px 36px rgba(0, 0, 0, 0.4); }
+.ag-th-editbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ag-th-editbtn-orb { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; color: var(--accent); background: #0b0d10; box-shadow: inset 0 0 0 1px rgba(0, 193, 182, 0.35); }
+.ag-th-editbtn.is-active { background: rgba(255, 255, 255, 0.05); }
+.ag-th-editbtn.is-active .ag-th-editbtn-orb { color: var(--text); background: rgba(255, 255, 255, 0.08); box-shadow: none; }
+
+/* Edit mode: the shift's overlays step aside; the transport and lanes wait until the editor closes. */
+.ag-th-stage :is(.ag-th-hud-left, .ag-th-hud-right, .ag-th-fs-info, .ag-th-fs-stations, .ag-th-pills, .ag-th-switch, .ag-th-banner) { transition: opacity 0.35s var(--ease), visibility 0.35s; }
+.ag-th-stage.is-editing :is(.ag-th-hud-left, .ag-th-hud-right, .ag-th-fs-info, .ag-th-fs-stations, .ag-th-pills, .ag-th-panel, .ag-th-banner, .ag-th-speedhint, .ag-th-switch) { opacity: 0 !important; visibility: hidden; pointer-events: none; }
+.ag-th.is-editing :is(.ag-th-transport, .ag-th-timeline, .ag-th-picks) { opacity: 0.32; filter: saturate(0.3); pointer-events: none; transition: opacity 0.35s var(--ease), filter 0.35s var(--ease); }
+.ag-th-stage.is-editing::before { background: conic-gradient(from var(--ag-th-spin, 0deg), transparent 0deg, rgba(255, 177, 61, 0.75) 60deg, transparent 120deg, transparent 200deg, rgba(255, 177, 61, 0.45) 260deg, transparent 320deg); opacity: 0.7; }
+/* The editor measures this; the HUD lays its panel out instead. */
+.ag-th-stage .pe-stage { display: none; }
+
+/* The name under the pointer. */
+.ag-th-stage .pe-label { position: absolute; top: 0; left: 0; z-index: 6; display: inline-flex; align-items: baseline; gap: 6px; max-width: 22rem; padding: 6px 11px; border: 1px solid rgba(255, 177, 61, 0.35); border-radius: 10px; background: rgba(12, 14, 18, 0.88); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); color: var(--muted); font-size: 12px; white-space: nowrap; pointer-events: none; }
+.ag-th-stage .pe-label strong { color: #ffd49a; font-weight: 600; }
+.ag-th-stage .pe-label.is-wrong { border-color: rgba(255, 107, 107, 0.55); color: #f2a3a5; }
+.ag-th-stage .pe-label.is-wrong strong { color: #ffb4b4; }
+
+/* The hint at the bottom of the stage while nothing is chosen. */
+.ag-ed-hint { position: absolute; left: 50%; bottom: 18px; z-index: 4; display: inline-flex; align-items: center; gap: 10px; padding: 8px 16px 8px 12px; border: 1px solid rgba(255, 177, 61, 0.28); border-radius: 999px; background: rgba(12, 14, 18, 0.78); box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); color: #ffd49a; font-size: 12.5px; font-weight: 600; white-space: nowrap; pointer-events: none; transform: translateX(-50%); animation: ag-ed-rise 0.5s var(--ease) both; }
+.ag-ed-hint em { font-style: normal; font-weight: 400; color: var(--muted); }
+.ag-ed-hint-dot { width: 8px; height: 8px; border-radius: 50%; background: #ffb13d; box-shadow: 0 0 0 0 rgba(255, 177, 61, 0.6); animation: ag-ed-ping 1.8s var(--ease) infinite; }
+.ag-ed-hint[hidden] { display: none; }
+
+/* The HUD. */
+.ag-ed {
+  --panel-solid: #111215; --raise-2: rgba(255, 255, 255, 0.08); --raise-deep: rgba(0, 0, 0, 0.28);
+  --tone: var(--accent);
+  position: absolute; top: 16px; right: 16px; z-index: 9; display: flex; flex-direction: column; width: 392px; max-width: calc(100% - 24px); max-height: calc(100% - 32px);
+  border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 18px; overflow: hidden;
+  background: rgba(15, 17, 21, 0.94);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(0, 193, 182, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  backdrop-filter: blur(20px) saturate(150%); -webkit-backdrop-filter: blur(20px) saturate(150%);
+  color: var(--text); font-size: 13px;
+}
+.ag-ed[hidden] { display: none; }
+.ag-ed.is-placed { right: auto; }
+.ag-ed.is-in { animation: ag-ed-in 0.45s var(--ease) both; }
+.ag-ed.is-dragging { box-shadow: 0 40px 100px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(0, 193, 182, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.07); }
+.ag-ed[data-tone="busy"] { --tone: var(--accent); }
+.ag-ed[data-tone="ok"] { --tone: #ffb13d; }
+.ag-ed[data-tone="off"], .ag-ed[data-tone="wait"] { --tone: var(--subtle); }
+@keyframes ag-ed-in { from { opacity: 0; transform: translateY(12px) scale(0.97); filter: blur(4px); } }
+@keyframes ag-ed-rise { from { opacity: 0; transform: translate(-50%, 10px); } }
+@keyframes ag-ed-ping { 70% { box-shadow: 0 0 0 8px rgba(255, 177, 61, 0); } 100% { box-shadow: 0 0 0 0 rgba(255, 177, 61, 0); } }
+@keyframes ag-ed-glow { 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--tone) 18%, transparent), 0 0 22px color-mix(in srgb, var(--tone) 45%, transparent); } }
+@keyframes ag-ed-shimmer { to { background-position: -200% 0; } }
+
+/* Header: who, how it is, and the drag handle. */
+.ag-ed-head { position: relative; display: flex; align-items: center; gap: 11px; padding: 13px 10px 12px 14px; border-bottom: 1px solid rgba(255, 255, 255, 0.07); cursor: grab; user-select: none; touch-action: none; }
+.ag-ed.is-dragging .ag-ed-head { cursor: grabbing; }
+.ag-ed-avatar { position: relative; display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 12px; color: var(--accent); background: #0b0d10; box-shadow: inset 0 0 0 1px rgba(0, 193, 182, 0.35), 0 6px 18px rgba(0, 0, 0, 0.35); }
+.ag-ed-avatar::after { content: ""; position: absolute; right: -3px; bottom: -3px; width: 11px; height: 11px; border-radius: 50%; background: var(--tone); border: 2px solid #12151a; }
+.ag-ed[data-tone="busy"] .ag-ed-avatar { animation: ag-ed-glow 1.6s var(--ease) infinite; }
+.ag-ed-who { display: grid; gap: 3px; flex: 1; min-width: 0; }
+.ag-ed-name { display: flex; align-items: center; gap: 7px; }
+.ag-ed-name strong { font-size: 14.5px; font-weight: 600; letter-spacing: -0.015em; }
+.ag-ed-sub { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+.ag-ed-status { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+.ag-ed-status i { width: 6px; height: 6px; border-radius: 50%; background: var(--tone); box-shadow: 0 0 8px var(--tone); }
+.ag-ed-status[data-tone="busy"] i { animation: ag-th-blink 1s infinite; }
+.ag-ed-line { overflow: hidden; text-overflow: ellipsis; color: var(--subtle); }
+.ag-ed-line::before { content: "·"; margin-right: 6px; }
+.ag-ed-line[hidden] { display: none; }
+.ag-ed-grip { display: grid; place-items: center; color: rgba(255, 255, 255, 0.22); transition: color 0.2s var(--ease); }
+.ag-ed-head:hover .ag-ed-grip { color: var(--muted); }
+.ag-ed-iconbtn { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border: 0; border-radius: 8px; background: none; color: var(--muted); cursor: pointer; transition: background 0.2s var(--ease), color 0.2s var(--ease); }
+.ag-ed-iconbtn:hover { background: rgba(255, 255, 255, 0.08); color: var(--text); }
+.ag-ed-iconbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* Toolbar: PartEditor's bar (Paused / Run, edits so far, Undo, Save line). */
+.ag-ed-tools { padding: 8px 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.06); background: rgba(255, 255, 255, 0.015); }
+.ag-ed .pe-bar { position: static; z-index: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; max-width: none; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; transform: none; white-space: normal; font-size: 12px; }
+.ag-ed .pe-bar[hidden] { display: none; }
+.ag-ed .pe-bar > .pe-bar-label:first-child, .ag-ed .pe-bar > strong, .ag-ed .pe-bar > .pe-button:last-child { display: none; }
+.ag-ed .pe-bar > .pe-state { order: -1; display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 999px; font-size: 11.5px; color: var(--muted); background: rgba(255, 255, 255, 0.05); }
+.ag-ed .pe-bar > .pe-state::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #ffb13d; }
+.ag-ed .pe-bar > .pe-bar-label { flex: 1; min-width: 0; overflow: hidden; color: var(--subtle); text-overflow: ellipsis; white-space: nowrap; }
+.ag-ed-tools:has(> .pe-bar[hidden]) { display: none; }
+.ag-ed .pe-button { gap: 6px; min-height: 28px; padding: 0 11px; border: 1px solid rgba(255, 255, 255, 0.11); border-radius: 9px; background: rgba(255, 255, 255, 0.04); color: var(--text); font: inherit; font-size: 12px; font-weight: 500; transition: border-color 0.2s var(--ease), background 0.2s var(--ease), box-shadow 0.2s var(--ease); }
+.ag-ed .pe-button:hover:not(:disabled) { border-color: var(--accent-border); background: rgba(0, 193, 182, 0.08); }
+.ag-ed .pe-button.is-primary { border-color: transparent; background: var(--accent); color: var(--on-accent); font-weight: 600; box-shadow: none; }
+.ag-ed .pe-button.is-primary:hover:not(:disabled) { background: var(--accent-hover); }
+.ag-ed .pe-button:disabled { opacity: 0.4; box-shadow: none; }
+.ag-ed .pe-button:focus-visible, .ag-ed .pe-bar button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Conversation. */
+.ag-ed-scroll { display: flex; flex-direction: column; gap: 12px; flex: 1; min-height: 0; padding: 14px 14px 16px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.14) transparent; }
+.ag-ed-msg { display: flex; align-items: flex-start; gap: 9px; animation: ag-ed-msg 0.4s var(--ease) both; }
+.ag-ed-msg[hidden] { display: none; }
+@keyframes ag-ed-msg { from { opacity: 0; transform: translateY(6px); } }
+.ag-ed-mini { display: grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 8px; color: var(--accent); background: #0b0d10; box-shadow: inset 0 0 0 1px rgba(0, 193, 182, 0.3); }
+.ag-ed-bubble { min-width: 0; padding: 10px 13px; border: 1px solid rgba(255, 255, 255, 0.07); border-radius: 4px 14px 14px 14px; background: rgba(255, 255, 255, 0.045); line-height: 1.55; overflow-wrap: anywhere; }
+.ag-ed-bubble p { margin: 0; color: var(--muted); font-size: 12.5px; }
+.ag-ed-bubble p + p { margin-top: 5px; }
+.ag-ed-bubble .ag-ed-hello { color: var(--text); font-size: 13.5px; font-weight: 600; letter-spacing: -0.01em; }
+.ag-ed-msg.is-user { justify-content: flex-end; padding-left: 40px; }
+.ag-ed-msg.is-user .ag-ed-bubble { border-color: rgba(0, 193, 182, 0.35); border-radius: 14px 4px 14px 14px; background: rgba(0, 193, 182, 0.12); color: var(--accent-text); font-size: 12.5px; }
+.ag-ed-tips { display: grid; gap: 6px; margin: 0; padding: 0 0 0 35px; list-style: none; }
+.ag-ed-tips li { display: flex; align-items: center; gap: 9px; padding: 7px 11px; border: 1px dashed rgba(255, 255, 255, 0.1); border-radius: 10px; font-size: 12px; color: var(--muted); }
+.ag-ed-tips svg { flex: none; color: var(--accent); }
+.ag-ed-tips b { color: var(--text); font-weight: 600; }
+.ag-ed.has-part .ag-ed-tips { display: none; }
+.ag-ed.has-part .ag-ed-greet-more { display: none; }
+
+/* PartEditor's panel, as the conversation's part: no longer a floating card beside the part. */
+.ag-ed .pe-panel { position: static !important; z-index: auto; display: grid; gap: 12px; width: auto; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; transform: none !important; font-size: 12.5px; }
+.ag-ed .pe-panel[hidden] { display: none; }
+.ag-ed-card { display: grid; gap: 8px; padding: 10px 12px 12px; border: 1px solid rgba(255, 177, 61, 0.3); border-radius: 14px; background: rgba(255, 177, 61, 0.06); animation: ag-ed-msg 0.35s var(--ease) both; }
+.ag-ed-eyebrow { display: inline-flex; align-items: center; gap: 5px; font: 500 10px/1 var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: #ffb13d; }
+.ag-ed .pe-head { align-items: center; }
+.ag-ed .pe-crumb { font-size: 12px; }
+.ag-ed .pe-crumb[aria-current] { padding: 0.15rem 0.45rem; }
+.ag-ed .pe-facts { font-size: 11px; color: var(--subtle); }
+.ag-ed .pe-all { font-size: 12px; color: var(--muted); }
+.ag-ed .pe-all input { accent-color: #ffb13d; }
+.ag-ed-card > .pe-button { justify-content: center; width: 100%; }
+
+/* The agent's answer, as its message. */
+.ag-ed .pe-result { position: relative; max-height: none; overflow: visible; margin-left: 35px; padding: 10px 13px; border: 1px solid rgba(255, 255, 255, 0.07); border-left: 3px solid rgba(255, 255, 255, 0.16); border-radius: 4px 14px 14px 14px; background: rgba(255, 255, 255, 0.045); font-size: 12.5px; line-height: 1.55; animation: ag-ed-msg 0.4s var(--ease) both; }
+.ag-ed .pe-result::before { content: ""; position: absolute; top: -1px; left: -37px; width: 26px; height: 26px; border-radius: 8px; background: #0b0d10 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2300c1b6' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M12 5.2V3.4M1.8 11.2v3.2M22.2 11.2v3.2'/%3E%3Crect x='3.6' y='5.6' width='16.8' height='13.6' rx='5'/%3E%3Crect x='6.6' y='9.2' width='10.8' height='6.2' rx='3.1' fill='%2300c1b6' fill-opacity='.16' stroke='none'/%3E%3Cg fill='%2300c1b6' stroke='none'%3E%3Ccircle cx='12' cy='2.6' r='1.2'/%3E%3Ccircle cx='9.9' cy='12.3' r='1.25'/%3E%3Ccircle cx='14.1' cy='12.3' r='1.25'/%3E%3C/g%3E%3C/svg%3E") center / 16px no-repeat; box-shadow: inset 0 0 0 1px rgba(0, 193, 182, 0.3); }
+.ag-ed .pe-result[hidden] { display: none; }
+.ag-ed .pe-result.is-good { border-left-color: var(--accent); }
+.ag-ed .pe-result.is-warn { border-left-color: #ffb13d; }
+.ag-ed .pe-result.is-bad { border-left-color: var(--danger); }
+.ag-ed .pe-result p { color: var(--text); }
+.ag-ed .pe-result .pe-also, .ag-ed .pe-result details { color: var(--muted); font-size: 12px; }
+/* While it works, the request is the user's bubble above: only the progress is the agent's. */
+.ag-ed .pe-result p:has(+ .pe-progress) { display: none; }
+.ag-ed .pe-progress { background: linear-gradient(90deg, var(--muted) 0%, var(--muted) 35%, #fff 50%, var(--muted) 65%, var(--muted) 100%) 0 0 / 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent !important; animation: ag-ed-shimmer 2.2s linear infinite; }
+.ag-ed .pe-suggestion { border-radius: 10px; font-size: 12px; }
+.ag-ed .pe-compare { margin-left: 35px; padding: 3px; border-color: rgba(255, 255, 255, 0.1); border-radius: 10px; background: rgba(0, 0, 0, 0.2); }
+.ag-ed .pe-compare[hidden] { display: none; }
+.ag-ed .pe-toggle { min-height: 28px; border-radius: 7px; font-size: 12px; }
+.ag-ed .pe-toggle[aria-pressed="true"] { background: rgba(0, 193, 182, 0.18); color: var(--accent-text); }
+
+/* Composer. */
+.ag-ed-composer { display: grid; gap: 8px; padding: 10px 12px 12px; border-top: 1px solid rgba(255, 255, 255, 0.07); background: rgba(0, 0, 0, 0.22); }
+.ag-ed-wait { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 13px; border: 1px dashed rgba(255, 177, 61, 0.3); border-radius: 14px; color: var(--muted); font-size: 12.5px; }
+.ag-ed-wait svg { color: #ffb13d; animation: ag-th-blink 1.8s infinite; }
+.ag-ed-input { display: grid; gap: 8px; padding: 8px; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 14px; background: rgba(0, 0, 0, 0.3); transition: border-color 0.2s var(--ease), box-shadow 0.2s var(--ease); }
+.ag-ed-input:focus-within { border-color: var(--accent-border); box-shadow: 0 0 0 3px rgba(0, 193, 182, 0.12); }
+.ag-ed .pe-request { min-height: 42px; max-height: 140px; padding: 4px 6px; border: 0; border-radius: 0; background: none; color: var(--text); font: inherit; font-size: 13px; line-height: 1.5; resize: none; outline: none; }
+.ag-ed .pe-request:focus-visible { outline: none; }
+.ag-ed .pe-actions { display: flex; justify-content: flex-end; gap: 6px; }
+.ag-ed .pe-actions > .pe-button[hidden] { display: none; }
+.ag-ed .pe-note { margin: 0; padding: 0 4px; font-size: 11px; line-height: 1.45; color: var(--subtle); }
+.ag-ed:not(.has-part) :is(.ag-ed-input, .pe-note) { display: none; }
+.ag-ed.has-part .ag-ed-wait { display: none; }
+
+/* Folded: only the header. */
+.ag-ed.is-folded { width: 320px; }
+.ag-ed.is-folded :is(.ag-ed-tools, .ag-ed-scroll, .ag-ed-composer) { display: none; }
+.ag-ed.is-folded .ag-ed-head { border-bottom: 0; }
+
+@media (max-width: 760px) {
+  .ag-ed, .ag-ed.is-placed { top: auto !important; right: 12px; bottom: 12px; left: 12px !important; width: auto; max-height: 62%; }
+  .ag-ed-hint { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ag-ed, .ag-ed-msg, .ag-ed-card, .ag-ed .pe-result, .ag-ed-hint, .ag-ed-hint-dot, .ag-ed-avatar, .ag-ed .pe-progress, .ag-ed-wait svg { animation: none !important; }
+}
+
+/* The bot mark (editor-hud.js botMark): outline in the current colour, a tinted visor, lit eyes. */
+.ag-bot { overflow: visible; }
+.ag-bot-head, .ag-bot-line { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+.ag-bot-visor { fill: currentColor; fill-opacity: 0.16; }
+.ag-bot-eye { fill: currentColor; filter: drop-shadow(0 0 2px currentColor); }
+.ag-ed[data-tone="busy"] .ag-ed-avatar .ag-bot-eye { animation: ag-th-blink 1.2s infinite; }
