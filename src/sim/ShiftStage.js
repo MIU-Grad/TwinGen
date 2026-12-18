@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { DigitalTwinViewManager } from '../scene/DigitalTwinViewManager.js';
 import { EnvironmentManager } from '../scene/EnvironmentManager.js';
+import { ViewportPicker } from '../scene/RigHelpers.js';
 
 /**
  * The 3D view of the Simulation step (batch 8): the twin's own generated line (its manifest, the
@@ -107,6 +108,9 @@ export class ShiftStage {
     this.controls.autoRotateSpeed = 0.25;
     this.onPick = null;
     this.onHover = null;
+    // The station picker remains the default interaction. Part Editor temporarily takes
+    // ownership through this same ViewportPicker contract used by the main 3D view.
+    this.picker = new ViewportPicker({ domElement: this.renderer.domElement, camera: this.camera });
     this.flight = null;
     this.elapsed = 0;
     this.resize = this.resize.bind(this);
@@ -155,6 +159,7 @@ export class ShiftStage {
     floor.position.set(center.x, -0.002, center.z);
     floor.receiveShadow = true;
     scene.add(floor);
+    this.floor = floor;
     const grid = new THREE.GridHelper(span * 4, Math.round(span * 4 / 0.5), '#1d3c3b', '#171b21');
     grid.material.transparent = true;
     grid.material.opacity = 0.55;
@@ -320,10 +325,12 @@ export class ShiftStage {
     el.addEventListener('pointerup', (event) => {
       if (!down || Math.hypot(event.clientX - down.x, event.clientY - down.y) > 5) return;
       down = null;
-      this.onPick?.(hit(event));
+      // A temporary tool such as Part Editor owns the pointer while it is active.
+      if (!this.picker.owner) this.onPick?.(hit(event));
     });
     el.addEventListener('pointermove', (event) => {
       if (event.buttons) return;
+      if (this.picker.owner) return;
       const index = hit(event);
       el.style.cursor = index == null ? '' : 'pointer';
       this.onHover?.(index);
