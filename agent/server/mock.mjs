@@ -21,8 +21,15 @@ export function mockManifest() {
   return cache.get('manifest');
 }
 
+/** The Sim modeller's, Sim fixer's and Analyst's saved answers (agent/mock/sim/manifest.json, team-made). */
+export function simManifest() {
+  if (!cache.has('simManifest')) cache.set('simManifest', JSON.parse(readFileSync(path.join(MOCK_DIR, 'sim/manifest.json'), 'utf8')));
+  return cache.get('simManifest');
+}
+
 /**
- * The saved runs each role can replay; the fixer replays as part of the review loop. Each of the
+ * The saved runs each role can replay; the fixer replays as part of the review loop, the Sim
+ * fixer as part of the Sim modeller's set (the answers of both roles are saved together). Each of the
  * Clarifier's carries `opening`, the description the saved conversation started with: the Brief
  * step fills it in on Mock, so the brief, the documents and the build all match that saved run.
  */
@@ -35,7 +42,8 @@ export function mockSets() {
       return { ...entry, opening };
     }));
   }
-  return { clarifier: cache.get('clarifierSets'), specWriter: manifest.specWriter, builder: manifest.builder, reviewer: manifest.review, fixer: manifest.review, partEditor: manifest.partEditor };
+  const sim = simManifest().sets;
+  return { clarifier: cache.get('clarifierSets'), specWriter: manifest.specWriter, builder: manifest.builder, reviewer: manifest.review, fixer: manifest.review, partEditor: manifest.partEditor, simModeller: sim, simFixer: sim, analyst: simManifest().analyst ?? [] };
 }
 
 /** A saved run of a role: the one with this id, else the first one `fits` (e.g. a line's, or a station's). */
@@ -45,6 +53,47 @@ export function mockSet(role, id, fits = () => true) {
   if (!entry) throw new Error(`no saved run for ${role}`);
   if (!cache.has(entry.file)) cache.set(entry.file, JSON.parse(readFileSync(path.join(REPO, entry.file), 'utf8')));
   return { entry, data: cache.get(entry.file) };
+}
+
+/**
+ * The Sim modeller and the Sim fixer on a saved set (simulation crew, batch 5): `write` gives the
+ * set's first answer (the modeller's), `fix` the next ones in order. Each answer is built from a
+ * model file of the repo plus the saved notes, in the shape the real answer has (one ```python
+ * block, then Notes:), so the real parser, the real validator and the real fix loop run on it.
+ * `pace` scales the waits (0 in the tests).
+ */
+export function mockSimCalls({ setId, line, pace = 1 } = {}) {
+  const { entry, data } = mockSet('simModeller', setId, (set) => !line || set.line === line);
+  let next = 0;
+  const answer = async (role) => {
+    const saved = data.answers[next] ?? null;
+    next += 1;
+    if (!saved || saved.role !== role) {
+      return { output: `This saved set has no more ${role === 'simFixer' ? 'fixes' : 'models'}. To go on, put the Sim modeller and fixer on a model in the crew settings.`, costUsd: 0, ms: 0, usage: null, recordedCostUsd: null };
+    }
+    await wait((saved.ms ?? 2000) * pace);
+    const code = readFileSync(path.join(REPO, saved.modelFile), 'utf8');
+    const notes = (saved.notes ?? []).map((note) => `- ${note}`).join('\n') || '- none';
+    return { output: `\`\`\`python\n${code}\`\`\`\n\nNotes:\n${notes}\n`, costUsd: 0, ms: (saved.ms ?? 2000) * pace, usage: null, recordedCostUsd: null };
+  };
+  return { setId: entry.id, entry, write: () => answer('simModeller'), fix: () => answer('simFixer') };
+}
+
+/**
+ * The Analyst on a saved set (simulation crew, batch 6): a chat message gets the saved plan, a
+ * report request (its input has <results>) the saved report. The real checklist runs on the plan,
+ * the real experiment on the line's settings, and the real number check on the report, so a
+ * setting changed since the set was made shows up as numbers the check can't find.
+ */
+export function mockAnalystCall({ setId, line, pace = 1 } = {}) {
+  const { entry, data } = mockSet('analyst', setId, (set) => !line || set.line === line);
+  const call = async (text) => {
+    const ms = Math.round((text.includes('<results>') ? 2500 : 1500) * pace);
+    await wait(ms);
+    const value = text.includes('<results>') ? data.report : data.plan;
+    return { output: JSON.stringify(value), costUsd: 0, ms, usage: null, recordedCostUsd: null };
+  };
+  return { setId: entry.id, entry, suggestion: data.suggestion ?? null, call };
 }
 
 export const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });

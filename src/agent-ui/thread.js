@@ -1,13 +1,14 @@
-// The conversation with a composer, shared by the Clarifier and the Spec writer views.
+// The conversation with a composer, shared by the Clarifier, the Spec writer and the Analyst views.
 import { h, icon, prose } from './dom.js';
 
 const WHO = {
   clarifier: ['message-circle-question-mark', 'Clarifier'],
   specWriter: ['scroll-text', 'Spec writer'],
+  analyst: ['chart-column', 'Analyst'],
 };
 
 /**
- * The conversation, with a composer. `items` are { from: 'you' | 'clarifier' | 'specWriter', text }.
+ * The conversation, with a composer. `items` are { from: 'you' | 'clarifier' | 'specWriter' | 'analyst', text }.
  * `suggestion` (Mock only) is the message the saved run recorded next: one click sends it.
  */
 export function thread(items, state, { placeholder, onSend, typing = 'clarifier', suggestion = null, draftKey = 'draft' }) {

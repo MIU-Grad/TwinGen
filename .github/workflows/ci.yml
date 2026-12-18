@@ -91,6 +91,39 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+  # The simulation library (sim/twinsim) and its reference models: pytest in a fresh venv, then
+  # the JS tests that run models through that venv (agent/sim, src/sim).
+  # Uses the runner's own Python 3, so no extra action is needed.
+  sim:
+    name: sim
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+
+      - name: Install SimPy and pytest
+        run: python3 -m venv sim/.venv && sim/.venv/bin/pip install --quiet -r sim/requirements.txt
+
+      - name: Run the twinsim tests
+        working-directory: sim
+        run: .venv/bin/python -m pytest -q
+
+      # The Sim validator's tests that run real models need sim/.venv; the test job skips them.
+      - name: Set up Node.js 22 and npm cache
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Run the Sim validator tests with Python
+        run: npx vitest run agent/sim src/sim
+
   # Audit the lockfile and scan the complete Git history for leaked credentials.
   security:
     name: security
@@ -131,7 +164,7 @@ jobs:
   # Build only after lint, tests, and security checks have all succeeded.
   build:
     name: build
-    needs: [lint, test, security]
+    needs: [lint, test, sim, security]
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -164,7 +197,7 @@ jobs:
     name: TwinGen CI
     if: always()
     runs-on: ubuntu-latest
-    needs: [lint, test, security, build]
+    needs: [lint, test, sim, security, build]
     steps:
       - name: Verify all jobs passed
         run: |

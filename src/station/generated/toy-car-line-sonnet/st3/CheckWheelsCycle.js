@@ -146,7 +146,10 @@ export class CheckWheelsCycle {
     const { timing, ports, car, wheels } = this.definition;
     const { root, paddle } = this.parts;
     const unit = carLabel(product.serial);
-    const missing = car.rejectSerials.includes(product.serial) || product.serial % car.rejectEvery === 0;
+    // A line playing a SimPy run decides rejects (handbook 14.1, product.data.reject); otherwise the station's own rule.
+    const missing = typeof product.data?.reject === 'boolean'
+      ? product.data.reject
+      : car.rejectSerials.includes(product.serial) || product.serial % car.rejectEvery === 0;
     const wheelVisible = (name) => product.root.getObjectByName(name)?.visible !== false;
     let found = 0;
 

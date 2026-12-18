@@ -17,11 +17,21 @@
  *      review/start · review/stop
  * GET  /agent-api/lines/:line                 a generated line for the part editor (agent/editor/): its specs, kept edits and running edit
  * POST /agent-api/lines/:line/<action>        edit { station, path, request, … } · stop · keep { n } · discard { n } · undo · save
+ *      spec/approve · build/start · build/stop · build/retry { step, review } · build/sim-again ·
+ *      review/start · review/stop · sim/settings { operations, economics } · sim/experiment ·
+ *      sim/what-if { station, field, value } · sim/analyst/message { text } · sim/analyst/run ·
+ *      sim/analyst/restart · sim/save { name, scenario | set } · sim/forget { id }
+ * GET  /agent-api/builds/:id/sim/log?scenario=<id>&seed=<n>   a run the 3D line can play (?simlog=)
+ * GET  /agent-api/builds/:id/sim/shift?scenario=<id>&seed=<n> a whole shift and its KPIs minute by
+ *      minute, for watching it in the Simulation step (gzip when the page accepts it)
+ * GET  /agent-api/lines/:line/sim/log         the base case's run of the newest build of this line
+ *      with an accepted model: the twin's line scene plays it by default (404 when there is none)
  * GET  /agent-api/events?build=<id>           server-sent events (build changes, progress)
  * GET  /agent-api/file?path=<repo path>       a screenshot or note from a run record
  */
 import { createReadStream, existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
+import { gzipSync } from 'node:zlib';
 import path from 'node:path';
 import { EFFORTS, MODEL_ROLES, PRESETS, ROLES, RUNS_ON, applyPreset, loadCrew, presetOf, saveCrew, validateCrew, CREW_FILE } from './crew.mjs';
 import { EditError, PartEditing } from '../editor/editor.mjs';
@@ -56,6 +66,14 @@ class HttpError extends Error {
 function send(response, status, body) {
   response.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
   response.end(JSON.stringify(body));
+}
+
+/** A large answer (a whole shift's log), gzipped when the page accepts it. */
+function sendBig(request, response, body) {
+  const text = JSON.stringify(body);
+  if (!/\bgzip\b/.test(request.headers['accept-encoding'] ?? '')) return send(response, 200, body);
+  response.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding' });
+  return response.end(gzipSync(text, { level: 6 }));
 }
 
 function readBody(request) {
@@ -160,8 +178,17 @@ const ACTIONS = {
   'build/start': (build) => pipeline.buildStart(build),
   'build/stop': (build) => pipeline.stop(build, 'build'),
   'build/retry': (build, body) => pipeline.stepRetry(build, body.step, { review: body.review === true }),
+  'build/sim-again': (build) => pipeline.simAgain(build),
   'review/start': (build) => pipeline.reviewStart(build),
   'review/stop': (build) => pipeline.stop(build, 'review'),
+  'sim/settings': (build, body) => pipeline.simSettingsSave(build, body),
+  'sim/experiment': (build) => pipeline.simExperiment(build),
+  'sim/what-if': (build, body) => pipeline.simWhatIf(build, body),
+  'sim/analyst/message': (build, body) => pipeline.simAnalystMessage(build, body),
+  'sim/analyst/run': (build) => pipeline.simAnalystRun(build),
+  'sim/analyst/restart': (build) => pipeline.simAnalystRestart(build),
+  'sim/save': (build, body) => pipeline.simSave(build, body),
+  'sim/forget': (build, body) => pipeline.simForget(build, body),
 };
 
 const LINE_ACTIONS = {
@@ -196,6 +223,16 @@ async function route(request, response) {
   }
   if (parts[0] === 'file' && method === 'GET') return serveFile(response, url.searchParams.get('path'));
   if (parts[0] === 'stations' && method === 'GET') return send(response, 200, { stations: stations() });
+  if (parts[0] === 'lines' && parts.slice(2).join('/') === 'sim/log' && method === 'GET') {
+    let found;
+    try {
+      found = await pipeline.lineSimLog(parts[1]);
+    } catch (error) {
+      throw new HttpError(400, error.message);
+    }
+    if (!found) throw new HttpError(404, `No build of "${parts[1]}" has an accepted SimPy model.`);
+    return sendBig(request, response, found.log);
+  }
 
   if (parts[0] === 'lines') return lineRoute(method, parts.slice(1), request, response);
 
@@ -223,6 +260,23 @@ async function route(request, response) {
     const build = store.get(parts[1]);
     if (!build) throw new HttpError(404, 'No such build.');
     if (parts.length === 2 && method === 'GET') return send(response, 200, view(build));
+    if (parts.slice(2).join('/') === 'sim/log' && method === 'GET') {
+      try {
+        const log = await pipeline.simLog(build, { scenario: url.searchParams.get('scenario') ?? 'base', seed: url.searchParams.get('seed') ?? 1 });
+        return send(response, 200, log);
+      } catch (error) {
+        throw new HttpError(400, error.message);
+      }
+    }
+    if (parts.slice(2).join('/') === 'sim/shift' && method === 'GET') {
+      let shift;
+      try {
+        shift = await pipeline.simShift(build, { scenario: url.searchParams.get('scenario') ?? 'base', seed: url.searchParams.get('seed') ?? 1 });
+      } catch (error) {
+        throw new HttpError(400, error.message);
+      }
+      return sendBig(request, response, shift);
+    }
     if (parts.length === 2 && method === 'DELETE') {
       if (build.busy) throw new HttpError(409, `${build.busy.label}: wait for it to finish.`);
       pool.stop(build.id);

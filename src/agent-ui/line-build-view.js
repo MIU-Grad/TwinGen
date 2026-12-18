@@ -6,17 +6,22 @@
 //   During     the checklist of steps (each with its state and time, finished ones with what they
 //              came to), and the step at work: what the Builder is doing now, from its transcript
 //   After      the line: its run to the end, its belts (the buffers for the simulation model), its
-//              screenshots and the link that opens it in the twin; then each step's own results
+//              screenshots; then each step's own results
 // The visual review (step 1.6): each built station is reviewed right after its build, the whole
 // line after its check. A row shows its review under its build; the step's card, its rounds (the
 // station review's round cards); a review not accepted has Review again on its row.
+// The simulation (simulation crew, batch 5): once the line passes, the build models it (record.sim:
+// params.json, the 3D line's own run, the Sim modeller → Sim validator → Sim fixer loop). It has its
+// own row under the steps, its live card while it runs, and its card under the line's: the rounds,
+// what the validator found, one shift's output, SimPy against the 3D line, the model and its notes.
+// "Model again" runs it once more.
 // While it runs, updates change the page in place (state.live): the bot's animation never restarts.
 import { fileUrl, money } from './api.js';
 import { botHead, mockReviewBanner } from './crew-view.js';
 import { agentOrb } from './reading.js';
 import { h, icon } from './dom.js';
 import { shotStrip } from './gallery.js';
-import { BUILD_STEPS, buildProgress, clock, criteriaOf, lineBuildNow, lineBuildRows, lineRetryable, lineRetryPlan, lineRetryQuestion, lineReviewable, mockReviewNote, sandboxProblem } from './model.js';
+import { BUILD_STEPS, buildProgress, clock, criteriaOf, lineBuildNow, lineBuildRows, lineRetryable, lineRetryPlan, lineRetryQuestion, lineReviewable, lineSimAgain, mockReviewNote, sandboxProblem, simOutcome } from './model.js';
 import { blueprint, roleChip, roundCard } from './run-view.js';
 
 const MODEL_NAME = { sonnet: 'Sonnet 5.5', opus: 'Opus 5.5', haiku: 'Haiku 5.5' };
@@ -31,6 +36,16 @@ const STATUS = {
 const TYPICAL = { product: 'about 15 min', station: '25–35 min, then its review', line: 'about 2 min, no model, then its review' };
 const REVIEW_ICON = { running: 'scan-eye', accepted: 'shield-check', handedOver: 'triangle-alert', failed: 'circle-alert', stopped: 'circle-stop', skipped: 'minus' };
 const REVIEW_TONE = { running: 'writing', accepted: 'ok', handedOver: 'repairing', failed: 'repairing', stopped: 'quiet', skipped: 'quiet' };
+const SIM_ICON = { waiting: 'chart-network', running: 'chart-network', accepted: 'shield-check', needsAttention: 'triangle-alert', failed: 'circle-alert', stopped: 'circle-stop', skipped: 'minus' };
+const SIM_TONE = { waiting: 'quiet', running: 'writing', accepted: 'ok', needsAttention: 'repairing', failed: 'repairing', stopped: 'quiet', skipped: 'quiet' };
+/** The simulation's phases, in order, as its live card lists them. */
+const SIM_PHASES = [
+  ['params', 'file-text', 'params.json', 'Plain code: every number of the model, from line.json and the approved specs'],
+  ['recording', 'box', 'The 3D line\'s own run', 'The line runs once headless and records what it did, for the comparison'],
+  ['modelling', 'chart-network', 'The Sim modeller', 'Writes model.py on the twinsim library'],
+  ['validating', 'shield-check', 'The Sim validator', 'Plain code: the lint, five runs (one a whole shift), every log checked, SimPy against 3D'],
+  ['fixing', 'bandage', 'The Sim fixer', 'Corrects model.py from the problems, at most 2 rounds'],
+];
 
 const mmss = (ms) => {
   const s = Math.max(0, Math.floor(ms / 1000));
@@ -60,6 +75,7 @@ function lineLaunch(state, actions) {
   const problem = builder && !builder.mock ? sandboxProblem(state.health) : null;
   const steps = plannedSteps(b);
   const stations = line.stations.length;
+  const sim = roleChip(state.crew, 'simModeller');
   return h('section', { class: 'ag-launch ag-lb' },
     h('header', { class: 'ag-step-head ag-launch-head' },
       h('div', {},
@@ -80,12 +96,18 @@ function lineLaunch(state, actions) {
             h('span', { class: 'ag-chip is-soon' }, icon('lock', 12), `Approved, revision ${line.meta.revision}`),
             h('h2', {}, line.meta.name),
             h('p', {}, line.meta.summary))),
-        h('ol', { class: 'ag-launch-stations ag-lb-plan' }, steps.map((step, i) => h('li', { style: { '--i': i } },
+        h('ol', { class: 'ag-launch-stations ag-lb-plan' }, [...steps.map((step, i) => h('li', { style: { '--i': i } },
           h('span', { class: 'ag-launch-num' }, String(i + 1)),
           h('div', { class: 'ag-launch-st' },
             h('div', { class: 'ag-launch-st-top' }, h('span', { class: 'ag-wstep-code' }, step.code), h('strong', {}, step.name)),
             h('small', {}, step.does),
-            h('div', { class: 'ag-launch-tags' }, h('span', {}, TYPICAL[step.key === 'product' || step.key === 'line' ? step.key : 'station']))))))),
+            h('div', { class: 'ag-launch-tags' }, h('span', {}, TYPICAL[step.key === 'product' || step.key === 'line' ? step.key : 'station']))))),
+        h('li', { class: 'ag-lb-plan-sim', style: { '--i': steps.length } },
+          h('span', { class: 'ag-launch-num' }, icon('chart-network', 13)),
+          h('div', { class: 'ag-launch-st' },
+            h('div', { class: 'ag-launch-st-top' }, h('span', { class: 'ag-wstep-code' }, 'Sim'), h('strong', {}, 'The line\'s SimPy model')),
+            h('small', {}, 'The simulation crew writes the twin\'s engine and proves it matches the specs and the 3D line'),
+            h('div', { class: 'ag-launch-tags' }, h('span', {}, sim?.mock ? 'under a minute on Mock' : 'a few minutes, after the line'))))])),
       h('aside', { class: 'ag-launch-side' },
         h('article', { class: 'ag-card ag-launch-how' },
           h('h2', {}, 'How a line is built'),
@@ -93,11 +115,17 @@ function lineLaunch(state, actions) {
             h('li', {}, h('span', {}, icon('package', 14)), h('p', {}, h('strong', {}, 'The product first.'), ' Every station imports it, so it is checked before any station is built: if it fails, the line stops there.')),
             h('li', {}, h('span', {}, icon('hammer', 14)), h('p', {}, h('strong', {}, 'Then each station.'), ' It sees the product but can\'t change it, and is checked on its own. One that fails doesn\'t stop the next.')),
             h('li', {}, h('span', {}, icon('route', 14)), h('p', {}, h('strong', {}, 'Then the line.'), ' Plain code places the stations and lays the belts from the specs, and the whole run must reach the end.')),
-            h('li', {}, h('span', {}, icon('scan-eye', 14)), h('p', {}, h('strong', {}, 'Each one looked at.'), ' The visual reviewer judges each station right after its build, and the whole line at the end, above all that nothing passes through anything or floats; the fixer mends what it finds.')))),
+            h('li', {}, h('span', {}, icon('scan-eye', 14)), h('p', {}, h('strong', {}, 'Each one looked at.'), ' The visual reviewer judges each station right after its build, and the whole line at the end, above all that nothing passes through anything or floats; the fixer mends what it finds.')),
+            h('li', {}, h('span', {}, icon('chart-network', 14)), h('p', {}, h('strong', {}, 'Then the simulation.'), ' The Sim modeller writes the line\'s SimPy model; plain code runs it five times, one of them a whole shift with its break, and checks every event against the specs and the 3D line\'s own run; the Sim fixer mends what it finds, at most twice.')))),
         h('article', { class: 'ag-card ag-lb-who' },
           h('div', { class: 'ag-launch-bot' }, botHead('scene')),
           h('div', {}, h('strong', {}, 'Builder'), h('small', {}, 'Claude Code in its sandbox, one step at a time')),
           builder && h('span', { class: `ag-chip ${builder.mock ? 'is-warn' : 'is-quiet'}` }, builder.text),
+          h('a', { class: 'ag-link', href: '#/crew' }, 'Change', icon('arrow-right', 14))),
+        sim && h('article', { class: 'ag-card ag-lb-who' },
+          h('div', { class: 'ag-launch-bot' }, botHead('simulation')),
+          h('div', {}, h('strong', {}, 'Simulation crew'), h('small', {}, sim.mock ? 'Mock: a saved, team-made model of the toy car line, checked for real' : 'Sim modeller and Sim fixer in the sandbox; the model runs with no network')),
+          h('span', { class: `ag-chip ${sim.mock ? 'is-warn' : 'is-quiet'}` }, sim.text),
           h('a', { class: 'ag-link', href: '#/crew' }, 'Change', icon('arrow-right', 14))))));
 }
 
@@ -161,12 +189,11 @@ function fill(parts, state, actions) {
       : record.finishedAt && h('span', { class: 'ag-clock' }, mmss(Date.parse(record.finishedAt) - since(record.startedAt))),
   ].filter(Boolean));
 
-  const lineStep = rows.at(-1);
   parts.buttons.replaceChildren(...[
     running && h('button', { type: 'button', class: 'ag-btn is-ghost', disabled: state.sending, onclick: actions.buildStop }, icon('circle-stop', 16), 'Stop the build'),
     !running && h('button', { type: 'button', class: 'ag-btn is-ghost', disabled: state.busy, onclick: actions.reset }, icon('plus', 16), 'New build'),
     !running && record.status !== 'passed' && h('button', { type: 'button', class: 'ag-btn', disabled: state.busy, title: record.runsOn === 'mock' ? 'Replay the build again' : 'Build the product and every station again, from the start: a new paid run', onclick: () => rebuild(record, actions) }, icon('refresh-ccw', 16), 'Build again'),
-    !running && lineStep?.status === 'passed' && h('a', { class: 'ag-btn is-primary', href: `/?scene=${encodeURIComponent(record.station)}` }, icon('box', 16), 'Open the line in the twin'),
+    !running && lineSimAgain(record) && h('button', { type: 'button', class: 'ag-btn', disabled: state.busy, title: 'The simulation crew writes and checks the line\'s SimPy model again', onclick: () => simAgain(record, actions) }, icon('chart-network', 16), 'Model again'),
   ].filter(Boolean));
 
   parts.steps.replaceChildren(...rows.map((row, i) => h('li', { class: `is-${row.status === 'running' || row.reviewed?.status === 'running' ? 'writing' : row.status === 'passed' ? 'done' : row.status}`, style: { '--i': i } },
@@ -183,7 +210,8 @@ function fill(parts, state, actions) {
       row.reviewed && h('span', { class: `ag-wstep-now ag-lb-reviewed is-${REVIEW_TONE[row.reviewed.status]}` }, icon(REVIEW_ICON[row.reviewed.status], 12), row.reviewed.text),
       // A failed or stopped step can run again on its own (D44): the line check free, a Builder step paid.
       lineRetryable(record, row.key) && retryButton(record, row, state, actions),
-      lineReviewable(record, row.key) && reviewAgainButton(record, row, state, actions)))));
+      lineReviewable(record, row.key) && reviewAgainButton(record, row, state, actions)))),
+  ...[simRow(record, rows.length)].filter(Boolean));
 
   const spent = record.costUsd ?? 0;
   parts.foot.replaceChildren(...[
@@ -192,11 +220,129 @@ function fill(parts, state, actions) {
     h('span', {}, icon('cpu', 13), record.runsOn === 'mock' ? 'a saved build (Mock)' : `${MODEL_NAME[record.model] ?? record.model}, one sandbox run per step`),
   ]);
 
-  parts.main.replaceChildren(running && now.active ? (now.reviewing ? reviewingCard(now, record) : activeCard(now, record)) : lineCard(record, rows));
+  parts.main.replaceChildren(...(now.simulating ? [simActiveCard(record)]
+    : running && now.active ? [now.reviewing ? reviewingCard(now, record) : activeCard(now, record)]
+      : [lineCard(record, rows), simCard(record)]).filter(Boolean));
   // The finished steps' own results, newest first; open ones stay open across updates.
   const open = new Set([...parts.results.querySelectorAll('details[open]')].map((el) => el.dataset.key));
   const finished = rows.filter((row) => ['passed', 'failed'].includes(row.status) && row.key !== 'line');
   parts.results.replaceChildren(...(finished.length ? [h('h2', { class: 'ag-lb-results-head' }, icon('layers', 16), 'Each step')] : []), ...finished.map((row) => stepCard(row, open.has(row.key), record)));
+}
+
+/** The simulation's row under the steps: waiting, at work, or what it came to. */
+function simRow(record, i) {
+  const sim = record.sim;
+  const outcome = simOutcome(sim);
+  if (!outcome) return null;
+  const at = sim.status === 'running';
+  const since = Date.parse(sim.startedAt ?? '') || Date.now();
+  const took = sim.startedAt && sim.finishedAt ? mmss(Date.parse(sim.finishedAt) - since) : null;
+  const done = sim.status === 'accepted';
+  return h('li', { class: `ag-lb-simrow is-${at ? 'writing' : done ? 'done' : sim.status === 'needsAttention' || sim.status === 'failed' ? 'failed' : sim.status === 'waiting' ? 'waiting' : sim.status}`, style: { '--i': i } },
+    h('span', { class: 'ag-wstep-mark' }, at ? h('i', { class: 'ag-wspin' }) : done ? icon('check', 14) : icon('chart-network', 13)),
+    h('div', { class: 'ag-wstep-body' },
+      h('div', { class: 'ag-wstep-top' },
+        h('span', { class: 'ag-wstep-code' }, 'Sim'),
+        h('strong', {}, 'The line\'s SimPy model'),
+        took ? h('time', {}, took) : at ? h('time', { class: 'is-live', 'data-since': String(since) }, mmss(Date.now() - since)) : null),
+      h('small', {}, 'The simulation crew: Sim modeller → Sim validator → Sim fixer'),
+      sim.status !== 'waiting' && h('span', { class: `ag-wstep-now is-${SIM_TONE[sim.status]}` }, icon(SIM_ICON[sim.status], 12), outcome.text)));
+}
+
+/** The simulation at work: its phases, the rounds so far, the last line of the 3D run. */
+function simActiveCard(record) {
+  const sim = record.sim;
+  const at = SIM_PHASES.findIndex(([phase]) => phase === sim.phase);
+  const name = { sonnet: 'Sonnet', opus: 'Opus', haiku: 'Haiku' };
+  return h('div', { class: 'ag-lb-reviewing' },
+    h('article', { class: 'ag-card ag-building ag-lb-active ag-lb-simlive', 'aria-busy': 'true', 'aria-live': 'polite' },
+      h('div', { class: 'ag-building-top' },
+        h('div', { class: 'ag-building-bot' }, botHead('simulation')),
+        h('div', { class: 'ag-building-title' },
+          h('span', { class: 'ag-building-sub' }, sim.runsOn === 'mock' ? `Replaying the saved set ${sim.mock ?? ''} (team-made); every check is real` : `${name[sim.modeller] ?? sim.modeller} models, ${name[sim.fixer] ?? sim.fixer} fixes`),
+          h('h2', {}, 'Modelling the line in SimPy'),
+          h('p', { class: 'ag-building-now' }, simOutcome(sim).text))),
+      h('div', { class: 'ag-building-body' },
+        h('ol', { class: 'ag-build-steps' }, SIM_PHASES.map(([phase, ic, title, line], i) => {
+          const fixing = phase === 'fixing';
+          const state = fixing ? (sim.phase === 'fixing' ? 'is-now' : sim.rounds.length > 1 ? 'is-done' : '')
+            : i < at || (phase === 'validating' && sim.phase === 'fixing') ? 'is-done' : i === at ? 'is-now' : '';
+          return h('li', { class: state, style: { '--i': i } },
+            h('span', { class: 'ag-reading-mark' }, icon(state === 'is-done' ? 'check' : ic, state === 'is-done' ? 14 : 15)),
+            h('div', {}, h('strong', {}, title), h('small', {}, line)));
+        })))),
+    ...[...(sim.rounds ?? [])].reverse().map((round) => simRoundCard(round)));
+}
+
+/** One round of the loop: who wrote the model, what the validator found, the notes. */
+function simRoundCard(round, open = true) {
+  const who = round.role === 'simModeller' ? 'The Sim modeller wrote model.py' : `The Sim fixer corrected it (fix round ${round.n})`;
+  return h('details', { class: `ag-card ag-lb-step ag-lb-simround is-${round.ok ? 'passed' : 'failed'}`, open },
+    h('summary', {},
+      h('span', { class: 'ag-wstep-code' }, `Round ${round.n}`),
+      h('strong', {}, who),
+      h('span', { class: `ag-verdict is-${round.ok ? 'pass' : 'fail'}` }, round.ok ? 'Accepted' : `${round.problems.length} problem${round.problems.length === 1 ? '' : 's'}`),
+      round.costUsd > 0 && h('small', {}, money(round.costUsd)),
+      icon('chevron-down', 16)),
+    round.problems.length > 0 && h('ul', { class: 'ag-findings' }, round.problems.map((p) => h('li', { class: 'is-error' }, icon('circle-alert', 13), h('span', {}, h('code', {}, p.check), ` ${p.where === p.check ? '' : `${p.where}: `}${p.message}`)))),
+    round.notes.length > 0 && h('ul', { class: 'ag-lb-simnotes' }, round.notes.map((note) => h('li', {}, note))));
+}
+
+/** "Model again": the simulation once more; on a model it is a paid run, asked first. */
+function simAgain(record, actions) {
+  const sim = record.sim ?? {};
+  if (sim.runsOn !== 'mock') {
+    const spent = (sim.costUsd ?? 0) + (sim.earlierCostUsd ?? 0);
+    const ask = `Model the line again? The Sim modeller writes a new model.py and the Sim fixer corrects it if the Sim validator finds problems (at most 2 rounds), paid.${spent ? ` The simulation so far cost $${spent.toFixed(2)}.` : ''}`;
+    if (!window.confirm(ask)) return;
+  }
+  actions.simAgain();
+}
+
+/** The simulation's card under the line's: what it came to, one shift's output, SimPy against 3D, the model. */
+function simCard(record) {
+  const sim = record.sim;
+  const outcome = simOutcome(sim);
+  if (!outcome || sim.status === 'waiting') return null;
+  const ok = sim.status === 'accepted';
+  const runs = sim.validation?.runs ?? {};
+  const nominal = runs.nominal;
+  const shift = outcome.shift;
+  const target = shift?.target;
+  const code = (id) => sim.params?.stations?.find((st) => st.id === id)?.code ?? id ?? 'none';
+  const secs = (value) => `${Math.round(value * 10) / 10} s`;
+  const facts = [
+    shift && ['One shift (seed 7)', `${shift.out.toLocaleString()} good units out in ${shift.hours} h, ${shift.rejected} rejected${target ? `: ${shift.out >= target ? 'meets' : 'below'} the target of ${target.toLocaleString()} (assumed)` : ''}`],
+    nominal && ['Nominal run, SimPy', `${nominal.exited} out in ${secs(nominal.makespan)}${sim.twin?.recorded ? `; the 3D line took ${secs(sim.twin.makespan)}` : ''}`],
+    runs['seed A'] && ['A run with variation', `${runs['seed A'].exited} out, ${runs['seed A'].rejected} rejected in ${secs(runs['seed A'].makespan)}; bottleneck ${code(runs['seed A'].bottleneck)}`],
+    sim.params && ['The stations\' ideal cycles', sim.params.stations.map((st) => `${st.code} ${st.idealCycle} s`).join(' · ')],
+  ].filter(Boolean);
+  const mock = sim.runsOn === 'mock';
+  return h('article', { class: `ag-card ag-result-full ag-lb-sim${ok ? ' is-ok' : ''}` },
+    h('div', { class: 'ag-result' },
+      h('span', { class: 'ag-result-mark' }, icon(SIM_ICON[sim.status], 22)),
+      h('div', {},
+        h('h2', {}, ok ? 'The line has a SimPy model that matches it' : sim.status === 'needsAttention' ? 'The SimPy model needs attention' : 'The line wasn\'t modelled'),
+        h('p', {}, outcome.text, outcome.rounds ? `. ${outcome.rounds} round${outcome.rounds === 1 ? '' : 's'}${sim.costUsd > 0 ? `, ${money(sim.costUsd)}` : ''}.` : '.'),
+        mock && h('p', { class: 'ag-muted' }, `Mock: the saved set "${sim.mock}" gives team-made answers (not a recorded Claude run); the Sim validator, the runs and the comparison with the 3D line are real.`))),
+    facts.length > 0 && h('dl', { class: 'ag-facts ag-lb-simfacts' }, facts.flatMap(([term, value]) => [h('dt', {}, term), h('dd', {}, value)])),
+    sim.status === 'needsAttention' && outcome.problems.length > 0 && h('ul', { class: 'ag-findings' }, outcome.problems.map((p) => h('li', { class: 'is-error' }, icon('circle-alert', 13), `${p.check} · ${p.where}: ${p.message}`))),
+    h('div', { class: 'ag-lb-simmore' },
+      outcome.conformance && h('details', { class: 'ag-station-notes' },
+        h('summary', {}, icon('git-compare-arrows', 14), `SimPy against the 3D line: ${outcome.conformance.filter((row) => row.ok).length} of ${outcome.conformance.length} within 2 % or 0.6 s`),
+        h('table', { class: 'ag-diff' },
+          h('thead', {}, h('tr', {}, h('th', {}, ''), h('th', {}, 'Measure'), h('th', {}, 'SimPy'), h('th', {}, '3D'))),
+          h('tbody', {}, outcome.conformance.map((row) => h('tr', { class: row.ok ? '' : 'is-fail' }, h('td', {}, h('span', { class: `ag-verdict is-${row.ok ? 'pass' : 'fail'}` }, row.ok ? 'ok' : 'off')), h('td', {}, row.measure), h('td', {}, String(row.simpy)), h('td', {}, String(row.twin))))))),
+      outcome.warnings.length > 0 && h('details', { class: 'ag-station-notes' },
+        h('summary', {}, icon('info', 14), `${outcome.warnings.length} warning${outcome.warnings.length === 1 ? '' : 's'} from the Sim validator`),
+        h('ul', { class: 'ag-findings' }, outcome.warnings.map((p) => h('li', {}, icon('info', 13), `${p.check} · ${p.where}: ${p.message}`)))),
+      (sim.rounds ?? []).length > 0 && h('details', { class: 'ag-station-notes' },
+        h('summary', {}, icon('list-checks', 14), `The ${sim.rounds.length} round${sim.rounds.length === 1 ? '' : 's'}: what the validator found and what the crew noted`),
+        h('div', { class: 'ag-lb-review-rounds' }, sim.rounds.map((round) => simRoundCard(round, false)))),
+      sim.model && h('details', { class: 'ag-station-notes' },
+        h('summary', {}, icon('code-xml', 14), 'model.py, the model the validator accepted last'),
+        h('pre', { class: 'ag-json ag-notes-text' }, sim.model)),
+      (sim.folder || sim.saved) && h('p', { class: 'ag-muted ag-lb-run' }, icon('folder', 12), h('code', {}, sim.saved ?? sim.folder), sim.saved ? ' (npm run sim finds it here)' : mock ? ' (Mock writes nothing beside the line)' : '')));
 }
 
 /** "Try again" on a failed step's row; a paid try (a Builder run) is asked about first. */

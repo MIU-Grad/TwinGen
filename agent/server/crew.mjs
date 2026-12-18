@@ -141,28 +141,88 @@ export const ROLES = [
     built: true,
     local: true,
   },
+  // The simulation crew (D46, SimPlan.md batches 5–6): after the line passes, it writes the line's
+  // SimPy model and checks it. The modeller and the fixer are provisional: Sonnet is their default
+  // until the simulation benchmark has run them (batch 5 tests them on Mock only), and their cost
+  // is an estimate from the size of their messages, not a measured one.
+  {
+    id: 'simModeller',
+    group: 'simulation',
+    name: 'Sim modeller',
+    job: 'Writes the line’s SimPy model (model.py on the twinsim library) from the specs and params.json.',
+    built: true,
+    effort: true,
+    provisional: true,
+    default: 'sonnet',
+    tested: {
+      sonnet: { result: 'Provisional: not benchmarked yet (Mock runs only)', cost: 'about $0.15–0.30 a line (estimate)', perStation: 0.08 },
+    },
+    untested: ['opus', 'haiku'],
+    source: 'D46, section 27',
+  },
+  {
+    id: 'simValidator',
+    group: 'simulation',
+    name: 'Sim validator',
+    job: 'Plain code: lints the model, runs it five times (one a shift) and checks every log against the specs and the 3D line. No AI.',
+    built: true,
+    local: true,
+  },
+  {
+    id: 'simFixer',
+    group: 'simulation',
+    name: 'Sim fixer',
+    job: 'Corrects the model from the Sim validator’s problems, at most two rounds.',
+    built: true,
+    effort: true,
+    provisional: true,
+    default: 'sonnet',
+    tested: {
+      sonnet: { result: 'Provisional: not benchmarked yet (Mock runs only)', cost: 'about $0.10–0.25 a fix round (estimate)', perStation: 0.03 },
+    },
+    untested: ['opus'],
+    source: 'D46, section 27',
+  },
+  {
+    id: 'analyst',
+    group: 'simulation',
+    name: 'Analyst',
+    job: 'Plans an experiment for your question (you approve it), then explains the results; a number check rejects any number code didn’t compute.',
+    built: true,
+    effort: true,
+    provisional: true,
+    default: 'sonnet',
+    tested: {
+      sonnet: { result: 'Provisional: not benchmarked yet (Mock runs only)', cost: 'about $0.05–0.15 a question (estimate)', perStation: 0.03 },
+    },
+    untested: ['opus', 'haiku'],
+    source: 'D48, section 27',
+  },
 ];
 
 export const MODEL_ROLES = ROLES.filter((role) => role.built && !role.local);
+
+/** The roles added after crews were first saved (batches 5 and 6): a saved crew may not name them. */
+const ADDED_LATER = ['simModeller', 'simFixer', 'analyst'];
 
 export const PRESETS = [
   {
     id: 'balanced',
     name: 'Balanced',
-    detail: 'The recommended defaults: Sonnet everywhere, Opus for the visual reviewer (D29, D32).',
-    models: { clarifier: 'sonnet', specWriter: 'sonnet', builder: 'sonnet', fixer: 'sonnet', partEditor: 'sonnet', reviewer: 'opus' },
+    detail: 'The recommended defaults: Sonnet everywhere, Opus for the visual reviewer (D29, D32); the simulation crew on Sonnet.',
+    models: { clarifier: 'sonnet', specWriter: 'sonnet', builder: 'sonnet', fixer: 'sonnet', partEditor: 'sonnet', reviewer: 'opus', simModeller: 'sonnet', simFixer: 'sonnet', analyst: 'sonnet' },
   },
   {
     id: 'quality',
     name: 'Best quality',
     detail: 'Opus wherever the benchmark has tested it; Sonnet where it is the only tested model.',
-    models: { clarifier: 'opus', specWriter: 'sonnet', builder: 'opus', fixer: 'sonnet', partEditor: 'sonnet', reviewer: 'opus' },
+    models: { clarifier: 'opus', specWriter: 'sonnet', builder: 'opus', fixer: 'sonnet', partEditor: 'sonnet', reviewer: 'opus', simModeller: 'sonnet', simFixer: 'sonnet', analyst: 'sonnet' },
   },
   {
     id: 'budget',
     name: 'Budget',
     detail: 'The cheapest tested model in each role: Haiku asks the questions, Sonnet reviews.',
-    models: { clarifier: 'haiku', specWriter: 'sonnet', builder: 'sonnet', fixer: 'sonnet', partEditor: 'sonnet', reviewer: 'sonnet' },
+    models: { clarifier: 'haiku', specWriter: 'sonnet', builder: 'sonnet', fixer: 'sonnet', partEditor: 'sonnet', reviewer: 'sonnet', simModeller: 'sonnet', simFixer: 'sonnet', analyst: 'sonnet' },
   },
 ];
 
@@ -200,6 +260,13 @@ export function validateCrew(input, { mockSets = {} } = {}) {
       if (given.mock === null || sets.some((set) => set.id === given.mock)) target.mock = given.mock;
       else problems.push(`${role.name}: no saved run "${given.mock}".`);
     }
+  }
+  // A whole crew saved before the simulation crew existed (it names every other role) and all on
+  // Mock: the simulation crew goes on Mock too, so a Mock crew never makes a paid call it wasn't
+  // set up for.
+  const older = MODEL_ROLES.filter((role) => !ADDED_LATER.includes(role.id));
+  if (older.every((role) => roles[role.id] && crew.roles[role.id].runsOn === 'mock')) {
+    MODEL_ROLES.filter((role) => ADDED_LATER.includes(role.id) && !roles[role.id]).forEach((role) => { crew.roles[role.id].runsOn = 'mock'; });
   }
   crew.advanced = Boolean(input?.advanced);
   return { crew, problems };
