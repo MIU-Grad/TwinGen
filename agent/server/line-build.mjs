@@ -43,6 +43,20 @@
  * Builder transcript at speed, then its real result; the twin opens that saved line. It has no
  * saved review yet, so its reviews are skipped.
  *
+ * The simulation (simulation crew, batch 5; D46, section 27): once the line step has passed (and
+ * its review is over), the build models the line, live and on Mock alike, before it finishes:
+ *   params   the program builds params.json from line.json and the approved specs (agent/sim/params.mjs)
+ *   3D run   npm run sim -- <line> --record-3d: the 3D line, headless, records its own run, the
+ *            run the Sim validator compares the model's nominal run with
+ *   model    the Sim modeller writes model.py; the Sim validator (plain code) lints it and runs it
+ *            five times, one a shift; the Sim fixer corrects it from the problems, at most 2 rounds
+ *            (agent/sim/modeller.mjs). A model the agents wrote runs in the no-network sandbox; a
+ *            Mock's saved (team-made) model on this computer.
+ * Everything goes to agent/builds/<id>/sim/; an accepted live model also to
+ * src/station/generated/<line>/sim/ (npm run sim finds it there). Mock writes nothing beside the
+ * line. The simulation is not one of the steps: it is record.sim, and its outcome doesn't change
+ * whether the line passed. "Model again" (simStart, simAgain) runs it once more on its own.
+ *
  * The record (build.build, kind 'line'): status, startedAt, finishedAt, line (its folder name),
  * steps [{ key, code, name, does, status (waiting, running, passed, failed, skipped, stopped),
  * startedAt, finishedAt, run, costUsd, minutes, result, events, review }], now (the running step's
@@ -51,14 +65,22 @@
  * skipped). A step's review, like a station build's: { status (running, accepted, handedOver,
  * failed, stopped, skipped), why, runsOn, reviewer, fixer, their efforts, loop, rounds, end,
  * costUsd, earlierCostUsd, startedAt, finishedAt }.
+ * record.sim: { status (waiting, running, accepted, needsAttention, failed, skipped, stopped), why,
+ * on, runsOn, modeller, modellerEffort, fixer, fixerEffort, mock, phase (params, recording,
+ * modelling, validating, fixing), round, rounds (agent/sim/modeller.mjs), params (the stations'
+ * ideal cycles, run size, shift and target), twin (the 3D run it was compared with), model, notes,
+ * validation, folder, saved, costUsd, earlierCostUsd, tries, startedAt, finishedAt }.
  */
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { expectedRunSeconds, lineSlug, stationFolder, stationId, writeLineFiles, writeLineSpec } from '../line-builder/line-files.mjs';
 import { writeStationReview, writeWholeLineReview } from '../line-builder/line-review.mjs';
-import { mockSet, wait } from './mock.mjs';
+import { modelAndValidate } from '../sim/modeller.mjs';
+import { buildParams, idealCycle, loadLine } from '../sim/params.mjs';
+import { fixerPrompt, modellerPrompt } from '../sim/prompt.mjs';
+import { mockSet, mockSets, mockSimCalls, wait } from './mock.mjs';
 import { readSummary } from './records.mjs';
-import { REPO } from './sandbox.mjs';
+import { REPO, sandboxCall } from './sandbox.mjs';
 
 const GENERATED = path.join(REPO, 'src/station/generated');
 const rel = (file) => path.relative(REPO, file);
@@ -109,6 +131,28 @@ export function reviewSettings(builder, reviewer, fixer) {
         : null;
   return { on: !why, why, runsOn: reviewer?.runsOn ?? null, reviewer: reviewer?.model ?? null, reviewerEffort: reviewer?.effort ?? null, fixer: fixer?.model ?? null, fixerEffort: fixer?.effort ?? null };
 }
+
+/**
+ * What a line build's simulation runs on, from the crew's Sim modeller and Sim fixer
+ * (pipeline.config): { on, why, runsOn, modeller, modellerEffort, fixer, fixerEffort, mock }.
+ * Both on Mock or both on a model: a saved set holds the answers of both.
+ */
+export function simSettings(modeller, fixer) {
+  const mock = modeller?.runsOn === 'mock';
+  const why = !modeller || !fixer ? 'no Sim modeller or Sim fixer is chosen.'
+    : mock !== (fixer.runsOn === 'mock') ? 'the Sim modeller and the Sim fixer must both be on Mock, or both on a model.'
+      : null;
+  return { on: !why, why, runsOn: modeller?.runsOn ?? null, modeller: modeller?.model ?? null, modellerEffort: modeller?.effort ?? null, fixer: fixer?.model ?? null, fixerEffort: fixer?.effort ?? null, mock: mock ? modeller.mock ?? null : null };
+}
+
+/** A simulation that hasn't run yet. */
+const simWaiting = (settings, before = null) => ({
+  ...settings, status: 'waiting', phase: null, round: null, rounds: [], params: null, twin: null, model: null, notes: [], validation: null,
+  folder: null, saved: null, costUsd: 0, earlierCostUsd: (before?.costUsd ?? 0) + (before?.earlierCostUsd ?? 0), tries: before?.tries ?? 0, startedAt: null, finishedAt: null,
+});
+
+/** The simulation's whole cost, its earlier tries included. */
+const simCost = (sim) => (sim?.costUsd ?? 0) + (sim?.earlierCostUsd ?? 0);
 
 export class LineBuild {
   /**
@@ -264,7 +308,34 @@ export class LineBuild {
       costUsd: 0,
       result: null,
       reviews: reviewSettings(config, crew.reviewer, crew.fixer),
+      sim: simWaiting(simSettings(crew.simModeller, crew.simFixer)),
     };
+  }
+
+  /**
+   * Why the line can't be modelled again now, or null: a line build that has ended, whose line
+   * passed its check, with the Sim modeller and fixer chosen (`settings`: simSettings now).
+   */
+  static simRefusal(build, settings) {
+    const record = build.build;
+    if (build.spec?.kind !== 'line' || record?.kind !== 'line') return 'Only a line build has a simulation.';
+    if (record.status === 'running') return 'The build is still running.';
+    if (record.steps.at(-1).status !== 'passed') return 'The line hasn\'t passed its check: there is no line to model yet.';
+    if (!settings.on) return `${settings.why[0].toUpperCase()}${settings.why.slice(1)}`;
+    return null;
+  }
+
+  /** Readies the record for Model again: the build runs again, the simulation alone. */
+  static simStart(build, settings) {
+    const record = build.build;
+    Object.assign(record, { status: 'running', finishedAt: null, retry: { key: 'sim', plan: [], at: new Date().toISOString() } });
+    record.sim = simWaiting(settings, record.sim);
+  }
+
+  /** Model again: the simulation, then the build finishes as before. */
+  async simAgain() {
+    if (!(await this.simulate())) return;
+    this.finish();
   }
 
   get stopped() {
@@ -291,7 +362,7 @@ export class LineBuild {
 
   /** The build's cost: every step's builds and reviews, earlier tries included. */
   total() {
-    this.record.costUsd = this.record.steps.reduce((sum, item) => sum + (item.costUsd ?? 0) + (item.earlierCostUsd ?? 0) + reviewCost(item.review), 0);
+    this.record.costUsd = this.record.steps.reduce((sum, item) => sum + (item.costUsd ?? 0) + (item.earlierCostUsd ?? 0) + reviewCost(item.review), 0) + simCost(this.record.sim);
   }
 
   /** The steps after `index` that never ran. */
@@ -338,6 +409,8 @@ export class LineBuild {
       // A station or the line that passed is reviewed right away (a failed one goes to Try again).
       if (kind !== 'product' && step.status === 'passed' && !(await this.reviewStep(step))) return;
     }
+    // A line that passed is modelled before the build ends (a try that rebuilt it, again).
+    if (indices.includes(record.steps.length - 1) && !(await this.simulate())) return;
     this.finish();
   }
 
@@ -587,7 +660,132 @@ export class LineBuild {
       });
     }
     this.pipeline.ledger(this.build, { role: 'builder', what: 'line build (replay)', model: `mock:${entry.id}`, runsOn: 'mock', costUsd: 0 });
+    // The simulation runs for real on the saved line (its own saved set when it is on Mock).
+    if (!(await this.simulate())) return undefined;
     return this.finish();
+  }
+
+  // ---- The simulation (simulation crew, batch 5) ---------------------------------------------
+
+  /**
+   * Models the line (the record's header comment): params.json, the 3D line's own run, then the
+   * Sim modeller → Sim validator → Sim fixer loop. Fills record.sim. False when the user stopped
+   * it (the record is then finished as stopped).
+   */
+  async simulate() {
+    const { record, build } = this;
+    // A simulation that ran before (a try that rebuilt the line) starts again, keeping its cost.
+    const before = record.sim;
+    const sim = before?.status === 'waiting' ? before : simWaiting(before ?? simSettings(null, null), before);
+    record.sim = sim;
+    const skip = (why) => {
+      Object.assign(sim, { status: 'skipped', why, finishedAt: new Date().toISOString() });
+      this.pipeline.publish(build);
+      return true;
+    };
+    if (record.steps.at(-1).status !== 'passed') return skip('The line didn\'t pass its check, so there is no line to model yet.');
+    if (!sim.on) return skip(`${sim.why[0].toUpperCase()}${sim.why.slice(1)}`);
+    const onMock = sim.runsOn === 'mock';
+    if (onMock && !(mockSets().simModeller ?? []).some((set) => set.line === record.line)) {
+      return skip(`There is no saved simulation of the line "${record.line}": the saved ones are of the toy car line. Put the Sim modeller and fixer on a model to model this line.`);
+    }
+    Object.assign(sim, { status: 'running', why: null, phase: 'params', tries: sim.tries + 1, startedAt: new Date().toISOString() });
+    Object.assign(record, { now: null, events: [], lines: [], run: null });
+    const folder = path.join(this.pipeline.store.folder(build.id), 'sim');
+    sim.folder = rel(folder);
+    const lineFolder = path.join(this.generated, record.line);
+    try {
+      // 1. params.json, from line.json and the approved specs.
+      this.pipeline.progress(build, 'Simulation: writing params.json from line.json and the approved specs.');
+      this.pipeline.publish(build);
+      const { lineJson, lineSpec, stationSpecs } = loadLine(lineFolder);
+      const params = buildParams({ lineJson, stationSpecs });
+      sim.params = {
+        runSize: params.runSize,
+        stations: params.stations.map((station) => ({ id: station.id, code: station.code, name: station.name, idealCycle: idealCycle(station), breakdowns: station.breakdowns.length, scrapRate: station.scrapRate })),
+        belts: params.belts.length,
+        shift: params.operations.shift,
+        target: params.operations.target,
+      };
+
+      // 2. The 3D line's own run, to compare the model's nominal run with.
+      sim.phase = 'recording';
+      this.pipeline.progress(build, 'Simulation: the 3D line runs once headless and records what it did.');
+      this.pipeline.publish(build);
+      mkdirSync(folder, { recursive: true });
+      const twinFile = path.join(folder, 'twin-nominal.log.json');
+      const code = await this.pipeline.spawnScript(build, 'build', [
+        '-c', 'exec node --no-warnings --import ./agent/spec-writer/register-json.mjs scripts/sim.mjs "$@"', 'sim',
+        record.line, '--record-3d', '--twin-out', twinFile,
+      ], { ...process.env }, () => {});
+      if (this.stopped) return this.simStopped();
+      const twinLog = code === 0 ? readJson(twinFile) : null;
+      sim.twin = twinLog
+        ? { recorded: true, makespan: twinLog.summary?.makespan ?? null, exited: twinLog.summary?.exited ?? null, events: twinLog.events.length }
+        : { recorded: false, why: `The 3D line couldn't record its run: ${record.lines.at(-1) ?? `npm run sim exited ${code}`}` };
+
+      // 3. The modeller, the validator and the fixer.
+      const calls = onMock ? mockSimCalls({ setId: sim.mock, line: record.line, pace: this.pace }) : null;
+      if (calls) sim.mock = calls.setId;
+      const live = (model, effort, system) => sandboxCall({ pool: this.pipeline.pool, buildId: build.id, model, system, effort, onPreparing: this.pipeline.preparing(build) });
+      const write = calls ? calls.write : live(sim.modeller, sim.modellerEffort, modellerPrompt());
+      const fix = calls ? calls.fix : live(sim.fixer, sim.fixerEffort, fixerPrompt());
+      const who = (role) => (role === 'simModeller' ? 'the Sim modeller' : 'the Sim fixer');
+      const result = await modelAndValidate({
+        write, fix, lineSpec, stationSpecs, params, twinLog, folder,
+        mode: onMock ? 'local' : 'sandbox',
+        stopped: () => this.stopped,
+        onRound: ({ n, role, phase, round }) => {
+          sim.round = n;
+          if (phase === 'asking') {
+            sim.phase = role === 'simModeller' ? 'modelling' : 'fixing';
+            this.pipeline.progress(build, `Simulation: ${who(role)} is ${role === 'simModeller' ? 'writing model.py' : `correcting model.py (fix round ${n} of 2)`}.`);
+          } else if (phase === 'validating') {
+            sim.phase = 'validating';
+            this.pipeline.progress(build, 'Simulation: the Sim validator lints model.py and runs it five times (one a shift).');
+          } else {
+            sim.rounds.push(round);
+            sim.costUsd += round.costUsd;
+            this.total();
+            this.pipeline.ledger(build, {
+              role, what: role === 'simModeller' ? `model ${record.line}` : `fix the model of ${record.line} (round ${n} of 2)`, model: onMock ? `mock:${sim.mock}` : role === 'simModeller' ? sim.modeller : sim.fixer,
+              effort: onMock ? null : role === 'simModeller' ? sim.modellerEffort : sim.fixerEffort, runsOn: sim.runsOn, costUsd: round.costUsd, ms: round.ms,
+            });
+          }
+          this.pipeline.publish(build);
+        },
+      });
+      if (result.status === 'stopped' || this.stopped) return this.simStopped();
+      Object.assign(sim, { status: result.status, model: result.model, notes: result.notes, validation: result.validation, phase: null });
+      if (result.status === 'needsAttention') sim.why = `The Sim validator still finds ${result.validation.problems.length} problem${result.validation.problems.length === 1 ? '' : 's'} after ${result.rounds.length - 1} fix round${result.rounds.length === 2 ? '' : 's'}.`;
+      // 4. An accepted model the agents wrote goes beside the line (a Mock's saved one doesn't).
+      if (result.status === 'accepted' && !onMock) sim.saved = this.saveModel(folder, lineFolder);
+    } catch (error) {
+      Object.assign(sim, { status: 'failed', why: `The simulation stopped with an error: ${error.message}` });
+    }
+    Object.assign(sim, { phase: null, finishedAt: new Date().toISOString() });
+    this.total();
+    this.pipeline.publish(build);
+    return true;
+  }
+
+  /** Stopped by the user during the simulation: the build finishes as stopped. */
+  simStopped() {
+    Object.assign(this.record.sim, { status: 'stopped', phase: null, finishedAt: new Date().toISOString() });
+    this.total();
+    this.finish();
+    this.pipeline.publish(this.build);
+    return false;
+  }
+
+  /** The accepted model's files, copied into src/station/generated/<line>/sim/. */
+  saveModel(folder, lineFolder) {
+    const to = path.join(lineFolder, 'sim');
+    mkdirSync(to, { recursive: true });
+    ['model.py', 'params.json', 'twin-nominal.log.json', 'MODEL-NOTES.md', 'validation.json'].forEach((name) => {
+      if (existsSync(path.join(folder, name))) copyFileSync(path.join(folder, name), path.join(to, name));
+    });
+    return rel(to);
   }
 }
 

@@ -222,8 +222,7 @@ function checksCard(b) {
       h('span', { class: 'ag-result-mark' }, icon(ok ? 'shield-check' : 'triangle-alert', 22)),
       h('div', {},
         h('h2', {}, ok ? `Built, and all ${c.code.length} code criteria pass` : c.failed ? `${c.failed} of ${c.code.length} code criteria fail` : 'Built; the automatic checks found problems'),
-        h('p', {}, `${station} in src/station/generated/. ${report ? `${report.triangles?.toLocaleString() ?? '?'} triangles, ${report.meshes ?? '?'} meshes, ${report.consoleErrors} console errors.` : 'No verify report was found.'}`),
-        station && h('a', { class: 'ag-link', href: `/?scene=${encodeURIComponent(station)}` }, 'Open this station in the twin', icon('arrow-right', 14)))),
+        h('p', {}, `${station} in src/station/generated/. ${report ? `${report.triangles?.toLocaleString() ?? '?'} triangles, ${report.meshes ?? '?'} meshes, ${report.consoleErrors} console errors.` : 'No verify report was found.'}`))),
     result.shots?.length > 0 && shotStrip(result.shots.map((shot) => ({
       src: fileUrl(shot.file),
       alt: `${station} at ${shot.time} s, ${shot.cam} view`,
@@ -278,14 +277,12 @@ function reviewingView(state, actions) {
 function reviewResult(b) {
   const review = b.review;
   const accepted = review.status === 'accepted';
-  const station = review.station ?? b.build.station;
   return h('article', { class: `ag-card ag-result${accepted ? ' is-ok' : ''}` },
     h('span', { class: 'ag-result-mark' }, icon(accepted ? 'shield-check' : 'triangle-alert', 22)),
     h('div', {},
       h('h2', {}, accepted ? `The review accepts it${review.end?.fixRounds ? ` after ${review.end.fixRounds} fix round${review.end.fixRounds === 1 ? '' : 's'}` : ''}` : review.status === 'failed' ? 'The review loop stopped early' : 'Handed to you: the review still has findings'),
       h('p', {}, accepted ? 'Every criterion is judged. The station is in the twin under Scene, next to the hand-written ones.' : 'The last round’s findings are below. Fix them by hand, or build again with a changed spec.'),
-      review.runsOn === 'mock' && h('p', { class: 'ag-muted' }, h('strong', {}, 'Not this station\'s review. '), `A replay of the saved review of another station, ${review.station}, as an example: no visual reviewer or fixer ever ran on the station you built on Mock.`),
-      station && h('a', { class: 'ag-link', href: `/?scene=${encodeURIComponent(station)}` }, 'Open this station in the twin', icon('arrow-right', 14))));
+      review.runsOn === 'mock' && h('p', { class: 'ag-muted' }, h('strong', {}, 'Not this station\'s review. '), `A replay of the saved review of another station, ${review.station}, as an example: no visual reviewer or fixer ever ran on the station you built on Mock.`)));
 }
 
 /** One review round: its verdict, what failed or stayed unsure, the problems with their screenshots, the fix. */

@@ -1,0 +1,174 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://twingen.local/schemas/twinlog/v1",
+  "title": "TwinGen event log (twinlog v1)",
+  "description": "What happened on a production line, unit by unit, in time order: written by a SimPy model through twinsim's Recorder (source 'simpy') or recorded from the 3D line (source 'twin', batch 2). The 3D log player, the Sim validator and the Analyst all read it. sim/FORMAT.md explains every field.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "formatVersion", "line", "source", "scenario", "seed", "options", "runSize", "horizon", "stations", "belts", "events", "summary"],
+  "properties": {
+    "format": { "const": "twinlog" },
+    "formatVersion": { "const": 1 },
+    "line": { "type": "string", "minLength": 1 },
+    "name": { "type": "string" },
+    "source": { "enum": ["simpy", "twin"] },
+    "scenario": { "type": "string" },
+    "seed": { "type": "integer" },
+    "options": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["variability", "breakdowns", "scrap"],
+      "properties": {
+        "variability": { "type": "boolean" },
+        "breakdowns": { "type": "boolean" },
+        "scrap": { "type": "boolean" },
+        "shift": { "description": "True in shift mode: the run lasts one shift (header `shift`) instead of runSize units.", "type": "boolean" }
+      }
+    },
+    "paramsHash": { "type": ["string", "null"] },
+    "modelHash": { "type": ["string", "null"] },
+    "runSize": { "type": "integer", "minimum": 1 },
+    "horizon": { "type": "number", "exclusiveMinimum": 0 },
+    "stations": {
+      "description": "The stations in line order.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id"],
+        "properties": {
+          "id": { "type": "string" },
+          "code": { "type": ["string", "null"] },
+          "name": { "type": ["string", "null"] },
+          "label": { "description": "What the 3D line shows for the station ('ST1 Drill axle holes').", "type": "string" },
+          "stateToPhase": {
+            "description": "Which phase each of the station's step states belongs to (from its spec's process steps), so the 3D player and recorder know a running step's phase.",
+            "type": "object",
+            "additionalProperties": { "$ref": "#/$defs/phase" }
+          }
+        }
+      }
+    },
+    "belts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "from", "to", "capacity"],
+        "properties": {
+          "id": { "type": "string" },
+          "from": { "type": "string" },
+          "to": { "type": "string" },
+          "capacity": { "type": "integer", "minimum": 1 }
+        }
+      }
+    },
+    "events": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/event" }
+    },
+    "summary": {
+      "description": "Worked out from the events alone by twinsim/summary.py (null only while a log is being written).",
+      "type": ["object", "null"]
+    },
+    "shift": {
+      "description": "In shift mode only: the measured shift and its breaks, in run seconds (twinsim/shift.py). A warm-up before `start` is not measured.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["start", "end", "plannedSeconds", "breaks"],
+      "properties": {
+        "start": { "type": "number", "minimum": 0 },
+        "end": { "type": "number", "exclusiveMinimum": 0 },
+        "plannedSeconds": { "type": "number", "minimum": 0 },
+        "breaks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "start", "end"],
+            "properties": { "name": { "type": "string" }, "start": { "type": "number", "minimum": 0 }, "end": { "type": "number", "minimum": 0 } }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "time": { "type": "number", "minimum": 0 },
+    "unit": { "type": "integer", "minimum": 1 },
+    "phase": { "enum": ["intake", "work", "output"] },
+    "event": {
+      "type": "object",
+      "required": ["t", "kind"],
+      "discriminator": { "propertyName": "kind" },
+      "oneOf": [
+        { "$ref": "#/$defs/release" },
+        { "$ref": "#/$defs/wait" },
+        { "$ref": "#/$defs/arrive" },
+        { "$ref": "#/$defs/start" },
+        { "$ref": "#/$defs/finish" },
+        { "$ref": "#/$defs/block" },
+        { "$ref": "#/$defs/leave" },
+        { "$ref": "#/$defs/reject" },
+        { "$ref": "#/$defs/exit" },
+        { "$ref": "#/$defs/down" },
+        { "$ref": "#/$defs/up" }
+      ]
+    },
+    "release": {
+      "description": "A unit enters the line at its first station.",
+      "type": "object", "additionalProperties": false, "required": ["t", "kind", "station", "unit"],
+      "properties": { "t": { "$ref": "#/$defs/time" }, "kind": { "const": "release" }, "station": { "type": "string" }, "unit": { "$ref": "#/$defs/unit" } }
+    },
+    "wait": {
+      "description": "The station has nothing to take (starved) until its next arrive.",
+      "type": "object", "additionalProperties": false, "required": ["t", "kind", "station", "reason"],
+      "properties": { "t": { "$ref": "#/$defs/time" }, "kind": { "const": "wait" }, "station": { "type": "string" }, "reason": { "type": "string" } }
+    },
+    "arrive": {
+      "description": "The station takes the unit from its source: 'source' (the line's supply) or a belt id.",
+      "type": "object", "additionalProperties": false, "required": ["t", "kind", "station", "unit", "source"],
+      "properties": { "t": { "$ref": "#/$defs/time" }, "kind": { "const": "arrive" }, "station": { "type": "string" }, "unit": { "$ref": "#/$defs/unit" }, "source": { "type": "string" } }
+    },
+    "start": {
+      "description": "A phase of the station's cycle begins on the unit.",
+      "type": "object", "additionalProperties": false, "required": ["t", "kind", "station", "unit", "phase"],
+      "properties": { "t": { "$ref": "#/$defs/time" }, "kind": { "const": "start" }, "station": { "type": "string" }, "unit": { "$ref": "#/$defs/unit" }, "phase": { "$ref": "#/$defs/phase" } }
+    },
+    "finish": {
+      "description": "The phase ends.",
+      "type": "object", "additionalProperties": false, "required": ["t", "kind", "station", "unit", "phase"],
+      "properties": { "t": { "$ref": "#/$defs/time" }, "kind": { "const": "finish" }, "station": { "type": "string" }, "unit": { "$ref": "#/$defs/unit" }, "phase": { "$ref": "#/$defs/phase" } }
+    },
+    "block": {
+      "description": "The unit is done but the belt after the station has no room (blocked) until its leave.",
+      "type": "object", "additionalProperties": false, "required": ["t", "kind", "station", "unit", "belt"],
+      "properties": { "t": { "$ref": "#/$defs/time" }, "kind": { "const": "block" }, "station": { "type": "string" }, "unit": { "$ref": "#/$defs/unit" }, "belt": { "type": "string" } }
+    },
+    "leave": {
+      "description": "The unit goes onto the belt to the next station.",
+      "type": "object", "additionalProperties": false, "required": ["t", "kind", "station", "unit", "belt"],
+      "properties": { "t": { "$ref": "#/$defs/time" }, "kind": { "const": "leave" }, "station": { "type": "string" }, "unit": { "$ref": "#/$defs/unit" }, "belt": { "type": "string" } }
+    },
+    "reject": {
+      "description": "The unit leaves the line at this station (scrap, a reject bin).",
+      "type": "object", "additionalProperties": false, "required": ["t", "kind", "station", "unit", "reason"],
+      "properties": { "t": { "$ref": "#/$defs/time" }, "kind": { "const": "reject" }, "station": { "type": "string" }, "unit": { "$ref": "#/$defs/unit" }, "reason": { "type": "string" } }
+    },
+    "exit": {
+      "description": "The unit leaves the line finished, after the last station.",
+      "type": "object", "additionalProperties": false, "required": ["t", "kind", "station", "unit"],
+      "properties": { "t": { "$ref": "#/$defs/time" }, "kind": { "const": "exit" }, "station": { "type": "string" }, "unit": { "$ref": "#/$defs/unit" } }
+    },
+    "down": {
+      "description": "A breakdown stops the station until the matching up.",
+      "type": "object", "additionalProperties": false, "required": ["t", "kind", "station", "name", "resource"],
+      "properties": { "t": { "$ref": "#/$defs/time" }, "kind": { "const": "down" }, "station": { "type": "string" }, "name": { "type": "string" }, "resource": { "type": "string" } }
+    },
+    "up": {
+      "description": "The breakdown is repaired.",
+      "type": "object", "additionalProperties": false, "required": ["t", "kind", "station", "name", "resource"],
+      "properties": { "t": { "$ref": "#/$defs/time" }, "kind": { "const": "up" }, "station": { "type": "string" }, "name": { "type": "string" }, "resource": { "type": "string" } }
+    }
+  }
+}

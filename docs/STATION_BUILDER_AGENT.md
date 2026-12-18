@@ -1,6 +1,6 @@
 # Station Builder Agent — Design Notes
 
-*Last updated: 2026-12-16 (**line builder plan 1.6: the visual review of a line**: each station is reviewed right after its build, the whole line after its check, by the same review → fix loop pointed elsewhere through the environment; the program writes a contact criterion for stations that lack one and the whole line's criteria (belt hand-overs in close-up, nothing passing through anything or floating); at most 2 views a moment, 1 fix round for the line; D45). Before that, 2026-12-15, after midnight (**line builder step 3, third part (plan 1.4): a line is built station after station**: the product once (`run-pilot.sh --line <line> --product`, checked by `npm run check:product` in the sandbox), each station of the line in order with the product read-only (`--line <line> --station <spec>`), then the program writes the line's `manifest.js` and `line.json` (`agent/line-builder/line-files.mjs`) and `npm run verify` runs the whole line to the end (the new `lineRun` check); the Build step shows it step by step (`line-build-view.js`); a Mock line set from the live toy-car run (D44). Before that: **the writing screen shows the real work**: while the spec writer works, the Documents step lists the documents in the order they are written with their real state, time, checks and problems found, a desk animation of the bot, and every finished document readable before the rest are done; and before that, **line builder step 3, second part: the line spec writer**, by Yehia on `feature/line-builder-2`: a brief of several stations now gives **a line spec plus one station spec per station**, written by `LineSpecWriter` (`agent/spec-writer/line-writer.mjs`), checked against each other, changed and approved together; the program fills every station field the line decides (D43); the Documents page shows the line and each station; the Brief page lists every topic of every station, grouped by station; section 26). Earlier the same evening (**line builder step 2 done and the clarifier part of step 3**, by Yehia on `feature/line-builder-2`: the line spec format and its validator (the chain of stages, the station specs against the line, the layout laid out by the kit's `layoutLine()` and checked against the floor); the spec writer's neighbour check accepts stations of the same line; the import rules are code (`src/station/importRules.js`, run by `npm run check:imports` and `npm run verify`); `PRODUCT.md` and its test; **the clarifier's brief now covers a whole line** and can't merge or drop a station quietly (D41, D42); section 26). Earlier the same day (**line builder step 1 done**: the kit's ports, layout templates (straight, L, U), belts with curves and the generic `ProductionLine`, with the example line and the handbook's section 14; section 26). Earlier the same day (**D40: the line builder's design** (section 26): every generated station gets input and output ports from the kit; the line scene is generic kit code built from a line spec (templates straight, L, U; conveyors with curves and queues between stations); one clarifier conversation per line; the line spec and the station specs are approved together; issue #51 moved from Yehia to Antoni). Before that, 2026-12-14 (**D39: the simulation side's design and the team split**: one generic SimPy engine runs generated stations from their specs (hand-written models only for the two prototype lines); the simulation agents are a sim model writer that repairs its own work from a plain-code sim checker, and an experiments analyst; the optimizer (Optuna, RL as a stretch) is a separate task; step 11 assigned to Seif and Yehia as issue #47, KPI display left out for now; step 12 assigned to Antoni as issue #48, without OpenRouter, the planner role or deployment; the optimizer to Antoni as #49; part editing to Omar as #50; the line builder, connected line and layouts to Yehia as #51; the Station Builder page issue for Yehia is drafted, not created). Before that, 2026-12-13 (**D38: the pipeline's front end is Yehia's Station Builder page on our agent server**: his four-step wizard (`agent.html`, `src/agent-ui/`) taken from the `Agentic-Workflow` branch, front end only, and connected to our clarifier, spec writer, builder, checks and review loop through `agent/server/`; our own Build mode tab was removed before it was committed; the whole flow passed on Mock). Before that, 2026-12-12, night (**D37: verify draws on the graphics card**: 6–8× faster on the laptop's Intel GPU, in the sandbox too (review screenshots 9 min → 1 min); software stays the default and the fallback). Earlier that night (**open question 15 added**: where generated stations go when the app runs on a server; commit and redeploy, per-user storage loaded at run time, or both; not decided). Earlier that night (**the second build's four handbook gaps closed**: picked parts joining the product, how the pick-and-place recipe ends and the rise before home, shared geometry, and a new kit `disposeTree`; the two example stations now rise before going home; section 24). Earlier that night (**second build test passed**: the spec written under the new rules built at the first verify run with none of the first build's spec issues; four smaller handbook gaps found; section 24). Earlier, late evening (**the end-to-end test's findings fed back**: two new spec cross-checks (a part on equipment lies on it; a gripper opens enough and not too far), the handbook's gaps closed with a re-measured arm reach table, a kit `lathe()` helper, and direction words defined; section 24). Earlier that evening (**end-to-end test passed**: the bearing-press brief went through the spec writer and the Sonnet builder to a station that passed all 10 code criteria at its first verify run, about $1.70 and 35 minutes in all; the builder's notes list six spec issues and seven handbook gaps to feed back; section 24). Earlier the same day (**open question 13 decided**, D36: a generated line keeps one product folder that its stations import, read-only to every station build, plus one product description in a line spec; per-station copies were weighed and rejected; section 25). Earlier the same day (**the spec writer built**, D35: a chat model with no tools turns the clarifier's brief into a spec; plain code checks every spec in five layers and sends problems back as patches; changes come back as patches shown as a before/after; the seven test briefs all pass on Sonnet at $0.22–0.85 and 2–7 minutes per spec; section 24). Before that, 2026-12-11, evening (**open question 8 closed**, D34: a station shape that is too small is reported before the build, never fixed by shrinking equipment; a DXF file without units makes the program ask; open question 13 discussed, not yet decided). Earlier on 2026-12-11 (**the clarifier built**: D33; a fixed checklist of 17 topics built from the spec format, checked by plain code after every reply, with a model-independent chat on top; the seven test conversations of D16 pass on Sonnet ($0.05–0.18 per conversation) and Opus, 6/7 on Haiku at about a cent each; Sonnet stays the default; section 23). Before that, 2026-12-10, night (**step 10, the visual reviewer, done**: D32; the reviewer is its own Claude run that sees only screenshots and the spec, a fixer applies its findings, at most 2 fix rounds; benchmark on planted defects: Opus 6/6, Sonnet 5/6, so the reviewer's default is Opus; the first loop was accepted after 2 fix rounds, $3.27 / 82 min; open question 5 updated: about $5 and 2 hours per station; section 22). Earlier the same day: step 9, the pilot, done: Sonnet 5.5 and Opus 5.5 each rebuilt ST2 from its spec and the handbook in a sandbox, both passing every code criterion; open question 5 answered for the build stage: $1.82 / 25 min on Sonnet, $3.45 / 22 min on Opus; D29: Sonnet stays the default; the handbook's gaps and seven errors in the ST2 spec fixed (revision 3); a confirmation run on Sonnet passed and matched the original closely; section 21 has the results). Before that, at the start of step 9: the station controller in the kit, D31; the pilot on the user's subscription, D28 (5)). Earlier the same day: step 8 finished, specs for the whole printer line, ST1–ST6, written, self-reviewed and approved under the user's delegation; the spec checks run from `npm run verify`; open question 14 decided (busiest moment, 1,200 meshes, D20); the ST2 spec approved; default model Sonnet 5.5: D29; other providers through one router account: D30; sandbox caps and where SimPy runs: open question 12 closed. Before that, 2026-12-09: Docker sandbox details mostly decided, D28. 2026-12-08: step 7 done; open questions 2, 8 and 9 decided: D24–D26; step 8 started: spec format and the ST2 spec, D27. Records everything discussed and decided so far about turning the project's hardcoded scenes into agent-generated stations.*
+*Last updated: 2026-12-17 (**the digital twin in the notch, full screen with KPI HUDs, and the Autopilot switch** (Yehia; D50; section 27, "After batch 8"): Simulation is no longer a step in the header. The wizard shows four steps; the digital twin (`#/simulation`) is the emblem in the notch, which opens once the Sim validator accepts the line's model: the Build pill flies into it as a comet, the disc takes it in with a ring burst, and the line's name unfurls under it on a glass plate (the footer's Build button reads "Open the digital twin"). The twin's page keeps its full layout (KPI cards, charts, what-ifs, the Analyst) under the line's name. The 3D theatre gains **Full screen** (button or F; Esc leaves): the line framed between a Simulation card (scenario, shift, length, breaks, target, model, the line's states now, the 30-shift output) and the stations' KPI cards (state, OEE so far, how busy, cars, scrap, minutes down, stops, starved and blocked, the bottleneck), with a KPI card above each station; each station's KPIs so far come from `timeline.py`'s new `stationSeries`. The footer's Stop/Resume button became an **Autopilot On/Off** switch (the same setting as Meet the crew; it no longer stops a running build: the Build step's own Stop does). Earlier: **simulation crew, batch 8: one screen for SimPy and the 3D line** (#47, Yehia; D49; section 27, "Batch 8"): the Simulation step plays **one whole shift** on the line's own 3D stations, above its KPI cards. SimPy runs the shift; a new `sim/twinsim/timeline.py` gives SimPy's KPIs minute by minute (its last minute is the shift's KPIs exactly), so the glass overlay (clock, good cars against the target pace, OEE so far, minutes down, scrap) reads every number. Speeds 1×, 10×, 60×, 600×, pause, next event, a timeline with event markers and each station's lane, click or drag to jump (a jump replays the line without drawing: a whole shift in about 1.2 s). **Compare mode:** A and B on the same seed, one clock, one 3D view, an A | B switch (Tab); stations that differ glow; a scenario the 3D can't build (a second machine) still has its numbers and lanes, with a "×2" badge. "Show me" on the cards, charts, what-ifs and report; saved scenarios; CSV and a one-page summary; the twin's line scene plays SimPy by default.) Earlier the same day, batches 6 and 7: **simulation crew, batches 6 and 7 of 7: the Analyst and the Simulation step** (#47, Yehia; D48; section 27): the Station Builder gets a fifth step, **Simulation**, for a line whose SimPy model the Sim validator accepted. It runs the base case, each investment and the line without breakdowns over 30 shifts by itself and shows KPI cards (output against the target, OEE as its three factors, contribution, what breakdowns cost, the bottleneck), four charts each with a table view, investments and what-ifs against the base case with their 95 % ranges and payback, the settings (shift, target, money; no longer "assumed" once set), and "Play in 3D" for the scenarios the 3D line can show. **The Analyst** (provisional, Sonnet; a team-made Mock set) turns a question into a plan, code checks the plan (7 checks, ≤ 2 repairs), the user presses **Run it**, code runs it (`experiment.py --scenarios`), and the Analyst's report goes through a number check that rejects any number not in the results (≤ 2 rewrites; what is left is flagged on the page). Not built: "Show me" and SimPy playing by default in 3D. 535 vitest and 53 pytest tests.) Before that, the same night (**simulation crew, batches 4 and 5 of 7, after the plan was rewritten as `SimPlan.md` (D47: a design-phase twin, shifts, industrial KPIs and money, 30 runs with 95 % ranges)** (#47, Yehia; section 27): batch 4 makes a run one shift with its break and an unlimited supply, works out OEE at the bottleneck, a loss tree that adds up exactly, downtime, bottleneck share, lead time and money from the events (`sim/twinsim/kpis.py`, `sim/KPIS.md`), and runs scenarios × 30 shifts on common random numbers into `results.json` (the toy line: 1 666 good cars a shift, OEE 92.6 %, breakdowns cost about €181 a shift, a second ST3 pays back in 9.5 shifts); the validator gets a fifth run, one shift, and a break check. Batch 5 adds the Sim modeller and Sim fixer to the Station Builder: once a line passes, the build models it (params, the 3D line's own run, model → validator → at most 2 fixes), on Mock with two team-made sets and live in the sandbox; a Simulation crew bay on Meet the crew, the simulation's row and cards in the Build step, "Model again"; 503 vitest and 52 pytest tests). Earlier that night (**simulation crew, batches 2 and 3 of 5, done together: the 3D line plays a SimPy run, records its own, and the Sim validator checks a model** (#47, Yehia; section 27): `SimLineDriver` drives a running line from a twinlog through the stations' ports and the kit `StepSequencer`'s new `stretch` hook, with a kit-standard DOWN state on breakdowns and `product.data.reject` for scrap, without changing any generated station's motion; `?simlog=sample` in the address plays it in the app; `TwinRecorder` writes the 3D run as a twinlog, recorded in Node with `npm run sim -- <line> --record-3d`; SimPy's nominal run and the 3D line's agree exactly (394.5 s, every phase), and a played log's hand-overs are within 0.014 s; the Sim validator (lint, four runs, ten checks, conformance) passes the reference model and catches all six planted mistakes; models an agent writes run in the pilot image, now with Python and SimPy, with no network; 34 pytest and 37 vitest tests). Earlier that evening (**simulation crew, batch 1 of 5: SimPy runs a line** (#47, Yehia; D46, section 27): the crew is Sim modeller (agent), Sim validator (plain code), Sim fixer (agent) and Analyst (agent), the RL optimizer left out for now; a model is Python SimPy code on the team's fixed library `sim/twinsim/` with every number read from `params.json`; SimPy runs a whole scenario at once and the 3D line plays its log (twinlog v1), and the 3D line will record its own log in the same format. Built: `twinsim` (params, recorder, blocks, summary, run command), `agent/sim/params.mjs` (params.json from line.json and the approved specs), the hand-written reference model of the toy-car line, `npm run sim` and `npm run test:sim`, the twinlog schema, 27 pytest tests and 10 vitest tests, a `sim` CI job). Earlier the same day (**line builder plan 1.6: the visual review of a line**: each station is reviewed right after its build, the whole line after its check, by the same review → fix loop pointed elsewhere through the environment; the program writes a contact criterion for stations that lack one and the whole line's criteria (belt hand-overs in close-up, nothing passing through anything or floating); at most 2 views a moment, 1 fix round for the line; D45). Before that, 2026-12-15, after midnight (**line builder step 3, third part (plan 1.4): a line is built station after station**: the product once (`run-pilot.sh --line <line> --product`, checked by `npm run check:product` in the sandbox), each station of the line in order with the product read-only (`--line <line> --station <spec>`), then the program writes the line's `manifest.js` and `line.json` (`agent/line-builder/line-files.mjs`) and `npm run verify` runs the whole line to the end (the new `lineRun` check); the Build step shows it step by step (`line-build-view.js`); a Mock line set from the live toy-car run (D44). Before that: **the writing screen shows the real work**: while the spec writer works, the Documents step lists the documents in the order they are written with their real state, time, checks and problems found, a desk animation of the bot, and every finished document readable before the rest are done; and before that, **line builder step 3, second part: the line spec writer**, by Yehia on `feature/line-builder-2`: a brief of several stations now gives **a line spec plus one station spec per station**, written by `LineSpecWriter` (`agent/spec-writer/line-writer.mjs`), checked against each other, changed and approved together; the program fills every station field the line decides (D43); the Documents page shows the line and each station; the Brief page lists every topic of every station, grouped by station; section 26). Earlier the same evening (**line builder step 2 done and the clarifier part of step 3**, by Yehia on `feature/line-builder-2`: the line spec format and its validator (the chain of stages, the station specs against the line, the layout laid out by the kit's `layoutLine()` and checked against the floor); the spec writer's neighbour check accepts stations of the same line; the import rules are code (`src/station/importRules.js`, run by `npm run check:imports` and `npm run verify`); `PRODUCT.md` and its test; **the clarifier's brief now covers a whole line** and can't merge or drop a station quietly (D41, D42); section 26). Earlier the same day (**line builder step 1 done**: the kit's ports, layout templates (straight, L, U), belts with curves and the generic `ProductionLine`, with the example line and the handbook's section 14; section 26). Earlier the same day (**D40: the line builder's design** (section 26): every generated station gets input and output ports from the kit; the line scene is generic kit code built from a line spec (templates straight, L, U; conveyors with curves and queues between stations); one clarifier conversation per line; the line spec and the station specs are approved together; issue #51 moved from Yehia to Antoni). Before that, 2026-12-14 (**D39: the simulation side's design and the team split**: one generic SimPy engine runs generated stations from their specs (hand-written models only for the two prototype lines); the simulation agents are a sim model writer that repairs its own work from a plain-code sim checker, and an experiments analyst; the optimizer (Optuna, RL as a stretch) is a separate task; step 11 assigned to Seif and Yehia as issue #47, KPI display left out for now; step 12 assigned to Antoni as issue #48, without OpenRouter, the planner role or deployment; the optimizer to Antoni as #49; part editing to Omar as #50; the line builder, connected line and layouts to Yehia as #51; the Station Builder page issue for Yehia is drafted, not created). Before that, 2026-12-13 (**D38: the pipeline's front end is Yehia's Station Builder page on our agent server**: his four-step wizard (`agent.html`, `src/agent-ui/`) taken from the `Agentic-Workflow` branch, front end only, and connected to our clarifier, spec writer, builder, checks and review loop through `agent/server/`; our own Build mode tab was removed before it was committed; the whole flow passed on Mock). Before that, 2026-12-12, night (**D37: verify draws on the graphics card**: 6–8× faster on the laptop's Intel GPU, in the sandbox too (review screenshots 9 min → 1 min); software stays the default and the fallback). Earlier that night (**open question 15 added**: where generated stations go when the app runs on a server; commit and redeploy, per-user storage loaded at run time, or both; not decided). Earlier that night (**the second build's four handbook gaps closed**: picked parts joining the product, how the pick-and-place recipe ends and the rise before home, shared geometry, and a new kit `disposeTree`; the two example stations now rise before going home; section 24). Earlier that night (**second build test passed**: the spec written under the new rules built at the first verify run with none of the first build's spec issues; four smaller handbook gaps found; section 24). Earlier, late evening (**the end-to-end test's findings fed back**: two new spec cross-checks (a part on equipment lies on it; a gripper opens enough and not too far), the handbook's gaps closed with a re-measured arm reach table, a kit `lathe()` helper, and direction words defined; section 24). Earlier that evening (**end-to-end test passed**: the bearing-press brief went through the spec writer and the Sonnet builder to a station that passed all 10 code criteria at its first verify run, about $1.70 and 35 minutes in all; the builder's notes list six spec issues and seven handbook gaps to feed back; section 24). Earlier the same day (**open question 13 decided**, D36: a generated line keeps one product folder that its stations import, read-only to every station build, plus one product description in a line spec; per-station copies were weighed and rejected; section 25). Earlier the same day (**the spec writer built**, D35: a chat model with no tools turns the clarifier's brief into a spec; plain code checks every spec in five layers and sends problems back as patches; changes come back as patches shown as a before/after; the seven test briefs all pass on Sonnet at $0.22–0.85 and 2–7 minutes per spec; section 24). Before that, 2026-12-11, evening (**open question 8 closed**, D34: a station shape that is too small is reported before the build, never fixed by shrinking equipment; a DXF file without units makes the program ask; open question 13 discussed, not yet decided). Earlier on 2026-12-11 (**the clarifier built**: D33; a fixed checklist of 17 topics built from the spec format, checked by plain code after every reply, with a model-independent chat on top; the seven test conversations of D16 pass on Sonnet ($0.05–0.18 per conversation) and Opus, 6/7 on Haiku at about a cent each; Sonnet stays the default; section 23). Before that, 2026-12-10, night (**step 10, the visual reviewer, done**: D32; the reviewer is its own Claude run that sees only screenshots and the spec, a fixer applies its findings, at most 2 fix rounds; benchmark on planted defects: Opus 6/6, Sonnet 5/6, so the reviewer's default is Opus; the first loop was accepted after 2 fix rounds, $3.27 / 82 min; open question 5 updated: about $5 and 2 hours per station; section 22). Earlier the same day: step 9, the pilot, done: Sonnet 5.5 and Opus 5.5 each rebuilt ST2 from its spec and the handbook in a sandbox, both passing every code criterion; open question 5 answered for the build stage: $1.82 / 25 min on Sonnet, $3.45 / 22 min on Opus; D29: Sonnet stays the default; the handbook's gaps and seven errors in the ST2 spec fixed (revision 3); a confirmation run on Sonnet passed and matched the original closely; section 21 has the results). Before that, at the start of step 9: the station controller in the kit, D31; the pilot on the user's subscription, D28 (5)). Earlier the same day: step 8 finished, specs for the whole printer line, ST1–ST6, written, self-reviewed and approved under the user's delegation; the spec checks run from `npm run verify`; open question 14 decided (busiest moment, 1,200 meshes, D20); the ST2 spec approved; default model Sonnet 5.5: D29; other providers through one router account: D30; sandbox caps and where SimPy runs: open question 12 closed. Before that, 2026-12-09: Docker sandbox details mostly decided, D28. 2026-12-08: step 7 done; open questions 2, 8 and 9 decided: D24–D26; step 8 started: spec format and the ST2 spec, D27. Records everything discussed and decided so far about turning the project's hardcoded scenes into agent-generated stations.*
 
 > **For a new Claude session:** read this whole file before answering questions about the Station Builder Agent. Sections 2 and 3 hold the decisions and the open questions. Section 16 lists the next steps in order. Section 19 holds the decisions of 2026-12-08 (layout, spec review, part editing, imports, security). File paths are relative to the repository root.
 
@@ -37,6 +37,7 @@
 27. The part editor (#50): design (D46)
 28. Replacing a part by another kind (D47)
 29. Several similar parts, and the belts between stations (D48)
+27. The simulation crew (#47): design and progress (D46)
 
 ---
 
@@ -112,6 +113,11 @@ The hardcoded scenes today:
 | D46 | **The part editor (#50, D14): edit a built line in the 3D view, looks and shape only.** (A) **In place:** an *Edit line* button on a generated line's card in the twin; hover highlights, click selects, the path climbs from a part to its machine; no trip through the Station Builder page. (B) **One approval, on the result:** one model call returns the spec change and the code change together; the user sees the before/after and the edited line in 3D, then keeps or discards it. Nothing is saved before that, so the spec and the code still never disagree (D2, D12). (C) **Visual and physical changes only:** colour, material, size, shape, position. Behaviour (timings, steps, speeds) is declined with a reason. (D) **The original is never written:** edits are versions in a drafts folder; saving writes `<line>-edited`. (E) **No sandbox container for this role:** Claude Code runs on the computer as a plain chat model with every tool off. It returns text; plain code checks and applies it. (F) **The kit is never edited:** a kit-built part is changed through its options or inside its own station. (G) The swappable tools of #50 come after this, as their own piece. | Decided 2026-12-16 by the user (Omar). Departs from issue #50 in (A), (B) and the order of (G), and from D28 in (E): the sandbox needs 7 GB of free memory and protects against an agent that runs commands, which this one can't. **To confirm with the team.** Section 27. |
 | D47 | **A part can become another kind of thing, designed by the agent itself (#50; replaces D46 C and G).** (A) **No library of ready-made tools:** the agent designs the new part from its own knowledge of machines and writes it in the station's own code; nothing to choose from is given to it. (B) **An agent at a workbench:** it can read the station, change it, run and measure it, look at pictures of any moment and run the full check, and goes round until it is right. These five tools are all it has: no files, no commands, no network, so D46 E's reason for having no container still holds. (C) **Plain code still decides:** the part's own way of working and its times may change; what the station makes of a unit, the order of its work, the other stations and the kit may not. (D) **The agent has a say:** what can't work physically, or can't do the station's job, is not built; it says why for this very product and suggests what would work. What works but makes the station worse is built and shown with that said, next to the times the check measured. (E) **One box for both:** the first, cheap call tells a change of looks from a replacement, so looks stay as quick as they were. | Decided 2026-12-16 by Omar |
 | D48 | **Several similar parts in one edit, and the belts between stations (#50).** (A) **Only similar parts go together:** Shift adds parts of the same kind (the same kit builder, tool kind, or piece name in similar machines), never a mix, so one request makes sense for all. (B) **One call for all of them,** not one each, so they get the same numbers; the check allows exactly the chosen parts. (C) **Looks only:** another kind of part is still designed one at a time (D47). (D) **The belts between stations are one entry of the line spec** (`belt.width`, `belt.looks`): the model patches that entry and the program writes the line's files. Their speed, pitch, height and length stay out of reach. | Decided 2026-12-17 by Omar |
+| D46 | **The simulation crew (#47): Python SimPy models on a fixed library, a separate fixer, and a log the 3D line plays.** (1) **The crew:** Sim modeller (agent) writes the line's model; Sim validator (plain code) checks it; Sim fixer (agent) repairs what the validator finds, at most 2 rounds; Analyst (agent) turns a question into scenarios, has code run them and explains the numbers code worked out. The RL optimizer is left out for now (Antoni's Optuna optimizer, #49, is unchanged). (2) **The modeller writes Python SimPy code** (`model.py` with `build(env, params, rec)`), not a data file for a generic engine, **on the team's fixed library `sim/twinsim/`** (Params, Recorder, Source, Belt, Station, Sink, summarize): it may import only `simpy`, `twinsim` and `math`, reads every number from `params.json` (written by plain code from `line.json` and the approved specs, `agent/sim/params.mjs`), writes every event through the Recorder and draws randomness only from `params.rng(name)`. A what-if or the optimizer still changes data, never code. (3) **Sync: run once, play the log.** SimPy runs a whole scenario in milliseconds; the browser plays its twinlog v1 through the stations' ports and `StepSequencer` (batch 2). The 3D line also records a twinlog of its own run, and the validator compares the two. (4) **One log format for both sides:** twinlog v1 (`sim/FORMAT.md`, `src/sim/twinlog.schema.json`), unit by unit with phases, waits, blocks, breakdowns and scrap; its summary is worked out from the events alone. (5) **Built in 5 batches, each tested live by the user before the next:** 1 the library, params and the reference model; 2 the 3D recorder and log player; 3 the validator; 4 the modeller and fixer; 5 the analyst and the page. Batches 2 and 3 were done together (the user's request). (6) **The 3D side never changes a station's motion:** the log player works only through the ports and the kit `StepSequencer` (`stretch`, the DOWN freeze), plus one handbook rule, `product.data.reject`. (7) **The 3D line's reference run is recorded in Node** (`npm run sim -- <line> --record-3d`), not by `verify` in a browser. | Decided 2026-12-16 by the user (Yehia) while planning #47. **Changes D39 (1) and (2):** D39 had agents write data for one generic engine and the writer repair its own work. Python was chosen because SimPy is a stated requirement of the project and the agent writing SimPy shows it directly; the fixed library keeps most of what data would have given (a log the player can always read, numbers only in params.json, checks before and after a run). Section 27. |
+| D48 | **The Analyst plans, the user approves, code runs and checks; the Simulation step is step 5 (#47, `SimPlan.md` batches 6 and 7, 2026-12-16).** (1) **The Analyst never computes a number.** It answers a question with a plan (question, type, KPIs, scenarios as investments or JSON-pointer changes of `params.json`, runs, a shift or a week, assumptions) or with a question back. **Code checks the plan** (7 checks; a failing plan goes back at most 2 times, then shows its problems and can't run), and **nothing runs until the user presses Run it** (like the spec approval of D5). Code runs it on common random numbers; the Analyst writes the report from a compact copy of the results, and **a number check rejects any number that is not in those results** (or the line's own numbers, 95, 0–10, the user's), at most 2 rewrites; what is still unknown is shown flagged, never hidden. Same pattern as D33's checklist. (2) **The Simulation step** is the fifth step of the Station Builder, open once the line's model is accepted; it runs the overview (base, investments, no breakdowns; 30 shifts) by itself, and every number on it is read from `results.json` (the page lays them out, it computes none). The settings (shift, target, money) are checked by code and stop being "assumed" once set; a new model starts the step afresh. (3) **"Play in 3D"** plays a run of the line's run size (not a shift), and **only for scenarios the 3D line can show** (scrap, MTBF, MTTR); a machine count, a phase time or a belt change is computed but not played. (4) Experiments run where the model's validator ran: the crew's model in the no-network sandbox (2 cores, 1 GB), a Mock's team-made model on this computer. | 2026-12-16 |
+| D49 | **One screen for SimPy and the 3D line (#47, `SimPlan.md` batch 8, 2026-12-16).** (1) **The 3D line lives in the Simulation step** (`src/sim/ShiftStage.js`: the twin's own generated line from its manifest, a renderer of its own), and plays **a whole shift** of a SimPy run (`ShiftPlayer.js`: the supply opened, speeds 1× to 600×). (2) **The overlay reads, never computes:** SimPy's KPIs minute by minute come from `sim/twinsim/timeline.py` (same definitions as `kpis.py`, last minute = the shift's KPIs); cars out and scrapped are counted from the log. (3) **Jumping replays** the line without drawing (no generic snapshots: a station's state lives in its own code). (4) **Compare mode on one 3D view,** A and B on **the same seed**; a scenario the 3D can't build is shown with the other scenario's motion and its own colours, lanes and numbers. (5) **The twin plays SimPy by default** for a line with an accepted model. | Decided 2026-12-16 by the user (one 3D view, one seed for comparison, all of 8a–8d at once). Snapshots every 5 minutes (the plan) were replaced by replay, measured at 1.2 s for a whole shift. |
+| D50 | **The digital twin lives in the notch, not in the stepper; full screen is opt-in; the footer switches autopilot (Yehia, 2026-12-17).** (1) **Four steps in the header** (Crew, Brief, Documents, Build); the digital twin (`#/simulation`, the old step 5) is reached through the emblem in the notch, which turns into its door once the Sim validator accepts the line's model, carries the line's name on a plate under it, and is where the Build pill flies (a comet) when the twin opens or when you go to it from Build. The route and `reach` (up to 5) are unchanged, so old links still work. (2) **The twin's page keeps its layout by default** (all KPIs and charts visible); **Full screen** is a button (and F) on the 3D theatre: the theatre fills the window (and the screen where the browser allows; the whole page goes full screen, not the theatre, because the page moves the theatre on each repaint), with HUD cards for the simulation and every station, and a KPI card above each station. Esc or "Exit full screen" leaves. (3) **Per-station KPIs so far are SimPy's,** read from the timeline (`stationSeries`, the station's own `kpis.py` numbers at the end of each minute), never computed in the page. (4) **The footer's Stop/Resume button becomes an Autopilot On/Off switch** (it sets the approvals mode that Meet the crew sets; it does not stop an agent at work: the Build step's "Stop the build" and "Stop the review" do). | Decided 2026-12-17 by the user after asking whether the simulation crew finishes in the Build step (yes: the Sim modeller, validator and fixer run there; the Analyst and the 30-shift overview run on the twin's page). The user declined opening full screen by default ("keep the current view to be able to see all info and charts"). **Changes D48** (the Simulation step is step 5) and D49 (1) (where the 3D lives: same page, now also full screen). |
+| D47 | **The twin is a design-phase twin of shifts, industrial KPIs and money, answered from many runs (#47, `SimPlan.md`).** (1) **Design-phase twin:** it answers questions about a line before it is built (or changed); a live plant connection is not planned (the supervisors haven't said whether a real factory will be connected; if one is, a plan is written on top). (2) **A run is a shift** with its breaks (`operations` in params.json: 8 h, a 30-minute break, 10 shifts a week, the line starting empty or running, a target), and **every answer comes from 30 runs with 95 % ranges**, scenarios on common random numbers, a scenario's effect as a paired difference. (3) **Industrial KPIs** (output against target, OEE at the bottleneck, a loss tree in units that adds up exactly, downtime by cause, bottleneck share, WIP, lead time, first-pass yield) and **money** (`economics`: margin, scrap cost, downtime cost, investments with a price and a params change, and their payback), every rate **marked as an assumption** until it is set. (4) **KPI cards and charts are in scope** (changes D39 (4)), on the Simulation step (batch 7). (5) **The experiment runner and statistics move from the Analyst's batch to batch 4.** (6) **Batches renumbered:** 4 shifts and KPIs, 5 Sim modeller and fixer, 6 Analyst, 7 the Simulation step and 3D. (7) **Where the simulation crew shows** (batch 5): a Simulation crew bay on Meet the crew; nothing in Brief or Documents; in the Build step after the line (params → modeller → validator → fixer → accepted); a fifth step, Simulation, with batch 7. | Decided 2026-12-16 by the user (Yehia) after reviewing the first plan ("not just a video of 20 products"); an emulated live plant was proposed and declined. **Changes D39 (4)** and D46 (5)'s batch order. Section 27, `SimPlan.md`, `sim/KPIS.md`. |
 
 ---
 
@@ -599,6 +605,10 @@ They are the input side and output side of the same thing.
 - "Discrete-event simulation" is the general idea and SimPy is one library for it. A JavaScript version would also work. SimPy was chosen because it's the standard, well documented and widely recognised academically.
 - **For the agent:** the spec includes the process model inputs (resources, capacities, time distributions, breakdowns), and the agent writes both the SimPy model and the 3D station.
 
+### Since then (2026-12-16)
+
+The plan above is carried out by the simulation crew (D39, then D46; section 27). What changed against it: the models are written fresh on a fixed library (`sim/twinsim/`) instead of one file per line from scratch, the log format is twinlog v1 (`sim/FORMAT.md`; the old `digital-twin-simlog` stays only as a reference), and the numbers each model reads come from `params.json`, which plain code builds from the approved specs, not from a hand-edited parameters file.
+
 ---
 
 ## 13. API, models and cost
@@ -731,7 +741,7 @@ A separate repo would let the kit and the agent's instructions drift apart. Only
 8. **Spec format: done for the printer line, 2026-12-10** (D27, section 20). Done: the schema, the validator with its cross-checks, the acceptance checker with `partPlacement` and `objectNames`, the spec checks in `npm run verify`, and **approved specs for all six printer-line stations** (ST2 by the user's delegation in the morning, ST1 and ST3–ST6 the same way in the afternoon). Every hand-written printer station passes every code criterion of its own spec (one test runs them all). **Left for later:** the lubricant line's three specs. S1 (`oil-station`) has a draft (`src/station/station-1/spec.draft.json`, not checked by the tests), and S2 (`packing-station`) isn't written yet; both prototypes get a fixed budget allowance in their own checks (D20). S3 (`station-3`) loads an imported robot model, which the format can't describe until D13 (imported models) is designed. None of them blocks the pilot (step 9), which uses ST2.
 9. **Pilot:** a single agent (inside Claude Code first, running in the pilot Docker container of D28, with the hand-written ST2 hidden) rebuilds ST2 from its spec using only the handbook. Measure quality, steps, tokens, cost and minutes per station (open question 5). Run it on Sonnet 5.5 and on Opus 5.5 (the benchmark, D29). Fix handbook gaps. Container caps: 4 cores, 6 GB, 512 processes, 45 min (D28). **Started 2026-12-10:** the station controller is in the kit (D31); the pilot uses the user's Claude Code subscription (D28 (5)). Next: the pilot container, then the Sonnet run, then the Opus run, one at a time. **Run 2026-12-10 (section 21):** both models rebuilt ST2 and passed every code criterion; cost and time measured; handbook gaps fixed. The ST2 spec's errors are fixed (revision 3). **Done 2026-12-10:** a confirmation run on Sonnet (`st2-pilot-sonnet-2`) passed and matched the original closely; the few gaps it still found are fixed (section 21). Repeat the rebuild test whenever the kit or the handbook changes much, and with each new station type.
 10. **Split off the visual reviewer: done 2026-12-10** (D32, section 22). The reviewer is its own Claude run that sees only the screenshots and the spec, with read-only tools, in its own container; a fixer applies its findings; at most 2 fix rounds. Built in `agent/review/`. **Benchmark** on planted defects: Opus 5.5 caught 6/6, Sonnet 5.5 5/6, no false alarms; **the reviewer's default is Opus** (D29, D32). **First loop** (`st2-loop-sonnet`): accepted after 2 fix rounds, 82 min, $3.27. **Follow-ups found:** ~~fix the kit screwdriver's feed tube~~ **done the same evening** (section 22); ~~the hand-written ST2's presenter hoses~~ **done too** (ST2 spec revision 4); the spec writer adds close `focus:` views for small details a reviewer criterion names; the loop's LangGraph version comes with step 12.
-11. **SimPy integration** (**issue #47, Seif and Yehia, due 2026-12-18; D39**: generic engine, sim checker, log player, sim model writer and experiments analyst; KPI display left out for now; the optimizer is a separate task for Antoni, blocked by #47): write the SimPy models fresh (the lubricant line first, as a test case), define the log format (the existing `digital-twin-simlog` v1 in `sim/out/` is the reference), build the log player, and switch stations from self-timed to log-driven. SimPy models run in the builder's container while built and in their own no-network container when used (D28). **Found in the ST2 review (2026-12-10):** a spec's `simulation.breakdowns` (ST2: the screw-feed jam) has no matching state in the 3D: the state list has no fault state and the stack light's alarm is unused. When stations go log-driven, add a fault/down state to the spec format and show breakdowns on the stack light and panel.
+11. **SimPy integration** (**issue #47, Seif and Yehia, due 2026-12-18; D39**: generic engine, sim checker, log player, sim model writer and experiments analyst; KPI display left out for now; the optimizer is a separate task for Antoni, blocked by #47): write the SimPy models fresh (the lubricant line first, as a test case), define the log format (the existing `digital-twin-simlog` v1 in `sim/out/` is the reference), build the log player, and switch stations from self-timed to log-driven. SimPy models run in the builder's container while built and in their own no-network container when used (D28). **Found in the ST2 review (2026-12-10):** a spec's `simulation.breakdowns` (ST2: the screw-feed jam) has no matching state in the 3D: the state list has no fault state and the stack light's alarm is unused. When stations go log-driven, add a fault/down state to the spec format and show breakdowns on the stack light and panel. **Re-planned 2026-12-16 (D46, section 27):** the crew is Sim modeller, Sim validator, Sim fixer and Analyst, built in 5 batches. **Batch 1 done 2026-12-16** (the library `sim/twinsim/`, `agent/sim/params.mjs`, the toy-car reference model, `npm run sim`). **Batches 2 and 3 built that night** (the 3D line plays a SimPy log and records its own, with the kit-standard DOWN state above on the stack light's alarm and `product.data.reject` for scrap; the Sim validator and the sandbox runner; section 27); waiting for the user's live test. **Re-planned again the same night as `SimPlan.md` (D47):** a design-phase twin of shifts, industrial KPIs and money, in 7 batches. **Batches 4 and 5 built late that night** (shifts and the KPIs with 30-run ranges; the Sim modeller and fixer in the Build step, on Mock and live; section 27) and committed. **Batches 6 and 7 built the same night (D48):** the Analyst (plan → checklist by code → Run it → report → number check) and the fifth Station Builder step, Simulation (KPI cards, charts, what-ifs, settings, Play in 3D); committed (`2bb1e95`). **Batch 8 built the same night (D49):** one whole shift played on the line's 3D stations inside the Simulation step, SimPy's KPIs minute by minute in a glass overlay, speeds to 600×, a timeline with markers and station lanes, compare mode on one 3D view and one seed, "Show me", saved scenarios, CSV and a summary, SimPy by default in the twin; waiting for the user's live test. Left: a live Analyst run and the simulation benchmark.
 12. (**Issue #48, Antoni, due 2026-12-18:** the LangGraph graph with the approval interrupt and saved progress, the Agent SDK in the builder and fixer, the import-rule code check, the key proxy with spending cap and forensic log, "Runs on" API key / subscription / Mock, server actions for the page (reopen an approved spec, list builds), and a CLI. Left out by the user's decision on 2026-12-14: OpenRouter and other providers (D30), the planner role, deployment (open question 15).) **Build the real program** as a standalone `agent/` CLI once the pipeline works: the pipeline as a LangGraph graph, the Agent SDK inside the builder and fixer steps (D22).
 
 **Open questions still waiting, by the step that needs them** (bring them up with the user when that step starts):
@@ -803,8 +813,31 @@ A separate repo would let the kit and the agent's instructions drift apart. Only
 | `src/motion/Rig.js`, `src/motion/InverseKinematics.js` | Kinematics code that may be reused (D5). |
 | `src/rigs/abbIrb6760.js`, `src/assets/AssetRegistry.js`, `src/assets/robot.glb` | The imported ABB robot (may not be reused). |
 | `src/station/station-3/StationScene.js` | The only station importing the IK code directly (with the imported robot). Generated stations get it through the kit arm. |
-| `sim/out/lubricant_line.simlog.json` | The existing SimPy output (section 12). |
-| `sim/__pycache__/twinlog.cpython-312.pyc` | The only trace of the missing SimPy source. |
+| `sim/out/lubricant_line.simlog.json` | The old SimPy output (section 12), the format reference twinlog v1 grew from. No longer on this machine; `sim/out/` is now where `npm run sim` writes (git-ignored). |
+| `sim/twinsim/` | The simulation library every model is written on (D46, section 27): `params.py`, `recorder.py`, `blocks.py`, `summary.py`, `run.py`, `lint.py` (the validator's static checks), and since batch 4 `shift.py` (the shift calendar), `kpis.py` (one shift's industrial KPIs), `stats.py` (ranges, paired differences) and `experiment.py` (scenarios × shifts → results.json). |
+| `sim/twinsim/HANDBOOK.md` | What the Sim modeller and the Sim fixer read: the rules, the twinsim API, shifts, the reference model, the validator's checks, the answer's form (batch 5). |
+| `sim/KPIS.md`, `sim/experiment.py` | The KPIs, shifts, ranges and money, defined with the toy line's worked example and results; the experiment command from anywhere (batch 4, D47). |
+| `SimPlan.md` | The simulation plan since D47: what the twin is for, the batches 1–7, as built where it differs. |
+| `sim/lint.py`, `sim/summarize.py` | Command wrappers: a model's lint as JSON; filling in a `twin` log's summary. |
+| `sim/README.md`, `sim/FORMAT.md` | How to set up and run the simulation and write a model; params.json and twinlog v1, field by field. |
+| `sim/models/<line>/` | A line's `model.py`, its `params.json`, a saved run `sample.log.json`, the nominal SimPy run `nominal.log.json` and the 3D line's own recorded run `twin-nominal.log.json`. Today only the hand-written toy-car reference model. |
+| `sim/tests/` | pytest for the library and the reference model (`npm run test:sim`; the `sim` job in CI). |
+| `agent/sim/params.mjs` | params.json from a line's `line.json` and approved station specs, and what-if overrides by JSON pointer. |
+| `src/sim/twinlog.schema.json`, `src/sim/twinlog.js` | The event log's schema and `checkTwinlog()`, for the 3D player and the validator. |
+| `src/sim/SimLineDriver.js`, `src/sim/LogTimeline.js`, `src/sim/lineTaps.js` | The 3D line playing a SimPy log: ports gated, steps stretched, DOWN, rejects (section 27). |
+| `src/sim/TwinRecorder.js`, `src/sim/conformance.js` | The 3D line's own run as a twinlog, and its comparison with SimPy's (within 2 % or 0.6 s). |
+| `src/sim/headless.js`, `src/sim/address.js`, `src/sim/sim.test.js` | A line run in Node without a browser; `?simlog=` in the page address; the 3D side's tests. |
+| `agent/sim/validator.mjs`, `agent/sim/python.mjs`, `agent/sim/fixtures/planted/` | The Sim validator; running the simulation's Python locally or in the no-network sandbox; the planted bad models it must catch (seven since batch 4: one ignores the breaks). |
+| `agent/sim/modeller.mjs`, `agent/sim/prompt.mjs` | The Sim modeller → validator → fixer loop and reading an answer; what the two agents are told (batch 5). |
+| `agent/mock/sim/` | The simulation crew's team-made Mock sets of the toy line: two of the modeller and fixer (batch 5), one of the Analyst (batch 6). |
+| `agent/sim/analyst.mjs` | The Analyst: its prompt, the plan's checklist by code, the compact results, the number check, the chat turn and the report loops (batch 6, D48). |
+| `agent/server/simulation.mjs` | The Simulation step on the server: settings, the overview, what-ifs, the Analyst's turns, the runs played in 3D (batches 6 and 7). |
+| `src/agent-ui/sim-view.js`, `src/agent-ui/sim-model.js` | Step 5, Simulation: KPI cards, charts, what-ifs, the Analyst, settings; what they show, computed without DOM (batch 7). |
+| `src/agent-ui/sim-theatre.js`, `src/agent-ui/theatre-model.js` | Batch 8: the shift theatre at the top of the digital twin's page (the 3D stage, the glass overlay, the transport, the timeline with markers and lanes, compare mode, the station panel, "Show me", saved scenarios, export; D50: full screen with the Simulation card, the stations' KPI cards and a KPI card above each station); what it shows, without DOM (`stationsAt`, `stateCounts`, ...), tested in `theatre-model.test.js` |
+| `src/agent-ui/main.js`, `src/agent-ui/controls.js` | The wizard's frame: four steps in the header, the digital twin in the notch (its door, the comet from Build, the line's name on a plate; D50), the footer (Back, the step count or "Digital twin", the crew console with the Autopilot On/Off switch and Start over, Next or "Open the digital twin") |
+| `src/sim/ShiftStage.js`, `src/sim/ShiftPlayer.js`, `src/sim/shiftStates.js` | Batch 8: the line's 3D scene in a stage of its own (state pads, belt fill, picking); the shift clock (speeds, jumps by replay); each station's state at any second from a log. Tested headless in `src/sim/shift.test.js` |
+| `sim/twinsim/timeline.py` | Batch 8: a shift minute by minute (twinsim-timeline v1, `sim/FORMAT.md`): SimPy's KPIs so far, each station's state shares, the events; `run.py --timeline` |
+| `scripts/sim.mjs` | `npm run sim -- <line>` (also `--play`, `--record-3d` with `--twin-out`, `--validate`, `--sandbox`, `--shift`, `--runs`, `--compare`, `--what-if`) and `npm run test:sim`. |
 | `src/station/printer-line/line/PrinterLine.test.js`, `src/scenes/scenes.test.js` | Tests to run after the `kit/` move. |
 | `agent/pilot/` | The pilot's sandbox and scripts (step 9, section 21). |
 | `agent/review/` | The visual reviewer, the fixer, the review → fix loop and the planted-defect benchmark (step 10, section 22). |
@@ -1357,3 +1390,590 @@ Click a part, hold **Shift**: everything similar in the line is tinted and can b
 
 - **Done 2026-12-17** (Omar, `feature/part-editor`). One live request with Sonnet on the toy-car line, "make all the belts 40% wider and paint the side rails and legs dark green", on the three station belts and the ones between them: right at the first answer, 79 s, $0.27. It also moved the stop pin and the reject chute out of the way, said so, and warned that the wider rails no longer guide the car.
 - **Limits:** the belts between stations can't be changed one by one, or in shape. Mock can't replay an edit of several parts.
+## 27. The simulation crew (#47): design and progress (D46)
+
+**Status: designed 2026-12-16** (Yehia, D46, changing D39 (1) and (2)); **batch 1 of 5 done the same evening, batches 2 and 3 done together that night**; the plan then rewritten as `SimPlan.md` (D47: shifts, industrial KPIs and money; 7 batches), and **batches 4 and 5 built late that night** (committed, `906163f`), then **batches 6 and 7** (the Analyst and the Simulation step, D48), waiting for the user's live test. The full plan was written with Claude Code and approved by the user; this section keeps what the team needs.
+
+### The crew
+
+| Role | Kind | Does |
+|---|---|---|
+| Sim modeller | agent | Writes the line's `model.py`: Python SimPy code on `sim/twinsim/`, from the line spec, the stations' specs (process summary, states, connections, simulation) and `params.json`. |
+| Sim validator | plain code | Checks the model before it runs (imports, no numbers typed in, `build()` exists, every station and belt used) and its logs after (shape, every unit accounted for, capacities, route order, phase times within the spec's min..max, same seed same log, the bottleneck bound, breakdowns paired, the run finishes, and agreement with the 3D line's own log within 2 %). |
+| Sim fixer | agent | Repairs the model from the validator's problems and an excerpt of the log around each, at most 2 rounds (as D32); what is left is shown to the user. |
+| Analyst | agent | Talks the question through (a fixed checklist checked by code, as D33), writes the scenarios as params overrides; code runs them with fixed seeds and replications and works out means and 95 % intervals; the analyst explains them, and a check rejects any number not in the results. Each scenario can be played in 3D. |
+| Optimizer (RL) | — | Left out for now. Antoni's Optuna optimizer (#49) is unchanged and reads the same params. |
+
+### How SimPy and the 3D line stay in step
+
+- **One source of numbers.** `params.json` is built by plain code from what the line builder wrote: `line.json` (run size, belt, each belt's length and capacity) and each station's approved spec (`simulation`: resources, phase times, breakdowns, scrap). The spec writer already keeps every phase's `min` at least the 3D cycle's own steps (`validateSpec.js`), so SimPy never asks the 3D line to move faster than it can.
+- **One log format.** twinlog v1 (`sim/FORMAT.md`): unit by unit, with phases (`intake`, `work`, `output`, the spec's own phases), waits (starved), blocks (a full belt), breakdowns and scrap. Unit serials are the 3D product serials.
+- **SimPy → 3D (batch 2, built).** A log player drives the line through the two contracts every generated station already follows: its **ports** (`input.take()` gives nothing until the log says the station takes that unit, so the station shows WAITING with the log's reason; `output.ready()` stays false until the log's `leave`, so it shows HOLDING) and the kit **`StepSequencer`** (each step is stretched so its phase ends at the log's time, anchored to the end so a late start catches up). Breakdowns get a kit-standard DOWN state with the stack light on alarm; scrap is passed to the station as `product.data.reject`. No generated station's code changes.
+- **3D → SimPy (batch 2, built).** A recorder hooks the same ports and steps and writes the 3D run as a twinlog (`source: "twin"`). `npm run sim -- <line> --record-3d` runs the line in Node and saves the nominal 3D run (planned as `npm run verify -- <line> --record`; see below why not); the validator compares SimPy without randomness against it.
+
+### Batches
+
+| Batch | What | Live test |
+|---|---|---|
+| 1 | twinlog v1; the `twinsim` library; `params.mjs`; the hand-written toy-car model; `npm run sim` | Run the toy-car line from the terminal and read its KPIs; change a number and see them change. **Done 2026-12-16.** |
+| 2 | The 3D recorder and `--record-3d`; the log player and line driver; `StepSequencer.stretch`; the DOWN state; `product.data.reject` | Open the toy-car line playing a SimPy log: stations wait, hold and break down when the log says; SimPy vs 3D within 2 %. **Done, committed with batch 3 (`85c1d5f`).** |
+| 3 | The Sim validator and a Python runner in the no-network sandbox (Python and SimPy added to the pilot image) | The reference model passes; planted bad models are each caught. **Done, committed with batch 2 (`85c1d5f`).** |
+| 4 | Shifts and industrial KPIs (D47, `SimPlan.md`): the shift calendar, `kpis.py`, `stats.py`, `experiment.py` and `results.json`, `operations` and `economics` in params, the validator's shift run | In the terminal: a shift's KPIs with ranges, a scenario, one number checked by hand. **Done, committed with batch 5 (`906163f`).** |
+| 5 | The Sim modeller and fixer, their handbook, crew roles, the simulation after the line in the Build step, Mock | In the Station Builder, on Mock and then live. **Done, committed with batch 4 (`906163f`).** |
+| 6 | The Analyst: chat, checklist, scenarios → the runner → results → report, the number check | Ask "should we buy a second ST3?"; every number is in `results.json`. **Built 2026-12-16 with batch 7 (D48); waiting for the user's live test.** |
+| 7 | The Simulation step on the page (KPI cards and charts, settings, what-ifs), its routes, "Play in 3D" | In the browser, end to end on the toy-car line. **Built 2026-12-16 with batch 6; waiting for the user's live test.** |
+
+The table had 5 batches until D47 (the first plan's 4 was the modeller and fixer, its 5 the
+Analyst and the page); `SimPlan.md` section 7 is the order now.
+
+### Batch 1: what was built (2026-12-16)
+
+New files:
+
+- `sim/twinsim/params.py`: `Params` reads and checks `params.json` (format, unique ids, known phases and distributions, `min ≤ typical ≤ max`, resources and belts that exist, run size), applies overrides by JSON pointer and options, gives each named random stream its own generator seeded from the seed and the name (SHA-256, so it is the same on every machine and two scenarios with the same seed differ only where their params do), and samples phase durations (`fixed`, `triangular` with mode `typical`, `uniform`; `typical` when variability is off).
+- `sim/twinsim/recorder.py`: `Recorder`, the only way to write events; each method checks its station, belt, unit and phase, so a model can't write a log the player can't read. `done` fires when every unit has left. `Unit` (serial and data).
+- `sim/twinsim/blocks.py`: `Source`, `Belt`, `Station`, `Sink`, written to behave like the 3D kit (table in `sim/README.md`). A `Station` is a `simpy.Resource` with the capacity of its intake resource plus a process; breakdowns count working seconds per resource against an exponential draw (mean MTBF) and repair for an exponential draw (mean MTTR), checked before each phase; scrap is decided when the station takes the unit, runs every phase (the output phase is the reject path) and then leaves the line.
+- `sim/twinsim/summary.py`: every KPI from the events alone (FORMAT.md): makespan, throughput, takt, lead time, WIP, per-station busy / starved / blocked / down / utilisation, belts' most units and full time, the bottleneck.
+- `sim/twinsim/run.py`, `sim/run.py`: the run command (`--seed`, `--scenario`, `--set /pointer=value`, `--no-variability`, `--no-breakdowns`, `--no-scrap`, `--out`, `--json`).
+- `sim/models/toy-car-line-sonnet/`: the hand-written reference model (`model.py`, three stations and two belts in 15 lines), its `params.json`, and `sample.log.json` (seed 8: two breakdowns and one reject; the 3D player's fixture).
+- `agent/sim/params.mjs`: `loadLine`, `buildParams`, `lineParams`, `applyOverrides`.
+- `src/sim/twinlog.schema.json`, `src/sim/twinlog.js` (`checkTwinlog`).
+- `scripts/sim.mjs`: `npm run sim -- <line>` (params fresh from the specs to `sim/out/<line>/`, the run, the table, the log; `--write-params`, `--sample`) and `npm run test:sim`.
+- `sim/README.md`, `sim/FORMAT.md`, `sim/requirements.txt`, `sim/pytest.ini`.
+- Tests: `sim/tests/` (27: params, blocks, the reference model against the hand calculation) and `agent/sim/params.test.mjs` (10: params from the specs, belt times, the kept copy matching the specs, overrides, the sample log being twinlog v1).
+
+Changed: `package.json` (`sim`, `test:sim`), `.github/workflows/ci.yml` (a `sim` job: a venv with SimPy and pytest; required by `build` and the overall check), `.gitignore` (`.pytest_cache/`).
+
+**The toy-car line in numbers** (nominal: no variability, breakdowns or scrap): makespan 394.5 s for 20 cars, first car out after 109.5 s, then one every 15 s (240 an hour); ST3 (15 s a car) is the bottleneck; ST2 is starved 87 s (49 s for the first car, then 2 s a car behind ST1). Every one of these was worked out by hand first and is asserted in `sim/tests/test_toy_car_model.py`. With seed 8 (two breakdowns, one reject) the run takes 469.5 s and ST1's 96 s breakdown makes it the bottleneck. With the second belt cut to one car (`--set /belts/1/capacity=1`) the takt becomes that belt's 35.5 s travel and the belt is named the bottleneck.
+
+**Found while building it:**
+
+- `line.json`'s `travelSeconds` (37.3 s for 3.7 m) adds the kit trapezoid's 0.3 s ramp, but the 3D belt (`ProductionLine.advanceBelt`) moves at a constant speed. `params.json` uses `length / speed` (37 s), what the 3D line does. `line.json` is left as it is (the line check's time budget uses it).
+- A waiting 3D station tries again every `timing.wait` (0.5 s in the toy-car stations), so the 3D line can be up to 0.5 s late at each hand-over. Batch 2's conformance check has to allow for it (or the log player gates the ports, which removes it).
+- "Starved" counts only until a station's last unit: before this rule ST1 showed 155 s starved, all of it after the run was over for it.
+- A full belt can be the bottleneck, not only a station; the summary names whichever limits the line longest (a station's busy + down time, or a belt's full time).
+
+### Batches 2 and 3: what was built (2026-12-16, night)
+
+Done as one batch at the user's request. Nothing in a generated station's motion changes; the
+simulation hooks into the kit contracts every station already follows.
+
+**The 3D side (`src/sim/`, batch 2):**
+
+- `LogTimeline.js`: indexes a log for the 3D side. For each station:
+  - when each unit is taken (`takes`), when it leaves, when each phase ends;
+  - where units are rejected;
+  - when the station is down (`downAt`, `downBetween`), and the phase at any time.
+- `SimLineDriver.js` attaches to a running `ProductionLine` (sim/README.md, "Playing a run in 3D"):
+  - **Ports:** `input.take()` gives nothing before the log's `arrive`, and `output.ready()` stays
+    false before its `leave`, so WAITING and HOLDING come out of the station's own code.
+  - **Stretch:** the sequencer stretches each step so its phase ends at the log's `finish`. The
+    factor is (phase end − now − downtime still to come) / nominal time left, kept between 1/3 and
+    20. Wait and hold steps are cut to the next time the log gives (at least 0.02 s).
+  - **Breakdowns:** on `down` the sequencer stops, the status shows DOWN with step
+    `Breakdown: <name>`, and the stack light shows alarm.
+  - **Rejects:** `product.data.reject` is set before each take.
+  - It reports `lateness` and `problems`, and sets the line's Timeline row.
+- `lineTaps.js`: wraps a method and puts it back (`Taps`); finds a station's sequencer.
+- `TwinRecorder.js`: writes the 3D run as a twinlog (sim/README.md, "Recording the 3D line").
+  Times are exact within a frame: the line clock plus the sequencer's own `now`.
+- `conformance.js`: `compareRuns(simLog, twinLog)` compares the makespan, the units out, and per
+  station the first take and each phase's mean. Each must be within 2 % or 0.6 s.
+- `headless.js`: runs a generated line in Node with no browser:
+  - a canvas stand-in;
+  - `openLine(slug)` loads the line's manifest;
+  - `runLine(line, { play, rejects })` steps the line in frames of 1/60 s and returns the
+    recorded log, plus the lateness and problems while it played.
+- `address.js`: `?simlog=sample` (or a URL) in the page address. `main.js` imports it first.
+- `src/sim/sim.test.js`: the tests (sim/README.md, "Tests").
+
+**Changes to the kit and to existing files (batch 2):**
+
+- `StepSequencer` has its own clock, `now`, exact within a frame and reset by `clear()`. It also
+  has an optional `stretch(step, queued)` hook, called when a step begins, before `onStepStart`.
+  Both are for the log player; stations don't use them.
+- `ControlPanel`: the kit-standard state `DOWN` (red, `#e0453a`).
+- `Line.js`:
+  - the line's status has a `Timeline` row (`Self-timed`, or the log's seed, scenario and
+    lateness);
+  - `lineRuntime` exposes `line`;
+  - `show()` plays the log named in the address.
+
+  `StationChecks.lineRunCheck` doesn't count `Timeline` as a station.
+- Kit `HANDBOOK.md` 14.1 has two new rules:
+  - **Who decides a reject:** a line station that rejects follows `product.data.reject` when it is
+    a boolean, else its own rule.
+  - **The simulation drives your steps from outside:** keep every timed thing in the sequencer's
+    steps.
+- The toy-car ST3 (`CheckWheelsCycle.planCar`) follows `product.data.reject`.
+- `params.mjs` adds each station's `stateToPhase` (from `process.steps`; a state used in two
+  phases is left out). The twinlog's stations carry it with `label` (`recorder.py`, the schema).
+  `params.json` and `sample.log.json` were written again.
+
+**The Sim validator (batch 3):**
+
+- `sim/twinsim/lint.py` (and `sim/lint.py`): the static checks: imports, builtins, dunder
+  attributes, `build()`, and numbers typed into times and capacities.
+- `agent/sim/python.mjs` runs `sim/run.py`, `sim/lint.py` and `sim/summarize.py`, locally
+  (`sim/.venv`) or in the sandbox. The sandbox is the pilot image with no network, 1 core, 512 MB
+  and 64 processes, as `node`, with `sim/` read-only and 60 s at most.
+- `agent/sim/validator.mjs`: `validateModel` runs the lint, then four runs (seeds 7, 7, 8, and 7
+  nominal). It checks each log (`checkLog`: order, conservation, capacity, route, phase times,
+  breakdowns and rejects, finish, every station and belt used), then determinism, the bottleneck
+  bound (`throughputBound`) and conformance against the 3D log. It returns
+  `{ ok, problems, warnings, runs, conformance }`, where each problem is
+  `{ check, where, message }`.
+- `agent/sim/fixtures/planted/`: six copies of the reference model, each with one planted
+  mistake. All six are caught (table in the README there).
+- `agent/pilot/Dockerfile`: Python 3 with a venv `/opt/twinsim` and SimPy 4.1.2. **The image has to
+  be built again; the sandbox mode has not been tried yet.**
+- `sim/summarize.py`: fills in the summary of a `twin` log.
+- `scripts/sim.mjs` has new options: `--record-3d`, `--play`, `--validate`, `--sandbox`, `--keep`
+  and `--pytest`.
+- CI: the `sim` job also runs `npx vitest run agent/sim src/sim` with the venv, so the
+  planted-model tests run there. The `test` job skips them, having no Python.
+
+**Results:**
+
+- **SimPy and 3D agree exactly on the nominal toy-car line:** makespan 394.5 s on both, and every
+  station's first take and phase means are the same. The headless 3D run takes 60–210 ms.
+- **Playing SimPy runs on the 3D line** (seeds 3, 5, 8, 14): every hand-over is within 0.014 s of
+  the log, at most 0.01 s behind, and the same cars are rejected. Seed 8 includes ST1's two
+  breakdowns, shown as DOWN.
+- **The validator** passes the reference model. It catches the six planted mistakes as follows:
+
+  | Planted mistake | Caught by |
+  |---|---|
+  | a time typed in | lint `numbers` |
+  | `import random` | lint `imports` |
+  | a station skipped | `route`, `stations`, `belts`, `conformance` |
+  | a belt that never fills (run with the second belt cut to 1 car) | `capacity` |
+  | every phase at half its time | `times`, `bound`, `conformance` |
+  | cars that never leave | `route`, `finish`, `conformance` |
+
+**Found while building it:**
+
+- **Downtime must not be stretched away.** A step that began just before a breakdown was
+  stretched up to ×20 to cover the repair, and then ran on after it: car 9 came out 55 s late. The
+  stretch now subtracts the downtime still to come in that phase (`downBetween`).
+- **The recorder's clock can't be the sequencer's.** A stopped sequencer's `now` stands still,
+  which made a later car appear 96 s early. The recorder uses the line's clock, refined by
+  `sequencer.now` within a frame.
+- **A reject is logged when the reject path ends.** ST3 removes the rejected car partway through
+  its output phase, which logged the reject 3.5 s before SimPy does.
+- **Recording in Node instead of `verify --record`.** The plan had `npm run verify` record the
+  line in Chromium. Running the line headless in Node with a canvas stand-in gives the same steps
+  in about 0.1 s instead of minutes, and needs no browser in CI. `verify` is unchanged.
+- **The `LogPlayer` of the plan is not a class of its own.** `LogTimeline` answers "when" and the
+  driver keeps the line's own clock, so a separate player with its own clock would only add a
+  second clock to keep in step.
+- **Gated ports remove batch 1's 0.5 s waiting error.** A waiting station still retries every
+  `timing.wait`, but the driver cuts the wait step to the log's time.
+
+**Not done yet:**
+
+- ~~The sandbox mode~~: tried 2026-12-16 with batch 5 and works (below).
+- A "Play SimPy run" control in the app: batch 7. Until then, use `?simlog=` in the address.
+- Seeking in a played run (a reset replays from the start).
+
+### Batch 4: shifts and industrial KPIs (2026-12-16, late night)
+
+Planned in `SimPlan.md` (written the same evening, D47): the twin answers a shift manager's and
+an engineer's questions on one design, with numbers from many runs. Definitions, the worked example
+and the toy line's results are in `sim/KPIS.md`; the file formats in `sim/FORMAT.md`.
+
+**New files:**
+
+- `sim/twinsim/shift.py`: `Calendar(operations)`: the shift's `start` and `end`, its `breaks`,
+  the working `windows()` and `planned` seconds (shift minus breaks), `break_at(t)`, `hold(env)`
+  (a station waits there until the break is over) and the log's `header()`. `DEFAULT_OPERATIONS`:
+  8 h, a 30-minute break after 4 h, 10 shifts a week, the line starting empty, a 1-hour warm-up
+  for a `running` start, no target. A calendar it can't use (a break outside the shift,
+  overlapping breaks) is a `CalendarError`, which `Params` turns into a `ParamsError`.
+- `sim/twinsim/kpis.py`: `kpis(log, params)`, one shift's KPIs from its events alone: output
+  (good, scrap, target, attainment, hit), throughput an hour, **OEE** at the design bottleneck
+  (the station with the longest ideal cycle, typical phases ÷ capacity) as availability ×
+  performance × quality, the **loss tree** in units (capacity − breakdowns − starved − blocked −
+  speed − after the bottleneck = good, exact by construction: speed is what is left), downtime by
+  cause, bottleneck share (active-period method), WIP, lead time (mean, p95, max), first-pass
+  yield, and **money** (contribution = good × margin − scrap × scrap cost; downtime cost = down
+  hours × rate; every rate marked `assumed`). The same per station. `kpi_table` prints it.
+- `sim/twinsim/stats.py`: `describe` (n, mean, sd, Student-t 95 % range, min, max), `paired`
+  (the difference of two scenarios run by run), `scale`.
+- `sim/twinsim/experiment.py` (and `sim/experiment.py`): scenarios × shifts on common random
+  numbers (seeds 1..30 for every scenario), across the machine's cores. Scenarios: the base case,
+  a no-breakdowns reference (for the cost of breakdowns), the investments of `economics` asked for
+  (`--compare <id>` or `all`) and what-ifs (`--scenario 'name={"/pointer": value}'`). Writes
+  `results.json` (`twinsim-results` v1): per scenario the KPIs with ranges, the paired difference
+  to the base case, and an investment's payback in shifts; the week (× `shiftsPerWeek`); the
+  breakdown cost in units and money.
+- `sim/tests/test_shift.py` (18 tests), `sim/KPIS.md`, and the planted model
+  `agent/sim/fixtures/planted/ignores-breaks.py` (a station of its own that ignores the breaks).
+
+**Changed:**
+
+- `sim/twinsim/params.py`: `operations` and `economics` (with defaults), `shift` (from
+  `options.shift`), `calendar`; in a shift `horizon` is the shift's end.
+- `sim/twinsim/blocks.py`: in a shift the `Source` never runs out, and a `Station` holds for a
+  break before it takes a unit and again before it starts it (it finishes the unit it is on;
+  belts keep moving; breakdown clocks count working seconds, so they pause too).
+- `sim/twinsim/recorder.py`, `summary.py`, `run.py` (`--shift`, the KPI table or JSON
+  `{ summary, kpis }`), `src/sim/twinlog.schema.json` (an optional `shift` header and
+  `options.shift`: twinlog stays version 1).
+- `agent/sim/params.mjs`: `operations` (target = working time ÷ slowest cycle × 0.85, assumed)
+  and `economics` (EUR, margin 5, scrap 2, downtime 200 an hour, and one investment, a second
+  machine at the slowest station for 20 000), `idealCycle`, `plannedSeconds`.
+- `agent/sim/validator.mjs`: a fifth run, one shift (seed A), checked like the others, plus check
+  (11): no station starts a unit during a break, nothing happens after the shift's end.
+- `scripts/sim.mjs`: `--shift`, `--runs N`, `--compare <id>`, `--what-if 'name={…}'`.
+
+**The toy car line over 30 shifts** (90 shift runs in about 4.4 s): **1 666 good cars a shift**
+(95 % range 1 658–1 674), **OEE 92.6 %**, the target of 1 530 reached in all 30 shifts;
+breakdowns cost 18.8 cars a shift (about €181 a shift, €1 812 a week); a second ST3 adds 427.6
+cars a shift and pays for itself in 9.5 shifts; faster ST2 repairs add 0.3. The nominal shift by
+hand: 1 793 cars (954 + 839 either side of the break), 6.3 starved, capacity 1 800, OEE
+1 793 × 15 / 27 000, asserted in `test_shift.py`.
+
+**Found while building it:**
+
+- **A 95 % target was never met.** With ST3's 5 % scrap the toy line reached it in 0 of 30
+  shifts; the default is now 85 % of the ideal (1 530), the usual world-class OEE, still marked
+  assumed.
+- **The loss tree must use unrounded times,** or it stops adding up to the good output by a
+  fraction of a unit.
+- **`shift.start` was overwritten** in `results.json` by `operations.start` ('empty'); the start
+  state is now `startState`, with a test.
+- **No twinlog version 2.** The plan's `shift-start` / `break-*` events are not needed: an
+  optional `shift` header carries the calendar, old logs stay valid and the 3D player needs
+  nothing new.
+
+### Batch 5: the Sim modeller and the Sim fixer (2026-12-16, late night)
+
+The simulation crew joins the Station Builder. Where it shows (agreed with the user): a
+**Simulation crew** bay on Meet the crew; nothing in Brief or Documents; in the **Build** step,
+after the line, the simulation's own row and cards. A fifth step, Simulation, comes with batch 7.
+
+**How it runs.** When a line build's line step has passed (and its review is over), the build
+models the line before it finishes, live and on Mock alike (`agent/server/line-build.mjs`
+`simulate`):
+
+1. `params.json` by plain code (`agent/sim/params.mjs`).
+2. The 3D line runs once headless and records its own run
+   (`npm run sim -- <line> --record-3d --twin-out agent/builds/<id>/sim/twin-nominal.log.json`,
+   about 0.6 s; through `pipeline.spawnScript`, so Stop the build kills it).
+3. **The Sim modeller** writes `model.py`; **the Sim validator** checks it (lint, five runs, one a
+   shift, every log, determinism, the bound, SimPy against 3D); while it finds problems, **the Sim
+   fixer** corrects it, at most 2 rounds (`agent/sim/modeller.mjs` `modelAndValidate`).
+4. Everything goes to `agent/builds/<id>/sim/`; an accepted model of a live run also to
+   `src/station/generated/<line>/sim/` (Mock writes nothing beside the line).
+
+The simulation is **`record.sim`, not a step**: its outcome (`accepted`, `needsAttention`,
+`failed`, `stopped`, `skipped`) doesn't change whether the line passed. A try that rebuilds the
+line models it again; **Model again** (`POST build/sim-again`) runs it once more on its own, on
+the Sim modeller and fixer chosen now, keeping what earlier tries cost.
+
+**New files:**
+
+- `sim/twinsim/HANDBOOK.md`: what both agents read (their system prompt): the contract
+  (`build(env, params, rec)`, only `simpy`, `twinsim` and `math`, every number from `params`,
+  every event through `rec`, randomness only from `params`), what `params` holds, the blocks, when
+  and how to write a block of one's own (the inlet and outlet contract, `calendar.hold`), shifts,
+  the reference model, what the validator checks, and the answer's form (one ```python block,
+  then `Notes:`).
+- `agent/sim/prompt.mjs`: the two system prompts (role + handbook) and messages: the modeller gets
+  the line spec (stations, what each takes and gives, run size, assumptions), each station's
+  process steps, states, connections and simulation, and `params.json`; the fixer gets the
+  problems and warnings, the model and `params.json`.
+- `agent/sim/modeller.mjs`: `parseAnswer` (the longest python block; one that has no
+  `def build(` is refused; the notes), `modelAndValidate` (the loop; each round's model kept as
+  `round-<n>.model.py`; an unreadable answer is a problem the fixer is shown; `MODEL-NOTES.md`
+  and `validation.json` written), `summaryOf`.
+- `agent/mock/sim/`: two team-made Mock sets of the toy line (labelled as such; agent/mock/README.md):
+  `toy-car-reference` (accepted first time) and `toy-car-one-fix` (the break-ignoring model, then
+  the reference model from the fixer).
+- `agent/sim/modeller.test.mjs` (10 tests).
+
+**Changed:**
+
+- `agent/server/crew.mjs`: roles `simModeller` and `simFixer` (group `simulation`, Sonnet,
+  **provisional**: not benchmarked yet, cost an estimate), `simValidator` (code) and `analyst`
+  (not built: batch 6); every preset puts both on Sonnet. A whole crew saved before them and all
+  on Mock puts them on Mock too, so it never makes a paid call it wasn't set up for.
+- `agent/server/mock.mjs`: `simManifest`, the sets in `mockSets()` as `simModeller` and
+  `simFixer`, and `mockSimCalls` (answers built from the repo's model files, in the real answer's
+  form, so the real parser, validator and loop run).
+- `agent/server/line-build.mjs`: `simSettings`, `record.sim`, `simulate`, `simStopped`,
+  `saveModel`, `simRefusal`, `simStart`, `simAgain`; the build's cost includes the simulation.
+- `agent/server/pipeline.mjs`: the sim crew passed to `LineBuild.start`, refreshed on a try,
+  `simAgain`; a job that fails marks a running simulation failed. `server.mjs`: `build/sim-again`.
+- `scripts/sim.mjs`: `--twin-out <file>` (record without a model); a line's model is
+  `sim/models/<line>/model.py`, else `src/station/generated/<line>/sim/model.py`.
+- `src/agent-ui/model.js`: the `simulation` group (icons chart-network, shield-check, bandage,
+  chart-column; modeller, validator, fixer, analyst in that order), `simOutcome`,
+  `lineSimAgain`, and `lineBuildNow` naming the simulation while it runs; the crew page's Mock
+  scenarios count a set's `scenario` as its own.
+- `src/agent-ui/line-build-view.js`: before the build, a "Sim" item in the plan, "Then the
+  simulation." in How a line is built, and the Simulation crew's card; during it, the
+  simulation's row under the steps and its live card (its five phases, the rounds so far); after
+  it, its card under the line's (what it came to, one shift's output against the target, the
+  nominal run against the 3D line's, the ideal cycles, the problems left, SimPy against 3D row by
+  row, the rounds, `model.py`, where it is saved) and **Model again** (asked first when paid).
+  `new-view.js`: the `simAgain` action. `agent.css`: their styles.
+
+**Results:**
+
+- On Mock (`toy-car-one-fix`), after the replayed toy line: round 0's model is caught by the shift
+  check (ST3 starts cars in the break), round 1 is accepted: five runs, the shift with 1 668 cars
+  out and 77 rejected, SimPy against 3D within bounds on every row. The whole simulation takes
+  about 2 s.
+- In the sandbox (the image rebuilt): the validator passes the reference model in about 3 s, the
+  same numbers as locally, and catches the planted break model; the network is off inside.
+- Tests: 503 vitest (`--exclude "agent/pilot/runs/**"`), 52 pytest, lint clean.
+
+**Found while building it:**
+
+- **Moving an older Mock crew over was too broad at first.** Putting every unnamed role on Mock
+  whenever the named ones were all on Mock also caught a crew that names only the builder on Mock;
+  it now applies only to a crew that names every older role.
+- **A stray `null` in the steps list.** The page's `replaceChildren` writes a missing row as text;
+  the simulation's row is filtered like every other optional part.
+- **Mock sets of a different id.** The crew page matched a scenario by set id; the simulation
+  crew's sets name their scenario (`scenario: 'toy-car-line'`) instead.
+
+**Not done yet (batch 5):** a live run of the Sim modeller and fixer on the subscription (only
+Mock has gone through); the Analyst and the Simulation step (batches 6 and 7). **The sandbox mode now works:** with the image rebuilt (Python and SimPy in `/opt/twinsim`), `npm run sim -- toy-car-line-sonnet --validate --sandbox` passes in about 3 s with the same five runs as locally, the planted break model is caught there too, and a connection from inside fails (`Network is unreachable`).
+
+**Next (then):** the user's live test of batches 2–5 and their commit, then batch 6, the Analyst. (Done: committed as `906163f`.)
+
+### Batches 6 and 7: the Analyst and the Simulation step (2026-12-16, late night; D48)
+
+Built together, as the user asked. Where the crew appears now: the **Simulation crew** bay on Meet
+the crew (the Analyst is no longer "to come"); in the **Build** step the simulation's row and cards
+(batch 5); and a fifth step, **Simulation**, which opens once the Sim validator accepts the line's
+model. The page does not jump there by itself: the Build step shows the model's result first, and
+the footer's "Next: Simulation" leads on.
+
+**How it runs.** The step first runs the **overview** by itself: the base case, each investment
+of `economics.investments` and the line without breakdowns, 30 shifts each on seeds 1–30
+(`runExperiment`, about 4 s locally, 9 s in the sandbox). Everything on the page is read from that
+`results.json`. A **what-if** (one station's machines, phase time, scrap rate, or one breakdown's
+MTBF or MTTR) runs the same 30 shifts against the base case. **The Analyst:** the user asks a
+question; the Analyst answers with a question back or a plan; code checks the plan (`checkPlan`);
+the plan card shows the scenarios with their changes, the KPIs, the runs, the assumptions and the
+7 checks; **Run it** runs it; the Analyst writes the report; the number check reads it; the report
+card shows the answer, its sections and caveats, the badge (passed, or the numbers not found,
+marked in the text) and the numbers it was written from. Each step is a job of the build (one at a
+time, like the others); the ledger gets every Analyst call (`analyst`, its model, cost).
+
+**New files:**
+
+- `agent/sim/analyst.mjs`: `analystPrompt`, `planInput`, `checkPlan` (7 checks), `checkScenario`
+  (one scenario's changes), `scenariosOf`, `overviewOf`, `compactResults`, `reportInput`,
+  `numbersIn`, `allowedNumbers`, `numberCheck`, `analystTurn` (≤ 2 repairs with
+  `<checklist_problems>`), `analystReport` (≤ 2 rewrites with `<rejected>`). Limits: runs 10–100,
+  `MAX_PLAN_REPAIRS` and `MAX_REPORT_REWRITES` 2.
+- `agent/server/simulation.mjs`: the Simulation step on the server. `simulationRefusal`,
+  `applySettings` / `paramsOf` (the model's `params.json` with the user's settings),
+  `checkSettings`, `whatIfOptions` / `whatIfSet`, `playable`, `simulationView` (what the page
+  gets as `view(build).simulation`), `settleSimulation` (a job that ended badly, or a server
+  restart, marks what still ran as failed), and the `Simulation` class: `saveSettings`, `overview`,
+  `whatIf`, `analystMessage`, `analystRun`, `analystRestart`, `log`. The record is
+  `build.simulation` (its fields are in the file's header); reports and their results are written
+  to `agent/builds/<id>/sim/analyst/`, played logs to `sim/logs/`.
+- `agent/mock/sim/analyst-second-st3.json`: the Analyst's team-made Mock set (labelled as such):
+  the plan and the report for "Should we buy a second ST3 machine?", whose numbers are the toy
+  line's real 30-shift results.
+- `src/agent-ui/sim-view.js` (the step) and `src/agent-ui/sim-model.js` (what it shows, without
+  DOM: `simCards`, `lossSteps`, `shiftStrip`, `stationRows`, `downtimeRows`, `versus`,
+  `investmentRows`, `playHref`, `overviewStale`, `planScenarios`, `numberCheckBadge`,
+  `markUnknown`, number and money formats).
+- Tests: `agent/sim/analyst.test.mjs` (15), `src/agent-ui/sim-model.test.js` (11).
+
+**Changed:**
+
+- `sim/twinsim/experiment.py`: `--scenarios file.json` (a list of `{ id, name, set, kind, price }`;
+  ids plain and new; a price passes on, so an investment's payback is worked out).
+  `agent/sim/python.mjs`: `runExperiment` (writes `params.json` and `scenarios.json`, 2 cores and
+  1 GB in the sandbox with 2 workers, 5 minutes at most); `runPython` takes `cpus` and `memory`.
+- `agent/server/crew.mjs`: the Analyst is built (provisional on Sonnet, its cost an estimate);
+  every preset puts it on Sonnet; an older all-Mock crew puts it on Mock too.
+- `agent/server/mock.mjs`: the Analyst's sets in `mockSets()`, `mockAnalystCall` (the plan for a
+  chat message, the report when the input has `<results>`).
+- `agent/server/pipeline.mjs`: `simSettingsSave`, `simExperiment`, `simWhatIf`,
+  `simAnalystMessage`, `simAnalystRun`, `simAnalystRestart`, `simLog`; `view(build).simulation`;
+  a failed job settles the simulation. `server.mjs`: the actions `sim/settings`, `sim/experiment`,
+  `sim/what-if`, `sim/analyst/message`, `sim/analyst/run`, `sim/analyst/restart`, and
+  `GET /builds/:id/sim/log?scenario=&seed=`. `store.mjs`: settles the simulation on load.
+- `src/agent-ui/main.js`: the fifth step (the stepper: two before the emblem, three after),
+  "Model the line first" while closed. `model.js`: `reachOf` gives 5 when
+  `simulation.ready`. `new-view.js`: the route, the actions, the step in `shape()`, no jump to it.
+  `thread.js`: the Analyst as a speaker. `agent.css`: the step's styles (one hue for data, text in
+  the text colours, hairline grids, bars ≤ 24 px with a 4 px rounded end, a table view under each
+  chart; the dataviz rules).
+
+**Results:**
+
+- On Mock, the whole step for the toy line (`agent/server/server.test.mjs`): the overview gives
+  1 666.2 good cars a shift for the base, 2 093.8 with a second ST3 and 1 684.9 without breakdowns;
+  "ST2 Jammed insertion: MTTR 30 s → 15 s" gains +0.3 cars a shift (no breakdown at ST2 limits the
+  line; ST3 does); "ST3 scrap rate 5 % → 2 %" gains +52.7; the Analyst's plan passes all 7 checks;
+  Run it gives the report, which passes the number check first time; a run of the what-if plays
+  (20 cars out); the second ST3 is refused for 3D. After the margin is set to €8, the Mock's
+  saved report is rewritten twice and still shows €10,249.5 and others as not found, as it should.
+- Tests: 535 vitest (`--exclude "agent/pilot/runs/**"`), 53 pytest, lint clean. The page was
+  checked in a browser at 1 440 and 820 px wide.
+
+**Found while building it:**
+
+- **The default target follows the shift.** Changing the shift without a target would have kept
+  the old target (1 530 for 450 planned minutes); the target is now worked out again from the new
+  planned time (1 479 for 435 minutes) and stays "assumed" until the user sets one.
+- **A Mock report and changed settings.** The saved report's numbers are those of the default
+  settings; after a change they are (rightly) not in the results. The page says so through the
+  number check instead of hiding it.
+
+**Not done yet (batches 6 and 7):** a live run of the Analyst on the subscription (only Mock has
+gone through; it is provisional); **"Show me"** (jumping the 3D line to a moment of a run) and
+**SimPy playing by default in 3D** for a line with a validated model (both need the twin's line
+scene to know the build); a scenario the 3D line can't show (a second machine, a faster phase, a
+belt) is only computed.
+
+**Next:** the user's live test of batches 6 and 7 and their commit (done: `2bb1e95`); then a
+live Analyst run and the simulation benchmark (the modeller, fixer and Analyst are provisional
+until it runs).
+
+### Batch 8: one screen for SimPy and the 3D line (D49, 2026-12-16)
+
+**Why:** after batch 7 the 3D line was a side door ("Play in 3D" opened another page with a
+20-car run, never one of the shifts behind the numbers). The user decided: a shift starts at 1×
+with a timeline and fast-forward; two settings compared on **one** 3D view and **one** seed; all of
+8a–8d built at once. The full plan and what was built are in `SimPlan.md` section 6b.
+
+**What was built:**
+
+- **Python:** `sim/twinsim/timeline.py` (`shift_timeline(log, params, step=60)`): one pass over the
+  log's events with `kpis.py`'s definitions gives, each minute, the KPIs so far (good, scrap, OEE,
+  availability, performance, quality, down minutes, contribution, downtime cost, the target pace),
+  each station's share of the minute working, starved, blocked, down or in a break (inside the
+  working windows, as kpis.py), and the events (breaks, breakdowns, scrap, target reached);
+  `final` is `kpis()`. `run.py --timeline file` (with `--shift`). Format in `sim/FORMAT.md`.
+- **Server:** `Simulation.shift({ scenario, seed })` (any scenario, cached in the build's
+  `sim/logs/`), `GET /builds/:id/sim/shift` (gzipped), saved scenarios (`sim/save`, `sim/forget`;
+  kept when the model changes; `sim/what-if { saved }` runs one over 30 shifts; the Analyst gets
+  them as `<saved_scenarios>`), `view(build).simulation.scenarios` (all choices, each `playable`),
+  `GET /lines/:line/sim/log` (the base case's run of the newest build of a line with an accepted
+  model). `runModel({ timeline: true })`.
+- **3D:** `ShiftStage` (the line's manifest in a dark stage: hemisphere, warm key with soft
+  shadows and a teal rim light; a camera that flies in; a pad of light under each station in its
+  state's colour, pulsing when down; a ring where the other scenario differs; a strip under each
+  belt from teal to amber to red as it fills; click a station). `ShiftPlayer` (the line's supply
+  opened; speeds; above 20× a late station finishes a step at once so the 3D keeps up; jumps by
+  replay in slices). `SimLineDriver` accepts a shift log (no run size to match).
+  `shiftStates.js` (each station's state at a second from the log; where two shifts first split).
+- **The page:** the theatre at the top of step 5 (`sim-theatre.js`): scenario A and B, which shift
+  (typical, worst, best or a number), the stage with a glass overlay (clock, good cars and how far
+  ahead of the target pace, OEE so far with its factors, minutes down, scrap; in compare mode B's
+  too), a pill over each station with its state, the transport, a timeline (good cars against the
+  target pace, markers for breakdowns, breaks, scrap, falling behind the pace and the target
+  reached, a lane a station, A above and B below, the moment they split, the future dimmed; click
+  or drag to jump), "this shift so far" (A, B, B − A) and "over 30 shifts" (where this shift stands;
+  each scenario's verdict against the base case). A station panel (this shift's numbers and
+  breakdown causes, the 30-shift numbers, "Its longest breakdown", "Try a what-if here"). Keys:
+  Space, Tab (A | B), arrows (±30 s), Escape.
+- **Show me:** each KPI card, station row and breakdown cause, each investment and what-if
+  ("Compare in 3D"), the report's scenarios, and the 30-shift strip's dots (watch that shift).
+- **Export:** CSV (the shift minute by minute; with B, the comparison and both shifts) and a
+  one-page summary (HTML, printable).
+- **The twin plays SimPy by default** (`src/sim/address.js`, `BuiltInScenes.runtimeFor` sets
+  `line.slug`): the agent server's base-case run, then the model's `sample.log.json`, else
+  self-timed; `?simlog=off`.
+
+**Found while building it:**
+
+- **No generic snapshots.** A generated station keeps its state in its own sequencer and closures,
+  so the plan's "snapshots every 5 minutes" can't be taken without changing every station. Replay
+  was measured instead: a whole toy shift (1,668 cars, all out as SimPy has them, 0 driver
+  problems) replays headless in about 1.2 s with 2-second updates, so a jump is a replay.
+- **At 600× the 3D fell up to 111 s behind the log** with the normal catch-up (3×); letting a late
+  station finish a step at once above 20× keeps it within a few seconds.
+- **A station blocked through the break** first showed "blocked" and "break" in the same minute;
+  the lanes now count only the working windows, as kpis.py does.
+- **Scrap at the last station changes no station's state,** so two shifts that differ only there
+  never "split" in the lanes; the split marker is about states, the numbers show the rest.
+
+**Tests:** pytest `sim/tests/test_timeline.py`; vitest `src/sim/shift.test.js` (the real toy line,
+headless), `src/agent-ui/theatre-model.test.js`, the default log lookup in `src/sim/sim.test.js`,
+the server's shift and saved-scenario test. A headless-Chromium check of the page.
+
+**Not done yet (batch 8):** the belts themselves are not recoloured (a strip under each belt
+instead); copying a station in 3D for a capacity change (kit work, later); a live run of the
+Analyst.
+
+**Next:** the user's live test of batch 8 and its commit.
+
+### After batch 8: the twin in the notch, full screen, the Autopilot switch (D50, 2026-12-17)
+
+The user asked whether the simulation crew finishes its work in the Build step (it does: the Sim
+modeller, validator and fixer run there after the line passes; only the Analyst and the 30-shift
+overview run on the twin's page), then moved Simulation out of the header and asked for an
+opt-in full screen with KPI HUDs. What changed:
+
+- **The header** (`src/agent-ui/main.js`, `agent.html`, `agent.css`): four steps (Crew, Brief |
+  emblem | Documents, Build). `STEPS` still lists `simulation` (now titled "Digital twin") so the
+  route, `reach` (5 when `view(build).simulation.ready`) and old links work; `SHOWN` (4) is what
+  the stepper and the footer count. A closed `#/simulation` opens the furthest open step.
+- **The notch is the twin's door.** Once the twin is open the emblem calls softly (a beacon and a
+  brighter ring), takes a click or Enter (`role="link"`), and shows the line's name on a glass
+  plate under it on hover. In the twin the disc glows, a light sweeps round its ring, and the
+  plate stays open (it folds back into the disc when you scroll, and unfurls at the top).
+  `new-view.js` passes the build's title through `setTwin(title)` (kept in
+  `localStorage['twingen.agent.twinTitle']`, cleared by Start over and a new build).
+- **From Build to the notch:** when the twin opens (the reach reaches 5) and when you go from
+  Build to the twin, `flyToNotch()` sends a comet (a bright head and five fading sparks, Web
+  Animations along a quadratic arc that dips under the bar) from the Build pill into the disc;
+  `arrive()` then swells the disc, sends two rings out, flashes the emblem and unfurls the plate.
+  Reduced motion skips the flight; under 900 px the notch (and the plate) is hidden as before.
+- **The footer:** on Build, "Open the digital twin" (locked with "Model the line first" until the
+  twin opens); in the twin, Back: Build, a live mark and "Digital twin" instead of "Step x of N",
+  and "Open it in the twin" (the main app). The twin's page heading is the line's name under a
+  "Digital twin · Simulation" eyebrow; the browser tab reads "<line> · Digital twin · TwinGen".
+- **Full screen** (`sim-theatre.js` `toggleFull`, `fitInsets`, `renderFull`,
+  `renderStationCards`, `renderPillKpis`): a "Full screen" button on the stage (and F). The theatre
+  turns `position: fixed` over the page, and `document.documentElement.requestFullscreen()` is
+  asked for (refused quietly where the browser won't). Layout: the twin's name, the A/B and
+  shift picks and "Exit full screen (Esc)" on top; the stage in the middle with the clock card
+  and the Simulation card at the left, the four KPI tiles (2 × 2) and the stations' KPI cards at
+  the right; the transport and the lanes docked below. The camera frames the line in the space
+  between the cards (`ShiftStage.setInsets({ left, right })`: the canvas shows a window of a
+  wider frame, `camera.setViewOffset`, and `home()` fits the free width). Each station's pill
+  grows into a small card (state, cars, OEE, minutes down, a busy bar). The station panel opens
+  over the Simulation card. Esc closes the panel first, then leaves; leaving the page or the
+  browser's own full screen leaves it too. Under 1200 px the Simulation card hides, under 820 px
+  the station cards too.
+- **The numbers:** `sim/twinsim/timeline.py` adds `stationSeries`: for each station, at the end of
+  each minute, its KPIs so far with `kpis.py`'s definitions (cars handed on or scrapped, scrap,
+  OEE, utilisation, minutes down, starved and blocked shares); the last minute equals
+  `kpis()['stations']` (pytest). `theatre-model.js` `stationsAt(timeline, t)` reads them and the
+  breakdowns so far (and the one in progress, with the minutes left) from the events;
+  `stateCounts(states)` counts the line's states for "The line now". The server's shift cache
+  moved to `sim/logs/r<rev>-<scenario>-shift2-seed<n>.json` so an older timeline without
+  `stationSeries` is not reused.
+- **The Autopilot switch** (`src/agent-ui/controls.js`): the footer's Stop/Resume became
+  "Autopilot On / Off" (a track and knob, `role="switch"`). It sets the approvals mode that Meet
+  the crew's "How the crew works" sets (and lifts an old hold); Meet the crew repaints when it
+  changes and the other way round (`twingen:control`). It no longer stops an agent at work: the
+  Build step's "Stop the build" and "Stop the review" do. "Start over" is unchanged.
+
+**Found while building it:** the page's enter animation leaves a transform and a `blur(0)` filter
+on `.ag-main`, which made the "fixed" theatre a box inside the page; `html.ag-th-locked .ag-main`
+turns them off while full screen is on. Making the theatre itself the browser's full-screen element
+would drop out of full screen on the next repaint (the page moves the theatre into each new page),
+so the whole page goes full screen instead. In the user's first live test the station cards
+showed 0 and "–": the agent server was still the one started before the change, and served a
+shift it had cached without `stationSeries`. A restart fixes it (the new cache name skips old
+files); the cards now show "–" and a "restart npm run agent" hint for such a shift instead of zeros.
+
+**Tests:** pytest `test_each_stations_last_minute_is_its_kpis`; vitest `theatre-model.test.js`
+("reads each station's KPIs so far for the full-screen HUD"); the server test now looks for the
+`shift2` cache file. A headless-Chromium run checked the comet, the plate, the footer switch, full
+screen (layout, the station panel, Esc) with no page errors.

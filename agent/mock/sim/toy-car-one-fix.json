@@ -1,0 +1,23 @@
+{
+  "$comment": "A team-made answer pair (not a recorded Claude run): the Sim modeller's first model has its own ST3 block that ignores the shift's breaks (agent/sim/fixtures/planted/ignores-breaks.py); the validator's shift check finds it, and the Sim fixer answers with the reference model.",
+  "line": "toy-car-line-sonnet",
+  "answers": [
+    {
+      "role": "simModeller",
+      "modelFile": "agent/sim/fixtures/planted/ignores-breaks.py",
+      "notes": [
+        "ST3 is a station of its own (NoBreaks) so the wheel check can be told apart in the code.",
+        "Belts and the other stations are the twinsim blocks, in line order."
+      ],
+      "ms": 4000
+    },
+    {
+      "role": "simFixer",
+      "modelFile": "sim/models/toy-car-line-sonnet/model.py",
+      "notes": [
+        "[shift] ST3 started units during the break: it is the twinsim Station again, which holds for the shift's breaks (params.calendar.hold)."
+      ],
+      "ms": 3000
+    }
+  ]
+}

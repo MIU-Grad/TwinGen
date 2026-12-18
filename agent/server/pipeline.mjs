@@ -12,6 +12,11 @@
  *              a line: the product, each station and the program-written line, one after
  *              another (line-build.mjs, step 1.4, D44)
  *   review:    agent/review/run-loop.sh (screens, visual review, fixes; D32) or a replay
+ *   sim:       a line that passed: the simulation crew models it (Sim modeller → Sim validator →
+ *              Sim fixer, agent/sim/modeller.mjs, inside line-build.mjs; batch 5, D46)
+ *   simulation the Simulation step on the accepted model: settings, the overview experiment,
+ *              what-ifs, the Analyst's plan → run → report, a run to play in 3D (simulation.mjs;
+ *              batches 6 and 7, D48)
  *
  * Every agent call goes into the build's ledger (who, which model and effort, runs on, cost).
  */
@@ -27,10 +32,11 @@ import { LineSpecWriter } from '../spec-writer/line-writer.mjs';
 import { existingStations, lineSpecWriterPrompt, specWriterPrompt } from '../spec-writer/prompt.mjs';
 import { SpecWriter, ownFields } from '../spec-writer/writer.mjs';
 import { MODEL_IDS } from './crew.mjs';
-import { LineBuild, reviewSettings } from './line-build.mjs';
+import { LineBuild, reviewSettings, simSettings } from './line-build.mjs';
 import { MockSpecWriter, mockClarifierEngine, mockClarifierSuggestion, mockLineCalls, mockSet, mockSpecSuggestion, wait } from './mock.mjs';
 import { readLoopLine, readSummary } from './records.mjs';
 import { REPO, sandboxCall, sandboxChatEngine } from './sandbox.mjs';
+import { Simulation, settleSimulation, simulationRefusal, simulationView } from './simulation.mjs';
 import { readLine } from './transcript.mjs';
 
 const rel = (file) => path.relative(REPO, file);
@@ -99,10 +105,13 @@ export class Pipeline {
             build[stage].finishedAt = new Date().toISOString();
           }
         }
-        // A line build: the step that was running failed with it.
+        // A line build: the step that was running failed with it, and so did its simulation.
         build.build?.steps?.forEach((step) => {
           if (step.status === 'running') Object.assign(step, { status: 'failed', finishedAt: new Date().toISOString(), result: step.result ?? { why: build.error } });
         });
+        const sim = build.build?.sim;
+        if (sim?.status === 'running') Object.assign(sim, { status: 'failed', phase: null, why: build.error, finishedAt: new Date().toISOString() });
+        settleSimulation(build, build.error);
       } finally {
         build.busy = null;
         this.publish(build);
@@ -415,7 +424,8 @@ export class Pipeline {
     if (build.spec.kind === 'line') {
       // A line: the product, then each station, then the line the program joins (line-build.mjs).
       // Each station is reviewed after its build, the whole line after its check (step 1.6).
-      build.build = LineBuild.start(build, config, { reviewer: this.config('reviewer'), fixer: this.config('fixer') });
+      // Then the simulation crew models the line that passed (batch 5).
+      build.build = LineBuild.start(build, config, { reviewer: this.config('reviewer'), fixer: this.config('fixer'), ...this.simCrew() });
       build.review = null;
       const line = new LineBuild(this, build);
       return this.job(build, 'builder', 'The builder is building the line', () => (config.runsOn === 'mock' ? line.replay() : line.live()));
@@ -444,10 +454,120 @@ export class Pipeline {
       if (busy) throw new BusyError(busy);
     }
     LineBuild.retryStart(build, key, { settings });
+    // The line runs again, so it is modelled again, on the Sim modeller and fixer chosen now.
+    build.build.sim = { ...(build.build.sim ?? {}), ...this.lineSimSettings() };
     build.review = null;
     const line = new LineBuild(this, build);
     const step = build.build.steps.find((item) => item.key === key);
     return this.job(build, 'builder', key === 'line' ? 'Checking the line again' : `Building ${step.code} again`, () => line.retry());
+  }
+
+  /** The crew's Sim modeller and Sim fixer, for LineBuild.start. */
+  simCrew() {
+    return { simModeller: this.config('simModeller'), simFixer: this.config('simFixer') };
+  }
+
+  /** What a line's simulation runs on now. */
+  lineSimSettings() {
+    const { simModeller, simFixer } = this.simCrew();
+    return simSettings(simModeller, simFixer);
+  }
+
+  /**
+   * Model again: the simulation crew models a line that passed, once more (a new model, the 3D
+   * line recorded again). Live, the Sim modeller and fixer run in the chat sandbox and the model
+   * in the no-network one.
+   */
+  simAgain(build) {
+    this.assertIdle(build);
+    const settings = this.lineSimSettings();
+    const refusal = LineBuild.simRefusal(build, settings);
+    if (refusal) throw new Error(refusal);
+    LineBuild.simStart(build, settings);
+    const line = new LineBuild(this, build);
+    return this.job(build, 'simModeller', 'The simulation crew is modelling the line', () => line.simAgain());
+  }
+
+  // ---- The Simulation step (batches 6 and 7, simulation.mjs) ---------------------------------
+
+  simulation(build) {
+    return new Simulation(this, build, { pace: this.simPace ?? 1 });
+  }
+
+  /** The settings form (shift, target, money): checked by code, then saved. Quick, so no job. */
+  simSettingsSave(build, body) {
+    this.assertIdle(build);
+    this.simulation(build).saveSettings(body);
+  }
+
+  /** The KPI cards and charts: the base case, each investment and the run without breakdowns. */
+  simExperiment(build) {
+    this.assertIdle(build);
+    const sim = this.simulation(build);
+    sim.ready();
+    return this.job(build, 'experiment', 'Running the shifts', () => sim.overview());
+  }
+
+  simWhatIf(build, body) {
+    this.assertIdle(build);
+    const sim = this.simulation(build);
+    sim.ready();
+    return this.job(build, 'experiment', 'Running a what-if', () => sim.whatIf(body));
+  }
+
+  simAnalystMessage(build, body) {
+    this.assertIdle(build);
+    const sim = this.simulation(build);
+    sim.ready();
+    const refusal = sim.analystRefusal('message');
+    if (refusal) throw new Error(refusal);
+    if (!String(body?.text ?? '').trim()) throw new Error('Write a question first.');
+    return this.job(build, 'analyst', 'The Analyst is planning', () => sim.analystMessage(body.text));
+  }
+
+  simAnalystRun(build) {
+    this.assertIdle(build);
+    const sim = this.simulation(build);
+    sim.ready();
+    const refusal = sim.analystRefusal('run');
+    if (refusal) throw new Error(refusal);
+    return this.job(build, 'analyst', 'Running the Analyst\'s plan', () => sim.analystRun());
+  }
+
+  simAnalystRestart(build) {
+    this.assertIdle(build);
+    this.simulation(build).analystRestart();
+  }
+
+  /** A run of a scenario as a twinlog, for "Play in 3D" (GET, not a job: the page waits for it). */
+  simLog(build, query) {
+    return this.simulation(build).log(query);
+  }
+
+  /** One whole shift with its KPI timeline, for watching it in the step (batch 8; GET, not a job). */
+  simShift(build, query) {
+    return this.simulation(build).shift(query);
+  }
+
+  /** Saved scenarios (batch 8): quick, so no job. */
+  simSave(build, body) {
+    this.assertIdle(build);
+    this.simulation(build).saveScenario(body);
+  }
+
+  simForget(build, body) {
+    this.assertIdle(build);
+    this.simulation(build).forgetScenario(body);
+  }
+
+  /**
+   * The twin's line scene plays SimPy by default (batch 8, 8d): the newest build of this line with
+   * an accepted model gives the base case's run (seed 1), or null when there is none.
+   */
+  async lineSimLog(line) {
+    const build = this.store.list().find((candidate) => candidate.build?.line === line && !simulationRefusal(candidate));
+    if (!build) return null;
+    return { build: build.id, log: await this.simulation(build).log({ scenario: 'base', seed: 1 }) };
   }
 
   /** What a line's reviews run on now: the crew's reviewer and fixer (they may have changed since the build). */
@@ -861,6 +981,7 @@ export function view(build) {
     },
     build: build.build,
     review: build.review,
+    simulation: simulationView(build),
     ledger: build.ledger,
     costUsd: Math.round(build.ledger.reduce((sum, entry) => sum + (entry.costUsd ?? 0), 0) * 100) / 100,
   };

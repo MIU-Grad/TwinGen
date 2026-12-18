@@ -8,7 +8,7 @@ import { api, ApiUnavailable, money } from './api.js';
 import { h, icon, notice, toast } from './dom.js';
 import { FLOW, GROUPS, PRESET_ICONS, REPLAY_HUE, crewMembers, mockAllCrew, mockMode, mockProblems, mockReviewNote, mockScenarios, modelLook, presetCrew, withRole } from './model.js';
 import { crewBench, crewLine, makeupChips, makeupLine, pipelineView } from './crew-bay.js';
-import { approvalsMode, setApprovalsMode } from './autopilot.js';
+import { approvalsMode, setApprovalsMode, setAutopilotHeld } from './autopilot.js';
 
 const STAGE_KEY = 'twingen.agent.crewStage';
 
@@ -93,7 +93,9 @@ export async function renderCrew(root, { refreshSpend, setNav = () => {} }) {
   // A guided walkthrough: first how a station gets built, then each crew in turn. Back and Next in
   // the step footer move between stages; past the last crew, Next goes on to the brief. The lineup at
   // the top shows which crew is on screen. The stage is kept for the session.
-  const stages = [{ id: 'flow', label: 'How a station gets built', short: 'Overview' }, ...GROUPS.map((g) => ({ id: g.id, label: g.name, short: g.name, group: g }))];
+  // A crew with no members on this server (an agent server older than the page) isn't shown.
+  const shown = GROUPS.filter((g) => g.id === 'running' || members.some((m) => m.group === g.id));
+  const stages = [{ id: 'flow', label: 'How a station gets built', short: 'Overview' }, ...shown.map((g) => ({ id: g.id, label: g.name, short: g.name, group: g }))];
   const kept = Number(sessionStorage.getItem(STAGE_KEY));
   state.stage = Number.isInteger(kept) && kept >= 0 && kept < stages.length ? kept : 0;
   let enter = 'is-enter-first';
@@ -115,6 +117,9 @@ export async function renderCrew(root, { refreshSpend, setNav = () => {} }) {
     if (e.key === 'ArrowLeft') goStage(state.stage - 1);
   };
   document.addEventListener('keydown', onKey);
+  // The footer's Autopilot switch changes how the crew works: show it here at once.
+  const onControl = () => (view.isConnected ? paint() : window.removeEventListener('twingen:control', onControl));
+  window.addEventListener('twingen:control', onControl);
 
   function paint() {
     if (painted) view.classList.add('is-settled'); // the lineup's entrance plays once
@@ -125,7 +130,7 @@ export async function renderCrew(root, { refreshSpend, setNav = () => {} }) {
       h('header', { class: 'ag-crew-hero' },
         h('div', { class: 'ag-crew-hero-text' },
           h('h1', {}, 'Meet the crew'),
-          h('p', { class: 'ag-lede' }, 'Three crews of bots turn your request into a working station.'),
+          h('p', { class: 'ag-lede' }, members.some((m) => m.group === 'simulation') ? 'Three crews of bots turn your request into a working station or line; the simulation crew then models the line in SimPy and answers your questions about it.' : 'Three crews of bots turn your request into a working station.'),
           presetBar()),
         roster()),
       h('div', { class: `ag-stage is-${stage.id} ${enter ?? ''}`.trim(), 'aria-live': 'polite' },
@@ -234,8 +239,8 @@ export async function renderCrew(root, { refreshSpend, setNav = () => {} }) {
     const pick = (next) => {
       if (next === mode) return;
       setApprovalsMode(next);
-      toast(next === 'auto' ? 'Autopilot on: the crew approves every step itself' : 'You approve each step');
-      paint();
+      setAutopilotHeld(false);
+      window.dispatchEvent(new Event('twingen:control')); // the footer's switch follows (and repaints this view)
     };
     const option = (id, ic, title, lede, points, foot) => h('button', {
       type: 'button', role: 'radio', class: `ag-mode is-${id}`, 'aria-checked': String(mode === id), onclick: () => pick(id),

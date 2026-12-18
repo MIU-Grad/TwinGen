@@ -2,6 +2,7 @@
 // Brief: describe the station and answer the Clarifier's questions (each with a one-click default).
 // Documents: the Spec writer's spec as cards, changed through chat as a before / after, approved
 // there. Build: the Builder in its sandbox, the automatic checks, then the visual review loop.
+// Simulation (a line whose SimPy model was accepted): KPIs over many shifts, what-ifs, the Analyst.
 // The page moves to the next step by itself when one is done. Long steps run on the server; the
 // page follows them through its events (and asks again every few seconds while one runs).
 import { api, ApiUnavailable, follow } from './api.js';
@@ -12,9 +13,10 @@ import { renderLineDocs } from './line-docs.js';
 import { thread } from './thread.js';
 import { buildLaunch, renderRun } from './run-view.js';
 import { renderLineBuild } from './line-build-view.js';
+import { renderSim } from './sim-view.js';
 import { agentOrb, readingView, thinkingCard } from './reading.js';
-import { autopilotHeld, autopilotNext, autopilotOn, setApprovalsMode, setAutopilotHeld } from './autopilot.js';
-import { SOURCES, answersMessage, builtStation, clarifierThread, lastTurn, preparingNote, questionLimit, questionsOf, reachOf, replyIntro, briefSections, topicCells, topicCounts } from './model.js';
+import { autopilotHeld, autopilotNext, autopilotOn, setAutopilotHeld } from './autopilot.js';
+import { SOURCES, answersMessage, clarifierThread, lastTurn, preparingNote, questionLimit, questionsOf, reachOf, replyIntro, briefSections, topicCells, topicCounts } from './model.js';
 
 const BUILD_KEY = 'twingen.agent.build';
 const CONFIRM = 'Yes, that is right. Go ahead.';
@@ -32,7 +34,7 @@ export function leaveNew() {
   leave = () => {};
 }
 
-export async function renderNew(root, { refreshSpend, step = 'brief', setReach = () => {}, goTo = () => {}, setBuiltLine = () => {} }) {
+export async function renderNew(root, { refreshSpend, step = 'brief', setReach = () => {}, goTo = () => {}, setTwin = () => {} }) {
   const state = { build: null, crew: null, health: null, answers: {}, sending: false, changing: false, autoWrite: null, autoDone: new Set(), autoStatus: null };
   let alive = true;
   let stopEvents = () => {};
@@ -86,7 +88,10 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
   /** What changes the screen (anything else, such as a new builder event, updates in place). */
   const shape = (b) => JSON.stringify(b && [b.stage, b.busy?.label, Boolean(b.busy?.preparing), b.error, b.title, b.clarifier.log.length, b.clarifier.done,
     b.spec?.current?.meta?.revision, b.spec?.current?.meta?.status, Boolean(b.spec?.proposal), b.spec?.thread?.length, b.spec?.history?.length,
-    b.build?.status, b.build?.station, b.review?.status, b.review?.rounds?.length, b.review?.rounds?.map((r) => Boolean(r.fix)).join()]);
+    b.build?.status, b.build?.station, b.review?.status, b.review?.rounds?.length, b.review?.rounds?.map((r) => Boolean(r.fix)).join(),
+    simShape(b.simulation)]);
+  /** The Simulation step's part of shape(): its record changes only when something finished or started. */
+  const simShape = (s) => s && [s.ready, s.rev, s.overview?.status, s.overview?.at, (s.whatIfs ?? []).map((w) => `${w.id}:${w.status}`).join(), s.analyst?.status, s.analyst?.thread?.length, s.analyst?.runsOn, JSON.stringify(s.settings), (s.saved ?? []).map((x) => x.id).join()];
 
   function take(next) {
     if (!alive) return;
@@ -180,6 +185,27 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
     buildStart: () => post('build/start'),
     buildStop: () => post('build/stop'),
     stepRetry: (step, { review = false } = {}) => post('build/retry', { step, review }),
+    simAgain: () => post('build/sim-again'),
+    simExperiment: () => post('sim/experiment'),
+    simWhatIf: (body) => post('sim/what-if', body),
+    simSettings: (body) => post('sim/settings', body),
+    simAsk: (text) => { state.simAsk = ''; return post('sim/analyst/message', { text }); },
+    simRun: () => post('sim/analyst/run'),
+    simRestart: () => post('sim/analyst/restart'),
+    simSave: (body) => post('sim/save', body),
+    simForget: (id) => post('sim/forget', { id }),
+    /** "Try a what-if here" from the theatre's station panel: the form, on that station. */
+    simTryStation: (index) => {
+      const options = state.build?.simulation?.whatIfOptions ?? [];
+      const station = options.find((o) => o.index === index) ?? options[0];
+      if (!station) return;
+      state.simWhatIf = { station: station.index, field: station.fields[0].key, value: '' };
+      paint();
+      const form = document.getElementById('ag-sim-whatif');
+      form?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      form?.classList.add('is-flash');
+      setTimeout(() => form?.querySelector('input')?.focus({ preventScroll: true }), 400);
+    },
     reviewStart: () => post('review/start'),
     reviewStop: () => post('review/stop'),
     repaint: () => paint(),
@@ -189,13 +215,13 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
       Object.assign(state, { build: null, answers: {}, changing: false, autoWrite: null });
       reached = 2;
       setReach(2);
-      setBuiltLine(null);
+      setTwin(null);
       if (step !== 'brief') return goTo('brief');
       return paint();
     },
   };
 
-  const STEP_OF = { 2: 'brief', 3: 'documents', 4: 'build' };
+  const STEP_OF = { 2: 'brief', 3: 'documents', 4: 'build', 5: 'simulation' };
   let reached = reachOf(state.build);
   setReach(reached);
 
@@ -210,12 +236,14 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
     if (state.busy) state.busySince = Number.isFinite(started) ? started : state.busySince ?? Date.now();
     else state.busySince = null;
     state.live = null;
-    // The twin's "Open the station" buttons go to the station this build wrote.
-    setBuiltLine(builtStation(b));
     // A step just finished: open the next one and go there.
     const now = reachOf(b);
+    // The notch carries the digital twin's name once the line's model is accepted.
+    setTwin(now >= 5 ? b?.title || 'Production line' : null);
     if (now !== reached) {
-      const moved = now > reached && STEP_OF[reached] === step;
+      // The digital twin opens without taking you there: the Build step shows the model first, and
+      // the Build pill flies into the notch (main.js).
+      const moved = now > reached && now < 5 && STEP_OF[reached] === step;
       reached = now;
       setReach(now);
       if (moved) return goTo(STEP_OF[now]);
@@ -238,6 +266,8 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
           ? notice({ iconName: 'circle-alert', title: 'The Spec writer stopped', body: b.error, action: h('button', { type: 'button', class: 'ag-btn is-primary is-small ag-notice-action', disabled: state.busy, onclick: () => actions.specWrite() }, icon('refresh-ccw', 14), 'Try again') })
           : writingView(state, actions);
       } else view = b.spec.kind === 'line' ? renderLineDocs(state, actions) : renderSpec(state, actions);
+    } else if (step === 'simulation') {
+      view = renderSim(state, actions);
     } else if (b?.spec?.kind === 'line' && b.spec.current?.meta?.status === 'approved') {
       // A line: the product, each station, then the line the program joins (step 1.4).
       view = renderLineBuild(state, actions);
@@ -250,7 +280,7 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
     }
     const active = document.activeElement;
     const keep = active && root.contains(active) && active.matches('textarea, input') ? { name: active.getAttribute('aria-label'), at: active.selectionStart } : null;
-    root.replaceChildren(...(autopilotOn() ? [autopilotBar(state, b, step, actions)] : []), view);
+    root.replaceChildren(...(autopilotOn() && state.autoStatus?.pause ? [autopilotPause(state.autoStatus, actions)] : []), view);
     // Typing goes on where it was after a repaint.
     const again = keep && [...root.querySelectorAll('textarea, input')].find((el) => el.getAttribute('aria-label') === keep.name);
     if (again) {
@@ -277,16 +307,10 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
       state.autoStatus = { pause: next.pause };
       return;
     }
-    state.autoStatus = { label: next.label };
     if (state.autoDone.has(next.key)) return;
     state.autoDone.add(next.key);
     queueMicrotask(() => actions[next.action](next.arg));
   }
-  actions.takeOver = () => {
-    setApprovalsMode('manual');
-    toast('Autopilot off: you approve each step');
-    paint();
-  };
   actions.autoResume = () => {
     setAutopilotHeld(false);
     state.autoDone.clear();
@@ -302,22 +326,14 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
   paint();
 }
 
-/** The autopilot's strip over every step: what it is doing, or why it waits for you. */
-function autopilotBar(state, b, step, actions) {
-  const s = state.autoStatus;
-  const working = state.busy || b?.build?.status === 'running' || b?.review?.status === 'running';
-  const idle = !b || !b.clarifier?.log?.length
-    ? 'Describe the station: the crew does the rest, from the questions to the visual review.'
-    : b.review?.status && b.review.status !== 'running' ? 'Done: the station is built and reviewed.'
-      : working ? 'The crew is working. Autopilot takes the next step when it finishes.' : 'Nothing to do right now.';
-  return h('div', { class: `ag-autobar${s?.pause ? ' is-paused' : working || s?.label ? ' is-on' : ''}`, role: 'status' },
-    h('span', { class: 'ag-autobar-mark' }, icon(s?.held ? 'pause' : s?.pause ? 'circle-alert' : 'zap', 15)),
-    h('p', {}, h('strong', {}, s?.held ? 'Autopilot is paused. ' : s?.pause ? 'Autopilot is waiting for you. ' : 'Autopilot. '), s?.pause ?? s?.label ?? idle),
+function autopilotPause(s, actions) {
+  return h('div', { class: 'ag-autobar is-paused', role: 'status' },
+    h('span', { class: 'ag-autobar-mark' }, icon(s.held ? 'pause' : 'circle-alert', 15)),
+    h('p', {}, h('strong', {}, s.held ? 'Autopilot is paused. ' : 'Autopilot is waiting for you. '), s.pause),
     h('div', { class: 'ag-autobar-actions' },
       s?.held && h('button', { type: 'button', class: 'ag-btn is-small', onclick: actions.autoResume }, icon('play', 14), 'Resume'),
       s?.pause && s.retry && h('button', { type: 'button', class: 'ag-btn is-small', onclick: actions.autoRetry }, icon('rotate-ccw', 14), 'Try again'),
-      s?.pause && step !== 'brief' && /saved run/.test(s.pause) && h('a', { class: 'ag-btn is-small', href: '#/crew' }, 'Meet the crew'),
-      h('button', { type: 'button', class: 'ag-btn is-small is-ghost', onclick: actions.takeOver, title: 'Switch to approving each step yourself' }, icon('user', 14), 'Take over')));
+      s?.pause && /saved run/.test(s.pause) && h('a', { class: 'ag-btn is-small', href: '#/crew' }, 'Meet the crew')));
 }
 
 /** Who reads the description: the build's Clarifier once it exists, else the crew's choice. */

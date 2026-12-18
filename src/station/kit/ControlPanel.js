@@ -4,6 +4,8 @@ import { addMesh, cylinder, group, roundedBox } from './Geometry.js';
 // Colour of the state marker for states a station gives no colour of its own.
 const DEFAULT_STATE_COLORS = {
   IDLE: '#f2a516',
+  // Set by the simulation's log player during a breakdown (src/sim/SimLineDriver.js), on any station.
+  DOWN: '#e0453a',
 };
 
 function drawScreen(context, width, height, status, title, describe, stateColors = {}) {

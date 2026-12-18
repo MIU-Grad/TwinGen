@@ -42,7 +42,7 @@ export function lineRunCheck(fields, seconds) {
   const finished = read['Line State'] === 'FINISHED';
   const result = { finished, state: read['Line State'], released, runSize, completed, rejected, seconds };
   if (finished) return { ...result, problem: null };
-  const stations = fields.filter(([label]) => !['Line State', 'Latest Step', 'Units Released', 'Belts (units / room)', 'In Process', 'Completed / Rejected'].includes(label));
+  const stations = fields.filter(([label]) => !['Line State', 'Latest Step', 'Units Released', 'Belts (units / room)', 'In Process', 'Completed / Rejected', 'Timeline'].includes(label));
   const where = stations.map(([label, text]) => `${label}: ${text}`).join('; ');
   // Everything released, the belts empty and every station waiting: the missing units were not
   // slow, they left the line uncounted (a reject bin whose station doesn't count `rejects`).

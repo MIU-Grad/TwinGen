@@ -8,6 +8,7 @@ import { randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { REPO } from './sandbox.mjs';
+import { settleSimulation } from './simulation.mjs';
 
 export const BUILDS_DIR = path.join(REPO, 'agent/builds');
 const ID = /^[a-z0-9]{6,16}$/;
@@ -44,6 +45,7 @@ export class Store {
           build.error = `The agent server stopped while this was running (${build.busy.label}). Start it again.`;
           build.busy = null;
         }
+        settleSimulation(build, 'the agent server stopped while it ran.');
         for (const stage of ['build', 'review']) {
           if (build[stage]?.status === 'running') {
             build[stage].status = 'stopped';

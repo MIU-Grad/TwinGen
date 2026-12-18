@@ -1,8 +1,9 @@
-// The crew console in the step footer, on every step: what the crew is doing right now, Stop (and
-// Resume) and Start over. It uses only the agent server's existing routes:
-//   Stop        POST /builds/:id/build/stop and /review/stop for whatever runs, and holds autopilot
-//               (autopilot.js) so nothing new starts. The Clarifier's and the Spec writer's replies
-//               can't be cut off midway: they finish (under a minute), then the crew waits.
+// The crew console in the step footer, on every step: what the crew is doing right now, the
+// Autopilot switch and Start over.
+//   Autopilot   On or Off: the same choice as "How the crew works" in Meet the crew (autopilot.js).
+//               It only decides whether the page takes the next step by itself; an agent already at
+//               work goes on (the Build step has its own Stop the build and Stop the review). On
+//               also lifts an old hold (a crew stopped before this switch existed).
 //   Start over  stops what runs, DELETE /builds/:id for every build (the server refuses while an
 //               agent is mid-reply, so it waits for that), clears what this browser remembers and
 //               goes back to the Meet the crew overview. Station code the builder already wrote
@@ -41,16 +42,15 @@ function survey(builds) {
  */
 export function crewConsole({ beforeReset = () => {}, afterReset = () => {} } = {}) {
   let now = { builds: [], running: [], replying: [], offline: false };
-  let arming = 0; // Stop asks once more while a build runs: a stopped build starts over
-  let stopping = false;
+  let stopping = false; // Start over is stopping what runs
 
   const light = h('span', { class: 'ag-console-light', 'aria-hidden': 'true' });
   const label = h('strong', {}, 'Idle');
   const status = h('span', { class: 'ag-console-status', role: 'status', 'aria-live': 'polite' }, light, h('span', { class: 'ag-console-text' }, h('small', {}, 'Crew'), label));
-  const stopBtn = h('button', { type: 'button', class: 'ag-console-btn is-stop', onclick: () => onStop() });
+  const autoBtn = h('button', { type: 'button', role: 'switch', class: 'ag-console-btn is-auto', onclick: () => onAutopilot() });
   const resetBtn = h('button', { type: 'button', class: 'ag-console-btn is-reset', onclick: () => openReset(), title: 'Remove every build and start again from Meet the crew' },
     icon('rotate-ccw', 15), h('span', {}, 'Start over'));
-  const el = h('div', { class: 'ag-console', 'data-state': 'idle' }, status, h('span', { class: 'ag-console-sep', 'aria-hidden': 'true' }), stopBtn, resetBtn);
+  const el = h('div', { class: 'ag-console', 'data-state': 'idle' }, status, h('span', { class: 'ag-console-sep', 'aria-hidden': 'true' }), autoBtn, resetBtn);
 
   function paint() {
     const held = autopilotOn() && autopilotHeld();
@@ -67,17 +67,17 @@ export function crewConsole({ beforeReset = () => {}, afterReset = () => {} } = 
     }[state];
     status.title = state === 'working' ? `At work: ${who.join(', ')}` : state === 'held' ? 'Autopilot is paused: nothing new starts until you resume.' : '';
 
-    const resume = held && !working;
-    const armed = arming > Date.now();
-    stopBtn.replaceChildren(icon(resume ? 'play' : 'pause', 15), h('span', {}, resume ? 'Resume' : armed ? 'Stop now?' : 'Stop'));
-    stopBtn.classList.toggle('is-armed', armed);
-    stopBtn.classList.toggle('is-resume', resume);
-    // Something to stop: an agent at work, or autopilot that would start the next step.
-    stopBtn.disabled = now.offline || stopping || (!working && !resume && !(autopilotOn() && !held));
-    stopBtn.title = resume ? 'Let autopilot take the next step again'
-      : now.running.length ? 'Stop the builder and the review now. A stopped build starts over when you run it again.'
-        : now.replying.length ? 'Hold the crew: the reply in progress finishes, then nothing new starts'
-          : autopilotOn() ? 'Pause autopilot: nothing new starts until you resume' : 'Nothing is running';
+    // Autopilot is on when it is chosen and not held.
+    const on = autopilotOn() && !held;
+    autoBtn.replaceChildren(
+      h('span', { class: 'ag-console-switch', 'aria-hidden': 'true' }, h('i')),
+      h('span', {}, 'Autopilot ', h('b', {}, on ? 'On' : 'Off')));
+    autoBtn.classList.toggle('is-on', on);
+    autoBtn.setAttribute('aria-checked', String(on));
+    autoBtn.disabled = stopping;
+    autoBtn.title = on
+      ? 'Autopilot is on: the crew takes every next step by itself. Turn it off to approve each step yourself (an agent at work finishes what it is doing).'
+      : 'Autopilot is off: you approve each step. Turn it on and the crew takes every next step by itself.';
     resetBtn.disabled = now.offline;
   }
 
@@ -94,33 +94,14 @@ export function crewConsole({ beforeReset = () => {}, afterReset = () => {} } = 
     timer = setTimeout(refresh, document.hidden ? POLL_MS * 5 : POLL_MS);
   }
 
-  async function onStop() {
-    if (autopilotOn() && autopilotHeld() && !now.running.length && !now.replying.length) {
-      setAutopilotHeld(false);
-      toast('Autopilot resumed');
-      announce();
-      return paint();
-    }
-    if (now.running.length && arming < Date.now()) {
-      arming = Date.now() + 3500;
-      paint();
-      setTimeout(paint, 3600);
-      return;
-    }
-    arming = 0;
-    stopping = true;
-    paint();
-    if (autopilotOn()) setAutopilotHeld(true);
-    const failed = [];
-    await Promise.all(now.running.map((r) => api(`/builds/${encodeURIComponent(r.id)}/${r.stage}/stop`, { method: 'POST' }).catch(() => failed.push(r.who))));
-    stopping = false;
-    const replying = now.replying;
-    if (failed.length) toast(`Couldn't stop the ${failed.join(' and ')}`, 'error');
-    else if (replying.length) toast(`The ${replying[0]} finishes its reply (it can't be cut off), then the crew waits`);
-    else if (now.running.length) toast('Stopped. Nothing new starts until you say so');
-    else toast('Autopilot paused');
+  /** The switch: Autopilot on (the crew takes each next step) or off (you approve each step). */
+  function onAutopilot() {
+    const on = !(autopilotOn() && !autopilotHeld());
+    setApprovalsMode(on ? 'auto' : 'manual');
+    setAutopilotHeld(false);
+    // No toast: the switch itself shows On or Off.
     announce();
-    refresh();
+    paint();
   }
 
   // ---- Start over --------------------------------------------------------------------------
@@ -172,7 +153,10 @@ export function crewConsole({ beforeReset = () => {}, afterReset = () => {} } = 
         const { running } = survey(builds);
         if (running.length) {
           say(`Stopping the ${running.map((r) => r.who).join(' and ')}…`);
+          stopping = true;
+          paint();
           await Promise.all(running.map((r) => api(`/builds/${encodeURIComponent(r.id)}/${r.stage}/stop`, { method: 'POST' }).catch(() => {})));
+          stopping = false;
         }
         let done = 0;
         for (const b of builds) {
@@ -205,6 +189,7 @@ export function crewConsole({ beforeReset = () => {}, afterReset = () => {} } = 
         afterReset();
         refresh();
       } catch (error) {
+        stopping = false;
         setAutopilotHeld(false);
         dialog.classList.remove('is-working');
         line.replaceChildren(icon('circle-alert', 15), h('span', {}, `Stopped partway: ${error.message}. What was removed stays removed; try again.`));

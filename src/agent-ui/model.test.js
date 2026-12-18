@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { ROLES, RUNS_ON, PRESETS, EFFORTS, defaultCrew } from '../../agent/server/crew.mjs';
 import {
   FLOW, GROUPS, answersMessage, crewMakeup, modelLineup, modelLook, buildProgress, builtStation, changeRow, clarifierThread, clock, criteriaOf, crewMembers,
-  guessSections, guessSubject, guessesOf, layoutPlan, mockAllCrew, mockMode, mockProblems, mockScenarios, nodeOf, presetCrew, phasesOf, preparingNote, previousRevision, questionsOf, replyIntro, topicGroups, briefSections, topicCells, questionLimit, reachOf, roleChoices, roundProblems, sandboxProblem, specNumbers, timelineOf, topicCounts, withRole, writingNow, writingRows, lineBuildNow, lineBuildRows, lineRetryable, lineRetryPlan, lineRetryQuestion, lineReviewable, mockReviewNote, reviewOutcome,
+  guessSections, guessSubject, guessesOf, layoutPlan, mockAllCrew, mockMode, mockProblems, mockScenarios, nodeOf, presetCrew, phasesOf, preparingNote, previousRevision, questionsOf, replyIntro, topicGroups, briefSections, topicCells, questionLimit, reachOf, roleChoices, roundProblems, sandboxProblem, specNumbers, timelineOf, topicCounts, withRole, writingNow, writingRows, lineBuildNow, lineBuildRows, lineRetryable, lineRetryPlan, lineRetryQuestion, lineReviewable, lineSimAgain, mockReviewNote, reviewOutcome, simOutcome,
 } from './model.js';
 
 const json = (file) => JSON.parse(readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8'));
@@ -120,6 +120,9 @@ describe('where the work has got', () => {
     expect(reachOf({ clarifier: { done: false } })).toBe(2);
     expect(reachOf({ clarifier: { done: true }, spec: null })).toBe(3);
     expect(reachOf({ clarifier: { done: true }, spec: { current: { meta: { status: 'approved' } } } })).toBe(4);
+    // Step 5 opens once the server says the line's model was accepted (view(build).simulation.ready).
+    expect(reachOf({ clarifier: { done: true }, spec: { current: { meta: { status: 'approved' } } }, simulation: { ready: false } })).toBe(4);
+    expect(reachOf({ clarifier: { done: true }, spec: { current: { meta: { status: 'approved' } } }, simulation: { ready: true } })).toBe(5);
   });
 
   it('knows the built station only once the build has finished', () => {
@@ -307,7 +310,9 @@ describe('reading the brief and the spec', () => {
 describe('Mock for the whole crew', () => {
   // The saved runs as the server lists them (agent/mock/manifest.json).
   const manifest = json('agent/mock/manifest.json');
-  const sets = { clarifier: manifest.clarifier, specWriter: manifest.specWriter, builder: manifest.builder, reviewer: manifest.review, fixer: manifest.review };
+  const sim = json('agent/mock/sim/manifest.json').sets;
+  const analyst = json('agent/mock/sim/manifest.json').analyst;
+  const sets = { clarifier: manifest.clarifier, specWriter: manifest.specWriter, builder: manifest.builder, reviewer: manifest.review, fixer: manifest.review, simModeller: sim, simFixer: sim, analyst };
   const full = (crew = defaultCrew()) => ({ ...payload(crew), mockSets: sets });
 
   it('offers one scenario per saved conversation, saying which roles replay another one', () => {
@@ -319,9 +324,14 @@ describe('Mock for the whole crew', () => {
     // The saved line (step 1.4): one live run for every role it has; the review of a line isn't
     // offered yet, so the Visual reviewer and Fixer have no part (not another station's review).
     const line = scenarios.find((x) => x.id === 'toy-car-line');
-    expect(line).toMatchObject({ kind: 'line', own: ['clarifier', 'specWriter', 'builder'], other: [], complete: true });
+    // The simulation crew's saved sets are of the toy car line (their `scenario`), so they are its own.
+    expect(line).toMatchObject({ kind: 'line', own: ['clarifier', 'specWriter', 'builder', 'simModeller', 'simFixer', 'analyst'], other: [], complete: true });
     expect(line.none.map((o) => o.role)).toEqual(['fixer', 'reviewer']);
     expect(mockAllCrew(full(), 'toy-car-line').roles.builder.mock).toBe('toy-car-line');
+    expect(mockAllCrew(full(), 'toy-car-line').roles.simModeller.mock).toBe('toy-car-reference');
+    // A station has no simulation: the simulation crew sits it out.
+    expect(bearing.none.map((o) => o.role)).toEqual(['simModeller', 'simFixer', 'analyst']);
+    expect(mockAllCrew(full(), 'toy-car-line').roles.analyst.mock).toBe('toy-car-second-st3');
   });
 
   it('puts every role on Mock on the same station in one step, and back live with a preset', () => {
@@ -473,5 +483,46 @@ describe('a line build (the Build step of a line, step 1.4)', () => {
     expect(lineReviewable(ended, 'product')).toBe(false);
     expect(lineReviewable({ ...ended, runsOn: 'mock' }, 'st1')).toBe(false);
     expect(lineReviewable({ ...ended, status: 'running' }, 'st1')).toBe(false);
+  });
+});
+
+describe('the line\'s simulation (simulation crew, batch 5)', () => {
+  it('has its own crew bay: the Sim modeller leads, then the Sim validator, the Sim fixer and the Analyst', () => {
+    expect(GROUPS.map((g) => g.id)).toEqual(['spec', 'scene', 'simulation', 'running']);
+    const sim = crewMembers(ROLES).filter((m) => m.group === 'simulation');
+    expect(sim.map((m) => [m.id, m.icon, m.llm])).toEqual([
+      ['simModeller', 'chart-network', true], ['simValidator', 'shield-check', false], ['simFixer', 'bandage', true], ['analyst', 'chart-column', true],
+    ]);
+  });
+
+  const steps = (last) => [{ key: 'product', code: 'Product', status: 'passed' }, { key: 'line', code: 'Line', status: last }];
+  const sim = (status, extra = {}) => ({ status, phase: null, round: null, rounds: [], ...extra });
+  const accepted = sim('accepted', {
+    rounds: [{ n: 0, ok: false }, { n: 1, ok: true }],
+    params: { shift: { lengthHours: 8 }, target: { perShift: 1530 } },
+    validation: { ok: true, problems: [], warnings: [{ check: 'x' }], runs: { shift: { exited: 1668, rejected: 77 } }, conformance: [{ ok: true }] },
+  });
+
+  it('says what the simulation came to, with one shift\'s output', () => {
+    expect(simOutcome(null)).toBeNull();
+    expect(simOutcome(accepted)).toMatchObject({ status: 'accepted', text: 'Model accepted after 1 fix round', rounds: 2, fixRounds: 1, shift: { out: 1668, rejected: 77, hours: 8, target: 1530 } });
+    expect(simOutcome(sim('accepted', { rounds: [{ n: 0, ok: true }] })).text).toBe('Model accepted first time');
+    expect(simOutcome(sim('needsAttention', { rounds: [{}, {}, {}], validation: { problems: [{}, {}] } })).text).toBe('Needs attention: 2 problems left after 2 fix rounds');
+    expect(simOutcome(sim('skipped', { why: 'No Sim modeller.' })).text).toBe('Not modelled: No Sim modeller.');
+    expect(simOutcome(sim('running', { phase: 'fixing', round: 1 })).text).toBe('Modelling: the Sim fixer is correcting model.py (round 1 of 2)');
+  });
+
+  it('puts the simulation in the build\'s status line while it runs', () => {
+    const record = { kind: 'line', status: 'running', steps: steps('passed'), sim: sim('running', { phase: 'recording' }) };
+    expect(lineBuildNow(record)).toMatchObject({ text: 'Simulation: the 3D line records its own run', simulating: true, active: null });
+    expect(lineBuildNow({ ...record, sim: sim('waiting') }).simulating).toBe(false);
+  });
+
+  it('offers Model again on an ended build whose line passed', () => {
+    const ended = { kind: 'line', status: 'passed', steps: steps('passed'), sim: accepted };
+    expect(lineSimAgain(ended)).toBe(true);
+    expect(lineSimAgain({ ...ended, status: 'running' })).toBe(false);
+    expect(lineSimAgain({ ...ended, status: 'failed', steps: steps('failed') })).toBe(false);
+    expect(lineSimAgain({ ...ended, sim: undefined })).toBe(false);
   });
 });

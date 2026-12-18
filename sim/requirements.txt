@@ -1,0 +1,3 @@
+# twinsim and its tests (sim/README.md). Install: python3 -m venv sim/.venv && sim/.venv/bin/pip install -r sim/requirements.txt
+simpy==4.1.2
+pytest>=8

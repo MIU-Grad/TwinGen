@@ -1,0 +1,37 @@
+{
+  "$comment": "Saved answers of the Sim modeller, the Sim fixer and the Analyst, replayed by agent/server/mock.mjs (D18). Made by the team, not recorded from a Claude run: each answer is a model file of the repo, so the replay stays in step with it. Every check around them is the real code.",
+  "made": "2026-12-16",
+  "sets": [
+    {
+      "id": "toy-car-reference",
+      "kind": "line",
+      "line": "toy-car-line-sonnet",
+      "scenario": "toy-car-line",
+      "name": "Toy car line: the reference model, accepted first time (team-made)",
+      "madeBy": "team",
+      "rounds": 1,
+      "file": "agent/mock/sim/toy-car-reference.json"
+    },
+    {
+      "id": "toy-car-one-fix",
+      "kind": "line",
+      "line": "toy-car-line-sonnet",
+      "scenario": "toy-car-line",
+      "name": "Toy car line: a model that ignores the breaks, fixed in one round (team-made)",
+      "madeBy": "team",
+      "rounds": 2,
+      "file": "agent/mock/sim/toy-car-one-fix.json"
+    }
+  ],
+  "analyst": [
+    {
+      "id": "toy-car-second-st3",
+      "kind": "line",
+      "line": "toy-car-line-sonnet",
+      "scenario": "toy-car-line",
+      "name": "Toy car line: \"Should we buy a second ST3 machine?\" (team-made)",
+      "madeBy": "team",
+      "file": "agent/mock/sim/analyst-second-st3.json"
+    }
+  ]
+}

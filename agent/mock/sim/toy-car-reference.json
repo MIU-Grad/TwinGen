@@ -1,0 +1,15 @@
+{
+  "$comment": "A team-made answer (not a recorded Claude run): the Sim modeller answers with the hand-written reference model.",
+  "line": "toy-car-line-sonnet",
+  "answers": [
+    {
+      "role": "simModeller",
+      "modelFile": "sim/models/toy-car-line-sonnet/model.py",
+      "notes": [
+        "A plain flow line: the twinsim blocks wired in line order, ST1 → belt → ST2 → belt → ST3 → out.",
+        "ST3's missing-wheel rejects come from its scrapRate in params.json; nothing is typed in."
+      ],
+      "ms": 4000
+    }
+  ]
+}

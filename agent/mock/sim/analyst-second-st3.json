@@ -1,0 +1,30 @@
+{
+  "$comment": "A team-made Analyst answer pair (not a recorded Claude run): the plan for 'Should we buy a second ST3 machine?' and its report. The report's numbers are the toy line's real results (30 shifts, seeds 1-30, the default params); the number check runs on them for real, so a changed setting shows its numbers as not found.",
+  "line": "toy-car-line-sonnet",
+  "suggestion": "Should we buy a second ST3 machine?",
+  "plan": {
+    "reply": "plan",
+    "message": "ST3 is the slowest station, so a second ST3 machine is the change that can lift output. I will run the base case and the second machine from your investments over 30 shifts each on the same seeds, and compare good output, OEE, the contribution and the payback, a shift and a week.",
+    "plan": {
+      "question": "Should we buy a second ST3 machine?",
+      "type": "investment",
+      "kpis": ["output", "oee", "contribution", "hit"],
+      "scenarios": [{ "investment": "second-st3" }],
+      "runs": 30,
+      "horizon": "week",
+      "assumptions": ["The margin, scrap cost and downtime rate are placeholders until you set them, so the payback is only as good as the margin.", "The machine's price is the default investment's."]
+    }
+  },
+  "report": {
+    "answer": "Yes, if the money rates hold. A second ST3 machine lifts output from 1,666 to 2,094 good cars a shift: 427.6 more (95 % range 419.5 to 435.8), or 25.7 %. At the assumed margin the €20,000 machine pays for itself in 9.5 shifts, about 1 week.",
+    "sections": [
+      { "heading": "Why ST3", "text": "ST3 is the bottleneck: it works 98.5 % of the shift and limits the line 99.5 % of the time, while ST1 and ST2 stand blocked behind it 18.7 % and 28.4 % of the shift." },
+      { "heading": "Output and money", "text": "The base case makes 1,666 good cars a shift (1,658.3 to 1,674.1) for a contribution of €8,154.9; with the second machine it is 2,093.8 cars and €10,249.5. The gain is €2,094.6 a shift (€2,054.3 to €2,135). Both meet the target of 1,530 in every one of the 30 shifts." },
+      { "heading": "OEE", "text": "OEE at the bottleneck barely moves, from 92.6 % to 93.1 %: the gain is capacity, not efficiency." }
+    ],
+    "caveats": [
+      "The margin (€5 a car), the scrap cost and the target are placeholders until you set them: the payback moves with the margin.",
+      "The 3D line has one ST3 machine, so this scenario can't be played in 3D."
+    ]
+  }
+}

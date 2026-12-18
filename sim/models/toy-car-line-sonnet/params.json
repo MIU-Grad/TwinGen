@@ -1,0 +1,265 @@
+{
+  "format": "twinsim-params",
+  "formatVersion": 1,
+  "line": "toy-car-line-sonnet",
+  "name": "Wooden toy car line",
+  "runSize": 20,
+  "horizon": 6300,
+  "options": {
+    "variability": true,
+    "breakdowns": true,
+    "scrap": true
+  },
+  "operations": {
+    "shift": {
+      "lengthHours": 8,
+      "breaks": [
+        {
+          "name": "Break",
+          "afterHours": 4,
+          "minutes": 30
+        }
+      ]
+    },
+    "shiftsPerWeek": 10,
+    "start": "empty",
+    "warmupHours": 1,
+    "target": {
+      "perShift": 1530,
+      "assumed": true
+    },
+    "assumed": true
+  },
+  "economics": {
+    "currency": "EUR",
+    "marginPerUnit": 5,
+    "scrapCostPerUnit": 2,
+    "downtimeCostPerHour": 200,
+    "investments": [
+      {
+        "id": "second-st3",
+        "name": "Second ST3 Check wheels machine",
+        "price": 20000,
+        "set": {
+          "/stations/2/resources/cell/capacity": 2
+        }
+      }
+    ],
+    "assumed": true
+  },
+  "product": {
+    "id": "ToyCar",
+    "stages": [
+      "body",
+      "drilled",
+      "axled",
+      "checked"
+    ]
+  },
+  "belt": {
+    "speed": 0.1,
+    "pitch": 0.16,
+    "width": 0.1,
+    "height": 0.9
+  },
+  "stations": [
+    {
+      "id": "toy-car-line-drill",
+      "code": "ST1",
+      "name": "Drill axle holes",
+      "label": "ST1 Drill axle holes",
+      "takes": "body",
+      "gives": "drilled",
+      "resources": {
+        "drill": {
+          "capacity": 1,
+          "equipment": [
+            "DrillUnit",
+            "ClampHead",
+            "StationBelt"
+          ]
+        }
+      },
+      "phases": {
+        "intake": {
+          "resource": "drill",
+          "distribution": "fixed",
+          "min": 3.6,
+          "typical": 3.6,
+          "max": 3.6
+        },
+        "work": {
+          "resource": "drill",
+          "distribution": "triangular",
+          "min": 5.2,
+          "typical": 5.2,
+          "max": 5.46
+        },
+        "output": {
+          "resource": "drill",
+          "distribution": "fixed",
+          "min": 3.2,
+          "typical": 3.2,
+          "max": 3.2
+        }
+      },
+      "breakdowns": [
+        {
+          "resource": "drill",
+          "name": "Bit change",
+          "mtbf": 3000,
+          "mttr": 30
+        }
+      ],
+      "scrapRate": 0,
+      "stateToPhase": {
+        "INFEED": "intake",
+        "CLAMPING": "work",
+        "DRILLING": "work",
+        "OUTPUT": "output"
+      }
+    },
+    {
+      "id": "toy-car-line-axle",
+      "code": "ST2",
+      "name": "Insert axles",
+      "label": "ST2 Insert axles",
+      "takes": "drilled",
+      "gives": "axled",
+      "resources": {
+        "cell": {
+          "capacity": 1,
+          "equipment": [
+            "MainBelt",
+            "CarStop",
+            "AxleRobot"
+          ]
+        }
+      },
+      "phases": {
+        "intake": {
+          "resource": "cell",
+          "distribution": "fixed",
+          "min": 1.2,
+          "typical": 1.2,
+          "max": 1.2
+        },
+        "work": {
+          "resource": "cell",
+          "distribution": "triangular",
+          "min": 7.6,
+          "typical": 7.6,
+          "max": 7.98
+        },
+        "output": {
+          "resource": "cell",
+          "distribution": "fixed",
+          "min": 1.2,
+          "typical": 1.2,
+          "max": 1.2
+        }
+      },
+      "breakdowns": [
+        {
+          "resource": "cell",
+          "name": "Jammed insertion",
+          "mtbf": 500,
+          "mttr": 30
+        }
+      ],
+      "scrapRate": 0,
+      "stateToPhase": {
+        "INFEED": "intake",
+        "AXLE_INSERTION": "work",
+        "PRESSING": "work",
+        "OUTPUT": "output"
+      }
+    },
+    {
+      "id": "toy-car-line-check",
+      "code": "ST3",
+      "name": "Check wheels",
+      "label": "ST3 Check wheels",
+      "takes": "axled",
+      "gives": "checked",
+      "resources": {
+        "cell": {
+          "capacity": 1,
+          "equipment": [
+            "LineBelt",
+            "CameraHead",
+            "PusherPaddle"
+          ]
+        }
+      },
+      "phases": {
+        "intake": {
+          "resource": "cell",
+          "distribution": "fixed",
+          "min": 5,
+          "typical": 5,
+          "max": 5
+        },
+        "work": {
+          "resource": "cell",
+          "distribution": "triangular",
+          "min": 5,
+          "typical": 5,
+          "max": 5.5
+        },
+        "output": {
+          "resource": "cell",
+          "distribution": "fixed",
+          "min": 5,
+          "typical": 5,
+          "max": 5
+        }
+      },
+      "breakdowns": [
+        {
+          "resource": "cell",
+          "name": "Bin full, waiting to be emptied",
+          "mtbf": 14400,
+          "mttr": 120
+        }
+      ],
+      "scrapRate": 0.05,
+      "stateToPhase": {
+        "INFEED": "intake",
+        "CHECKING": "work",
+        "OUTPUT": "output",
+        "REJECTING": "output"
+      }
+    }
+  ],
+  "belts": [
+    {
+      "id": "belt-1",
+      "from": "toy-car-line-drill",
+      "to": "toy-car-line-axle",
+      "length": 3.7,
+      "capacity": 23,
+      "travelSeconds": 37,
+      "spacingSeconds": 1.6,
+      "waiting": "Waiting for ST1 Drill axle holes"
+    },
+    {
+      "id": "belt-2",
+      "from": "toy-car-line-axle",
+      "to": "toy-car-line-check",
+      "length": 3.55,
+      "capacity": 22,
+      "travelSeconds": 35.5,
+      "spacingSeconds": 1.6,
+      "waiting": "Waiting for ST2 Insert axles"
+    }
+  ],
+  "sources": {
+    "lineJson": "src/station/generated/toy-car-line-sonnet/line/line.json",
+    "stationSpecs": [
+      "src/station/generated/toy-car-line-sonnet/line/stations/st1.json",
+      "src/station/generated/toy-car-line-sonnet/line/stations/st2.json",
+      "src/station/generated/toy-car-line-sonnet/line/stations/st3.json"
+    ]
+  }
+}
