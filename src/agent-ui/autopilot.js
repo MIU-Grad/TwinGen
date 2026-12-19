@@ -62,6 +62,8 @@ export function autopilotNext(build) {
   if (b.build.status === 'running') return null;
   if (b.build.status === 'failed') return { pause: 'The build finished, but some code criteria fail. Read the report on the Build step.' };
   if (b.build.status === 'stopped') return { pause: 'The build was stopped.' };
+  // Line builds already handle reviews per station and for the assembled line.
+  if (b.build.kind === 'line') return null;
   if (b.build.status === 'passed' && !b.review) return { key: `${b.id}:review`, label: 'Starting the visual review', action: 'reviewStart' };
   return null;
 }

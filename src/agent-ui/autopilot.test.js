@@ -47,6 +47,9 @@ describe('autopilot', () => {
     expect(autopilotNext({ ...done, spec: approved }).action).toBe('buildStart');
     expect(autopilotNext({ ...done, spec: approved, build: { status: 'running' } })).toBeNull();
     expect(autopilotNext({ ...done, spec: approved, build: { status: 'passed' } }).action).toBe('reviewStart');
+    for (const runsOn of ['mock', 'subscription']) {
+      expect(autopilotNext({ ...done, spec: approved, build: { kind: 'line', status: 'passed', runsOn } })).toBeNull();
+    }
     expect(autopilotNext({ ...done, spec: approved, build: { status: 'failed' } }).pause).toMatch(/code criteria fail/);
     expect(autopilotNext({ ...done, spec: approved, build: { status: 'passed' }, review: { status: 'accepted' } })).toBeNull();
   });
