@@ -6,7 +6,7 @@
  * before/after. That is what mock mode is for (testing the screens and the pipeline), and it never
  * judges quality. A mock call costs nothing; the recorded cost is kept beside it.
  */
-import { readFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { checkSpec } from '../spec-writer/checks.mjs';
 import { describeChanges, diffSpecs } from '../spec-writer/patch.mjs';
@@ -15,6 +15,22 @@ import { REPO } from './sandbox.mjs';
 
 const MOCK_DIR = path.join(REPO, 'agent/mock');
 const cache = new Map();
+
+/** Restore into a new build folder. Only the immutable shift cache is shared. */
+export function restoreMock(build, folder, id) {
+  const entry = mockSets().clarifier.find((set) => set.id === id && set.quickOpen);
+  if (!entry) throw new Error('This saved run has no simulation snapshot.');
+  const snapshot = JSON.parse(readFileSync(path.join(MOCK_DIR, 'snapshots', entry.id, 'build.json'), 'utf8'));
+  const sim = snapshot.build.sim;
+  const target = path.join(folder, 'sim');
+  mkdirSync(target, { recursive: true });
+  for (const file of ['params.json', 'model.py', 'MODEL-NOTES.md', 'validation.json', 'twin-nominal.log.json']) {
+    copyFileSync(path.join(REPO, sim.saved, file), path.join(target, file));
+  }
+  sim.folder = path.relative(REPO, target);
+  sim.snapshot = entry.id;
+  return Object.assign(build, snapshot);
+}
 
 export function mockManifest() {
   if (!cache.has('manifest')) cache.set('manifest', JSON.parse(readFileSync(path.join(MOCK_DIR, 'manifest.json'), 'utf8')));

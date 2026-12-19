@@ -254,6 +254,14 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
       queueMicrotask(() => actions.specWrite());
     }
     runAutopilot(b);
+    // renderSim moves the live theatre out of the old page. Layout reads during
+    // that move can clamp scrollY before the replacement is even mounted.
+    const scrollY = step === 'simulation' ? window.scrollY : 0;
+    const anchor = scrollY > 0 && [...root.querySelectorAll('.ag-sim > [id]')].find((section) => {
+      const rect = section.getBoundingClientRect();
+      return rect.bottom > window.innerHeight / 2 && rect.top < window.innerHeight;
+    });
+    const anchorTop = anchor && anchor.getBoundingClientRect().top;
     let view;
     if (step === 'brief') {
       view = !b || !b.clarifier.log.length
@@ -287,6 +295,11 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
       again.focus({ preventScroll: true });
       if (keep.at != null) again.setSelectionRange?.(keep.at, keep.at);
     } else view.querySelector('[data-autofocus]')?.focus({ preventScroll: true });
+    if (scrollY > 0) {
+      const next = anchor && document.getElementById(anchor.id);
+      const top = next ? window.scrollY + next.getBoundingClientRect().top - anchorTop : scrollY;
+      window.scrollTo({ top, behavior: 'instant' });
+    }
   }
 
   /** Autopilot (autopilot.js): take the next step once, through the same actions as the buttons. */

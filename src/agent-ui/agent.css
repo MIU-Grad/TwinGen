@@ -2398,10 +2398,11 @@ body.agent-page {
 .ag-agent.is-clash { border-color: rgba(255, 107, 107, 0.6); }
 
 .ag-agent-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; }
-.ag-agent-id { display: grid; gap: 4px; min-width: 0; }
+.ag-agent-head { min-width: 0; }
+.ag-agent-id { display: grid; gap: 4px; min-width: 0; overflow: hidden; }
 .ag-agent-id strong { font-size: 16.5px; font-weight: 650; letter-spacing: -0.015em; line-height: 1.15; }
 .ag-agent.is-lead .ag-agent-id strong { font-size: 18px; }
-.ag-agent-spent { display: grid; justify-items: end; gap: 2px; font: 600 13px/1 var(--font-mono); color: var(--subtle); align-self: start; }
+.ag-agent-spent { display: grid; justify-items: end; gap: 2px; min-width: 52px; padding-left: 4px; font: 600 13px/1 var(--font-mono); color: var(--subtle); align-self: start; white-space: nowrap; }
 .ag-agent-spent small { font: 500 9.5px/1 var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--subtle); }
 .ag-agent-spent.has-spend { color: var(--text); }
 .ag-agent-job { margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
@@ -2619,6 +2620,72 @@ body.agent-page {
 
 /* ---------- a narrow pod sheds its small print ---------- */
 .ag-agent { container-type: inline-size; }
+
+/* Scene crew shares the space left after checks and hand-offs equally. */
+.ag-crewline.is-scene .ag-agent { flex: 1 1 0; padding: 12px; gap: 8px; }
+.ag-crewline.is-scene .ag-agent-job { display: block; overflow: visible; line-height: 1.4; }
+.ag-crewline.is-scene .ag-agent-head { grid-template-columns: 36px 1fr auto; gap: 8px; }
+.ag-crewline.is-scene .ag-agent-id { display: contents; }
+.ag-crewline.is-scene .ag-agent-spent { grid-area: 1 / 3; display: flex; align-items: baseline; gap: 5px; }
+.ag-crewline.is-scene .ag-core { grid-area: 2 / 1; width: 36px; height: 36px; }
+.ag-crewline.is-scene .ag-core-face { width: 30px; height: 30px; }
+.ag-crewline.is-scene .ag-core-dot { width: 7px; height: 7px; }
+.ag-crewline.is-scene .ag-agent-id strong { grid-area: 2 / 2 / 3 / -1; font-size: 15px; }
+.ag-crewline.is-scene .ag-kind.is-agent { grid-area: 1 / 1 / 2 / 3; }
+@container (max-width: 180px) {
+  .ag-crewline.is-scene .ag-kind.is-agent .ag-icon { display: none; }
+  .ag-crewline.is-scene .ag-agent-spent { flex-direction: column; align-items: end; gap: 2px; }
+}
+.ag-crewline.is-scene .ag-agent-phases li { padding: 0 6px; gap: 3px; }
+.ag-crewline.is-scene .ag-agent-phases li::before { display: none; }
+.ag-crewline.is-scene .ag-brain { padding: 7px; }
+.ag-crewline.is-scene .ag-models { gap: 5px; }
+.ag-crewline.is-scene .ag-clash { width: auto; }
+.ag-crewline.is-scene .ag-nokey { grid-column: 1 / -1; }
+@media (min-width: 1001px) {
+  .ag-main[data-view="crew"]:has(.ag-stage.is-scene) { min-height: calc(100dvh - 129px); padding-block: 64px 10px; }
+  .ag-crew:has(.ag-stage.is-scene) .ag-crew-hero { gap: 12px; }
+  .ag-crew:has(.ag-stage.is-scene) .ag-roster-unit { width: max-content; flex: none; }
+  .ag-crew:has(.ag-stage.is-scene) .ag-segment button { padding-inline: 8px; }
+  .ag-bay.is-scene .ag-bay-title { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; }
+  .ag-bay.is-scene .ag-bench { margin: 0; }
+  .ag-bay.is-scene .ag-bay-title p { order: 1; margin: 0; flex-basis: 100%; }
+  .ag-bay.is-scene .ag-ghost small { display: none; }
+  .ag-bay.is-scene .ag-bay-bot .bot { --s: 48px; }
+  .ag-crewline.is-scene .ag-codestep { flex-basis: 146px; padding: 12px 8px; }
+  .ag-crewline.is-scene .ag-link { flex-basis: 48px; }
+  .ag-crewline.is-scene .ag-link.is-loop { flex-basis: 64px; }
+  .ag-crewline.is-scene .ag-link:has(+ .ag-agent:last-child) { flex-basis: 16px; }
+}
+@media (min-width: 1001px) and (max-height: 980px) {
+  .ag-crew:has(.ag-stage.is-scene) :is(.ag-lede, .ag-preset-line, .ag-roster-unit small) { display: none; }
+  .ag-crew:has(.ag-stage.is-scene) .ag-roster-unit .bot { --s: 44px; }
+  .ag-crew:has(.ag-stage.is-scene) .ag-roster-unit::after { bottom: 24px; }
+}
+@media (min-width: 1001px) and (max-height: 850px) {
+  .ag-crew:has(.ag-stage.is-scene) :is(.ag-crew-hero h1, .ag-roster-unit .bot, .ag-roster::after) { display: none; }
+  .ag-crew:has(.ag-stage.is-scene) .ag-roster-unit::after { bottom: 2px; }
+  .ag-crew:has(.ag-stage.is-scene) .ag-roster-unit { padding: 10px 8px; width: auto; min-width: 0; }
+  .ag-crew:has(.ag-stage.is-scene) .ag-roster { gap: 4px; padding: 0; }
+  .ag-crew:has(.ag-stage.is-scene) .ag-segment button { padding-inline: 6px; }
+  .ag-stage .ag-bay.is-scene { padding-block: 8px; }
+  .ag-crew:has(.ag-stage.is-scene) .ag-preset-bar { margin: 0; gap: 6px; }
+  .ag-crewline.is-scene .ag-agent { gap: 6px; }
+  .ag-crewline.is-scene .ag-agent-phases li { padding-inline: 4px; }
+  .ag-crewline.is-scene .ag-agent-phases .ag-icon { display: none; }
+}
+@media (min-width: 1001px) and (max-width: 1199px) {
+  .ag-crew:has(.ag-stage.is-scene) .ag-roster { gap: 4px; padding-inline: 0; }
+  .ag-crew:has(.ag-stage.is-scene) .ag-roster-unit { min-width: 0; padding-inline: 6px; }
+  .ag-stage .ag-bay.is-scene { padding-inline: 12px; }
+  .ag-crewline.is-scene .ag-agent { padding: 10px 8px; }
+  .ag-crewline.is-scene .ag-link:not(.is-loop) { flex-basis: 10px; }
+  .ag-crewline.is-scene .ag-link:not(.is-loop) .ag-link-label { display: none; }
+  .ag-crewline.is-scene .ag-codestep { flex-basis: 120px; }
+}
+@media (max-width: 1000px) {
+  .ag-crewline.is-scene .ag-agent { flex: none; }
+}
 /* Below 400px the switch drops its small print ("Subscription", "Mock"). */
 @container (max-width: 400px) {
   .ag-power-switch button small { display: none; }

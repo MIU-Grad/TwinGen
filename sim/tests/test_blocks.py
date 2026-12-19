@@ -22,6 +22,31 @@ def test_a_single_station_makes_one_unit_per_cycle(flow_model):
     assert [e['kind'] for e in log['events'][:3]] == ['release', 'arrive', 'start']
 
 
+def test_box_change_is_scheduled_even_without_failures(flow_model):
+    pack = station('pack', breakdowns=[{'name': 'Box change', 'resource': 'm', 'mtbf': 40, 'mttr': 10}])
+    pack['stateToPhase'] = {'BOX_CHANGE': 'output'}
+    data = line([pack], run_size=11)
+    for failures in (False, True):
+        log = run(flow_model, data, breakdowns=failures)
+        assert times(log, 'exit')[-2:] == [40, 54]
+        assert not times(log, 'down')
+
+
+def test_repair_cannot_start_intake_during_break(flow_model):
+    from twinsim import Source, Sink, Station
+    data = line([station('a', breakdowns=[{'name': 'Jam', 'resource': 'm', 'mtbf': 100, 'mttr': 5}])])
+    data['operations'] = {'shift': {'lengthHours': 1, 'breaks': [
+        {'afterHours': 1 / 3600, 'minutes': 1, 'name': 'Pause'}]}}
+    params = Params.from_data(data, options={'shift': True})
+    env = simpy.Environment()
+    rec = Recorder(env, params)
+    machine = Station(env, rec, params, params.stations[0], Source(env, rec, params), Sink(env, rec))
+    machine.breakdowns[0].next = 0
+    params.expovariate = lambda mean, rng: mean
+    env.run(until=62)
+    assert times({'events': rec.events}, 'start', phase='intake') == [61]
+
+
 def test_belt_travel_and_the_slowest_station_set_the_pace(flow_model):
     # a: 4 s, belt 4 s, b: 6 s -> first exit at 4 + 4 + 6, then one every 6 s.
     log = run(flow_model, line([station('a', 1, 2, 1), station('b', 1, 4, 1)], run_size=3))

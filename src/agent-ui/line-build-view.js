@@ -324,7 +324,7 @@ function simCard(record) {
       h('div', {},
         h('h2', {}, ok ? 'The line has a SimPy model that matches it' : sim.status === 'needsAttention' ? 'The SimPy model needs attention' : 'The line wasn\'t modelled'),
         h('p', {}, outcome.text, outcome.rounds ? `. ${outcome.rounds} round${outcome.rounds === 1 ? '' : 's'}${sim.costUsd > 0 ? `, ${money(sim.costUsd)}` : ''}.` : '.'),
-        mock && h('p', { class: 'ag-muted' }, `Mock: the saved set "${sim.mock}" gives team-made answers (not a recorded Claude run); the Sim validator, the runs and the comparison with the 3D line are real.`))),
+        mock && h('p', { class: 'ag-muted' }, sim.snapshot ? 'Loaded the accepted model and validation results from the saved build.' : `Replayed “${sim.mock}” and checked the model against the 3D line.`))),
     facts.length > 0 && h('dl', { class: 'ag-facts ag-lb-simfacts' }, facts.flatMap(([term, value]) => [h('dt', {}, term), h('dd', {}, value)])),
     sim.status === 'needsAttention' && outcome.problems.length > 0 && h('ul', { class: 'ag-findings' }, outcome.problems.map((p) => h('li', { class: 'is-error' }, icon('circle-alert', 13), `${p.check} · ${p.where}: ${p.message}`))),
     h('div', { class: 'ag-lb-simmore' },

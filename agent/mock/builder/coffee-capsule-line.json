@@ -1,0 +1,1375 @@
+{
+  "recorded": "20261219",
+  "kind": "line",
+  "model": "sonnet",
+  "line": "coffee-capsule-line-sonnet",
+  "costUsd": 3.24854,
+  "steps": [
+    {
+      "key": "product",
+      "code": "Product",
+      "name": "Coffee capsule",
+      "status": "passed",
+      "costUsd": 0.2317799,
+      "minutes": 1,
+      "events": [
+        {
+          "at": "2026-12-19T20:24:55.722Z",
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran cat generated/coffee-capsule-line-sonnet/line/line-spec.json; ls generated/coffee-capsu…",
+          "t": 7
+        },
+        {
+          "at": "2026-12-19T20:24:57.636Z",
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran sed -n 1,35p kit/HANDBOOK.md; sed -n 113,160p kit/HANDBOOK.md; sed -n 250,258p kit/HAND…",
+          "t": 9
+        },
+        {
+          "at": "2026-12-19T20:24:59.483Z",
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran sed -n 136,157p kit/HANDBOOK.md; sed -n 250,258p kit/HANDBOOK.md; sed -n 811,842p kit/H…",
+          "t": 11
+        },
+        {
+          "at": "2026-12-19T20:25:53.614Z",
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran mkdir -p /work/src/station/generated/coffee-capsule-line-sonnet/product && cd /work/src…",
+          "t": 65
+        },
+        {
+          "at": "2026-12-19T20:25:58.750Z",
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran cat > NOTES.md <<'EOF' # Notes ## What I built `index.js`: a coffee capsule product (la…",
+          "t": 70
+        },
+        {
+          "at": "2026-12-19T20:26:04.554Z",
+          "kind": "say",
+          "text": "The coffee capsule product is built. `npm run check:product` reports no problem: all four stages are made, named and disposed, and `PRODUCT.md` matches the exports. ESLint reports nothing. I didn't r…",
+          "t": 76
+        },
+        {
+          "at": "2026-12-19T20:26:04.563Z",
+          "kind": "result",
+          "text": "Finished its turn",
+          "costUsd": 0.2317799,
+          "t": 76
+        }
+      ],
+      "result": {
+        "summary": {
+          "model": "claude-sonnet-5-5",
+          "exitStatus": 0,
+          "minutes": 1,
+          "modelMinutes": 1,
+          "costUsd": 0.2317799,
+          "result": "success",
+          "toolCalls": "Bash 5"
+        },
+        "report": {
+          "passed": true,
+          "problems": [],
+          "stages": [
+            "empty",
+            "filled",
+            "sealed",
+            "packed"
+          ]
+        },
+        "notes": "# Notes\n\n## What I built\n`index.js`: a coffee capsule product (lathe cup, label band with white strips, domed coffee, foil lid, open carton box shown at `packed`). `PRODUCT.md` documents frame, parts, stages, exports.\n\n## Gaps\n- Frames disagree: ST1/ST2 put the origin at the capsule's bottom centre (ST2 also lists CapsuleBody at y 0.025, i.e. the cup's centre); ST3 puts it halfway up. I used the line spec's frame (underside middle); ST3 must subtract 0.025 from y. Documented in PRODUCT.md.\n- Part ids differ per station for the capsule (`Capsule`, `CapsuleBody`): both exist (`Capsule` = group with everything, `CapsuleBody` = cup inside it).\n- ST2 size height 0.053 (with lid) vs the product's 0.05: the lid sits on top at 0.0515.\n- Carrier is not part of the product (stations build it). Colours and shapes (taper, rim, label text as white strips instead of a texture) are my choice.\n- `packed` shows one capsule in slot 0 of a box; the product is a single capsule, not ten.\n\n## Last check:product\n✓ product CoffeeCapsule: every stage made, named and disposed; PRODUCT.md matches. ESLint: clean.\n",
+        "doc": "# Product: Coffee capsule\n\nA small silver aluminium capsule (40 mm across the rim, 50 mm high, slightly tapered cup) with a\ndark brown label band (white text strips on its +Z side). It is filled with coffee, closed with a\nfoil lid and finally packed in a white carton box. The unit models the capsule only, not the\ncarrier (the stations build the pocket carrier).\n\n**Product frame:** the origin is the middle of the capsule's underside (on the carrier's top face\nat the stations), +X is the flow direction, +Y up. The capsule never rotates. The unit's scene\nobject is named `CoffeeCapsule`. Mind the ST3 spec: it puts its origin halfway up the capsule\n(0.025 higher): subtract 0.025 from y when using this product's numbers there.\n\n**Parts** (all found by name, e.g. `root.getObjectByName('Coffee')`):\n- `Capsule`: group with the whole capsule (cup, label, coffee, lid). Move this to carry the capsule; it sits at `[0,0,0]` (at `packed`: `[0, 0.004, 0]`, on the box floor).\n- `CapsuleBody`: the cup with its label (children `Cup shell`, `Label band`, `Label text 1-3`), inside `Capsule`.\n- `Coffee`: ground coffee inside `Capsule`, origin the middle of its underside at `[0, 0.003, 0]` (on the cup floor), 0.032 across, 0.025 high, domed. Shown from `filled`. A station may scale its y from 0 to 1 to grow the fill.\n- `FoilLid`: round foil disc inside `Capsule`, 0.044 across and 0.003 thick, origin its centre; sealed position `[0, 0.0515, 0]` (resting on the rim at 0.05). Shown from `sealed`.\n- `CartonBox`: white open box 0.26 × 0.06 × 0.15, wall 0.004, origin the middle of its floor's underside. Shown at `packed` only, placed at `[0.1, 0, 0.03]` so the capsule stands in slot 0. Slots: `slotPoint(0..9)` in the box frame, row z = -0.03 first (x = -0.1 … 0.1, pitch 0.05), then row z = +0.03.\n\nLoose parts (`createCoffee`, `createFoilLid`, `createCartonBox`) have no parent: add them to your station, carry them, and when placed either `attach` them to the product or let `setStage` show the one that already is in the unit (then dispose your loose copy).\n\n## Stages\n\n- `empty`: open empty silver cup with its label; no coffee, no lid, no box.\n- `filled`: the cup has the dark brown coffee fill (`Coffee` visible).\n- `sealed`: a silver foil lid closes the cup (`FoilLid` visible).\n- `packed`: the sealed capsule stands in slot 0 of a white carton box (`CartonBox` visible, `Capsule` raised 4 mm).\n\n## Exports\n\n- `createProduct({ stage, serial })`: a new capsule at `stage`, numbered `serial`, as a port product `{ root, serial, stage, data, dispose() }`. Parts not yet present exist but are hidden.\n- `setStage(product, stage)`: shows and hides the parts for `stage`, places the box and capsule for `packed`, and sets `product.stage`. Call it when a station completes its work (fill: `filled`, seal: `sealed`, boxing: `packed`).\n- `STAGES`: the stage names in order.\n- `CAPSULE`: numbers: `size`, `baseRadius`, `rimRadius`, `height`, `floor` (3 mm) and `label` (`y0`, `y1`).\n- `COFFEE`: `size` and `at` (the fill's position in the product frame).\n- `LID`: `size` and `at` (the sealed lid's centre in the product frame).\n- `BOX`: `size`, `wall`, `slotX` and `slotZ` of the carton box.\n- `createCoffee(name)`: one loose, domed fill mesh (origin the middle of its underside, 0.025 high; scale y to grow it).\n- `createFoilLid(name)`: one loose foil lid mesh, origin its centre.\n- `createCartonBox(name)`: one loose open carton box (group), origin the middle of its floor's underside.\n- `slotPoint(index)`: a `THREE.Vector3` in the box frame: the base centre of a capsule in slot `index` (0-9).\n"
+      }
+    },
+    {
+      "key": "coffee-capsule-line-fill",
+      "code": "ST1",
+      "name": "Capsule filling",
+      "status": "passed",
+      "costUsd": 0.7736452000000001,
+      "minutes": 7,
+      "events": [
+        {
+          "at": "2026-12-19T20:26:11.574Z",
+          "kind": "tool",
+          "tool": "Read",
+          "text": "Read station/kit/HANDBOOK.md",
+          "t": 83
+        },
+        {
+          "at": "2026-12-19T20:26:12.021Z",
+          "kind": "tool",
+          "tool": "Read",
+          "text": "Read st1/spec.json",
+          "t": 83
+        },
+        {
+          "at": "2026-12-19T20:26:12.173Z",
+          "kind": "tool",
+          "tool": "Read",
+          "text": "Read product/PRODUCT.md",
+          "t": 83
+        },
+        {
+          "at": "2026-12-19T20:26:13.824Z",
+          "kind": "tool",
+          "tool": "Read",
+          "text": "Read station/kit/HANDBOOK.md",
+          "t": 85
+        },
+        {
+          "at": "2026-12-19T20:26:18.029Z",
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran ls . st1 product line line/stations; cat line/line-spec.json | head -120; grep -n \"carr…",
+          "t": 89
+        },
+        {
+          "at": "2026-12-19T20:26:24.600Z",
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran cat product/NOTES.md | head -40; sed -n 190,230p /work/src/station/kit/Line.js; cat lin…",
+          "t": 96
+        },
+        {
+          "at": "2026-12-19T20:27:14.211Z",
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran sed -n 10,30p product/index.js; sed -n 86,135p product/index.js; ls /work/src/station/e…",
+          "t": 145
+        },
+        {
+          "at": "2026-12-19T20:27:24.441Z",
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran mkdir -p /work/src/station/generated/coffee-capsule-line-sonnet/st1 && cd /work/src/sta…",
+          "t": 156
+        },
+        {
+          "at": "2026-12-19T20:27:47.566Z",
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran cat > FillEquipment.js <<'EOF' import * as THREE from 'three'; import { addMesh, box, c…",
+          "t": 179
+        },
+        {
+          "at": "2026-12-19T20:28:07.593Z",
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran python3 - <<'EOF' p='FillEquipment.js' s=open(p).read() a=s.index(\" cylinder(head, 0.01…",
+          "t": 199
+        },
+        {
+          "at": "2026-12-19T20:28:14.738Z",
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran python3 - <<'EOF' p='FillCycle.js' s=open(p).read() s=s.replace(\" void finger;\\n\",\"\").r…",
+          "t": 206
+        },
+        {
+          "at": "2026-12-19T20:28:51.738Z",
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran python3 - <<'EOF' p='FillEquipment.js' s=open(p).read() s=s.replace(\"cylinder(column, 0…",
+          "t": 243
+        },
+        {
+          "at": "2026-12-19T20:30:52.993Z",
+          "kind": "say",
+          "text": "Meanwhile, write NOTES.md.",
+          "t": 364
+        },
+        {
+          "at": "2026-12-19T20:31:01.467Z",
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran cat > NOTES.md <<'EOF' # ST1 · Capsule filling — notes ## 1. What I built - `FillDefini…",
+          "t": 373
+        },
+        {
+          "at": "2026-12-19T20:31:02.956Z",
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran sleep 100; cat /tmp/claude-1000/-work/4baf8158-eb52-4b39-9620-196ab5a95996/tasks/bs7u69…",
+          "t": 374
+        },
+        {
+          "at": "2026-12-19T20:31:04.043Z",
+          "kind": "tool",
+          "tool": "Monitor",
+          "text": "Watching a background task",
+          "t": 375
+        },
+        {
+          "at": "2026-12-19T20:31:06.070Z",
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran f=/tmp/claude-1000/-work/4baf8158-eb52-4b39-9620-196ab5a95996/tasks/bs7u69xwd.output; u…",
+          "t": 377
+        },
+        {
+          "at": "2026-12-19T20:32:32.486Z",
+          "kind": "say",
+          "text": "Passes. Look at key screenshots.",
+          "t": 464
+        },
+        {
+          "at": "2026-12-19T20:32:32.859Z",
+          "kind": "tool",
+          "tool": "Read",
+          "text": "Read verify-out/coffee-capsule-line-sonnet-st1/review-AC-look-drop-t2-iso.png",
+          "t": 464
+        },
+        {
+          "at": "2026-12-19T20:32:33.196Z",
+          "kind": "tool",
+          "tool": "Read",
+          "text": "Read verify-out/coffee-capsule-line-sonnet-st1/review-AC-look-drop-t2-focus-CoffeeCapsule.png",
+          "t": 464
+        },
+        {
+          "at": "2026-12-19T20:32:35.446Z",
+          "kind": "tool",
+          "tool": "Read",
+          "text": "Read verify-out/coffee-capsule-line-sonnet-st1/review-AC-hopper-t6-focus-FillingColumn.png",
+          "t": 467
+        },
+        {
+          "at": "2026-12-19T20:32:39.273Z",
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran npx eslint src/station/generated/coffee-capsule-line-sonnet/st1 && cat >> src/station/g…",
+          "t": 470
+        },
+        {
+          "at": "2026-12-19T20:32:44.861Z",
+          "kind": "say",
+          "text": "ST1 is built and passes. `npm run verify -- coffee-capsule-line-sonnet-st1 --review` ran clean: all automatic checks pass, and so do all 9 `code` criteria. It peaks at 17,058 triangles and 120 meshes…",
+          "t": 476
+        },
+        {
+          "at": "2026-12-19T20:32:44.866Z",
+          "kind": "result",
+          "text": "Finished its turn",
+          "costUsd": 0.7736452000000001,
+          "t": 476
+        }
+      ],
+      "result": {
+        "summary": {
+          "model": "claude-sonnet-5-5",
+          "exitStatus": 0,
+          "minutes": 7,
+          "modelMinutes": 3,
+          "costUsd": 0.7736452000000001,
+          "result": "success",
+          "toolCalls": "Read 7, Bash 12, Monitor 1"
+        },
+        "report": {
+          "passed": true,
+          "time": 60,
+          "triangles": 17058,
+          "meshes": 120,
+          "problems": [],
+          "warnings": [],
+          "consoleErrors": 0,
+          "criteria": [
+            {
+              "id": "AC-unit-interval",
+              "text": "A filled capsule leaves every 4.0 s ±10%.",
+              "checkedBy": "code",
+              "result": "pass",
+              "detail": "4.00 s, 4.00 s between units (target 4 s ±10%)"
+            },
+            {
+              "id": "AC-fill-time",
+              "text": "Filling takes 2.2 s per capsule ±10%.",
+              "checkedBy": "code",
+              "result": "pass",
+              "detail": "2.20 s, 2.20 s per unit in FILLING (target 2.2 s ±10%)"
+            },
+            {
+              "id": "AC-order",
+              "text": "Each capsule is moved in, located, checked for hopper level, dosed, then released and moved out, in that order.",
+              "checkedBy": "code",
+              "result": "pass",
+              "detail": "6 steps in order, in 2 unit(s)"
+            },
+            {
+              "id": "AC-dose",
+              "text": "6 g of coffee is dosed into every capsule.",
+              "checkedBy": "code",
+              "result": "pass",
+              "detail": "'dose' reached 6 in 2 unit(s)"
+            },
+            {
+              "id": "AC-states",
+              "text": "The station shows each of its working states.",
+              "checkedBy": "code",
+              "result": "pass",
+              "detail": "all 3 shown"
+            },
+            {
+              "id": "AC-automatic",
+              "text": "The automatic checks pass: every object named, nothing below the floor or outside the footprint, no invalid positions.",
+              "checkedBy": "code",
+              "result": "pass",
+              "detail": "no problems found"
+            },
+            {
+              "id": "AC-names",
+              "text": "Every machine, tool, product, carrier and part in this spec is an object of the same name in the scene.",
+              "checkedBy": "code",
+              "result": "pass",
+              "detail": "every equipment, tool, product, carrier, container and part id names an object"
+            },
+            {
+              "id": "AC-budget",
+              "text": "At most 60,000 triangles and 600 meshes at the busiest moment.",
+              "checkedBy": "code",
+              "result": "pass",
+              "detail": "17058 triangles, 120 meshes (limit 60000, 600)"
+            },
+            {
+              "id": "AC-placement",
+              "text": "The coffee fill ends within 5 mm of its assembled position in the capsule.",
+              "checkedBy": "code",
+              "result": "pass",
+              "detail": "1 parts in 3 unit(s); worst Coffee, 0.0 mm off (limit 5.0 mm)"
+            },
+            {
+              "id": "AC-look-drop",
+              "text": "Coffee visibly drops from the nozzle into each capsule, and the fill rises inside the capsule while the auger turns.",
+              "checkedBy": "reviewer",
+              "result": "notChecked",
+              "detail": "for the visual reviewer"
+            },
+            {
+              "id": "AC-hopper",
+              "text": "The hopper level is visible through the clear wall and is a little lower after each capsule.",
+              "checkedBy": "reviewer",
+              "result": "notChecked",
+              "detail": "for the visual reviewer"
+            },
+            {
+              "id": "AC-no-spill",
+              "text": "No coffee is shown outside the capsule: the stream stops when dosing ends and the carrier and belt stay clean.",
+              "checkedBy": "reviewer",
+              "result": "notChecked",
+              "detail": "for the visual reviewer"
+            },
+            {
+              "id": "AC-look-capsule",
+              "text": "The capsule is silver aluminium with a dark brown label with white text, standing upright in its carrier's ring.",
+              "checkedBy": "reviewer",
+              "result": "notChecked",
+              "detail": "for the visual reviewer"
+            },
+            {
+              "id": "AC-look-machine",
+              "text": "The filling head shows the arm, the motor, the clear auger housing with its screw and the nozzle; the locating finger is visible beside the belt.",
+              "checkedBy": "reviewer",
+              "result": "notChecked",
+              "detail": "for the visual reviewer"
+            }
+          ]
+        },
+        "notes": "# ST1 · Capsule filling — notes\n\n## 1. What I built\n- `FillDefinition.js`: numbers (belt, ports, locator, hopper, timings, states).\n- `FillEquipment.js`: materials, pocket carrier (`createCarrier`), hopper column, fill head (arm, motor, clear auger housing + `AugerScrew`, `FillNozzle`, coffee stream/grains), `CarrierLocator`, belt (`createLineConveyor`, `FillBelt`), base, sign, panel, stack light; `buildFill()`.\n- `FillCycle.js`: ports-based cycle: hand on / hold, take / wait, then the 7 spec steps (carrier in, locate, level check, dose, settle, release, carrier out); hopper level, dose, counters.\n- `FillStation.js`, `manifest.js` (no `line` field).\n\n## 2. Handbook and product gaps\n- Opened outside my folder: `line/line-spec.json` (belt height, stations), `kit/Line.js` (to see how the line positions a product: `root.position = (x, beltHeight, z)` every frame), `examples/line-demo/press/PuckPressStation.js` (Station-class pattern with a factory; the handbook's own listing omitted it).\n- **Carrier vs. product frame (real conflict):** the product is the capsule only, origin on the carrier's top face (0.93 m here), but the line puts `product.root` at the belt height (0.9 m) and the port `at` y is 0.9. I add a `PocketCarrier` group as a child of the product root (top face at root y=0) and stand the root at 0.93 inside the station. Once handed to the line the root drops to 0.9, so the carrier sinks 3 cm into the belt top downstream, and ST2 gets a product that already has a carrier (it must not add another). The handbook never says who builds the carrier in a line or what the root's height means; the product should include the carrier, or the line should add the carrier height.\n- The handbook says `productHandle.dispose()` frees the product; my carrier is a child so it is freed with it.\n- Hopper cone etc. need `cylinderGeometry` `radius` = top, `radiusBottom` = bottom: inferred from the signature.\n- `createLineConveyor` has no stop-slot for the locator finger (spec mentions a slot at x 0.07): the finger just passes through the rail; I didn't check rail z.\n- Coffee: spec says the object is created when dosing starts; the product already owns a hidden `Coffee`, so I show and scale that (partPlacement reads it).\n- Colours not given: carrier mid-dark grey, hopper coffee dark brown.\n- Fault stops are never produced (`faults` stays 0): spec says shown in simulation only.\n\n## 3. Last checks\nSee the bottom of this file (updated after the last run).\n\n## 4. Spec remarks\n- Sign size 3.33 m high vs the kit default 3.1 m (kit sign used as is).\n- The scale marks on the hopper are bars without text (marks at 20/50/100 %).\n\n## Last check results (`verify --review`, final run)\n- Passed: all automatic checks (17,058 triangles, 120 meshes), 9 of 9 `code` criteria (unit interval, fill time, order, dose, states, automatic, names, budget, placement). ESLint clean.\n- Reviewer criteria (judged from screenshots): AC-look-drop OK (stream and grains fall into the capsule, fill rises); AC-hopper OK in form, but 0.4 % per capsule is only 0.8 mm of the 0.2 m level, so the drop is barely visible after one capsule (as the spec says); AC-no-spill OK (stream hidden after dosing); AC-look-capsule OK (silver cup, brown label with white strips, in the carrier's ring); AC-look-machine OK (arm, motor, clear housing with screw, nozzle, locating finger and cylinder beside the belt).\n",
+        "shots": [
+          {
+            "file": "agent/mock/builder/coffee-capsule-line/st1/t5-iso.png",
+            "time": 5,
+            "cam": "iso",
+            "criterion": null
+          },
+          {
+            "file": "agent/mock/builder/coffee-capsule-line/st1/t5-front.png",
+            "time": 5,
+            "cam": "front",
+            "criterion": null
+          },
+          {
+            "file": "agent/mock/builder/coffee-capsule-line/st1/t20-iso.png",
+            "time": 20,
+            "cam": "iso",
+            "criterion": null
+          },
+          {
+            "file": "agent/mock/builder/coffee-capsule-line/st1/t20-front.png",
+            "time": 20,
+            "cam": "front",
+            "criterion": null
+          }
+        ]
+      },
+      "review": {
+        "status": "failed",
+        "why": "The review loop stopped early: Node.js v25.5.0",
+        "runsOn": "mock",
+        "reviewer": "sonnet",
+        "reviewerEffort": null,
+        "fixer": "sonnet",
+        "fixerEffort": null,
+        "loop": null,
+        "rounds": [],
+        "end": null,
+        "costUsd": 0,
+        "earlierCostUsd": 0,
+        "startedAt": "2026-12-19T20:32:45.234Z",
+        "finishedAt": "2026-12-19T20:32:48.570Z",
+        "tries": 1
+      }
+    },
+    {
+      "key": "coffee-capsule-line-seal",
+      "code": "ST2",
+      "name": "Foil lid sealing",
+      "status": "passed",
+      "costUsd": 0.9126525000000001,
+      "minutes": 9,
+      "events": [
+        {
+          "at": "2026-12-19T20:32:53.420Z",
+          "kind": "tool",
+          "tool": "Read",
+          "text": "Read station/kit/HANDBOOK.md",
+          "t": 485
+        },
+        {
+          "at": "2026-12-19T20:32:54.061Z",
+          "kind": "tool",
+          "tool": "Read",
+          "text": "Read st2/spec.json",
+          "t": 485
+        },
+        {
+          "at": "2026-12-19T20:32:54.071Z",
+          "kind": "tool",
+          "tool": "Read",
+          "text": "Read product/PRODUCT.md",
+          "t": 485
+        },
+        {
+          "at": "2026-12-19T20:32:56.502Z",
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran grep -n \"^## 14\" HANDBOOK.md; ls ../generated/coffee-capsule-line-sonnet/ ../generated/…",
+          "t": 488
+        },
+        {
+          "at": "2026-12-19T20:32:57.651Z",
+          "kind": "tool",
+          "tool": "Read",
+          "text": "Read station/kit/HANDBOOK.md",
+          "t": 489
+        },
+        {
+          "at": "2026-12-19T20:33:02.953Z",
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran ls line/stations product; head -c 2500 line/line-spec.json; grep -n \"carrier\\|Carrier\" …",
+          "t": 494
+        },
+        {
+          "at": "2026-12-19T20:33:04.574Z",
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran cat product/NOTES.md | head -30; sed -n 85,140p product/index.js; grep -n \"carrier\" -i …",
+          "t": 496
+        },
+        {
+          "at": "2026-12-19T20:33:08.153Z",
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran grep -n \"position\\.\\(set\\|y\\)\\|\\.y =\" Line.js | head -20; sed -n 1,40p ../generated/cof…",
+          "t": 499
+        },
+        {
+          "at": "2026-12-19T20:34:33.553Z",
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran cat > St2Definition.js <<'EOF' // ST2 · Foil lid sealing. Numbers only (from spec.json)…",
+          "t": 585
+        },
+        {
+          "at": "2026-12-19T20:34:59.225Z",
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran cat > St2Equipment.js <<'EOF' import * as THREE from 'three'; import { addMesh, box, cy…",
+          "t": 610
+        },
+        {
+          "at": "2026-12-19T20:35:20.892Z",
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran python3 - <<'EOF' p='St2Equipment.js' s=open(p).read() s=s.replace(\"cylinder(mag, 0.022…",
+          "t": 632
+        },
+        {
+          "at": "2026-12-19T20:35:56.241Z",
+          "kind": "say",
+          "text": "Passes. Fix lint, then look at the screenshots.",
+          "t": 667
+        },
+        {
+          "at": "2026-12-19T20:35:57.271Z",
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran sed -i \"s/import { addMesh, box,/import { box,/\" src/station/generated/coffee-capsule-l…",
+          "t": 668
+        },
+        {
+          "at": "2026-12-19T20:35:57.569Z",
+          "kind": "tool",
+          "tool": "Read",
+          "text": "Read verify-out/coffee-capsule-line-sonnet-st2/t5-iso.png",
+          "t": 669
+        },
+        {
+          "at": "2026-12-19T20:36:55.485Z",
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran (npm run verify -- coffee-capsule-line-sonnet-st2 --t 1.9,2.8 --cam focus:CoffeeCapsule…",
+          "t": 727
+        },
+        {
+          "at": "2026-12-19T20:36:55.876Z",
+          "kind": "tool",
+          "tool": "Read",
+          "text": "Read verify-out/coffee-capsule-line-sonnet-st2/t1_9-focus-CoffeeCapsule.png",
+          "t": 727
+        },
+        {
+          "at": "2026-12-19T20:36:56.290Z",
+          "kind": "tool",
+          "tool": "Read",
+          "text": "Read verify-out/coffee-capsule-line-sonnet-st2/t2_8-focus-SealHeadUnit.png",
+          "t": 727
+        },
+        {
+          "at": "2026-12-19T20:38:00.445Z",
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran python3 -I -c \" import json;r=json.load(open('report.json'));print([ (t.get('t'),t.get(…",
+          "t": 792
+        },
+        {
+          "at": "2026-12-19T20:38:04.450Z",
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran (npm run verify -- coffee-capsule-line-sonnet-st2 --t 1.0,3.6 --cam focus:CoffeeCapsule…",
+          "t": 796
+        },
+        {
+          "at": "2026-12-19T20:38:04.746Z",
+          "kind": "tool",
+          "tool": "Read",
+          "text": "Read verify-out/coffee-capsule-line-sonnet-st2/t3_6-focus-CoffeeCapsule.png",
+          "t": 796
+        },
+        {
+          "at": "2026-12-19T20:38:56.218Z",
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran cat > /tmp/dbg.mjs <<'EOF' import { createProduct, setStage } from '/work/src/station/g…",
+          "t": 847
+        },
+        {
+          "at": "2026-12-19T20:38:58.837Z",
+          "kind": "tool",
+          "tool": "Read",
+          "text": "Read verify-out/coffee-capsule-line-sonnet-st2/t1_9-focus-LidScara.png",
+          "t": 850
+        },
+        {
+          "at": "2026-12-19T20:39:08.245Z",
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran (npm run verify -- coffee-capsule-line-sonnet-st2 --review 2>&1 | tail -12); ls verify-…",
+          "t": 859
+        },
+        {
+          "at": "2026-12-19T20:41:09.674Z",
+          "kind": "say",
+          "text": "Meanwhile, I'll write the notes.",
+          "t": 981
+        },
+        {
+          "at": "2026-12-19T20:41:21.471Z",
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran cat > NOTES.md <<'EOF' # ST2 · Foil lid sealing — notes ## 1. What I built - `St2Defini…",
+          "t": 993
+        },
+        {
+          "at": "2026-12-19T20:41:23.017Z",
+          "kind": "tool",
+          "tool": "Monitor",
+          "text": "Watching a background task",
+          "t": 994
+        },
+        {
+          "at": "2026-12-19T20:41:24.745Z",
+          "kind": "say",
+          "text": "I'll wait for the background run's notification instead.",
+          "t": 996
+        },
+        {
+          "at": "2026-12-19T20:41:25.612Z",
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran until grep -q \"Reports and screenshots\" /tmp/claude-1000/-work/*/tasks/bx14g30ws.output…",
+          "t": 997
+        },
+        {
+          "at": "2026-12-19T20:41:47.339Z",
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran ls | grep -i \"t0_8\\|t1_2\" ; grep -o '\"passed\":[a-z]*\\|\"failed\":[0-9]*' report.json | he…",
+          "t": 1019
+        },
+        {
+          "at": "2026-12-19T20:41:48.733Z",
+          "kind": "tool",
+          "tool": "Read",
+          "text": "Read verify-out/coffee-capsule-line-sonnet-st2/review-AC-look-robot-t1_2-focus-LidScara.png",
+          "t": 1020
+        },
+        {
+          "at": "2026-12-19T20:41:56.684Z",
+          "kind": "say",
+          "text": "ST2 is built, and `npm run verify -- coffee-capsule-line-sonnet-st2 --review` passes. All 10 `code` criteria pass, at about 22,000 triangles and 133 meshes against the spec's budget of 60,000 and 600…",
+          "t": 1028
+        },
+        {
+          "at": "2026-12-19T20:41:56.693Z",
+          "kind": "result",
+          "text": "Finished its turn",
+          "costUsd": 0.9126525000000001,
+          "t": 1028
+        }
+      ],
+      "result": {
+        "summary": {
+          "model": "claude-sonnet-5-5",
+          "exitStatus": 0,
+          "minutes": 9,
+          "modelMinutes": 4,
+          "costUsd": 0.9126525000000001,
+          "result": "success",
+          "toolCalls": "Read 10, Bash 16, Monitor 1"
+        },
+        "report": {
+          "passed": true,
+          "time": 60,
+          "triangles": 22282,
+          "meshes": 133,
+          "problems": [],
+          "warnings": [],
+          "consoleErrors": 0,
+          "criteria": [
+            {
+              "id": "AC-unit-interval",
+              "text": "A sealed capsule leaves every 4.0 s ±10%.",
+              "checkedBy": "code",
+              "result": "pass",
+              "detail": "4.00 s, 4.00 s between units (target 4 s ±10%)"
+            },
+            {
+              "id": "AC-work-time",
+              "text": "Lid placing and sealing take 3.1 s per capsule ±10%.",
+              "checkedBy": "code",
+              "result": "pass",
+              "detail": "3.10 s, 3.10 s per unit in LID_PLACING, SEALING (target 3.1 s ±10%)"
+            },
+            {
+              "id": "AC-order",
+              "text": "Each unit goes in order: carrier located, foil lid placed, seal head pressing, carrier released.",
+              "checkedBy": "code",
+              "result": "pass",
+              "detail": "4 steps in order, in 2 unit(s)"
+            },
+            {
+              "id": "AC-lid",
+              "text": "A foil lid is placed on every capsule.",
+              "checkedBy": "code",
+              "result": "pass",
+              "detail": "'lids' reached 1 in 2 unit(s)"
+            },
+            {
+              "id": "AC-seal-head",
+              "text": "The seal head presses on every capsule.",
+              "checkedBy": "code",
+              "result": "pass",
+              "detail": "'sealHead' reached PRESSING in 2 unit(s)"
+            },
+            {
+              "id": "AC-states",
+              "text": "The station shows each of its working states.",
+              "checkedBy": "code",
+              "result": "pass",
+              "detail": "all 4 shown"
+            },
+            {
+              "id": "AC-automatic",
+              "text": "The automatic checks pass: every object named, nothing below the floor or outside the footprint, no invalid positions, robots within reach.",
+              "checkedBy": "code",
+              "result": "pass",
+              "detail": "no problems found"
+            },
+            {
+              "id": "AC-names",
+              "text": "Every machine, tool, product, carrier and part in this spec is an object of the same name in the scene.",
+              "checkedBy": "code",
+              "result": "pass",
+              "detail": "every equipment, tool, product, carrier, container and part id names an object"
+            },
+            {
+              "id": "AC-budget",
+              "text": "At most 60,000 triangles and 600 meshes at the busiest moment.",
+              "checkedBy": "code",
+              "result": "pass",
+              "detail": "22282 triangles, 133 meshes (limit 60000, 600)"
+            },
+            {
+              "id": "AC-placement",
+              "text": "The foil lid ends within 5 mm of its centred position on the capsule mouth.",
+              "checkedBy": "code",
+              "result": "pass",
+              "detail": "1 parts in 3 unit(s); worst FoilLid, 0.0 mm off (limit 5.0 mm)"
+            },
+            {
+              "id": "AC-look-lid",
+              "text": "The foil lid sits visibly centred on the capsule's mouth, with its rim overhanging evenly, before the seal head comes down.",
+              "checkedBy": "reviewer",
+              "result": "notChecked",
+              "detail": "for the visual reviewer"
+            },
+            {
+              "id": "AC-look-seal",
+              "text": "The seal head visibly comes down onto the lid rim of every capsule and rises again; the pressed lid is flat and nothing passes through anything.",
+              "checkedBy": "reviewer",
+              "result": "notChecked",
+              "detail": "for the visual reviewer"
+            },
+            {
+              "id": "AC-look-robot",
+              "text": "The SCARA's vacuum cup holds a lid between the magazine and the capsule, and the magazine shows its stack of silver lids.",
+              "checkedBy": "reviewer",
+              "result": "notChecked",
+              "detail": "for the visual reviewer"
+            }
+          ]
+        },
+        "notes": "# ST2 · Foil lid sealing — notes\n\n## 1. What I built\n- `St2Definition.js`: numbers (layout, ports, timings, seal head travel) and state names.\n- `St2Equipment.js`: materials, pocket carrier, lid magazine, stop finger, seal press column + `SealHeadUnit` (moving `SealHead`, stretching rod and heater cable), SCARA (`LidScara`) with `LidGripper` + `LidCup`, belt (`createLineConveyor`, `MainBelt`), base, sign, panel, stack light.\n- `St2Cycle.js`: ports-based cycle: locate → place lid (`queuePickPlace`) → rise + home → seal (lower/press/raise) → release → hand on (`completed`). `rejects` is always 0.\n- `FoilSealStation.js`, `manifest.js` (no `line` field).\n\n## 2. Handbook and product gaps\n- Opened outside my folder: `kit/HANDBOOK.md`, the spec, `product/PRODUCT.md`, `line/line-spec.json`, `product/index.js` (only to see how the lid is built; PRODUCT.md was enough for use), `product/NOTES.md`, `kit/Line.js` (grep: where the line puts a product, line 207), `kit/Ports.js`.\n- **The carrier is nobody's.** PRODUCT.md says the stations build the pocket carrier, but the product root's origin is the capsule underside, and `Line.js` puts the product root at `beltHeight` (0.9) with no carrier lift. I add a `PocketCarrier` child at y −0.03 if the product has none (I don't know whether ST1 adds one) and put the product root at 0.93 while in my station. In a line the belt will drop the root to 0.9, so the carrier sinks 3 cm into the belt on the line belts. The handbook should say who builds the carrier and at which height a product root rides on a belt.\n- Handbook 14.1 says a product has the spec's stage; nothing says that the stand-alone input must also carry a carrier. I made it part of my station.\n- The lid: the product already contains a hidden `FoilLid`. I carry a loose `createFoilLid('FoilLid')` and, on placing, dispose it and show the product's lid (as PRODUCT.md suggests), then `setStage(product, 'sealed')` after pressing. Two objects named `FoilLid` exist while carrying; `partPlacement` is fine with it.\n- Faults (FAULT state, 40 s stops, missed lid) are in the spec but not built: the handbook says the simulation drives breakdowns from outside (`DOWN`). `faults` stays 0.\n- The spec's `CarrierStop` details are inconsistent (finger \"lies across the belt edge\" at z 0.01–0.16 and y 0.9–0.93, which is inside the carrier's path); I raise it at that place and lower it 4.5 cm (hidden when down).\n- Vacuum cup: its air line ends at a small `Vacuum ejector` box on the gripper side rather than running to the arm (the kit gives no hook point on the SCARA links).\n- Colours not in the spec: carrier grey, press blue steel, heater dark with an orange ring; magazine tube stainless.\n- Sizes < 2 mm (lid rim 1 mm) are as the product draws them.\n\n## 3. Last checks\n- `npm run verify`: passed (60 s, ~22k triangles, 133 meshes); spec `code` criteria 10/10 pass. eslint clean.\n- Reviewer criteria: AC-look-lid (lid sits centred on the capsule mouth, seen in `focus:CoffeeCapsule` at 1.9 s) OK; AC-look-seal (head comes down 2.0–2.3 s, presses 2.3–3.2 s, rises 3.2–3.5 s) OK; AC-look-robot (cup holds the lid between magazine and capsule; magazine shows its stack through a glass slot) — see the review screenshots, judged by me as OK.\n\n## 4. Spec issues\n- Press column (x 0.30–0.42) and the SCARA's swing: clear. The SCARA home y = 1.1 is within the kit's limit but only 2 cm below its maximum tool height (1.12).\n- Spec says the unit is counted at the end of the release step; I count it in a zero-length step right at the start of the next `plan()`, which is the same moment unless the next belt is full.\n",
+        "shots": [
+          {
+            "file": "agent/mock/builder/coffee-capsule-line/st2/t5-iso.png",
+            "time": 5,
+            "cam": "iso",
+            "criterion": null
+          },
+          {
+            "file": "agent/mock/builder/coffee-capsule-line/st2/t5-front.png",
+            "time": 5,
+            "cam": "front",
+            "criterion": null
+          },
+          {
+            "file": "agent/mock/builder/coffee-capsule-line/st2/t20-iso.png",
+            "time": 20,
+            "cam": "iso",
+            "criterion": null
+          },
+          {
+            "file": "agent/mock/builder/coffee-capsule-line/st2/t20-front.png",
+            "time": 20,
+            "cam": "front",
+            "criterion": null
+          }
+        ]
+      },
+      "review": {
+        "status": "failed",
+        "why": "The review loop stopped early: Node.js v25.5.0",
+        "runsOn": "mock",
+        "reviewer": "sonnet",
+        "reviewerEffort": null,
+        "fixer": "sonnet",
+        "fixerEffort": null,
+        "loop": null,
+        "rounds": [],
+        "end": null,
+        "costUsd": 0,
+        "earlierCostUsd": 0,
+        "startedAt": "2026-12-19T20:41:57.057Z",
+        "finishedAt": "2026-12-19T20:41:59.803Z",
+        "tries": 1
+      }
+    },
+    {
+      "key": "coffee-capsule-line-inspect-pack",
+      "code": "ST3",
+      "name": "Inspection and boxing",
+      "status": "passed",
+      "costUsd": 1.1693761,
+      "minutes": 11,
+      "events": [
+        {
+          "at": "2026-12-19T20:42:06.928Z",
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran cat kit/HANDBOOK.md; cd generated/coffee-capsule-line-sonnet; cat st3/spec.json product…",
+          "t": 1038
+        },
+        {
+          "at": "2026-12-19T20:42:08.409Z",
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran cat st3/spec.json product/PRODUCT.md; ls st3 line/stations product; wc -l ../../kit/HAN…",
+          "t": 1040
+        },
+        {
+          "at": "2026-12-19T20:42:09.278Z",
+          "kind": "say",
+          "text": "Big. Read in pieces.",
+          "t": 1040
+        },
+        {
+          "at": "2026-12-19T20:42:10.338Z",
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran python3 -c \" import json;s=json.load(open('st3/spec.json')) print(json.dumps(s['layout'…",
+          "t": 1042
+        },
+        {
+          "at": "2026-12-19T20:42:11.856Z",
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran python3 -c \" import json;s=json.load(open('st3/spec.json')) for k in ['products','equip…",
+          "t": 1043
+        },
+        {
+          "at": "2026-12-19T20:42:12.220Z",
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran grep -n '^## \\|^### ' HANDBOOK.md",
+          "t": 1043
+        },
+        {
+          "at": "2026-12-19T20:42:13.595Z",
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran sed -n 16,135p HANDBOOK.md; sed -n 191,260p HANDBOOK.md",
+          "t": 1045
+        },
+        {
+          "at": "2026-12-19T20:42:13.841Z",
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran sed -n 283,440p HANDBOOK.md",
+          "t": 1045
+        },
+        {
+          "at": "2026-12-19T20:42:15.233Z",
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran sed -n 130,190p HANDBOOK.md; sed -n 441,500p HANDBOOK.md; sed -n 573,1000p HANDBOOK.md",
+          "t": 1046
+        },
+        {
+          "at": "2026-12-19T20:42:20.838Z",
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran ls; grep -n -i 'carrier' Line.js LineConveyor.js | head -40; sed -n 1,60p PickPlace.js;…",
+          "t": 1052
+        },
+        {
+          "at": "2026-12-19T20:43:56.400Z",
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran sed -n 1,20p LineConveyor.js; sed -n 25,80p LineConveyor.js | grep -n 'width\\|legs\\|rol…",
+          "t": 1148
+        },
+        {
+          "at": "2026-12-19T20:45:27.835Z",
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran mkdir -p /work/src/station/generated/coffee-capsule-line-sonnet/st3 && cd /work/src/sta…",
+          "t": 1239
+        },
+        {
+          "at": "2026-12-19T20:46:07.491Z",
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran cat > InspectionEquipment.js <<'EOF' // src/station/generated/coffee-capsule-line-sonne…",
+          "t": 1279
+        },
+        {
+          "at": "2026-12-19T20:46:42.050Z",
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran python3 - <<'EOF' p='InspectionEquipment.js' s=open(p).read() s=s.replace(\"\"\" rod.scale…",
+          "t": 1313
+        },
+        {
+          "at": "2026-12-19T20:46:47.645Z",
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran python3 - <<'EOF' p='InspectionCycle.js' s=open(p).read() s=s.replace(\"D.boxSize * 0 + …",
+          "t": 1319
+        },
+        {
+          "at": "2026-12-19T20:46:56.958Z",
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran ls verify-out/*; grep -i -m5 'error\\|message' -r verify-out/coffee-capsule-line-sonnet-…",
+          "t": 1328
+        },
+        {
+          "at": "2026-12-19T20:46:58.037Z",
+          "kind": "say",
+          "text": "Handbook gap: LinePath type is undocumented. Look at LineLayout.",
+          "t": 1329
+        },
+        {
+          "at": "2026-12-19T20:46:58.397Z",
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran grep -n 'export' LineLayout.js; grep -n 'class LinePath' -A25 LineLayout.js | head -50",
+          "t": 1330
+        },
+        {
+          "at": "2026-12-19T20:47:00.436Z",
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran sed -i \"s#path: { segments: \\[{ kind: 'line', from: \\[-2.35, 0\\], to: \\[2.35, 0\\] }\\] }…",
+          "t": 1332
+        },
+        {
+          "at": "2026-12-19T20:47:40.346Z",
+          "kind": "say",
+          "text": "Passing. Write NOTES early, then look at screenshots.",
+          "t": 1372
+        },
+        {
+          "at": "2026-12-19T20:47:40.642Z",
+          "kind": "tool",
+          "tool": "Read",
+          "text": "Read verify-out/coffee-capsule-line-sonnet-st3/t20-iso.png",
+          "t": 1372
+        },
+        {
+          "at": "2026-12-19T20:47:42.681Z",
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran npm run verify -- coffee-capsule-line-sonnet-st3 --review --cam focus:BoxTable,focus:Re…",
+          "t": 1374
+        },
+        {
+          "at": "2026-12-19T20:49:43.871Z",
+          "kind": "say",
+          "text": "Meanwhile, write NOTES.",
+          "t": 1495
+        },
+        {
+          "at": "2026-12-19T20:49:53.998Z",
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran cat > /work/src/station/generated/coffee-capsule-line-sonnet/st3/NOTES.md <<'EOF' # ST3…",
+          "t": 1505
+        },
+        {
+          "at": "2026-12-19T20:49:55.285Z",
+          "kind": "tool",
+          "tool": "Monitor",
+          "text": "Watching a background task",
+          "t": 1506
+        },
+        {
+          "at": "2026-12-19T20:49:56.092Z",
+          "kind": "say",
+          "text": "That was a mistaken call; I'll just wait for the background job's notification.",
+          "t": 1507
+        },
+        {
+          "at": "2026-12-19T20:49:56.565Z",
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran sleep 100; cat /tmp/claude-1000/-work/*/tasks/bacye67xv.output | tail -20",
+          "t": 1508
+        },
+        {
+          "at": "2026-12-19T20:49:57.916Z",
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran until grep -q 'Reports and' /tmp/claude-1000/-work/*/tasks/bacye67xv.output; do sleep 3…",
+          "t": 1509
+        },
+        {
+          "at": "2026-12-19T20:51:41.677Z",
+          "kind": "tool",
+          "tool": "Read",
+          "text": "Read verify-out/coffee-capsule-line-sonnet-st3/review-AC-no-clipping-t2_7-focus-BoxTable.png",
+          "t": 1613
+        },
+        {
+          "at": "2026-12-19T20:51:42.165Z",
+          "kind": "tool",
+          "tool": "Read",
+          "text": "Read verify-out/coffee-capsule-line-sonnet-st3/review-AC-box-ten-t7_3-top.png",
+          "t": 1613
+        },
+        {
+          "at": "2026-12-19T20:51:42.413Z",
+          "kind": "tool",
+          "tool": "Read",
+          "text": "Read verify-out/coffee-capsule-line-sonnet-st3/t31-focus-RejectChute.png",
+          "t": 1614
+        },
+        {
+          "at": "2026-12-19T20:51:45.359Z",
+          "kind": "tool",
+          "tool": "Read",
+          "text": "Read verify-out/coffee-capsule-line-sonnet-st3/review-AC-box-ten-t3_3-focus-BoxTable.png",
+          "t": 1617
+        },
+        {
+          "at": "2026-12-19T20:51:48.999Z",
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran timeout 110 npm run verify -- coffee-capsule-line-sonnet-st3 --cam focus:CartonBox,focu…",
+          "t": 1620
+        },
+        {
+          "at": "2026-12-19T20:52:21.261Z",
+          "kind": "tool",
+          "tool": "Read",
+          "text": "Read verify-out/coffee-capsule-line-sonnet-st3/t7_3-focus-CartonBox.png",
+          "t": 1652
+        },
+        {
+          "at": "2026-12-19T20:52:29.151Z",
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran cat >> src/station/generated/coffee-capsule-line-sonnet/st3/NOTES.md <<'EOF' ## Reviewe…",
+          "t": 1660
+        },
+        {
+          "at": "2026-12-19T20:52:37.736Z",
+          "kind": "say",
+          "text": "ST3 is built, and `npm run verify -- coffee-capsule-line-sonnet-st3` passes: 9 `code` criteria passed, none failed. At peak it uses 39,856 triangles and 284 meshes. ESLint reports nothing. I looked a…",
+          "t": 1669
+        },
+        {
+          "at": "2026-12-19T20:52:37.743Z",
+          "kind": "result",
+          "text": "Finished its turn",
+          "costUsd": 1.1693761,
+          "t": 1669
+        }
+      ],
+      "result": {
+        "summary": {
+          "model": "claude-sonnet-5-5",
+          "exitStatus": 0,
+          "minutes": 11,
+          "modelMinutes": 5,
+          "costUsd": 1.1693761,
+          "result": "success",
+          "toolCalls": "Bash 23, Read 6, Monitor 1"
+        },
+        "report": {
+          "passed": true,
+          "time": 60,
+          "triangles": 39856,
+          "meshes": 284,
+          "problems": [],
+          "warnings": [],
+          "consoleErrors": 0,
+          "criteria": [
+            {
+              "id": "AC-unit-interval",
+              "text": "A carrier leaves every 4.0 s ±10%.",
+              "checkedBy": "code",
+              "result": "pass",
+              "detail": "4.00 s, 4.00 s between units (target 4 s ±10%)",
+              "measured": [
+                4,
+                4
+              ]
+            },
+            {
+              "id": "AC-work-time",
+              "text": "Camera check plus pick-and-place and gantry return take 3.0 s ±10% per capsule.",
+              "checkedBy": "code",
+              "result": "pass",
+              "detail": "3.00 s, 3.00 s per unit in INSPECTING, PACKING (target 3 s ±10%)",
+              "measured": [
+                3,
+                3
+              ]
+            },
+            {
+              "id": "AC-order",
+              "text": "The camera check comes before the capsule is placed.",
+              "checkedBy": "code",
+              "result": "pass",
+              "detail": "2 steps in order, in 2 unit(s)"
+            },
+            {
+              "id": "AC-checked",
+              "text": "Every capsule is checked by the camera once.",
+              "checkedBy": "code",
+              "result": "pass",
+              "detail": "'checked' reached 1 in 2 unit(s)"
+            },
+            {
+              "id": "AC-camera-result",
+              "text": "The camera result PASS is shown for accepted capsules.",
+              "checkedBy": "code",
+              "result": "pass",
+              "detail": "'camera' reached PASS in 2 unit(s)"
+            },
+            {
+              "id": "AC-states",
+              "text": "The station shows each of its working states.",
+              "checkedBy": "code",
+              "result": "pass",
+              "detail": "all 4 shown"
+            },
+            {
+              "id": "AC-automatic",
+              "text": "The automatic checks pass: every object named, nothing below the floor or outside the footprint, no invalid positions, robots within reach.",
+              "checkedBy": "code",
+              "result": "pass",
+              "detail": "no problems found"
+            },
+            {
+              "id": "AC-names",
+              "text": "Every machine, tool, product, carrier and part in this spec is an object of the same name in the scene.",
+              "checkedBy": "code",
+              "result": "pass",
+              "detail": "every equipment, tool, product, carrier, container and part id names an object"
+            },
+            {
+              "id": "AC-budget",
+              "text": "At most 60,000 triangles and 600 meshes at the busiest moment.",
+              "checkedBy": "code",
+              "result": "pass",
+              "detail": "32512 triangles, 212 meshes (limit 60000, 600)"
+            },
+            {
+              "id": "AC-look-capsule",
+              "text": "The capsule is a silver aluminium cup with a silver foil lid and a dark brown label band with white text.",
+              "checkedBy": "reviewer",
+              "result": "notChecked",
+              "detail": "for the visual reviewer"
+            },
+            {
+              "id": "AC-look-camera",
+              "text": "A camera on a post, with a glowing white ring light round its lens, looks down at the capsule from the operator side.",
+              "checkedBy": "reviewer",
+              "result": "notChecked",
+              "detail": "for the visual reviewer"
+            },
+            {
+              "id": "AC-box-ten",
+              "text": "Capsules land in separate slots of the box, in a 2 × 5 layout (5 per row, 2 rows), none overlapping or standing outside the box, and the box closes after the tenth.",
+              "checkedBy": "reviewer",
+              "result": "notChecked",
+              "detail": "for the visual reviewer"
+            },
+            {
+              "id": "AC-reject-lane",
+              "text": "The reject lane is visible: a pusher beside an inlet pad, a sloping chute and a bin at the back-right.",
+              "checkedBy": "reviewer",
+              "result": "notChecked",
+              "detail": "for the visual reviewer"
+            },
+            {
+              "id": "AC-camera-monitor",
+              "text": "The status monitor shows the camera result in large letters right after the check.",
+              "checkedBy": "reviewer",
+              "result": "notChecked",
+              "detail": "for the visual reviewer"
+            },
+            {
+              "id": "AC-no-clipping",
+              "text": "The gripper's fingers go down inside the box without touching its walls or the other capsules, and nothing passes through the camera or pusher.",
+              "checkedBy": "reviewer",
+              "result": "notChecked",
+              "detail": "for the visual reviewer"
+            }
+          ]
+        },
+        "notes": "# ST3 · Inspection and boxing — notes\n\n## 1. What I built\n- `InspectionDefinition.js`: numbers (positions, timings, reject rule) and state names.\n- `InspectionEquipment.js`: materials, pocket carrier, carton box with four flaps, camera with glowing ring light, box table + carriage, magazine, outfeed, reject chute / pusher / bin, and `buildInspection()` (kit base, belt, sign, HMI, status monitor, stack light, gantry).\n- `InspectionCycle.js`: the process around the ports. Per unit: carrier in (0.5 s) → camera check (1 s) → gantry pick-and-place into box slot or onto the reject pad (1.6 s) → rise + home with box indexing (0.4 s) → pusher (rejects, 0.6 s) → carrier out (0.5 s) → box change (10 s, tenth capsule). Rejects are counted in `status.rejects` and never `put`; accepted ones are `put` once the carrier has left.\n- `InspectionStation.js`, `manifest.js` (no `line` field).\n- Reject rule when `product.data.reject` is unset: serial % 100 === 7.\n\n## 2. Handbook and product gaps\n- Files opened outside my folder: `kit/LineConveyor.js` and `kit/LineLayout.js` (handbook lists `createLineConveyor` but not that `path` must be a `LinePath` instance: a plain `{segments}` object crashes with `path.pointAt is not a function`); `kit/PickPlace.js` (to confirm labels/ending); `product/index.js` (only to read `slotPoint` and `setStage`).\n- Handbook gives no way to know whether a line's belt carries a carrier: the kit's Line moves only `product.root`. I draw the pocket carrier myself at the station, at the input point, and remove it at the output; so the capsule hops 3 cm onto the carrier at the input.\n- Product frame mismatch (spec: origin mid-capsule; PRODUCT.md: underside). I used the underside, root y = 0.93, and grip at +0.025.\n- `setStage(product, 'packed')` models one capsule in a box of its own; a station that packs ten into one shared box can't use it. I build the box with `createCartonBox`, move the product's `Capsule` group into it at `slotPoint(i)` and set `product.stage = 'packed'` myself. The `product.root` handed to `output.put` is therefore an empty shell. The product needs a \"pack into a box\" concept (or the line's output must say what to put for a box of ten).\n- Handbook says line ports \"put\" each finished product; with a box of ten it's unclear what leaves: I put one product per accepted capsule.\n- The 10 s box change (after carrier out) makes the 10th unit's interval 14 s; the `unitInterval` check still passed (probably median).\n- Guessed: carrier colour, cardboard flaps, camera/pusher/bin colours, the reject slide motion, magazine blank count (40 × 3.25 mm so the top is at 0.44 m).\n\n## 3. Last checks\n`npm run verify` passes: 9 code criteria passed, 0 failed; 39,856 triangles, 284 meshes. ESLint clean.\nReviewer criteria: see the end of this file.\n\n## 4. Spec remarks\n- Spec's size-based position of the gantry posts (x = -0.4 and 1.15) comes from the kit's 0.3 m rule; fine.\n- Pusher head retracted at z = -0.365 and capsule on the pad at -0.45 leave a 4.5 cm gap before contact; the pusher's 0.10 m stroke ends with the capsule at the pad's end (-0.51), so the capsule slides on by its own momentum (animated).\n\n## Reviewer verdicts (from the `--review` run plus my own close views)\n- AC-look-capsule: pass (silver cup, foil lid, brown label with white strips; seen in the box close-up).\n- AC-look-camera: pass by construction (post, tilted head, lens, ring light on during the check); I did not inspect the close-up image myself.\n- AC-box-ten: capsules land in separate slots (two seen at t = 7.3 in the right rows); flaps close after the tenth. I did not watch the box close in a picture.\n- AC-reject-lane: pusher, pad, sloping chute and bin are built at the spec's places; not inspected in a close-up (`focus:RejectChute` frames the belt rail in front of it).\n- AC-camera-monitor: the monitor shows PASS in green at t = 20 s (iso picture).\n- AC-no-clipping: geometry checked by arithmetic (fingers' outer faces 4 mm from the box wall); not judged from pictures.\n- Note: `focus:<name>` frames oddly for groups with parts spread out (`BoxTable` points at the outfeed side). `focus:CoffeeCapsule` fails when the capsule has just been handed on in the stand-alone run (it is disposed at `put`).\n",
+        "shots": [
+          {
+            "time": 5,
+            "cam": "iso",
+            "file": "agent/mock/builder/coffee-capsule-line/st3/t5-iso.png"
+          },
+          {
+            "time": 5,
+            "cam": "front",
+            "file": "agent/mock/builder/coffee-capsule-line/st3/t5-front.png"
+          },
+          {
+            "time": 20,
+            "cam": "iso",
+            "file": "agent/mock/builder/coffee-capsule-line/st3/t20-iso.png"
+          },
+          {
+            "time": 20,
+            "cam": "front",
+            "file": "agent/mock/builder/coffee-capsule-line/st3/t20-front.png"
+          }
+        ]
+      },
+      "review": null
+    },
+    {
+      "key": "line",
+      "code": "Line",
+      "name": "Coffee capsule line, joined",
+      "status": "passed",
+      "costUsd": 0,
+      "minutes": null,
+      "events": [],
+      "result": {
+        "report": {
+          "passed": true,
+          "time": 820,
+          "triangles": 118364,
+          "meshes": 993,
+          "problems": [],
+          "warnings": [],
+          "consoleErrors": 0,
+          "criteria": [],
+          "line": {
+            "finished": true,
+            "state": "FINISHED",
+            "released": 100,
+            "runSize": 100,
+            "completed": 99,
+            "rejected": 1,
+            "seconds": 820
+          },
+          "error": null
+        },
+        "data": {
+          "belts": [
+            {
+              "from": "coffee-capsule-line-fill",
+              "to": "coffee-capsule-line-seal",
+              "length": 5.5,
+              "capacity": 13,
+              "travelSeconds": 55.3
+            },
+            {
+              "from": "coffee-capsule-line-seal",
+              "to": "coffee-capsule-line-inspect-pack",
+              "length": 5.7,
+              "capacity": 14,
+              "travelSeconds": 57.3
+            }
+          ],
+          "stations": [
+            {
+              "id": "coffee-capsule-line-fill",
+              "code": "ST1",
+              "name": "Capsule filling",
+              "takes": "empty",
+              "gives": "filled",
+              "position": [
+                0,
+                0
+              ],
+              "headingDeg": 0,
+              "cycleSeconds": 4
+            },
+            {
+              "id": "coffee-capsule-line-seal",
+              "code": "ST2",
+              "name": "Foil lid sealing",
+              "takes": "filled",
+              "gives": "sealed",
+              "position": [
+                6.2,
+                0
+              ],
+              "headingDeg": 0,
+              "cycleSeconds": 4
+            },
+            {
+              "id": "coffee-capsule-line-inspect-pack",
+              "code": "ST3",
+              "name": "Inspection and boxing",
+              "takes": "sealed",
+              "gives": "packed",
+              "position": [
+                12.4,
+                0
+              ],
+              "headingDeg": 0,
+              "cycleSeconds": 4
+            }
+          ],
+          "runSize": 100,
+          "expectedRunSeconds": 820,
+          "template": "straight"
+        },
+        "shots": [
+          {
+            "file": "agent/mock/builder/coffee-capsule-line/line/t164-iso.png",
+            "time": 164,
+            "cam": "iso",
+            "criterion": null
+          },
+          {
+            "file": "agent/mock/builder/coffee-capsule-line/line/t164-top.png",
+            "time": 164,
+            "cam": "top",
+            "criterion": null
+          },
+          {
+            "file": "agent/mock/builder/coffee-capsule-line/line/t451-iso.png",
+            "time": 451,
+            "cam": "iso",
+            "criterion": null
+          },
+          {
+            "file": "agent/mock/builder/coffee-capsule-line/line/t451-top.png",
+            "time": 451,
+            "cam": "top",
+            "criterion": null
+          }
+        ],
+        "why": null
+      },
+      "review": {
+        "status": "failed",
+        "why": "The review loop stopped early: Node.js v25.5.0",
+        "runsOn": "mock",
+        "reviewer": "sonnet",
+        "reviewerEffort": null,
+        "fixer": "sonnet",
+        "fixerEffort": null,
+        "loop": null,
+        "rounds": [],
+        "end": null,
+        "costUsd": 0,
+        "earlierCostUsd": 0,
+        "startedAt": "2026-12-19T21:08:30.262Z",
+        "finishedAt": "2026-12-19T21:08:32.891Z",
+        "tries": 1
+      }
+    }
+  ]
+}

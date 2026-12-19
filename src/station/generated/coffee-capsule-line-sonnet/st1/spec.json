@@ -1,0 +1,1200 @@
+{
+  "format": "twingen-station-spec",
+  "formatVersion": 1,
+  "meta": {
+    "id": "coffee-capsule-line-sonnet-st1",
+    "code": "ST1",
+    "name": "Capsule filling",
+    "summary": "A dosing auger fed from a hopper fills each empty aluminium capsule with 6 g of ground coffee, one capsule every 4 seconds.",
+    "status": "approved",
+    "revision": 1,
+    "line": {
+      "id": "coffee-capsule-line",
+      "name": "Coffee capsule line",
+      "order": 1
+    },
+    "color": "#8a5a2b",
+    "units": {
+      "length": "m",
+      "time": "s",
+      "angle": "deg"
+    },
+    "notes": [
+      "Line build copy: meta.id set to coffee-capsule-line-sonnet-st1."
+    ]
+  },
+  "layout": {
+    "footprint": {
+      "shape": "rectangle",
+      "center": [
+        0,
+        0.05
+      ],
+      "size": [
+        4.7,
+        3.1
+      ]
+    },
+    "maxHeight": 3.34,
+    "flowDirection": "+X",
+    "operatorSide": "+Z",
+    "workPosition": [
+      0,
+      0.93,
+      0
+    ],
+    "ports": {
+      "input": {
+        "at": [
+          -0.4,
+          0.9,
+          0
+        ],
+        "edge": [
+          -2.35,
+          0.9,
+          0
+        ],
+        "details": [
+          "Carrier centre where an empty capsule's carrier stops before it is indexed one pitch (0.4 m) to the fill point. Alone: where each new carrier appears."
+        ]
+      },
+      "output": {
+        "at": [
+          0.4,
+          0.9,
+          0
+        ],
+        "edge": [
+          2.35,
+          0.9,
+          0
+        ],
+        "details": [
+          "Carrier centre where a filled capsule's carrier leaves the station towards ST2. Alone: where it is removed."
+        ]
+      }
+    },
+    "zones": [
+      {
+        "id": "Walkway",
+        "name": "Operator walkway",
+        "x": [
+          -2.35,
+          2.35
+        ],
+        "z": [
+          1.05,
+          1.6
+        ]
+      },
+      {
+        "id": "BehindLine",
+        "name": "Filling machine area behind the belt",
+        "x": [
+          -0.4,
+          0.4
+        ],
+        "z": [
+          -0.75,
+          -0.2
+        ]
+      }
+    ],
+    "details": [
+      "The belt runs along the centre line (z = 0) at 0.9 m; the fill point is at x = 0.",
+      "The filling machine stands behind the belt; its arm reaches over the belt so the nozzle is above the capsule.",
+      "The operator stands at the front (+Z) and tends the hopper from there.",
+      "The control panel stands at the front left; the stack light at the rear right."
+    ]
+  },
+  "products": [
+    {
+      "id": "CoffeeCapsule",
+      "name": "Coffee capsule",
+      "description": "A small silver aluminium capsule, about 40 mm across at the rim and 50 mm high, with a pre-printed label. It stands upright in a pocket carrier. Here it is filled with about 6 g of ground coffee and leaves open, to be sealed at ST2.",
+      "size": [
+        0.04,
+        0.05,
+        0.04
+      ],
+      "madeHere": false,
+      "arrives": {
+        "stage": "empty",
+        "description": "Empty open-top aluminium capsule with its label already printed."
+      },
+      "leaves": {
+        "stage": "filled",
+        "description": "Open capsule with about 6 g of ground coffee."
+      },
+      "carrier": {
+        "id": "PocketCarrier",
+        "name": "Pocket carrier",
+        "size": [
+          0.12,
+          0.03,
+          0.12
+        ],
+        "details": [
+          "Dark grey plate with rounded edges, 0.12 × 0.03 × 0.12 m. Its origin is the centre of its underside, which rests on the belt.",
+          "A raised ring 4 mm high, 46 mm inside diameter, on its top face centres the capsule."
+        ]
+      },
+      "frame": {
+        "description": "Product frame: origin at the bottom centre of the capsule, on the carrier's top face. Axes as the station's.",
+        "originAtWork": [
+          0,
+          0.93,
+          0
+        ]
+      },
+      "parts": [
+        {
+          "id": "Capsule",
+          "name": "Aluminium capsule",
+          "size": [
+            0.04,
+            0.05,
+            0.04
+          ],
+          "looks": "Natural silver aluminium cup, slightly tapered, with a thin rolled rim. A dark brown printed label band with white text 'CAFÉ' wraps the body.",
+          "handledHere": false,
+          "start": {
+            "place": "assembled",
+            "at": [
+              0,
+              0,
+              0
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              0,
+              0,
+              0
+            ]
+          },
+          "details": [
+            "Origin: the centre of the base on the carrier's top face. Body 0.034 m across at the base, 0.04 m at the rim, 0.05 m high; wall 2 mm, floor 3 mm, opening 0.036 m.",
+            "The label band covers y 0.012–0.04 of the body, and is a slightly darker brown ring 3 mm thick.",
+            "Arrives already printed; only rides along here."
+          ]
+        },
+        {
+          "id": "Coffee",
+          "name": "Ground coffee",
+          "size": [
+            0.032,
+            0.025,
+            0.032
+          ],
+          "looks": "Dark brown ground coffee, a matt slightly domed fill inside the capsule.",
+          "handledHere": true,
+          "start": {
+            "place": "FillHead",
+            "at": [
+              0,
+              1.03,
+              0
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.003,
+              0
+            ]
+          },
+          "details": [
+            "Origin: the centre of the coffee's underside, on the capsule floor (3 mm above the carrier's top face). Its bounding box runs from [-0.016, 0, -0.016] to [0.016, 0.025, 0.016].",
+            "Starts at the nozzle tip as a thin falling stream; the fill rises from the floor to 25 mm while the auger runs. About 6 g in all.",
+            "The object is created when dosing starts, as a child of the product, and grows in height."
+          ]
+        }
+      ]
+    }
+  ],
+  "equipment": [
+    {
+      "id": "StationBase",
+      "name": "Floor slab",
+      "kind": "floor",
+      "kit": "createStationBase",
+      "position": [
+        0,
+        0,
+        0.05
+      ],
+      "size": [
+        4.7,
+        0.02,
+        3.1
+      ],
+      "options": {
+        "bounds": {
+          "minX": -2.35,
+          "maxX": 2.35,
+          "minZ": -1.5,
+          "maxZ": 1.6
+        },
+        "walkwayZ": 1.05
+      },
+      "details": [
+        "Epoxy slab with yellow edge markings, a walkway line and a 2 m wire-mesh fence along the rear (the kit draws both)."
+      ]
+    },
+    {
+      "id": "FillBelt",
+      "name": "Infeed and outfeed belt",
+      "kind": "beltConveyor",
+      "kit": "createLineConveyor",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        4.7,
+        0.9,
+        0.26
+      ],
+      "options": {
+        "start": -2.35,
+        "end": 2.35,
+        "beltHeight": 0.9,
+        "width": 0.18
+      },
+      "details": [
+        "Flat belt 0.18 m wide, top at 0.9 m, with side rails, legs and end rollers, running through the whole station from x = -2.35 to x = 2.35.",
+        "Carriers ride on it loose. The line moves them at 0.1 m/s; this station's own drive indexes a carrier one pitch (0.4 m) at 0.8 m/s from the input port to the fill point and again from the fill point to the output port.",
+        "The side rails have a slot at x = 0.07 on the operator side for the locating finger."
+      ]
+    },
+    {
+      "id": "CarrierLocator",
+      "name": "Carrier stop and locator",
+      "kind": "custom",
+      "position": [
+        0.07,
+        0.85,
+        0.145
+      ],
+      "size": [
+        0.08,
+        0.12,
+        0.21
+      ],
+      "details": [
+        "Origin: its floor-side base at the belt's underside level; the envelope runs from y 0.85 to 0.97 and from z 0.04 to 0.25, centred at x 0.07.",
+        "A small pneumatic cylinder housing, 0.08 × 0.08 × 0.1 m, blue (machineBlue), on a bracket on the belt frame at x 0.07, z 0.15 to 0.25, y 0.87 to 0.95.",
+        "A finger of aluminium, 0.02 wide (x 0.06 to 0.08), 0.02 high (y 0.905 to 0.925), slides along z out of the housing, through the rail slot.",
+        "Extended: the finger tip is at z 0.04, so it stands in the carrier's path and the carrier's front face (x 0.06) rests against it.",
+        "Retracted: the tip is at z 0.10, clear of the carrier (the carrier spans z ±0.06). It moves 0.06 m in 0.3 s.",
+        "It is extended before a carrier arrives and retracted when the carrier is released."
+      ]
+    },
+    {
+      "id": "FillingColumn",
+      "name": "Hopper column",
+      "kind": "custom",
+      "position": [
+        0,
+        0,
+        -0.62
+      ],
+      "size": [
+        0.7,
+        1.8,
+        0.24
+      ],
+      "details": [
+        "Stands behind the belt; its envelope runs from x -0.35 to 0.35, z -0.74 to -0.50, y 0 to 1.8. All positions below are in the station frame.",
+        "Base plate: dark painted steel (frameDark), 0.7 × 0.03 × 0.24 m, centre [0, 0.015, -0.62], with four rubber feet.",
+        "Column: grey painted steel (machineGrey), 0.2 × 1.32 × 0.24 m, centre [0, 0.69, -0.62], from y 0.03 to 1.35. It is narrower than the base plate.",
+        "Electrical cabinet: dark panel (darkPanel), 0.22 × 0.70 × 0.24 m, centre [0.22, 0.38, -0.62], standing on the base plate beside the column (x 0.11 to 0.33). A small green status lamp on its front face at [0.22, 0.65, -0.50].",
+        "Hopper: a cone, stainless, from radius 0.03 at y 1.35 (standing on the column top) to radius 0.12 at y 1.50, then a clear cylinder wall (sightGlass), radius 0.12, from y 1.50 to 1.72, then a stainless lid 0.03 thick (y 1.72 to 1.75). All centred at x 0, z -0.62.",
+        "HopperCoffee: a brown cylinder inside the clear wall, radius 0.11, its base at y 1.50 and its height equal to 0.2 m times the level fraction (full = 0.2 m). The cone below it is always brown. The level falls about 0.4 % per capsule; when it reaches 20 % the operator tops it up and it is back to 100 % at once (no stop).",
+        "A white fill-level scale is printed on the front of the clear wall (z -0.50) with marks at 20 %, 50 % and 100 %.",
+        "Hopper level sensor (LevelSensor): a small blue box 0.03 × 0.05 × 0.03 m on the hopper wall at [0.135, 1.65, -0.62], with a thin black cable running down to the top of the cabinet at [0.22, 0.73, -0.62].",
+        "Inside the arm of the filling head a feed screw (not drawn) moves coffee from the hopper outlet to the auger."
+      ]
+    },
+    {
+      "id": "FillHead",
+      "name": "Auger filling head",
+      "kind": "custom",
+      "position": [
+        0,
+        1,
+        -0.235
+      ],
+      "size": [
+        0.2,
+        0.55,
+        0.53
+      ],
+      "details": [
+        "Origin: at the head's lowest level, nozzle tip height 1.0 (the nozzle tip is at 1.03); the envelope runs from y 1.0 to 1.55, x -0.1 to 0.1 and z -0.5 to 0.03. All positions below are in the station frame.",
+        "Arm: a closed housing in grey (machineGrey), 0.12 × 0.12 × 0.53 m, centre [0, 1.35, -0.235], from the column's front face (z -0.50) to z 0.03, y 1.29 to 1.41.",
+        "Auger motor: blue (machineBlue) cylinder, radius 0.04, height 0.12, centre [0, 1.47, 0], on top of the arm's end; a black gearbox ring at its base.",
+        "Auger housing: a cylinder, radius 0.03, from y 1.12 to 1.29, centre [0, 1.205, 0], hanging under the arm's end; its wall is clear (sightGlass) so the auger screw shows.",
+        "AugerScrew: a chrome shaft, radius 0.006, inside the housing from y 1.13 to 1.30 with three spiral flights (discs 0.05 across, 0.004 thick, turned 60° apart). It turns while dosing (one turn per 0.5 s).",
+        "FillNozzle: a stainless cone (cylinder with different end radii), radius 0.03 at y 1.12 and 0.015 at y 1.03, centre [0, 1.075, 0], with a thin dark ring at its tip. It is smaller than the capsule's 36 mm opening.",
+        "While dosing, a thin brown stream (radius 0.006, named 'Coffee stream') runs from the nozzle tip (y 1.03) down to the coffee surface, and a few brown grains fall in it. It is hidden at other times.",
+        "The coffee lands inside the capsule only: the stream is narrower than the opening, and the nozzle tip is 0.05 m above the rim (y 0.98)."
+      ],
+      "tools": [
+        {
+          "id": "AugerScrew",
+          "name": "Dosing auger",
+          "kind": "custom",
+          "details": [
+            "Doses 6 g per capsule in 1.7 s."
+          ]
+        },
+        {
+          "id": "FillNozzle",
+          "name": "Filling nozzle",
+          "kind": "custom",
+          "details": [
+            "Nozzle sized for the capsule's 36 mm opening."
+          ]
+        },
+        {
+          "id": "LevelSensor",
+          "name": "Hopper level sensor",
+          "kind": "custom",
+          "details": [
+            "Checks the hopper level before each fill."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "StationSign",
+      "name": "Station sign",
+      "kind": "sign",
+      "kit": "createStationSign",
+      "position": [
+        0,
+        0,
+        -1.05
+      ],
+      "size": [
+        2,
+        3.33,
+        0.08
+      ],
+      "options": {
+        "code": "ST1",
+        "title": "Capsule filling",
+        "color": "#8a5a2b"
+      }
+    },
+    {
+      "id": "ControlPanel",
+      "name": "Operator panel (HMI)",
+      "kind": "controlPanel",
+      "kit": "createControlPanel",
+      "position": [
+        -1.55,
+        0,
+        0.95
+      ],
+      "yaw": 17.2,
+      "size": [
+        0.68,
+        1.44,
+        0.46
+      ],
+      "details": [
+        "Pedestal with a live screen; see states.panel for what it shows."
+      ]
+    },
+    {
+      "id": "StackLight",
+      "name": "Stack light",
+      "kind": "stackLight",
+      "kit": "createStackLight",
+      "position": [
+        1.95,
+        0,
+        -0.55
+      ],
+      "size": [
+        0.12,
+        2.11,
+        0.12
+      ]
+    }
+  ],
+  "process": {
+    "summary": "A pocket carrier with an empty capsule is indexed to the fill point and located. The hopper level is checked, then the dosing auger drops 6 g of ground coffee into the capsule. The carrier is released and moves on to ST2.",
+    "recipes": {
+      "conveyorTravel": {
+        "kit": "trapezoidTravel",
+        "speed": 0.8,
+        "ramp": 0.1
+      }
+    },
+    "steps": [
+      {
+        "id": "carrier-in",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Carrier transport to fill point",
+        "action": "conveyorTravel",
+        "distance": 0.4,
+        "duration": 0.6,
+        "equipment": [
+          "FillBelt",
+          "CarrierLocator"
+        ],
+        "status": {
+          "conveyor": "RUNNING",
+          "auger": "STOPPED",
+          "dose": 0
+        },
+        "details": [
+          "The locating finger is extended at the start of this step."
+        ]
+      },
+      {
+        "id": "locate",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Carrier located under nozzle",
+        "action": "locate",
+        "duration": 0.3,
+        "equipment": [
+          "CarrierLocator"
+        ],
+        "status": {
+          "conveyor": "STOPPED"
+        }
+      },
+      {
+        "id": "check-level",
+        "phase": "work",
+        "state": "FILLING",
+        "name": "Hopper level checked",
+        "action": "inspect",
+        "duration": 0.3,
+        "equipment": [
+          "FillingColumn"
+        ],
+        "tool": "LevelSensor",
+        "status": {
+          "auger": "STOPPED"
+        }
+      },
+      {
+        "id": "dose",
+        "phase": "work",
+        "state": "FILLING",
+        "name": "Auger dosing coffee",
+        "action": "custom",
+        "duration": 1.7,
+        "equipment": [
+          "FillHead"
+        ],
+        "tool": "AugerScrew",
+        "part": "Coffee",
+        "status": {
+          "auger": "RUNNING"
+        },
+        "details": [
+          "The auger turns, the coffee stream falls and the fill rises from the capsule floor to 25 mm. The dose counter rises from 0 to 6 g."
+        ]
+      },
+      {
+        "id": "settle",
+        "phase": "work",
+        "state": "FILLING",
+        "name": "Auger stopped · nozzle drip-free",
+        "action": "adjust",
+        "duration": 0.2,
+        "equipment": [
+          "FillHead"
+        ],
+        "tool": "FillNozzle",
+        "status": {
+          "auger": "STOPPED",
+          "dose": 6
+        },
+        "details": [
+          "The stream is hidden."
+        ]
+      },
+      {
+        "id": "release",
+        "phase": "output",
+        "state": "OUTPUT",
+        "name": "Releasing carrier",
+        "action": "release",
+        "duration": 0.3,
+        "equipment": [
+          "CarrierLocator"
+        ],
+        "status": {
+          "conveyor": "STOPPED"
+        },
+        "details": [
+          "The finger retracts."
+        ]
+      },
+      {
+        "id": "carrier-out",
+        "phase": "output",
+        "state": "OUTPUT",
+        "name": "Transport to output port",
+        "action": "conveyorTravel",
+        "distance": 0.4,
+        "duration": 0.6,
+        "equipment": [
+          "FillBelt"
+        ],
+        "status": {
+          "conveyor": "RUNNING"
+        }
+      }
+    ],
+    "details": [
+      "The steps of one unit add up to 4.0 s: 0.9 s intake, 2.2 s filling, 0.9 s output.",
+      "The unit counter goes up at the end of 'Transport to output port'."
+    ]
+  },
+  "states": {
+    "list": [
+      {
+        "id": "IDLE",
+        "meaning": "Stopped, waiting for Start.",
+        "color": "#f2a516"
+      },
+      {
+        "id": "INFEED",
+        "meaning": "A carrier is moving in and being located.",
+        "color": "#4fb3e8"
+      },
+      {
+        "id": "FILLING",
+        "meaning": "The level is checked and the auger fills the capsule.",
+        "color": "#c58a4a"
+      },
+      {
+        "id": "OUTPUT",
+        "meaning": "The filled capsule is leaving.",
+        "color": "#39c46a"
+      },
+      {
+        "id": "FAULT",
+        "meaning": "Stopped by a fault (for example a jam in the feed). Shown in the simulation, not in the 3D cycle.",
+        "color": "#e04b3a"
+      },
+      {
+        "id": "WAITING",
+        "meaning": "No carrier on the belt from upstream.",
+        "color": "#f2a516",
+        "lineOnly": true
+      },
+      {
+        "id": "HOLDING",
+        "meaning": "Finished, but the belt to ST2 is full.",
+        "color": "#f2a516",
+        "lineOnly": true
+      }
+    ],
+    "status": [
+      {
+        "key": "state",
+        "name": "Process State",
+        "type": "state"
+      },
+      {
+        "key": "step",
+        "name": "Current Step",
+        "type": "text"
+      },
+      {
+        "key": "unit",
+        "name": "Unit",
+        "type": "text",
+        "meaning": "Serial of the capsule at the station (C-0001…), or — when empty."
+      },
+      {
+        "key": "conveyor",
+        "name": "Belt",
+        "type": "text",
+        "values": [
+          "STOPPED",
+          "RUNNING"
+        ]
+      },
+      {
+        "key": "auger",
+        "name": "Auger",
+        "type": "text",
+        "values": [
+          "STOPPED",
+          "RUNNING"
+        ]
+      },
+      {
+        "key": "hopperLevel",
+        "name": "Hopper level (%)",
+        "type": "number",
+        "meaning": "Falls about 0.4 % per capsule; topped up to 100 % at 20 %."
+      },
+      {
+        "key": "dose",
+        "name": "Coffee dosed (g)",
+        "type": "count",
+        "meaning": "Grams in the current capsule, 0 to 6."
+      },
+      {
+        "key": "doseTarget",
+        "name": "Dose per capsule (g)",
+        "type": "count",
+        "meaning": "Always 6."
+      },
+      {
+        "key": "completed",
+        "name": "Capsules filled",
+        "type": "count"
+      },
+      {
+        "key": "faults",
+        "name": "Fault stops",
+        "type": "count"
+      },
+      {
+        "key": "cycles",
+        "name": "Machine cycles",
+        "type": "count"
+      },
+      {
+        "key": "speed",
+        "name": "Speed",
+        "type": "number",
+        "meaning": "Playback speed: 1, 2 or 10."
+      }
+    ],
+    "panel": {
+      "title": "ST1 · CAPSULE FILLING",
+      "rows": [
+        {
+          "label": "Unit",
+          "show": "{unit}"
+        },
+        {
+          "label": "Auger",
+          "show": "{auger}"
+        },
+        {
+          "label": "Coffee dosed",
+          "show": "{dose} / {doseTarget} g"
+        },
+        {
+          "label": "Hopper level",
+          "show": "{hopperLevel} %"
+        },
+        {
+          "label": "Capsules filled",
+          "show": "{completed}"
+        },
+        {
+          "label": "Fault stops",
+          "show": "{faults}"
+        }
+      ],
+      "bar": {
+        "value": "dose",
+        "total": "doseTarget",
+        "label": "Dose {dose}/{doseTarget} g   ·   Speed {speed}×"
+      }
+    },
+    "sidebar": [
+      {
+        "label": "Process State",
+        "show": "{state}"
+      },
+      {
+        "label": "Current Step",
+        "show": "{step}"
+      },
+      {
+        "label": "Unit",
+        "show": "{unit}"
+      },
+      {
+        "label": "Belt",
+        "show": "{conveyor}"
+      },
+      {
+        "label": "Auger",
+        "show": "{auger}"
+      },
+      {
+        "label": "Hopper Level",
+        "show": "{hopperLevel} %"
+      },
+      {
+        "label": "Coffee Dosed",
+        "show": "{dose} / {doseTarget} g"
+      },
+      {
+        "label": "Capsules Filled",
+        "show": "{completed}"
+      },
+      {
+        "label": "Fault Stops",
+        "show": "{faults}"
+      },
+      {
+        "label": "Machine Cycles",
+        "show": "{cycles}"
+      }
+    ],
+    "stackLight": {
+      "off": "Stopped",
+      "run": "Running",
+      "wait": "WAITING or HOLDING",
+      "alarm": "Fault stop"
+    }
+  },
+  "connections": {
+    "upstream": null,
+    "downstream": {
+      "station": "coffee-capsule-line-seal",
+      "name": "ST2 · Foil lid sealing",
+      "stage": "filled"
+    },
+    "interface": {
+      "kind": "palletConveyor",
+      "height": 0.9,
+      "options": {
+        "beltWidth": 0.18,
+        "carrierLength": 0.12,
+        "pitch": 0.4,
+        "speed": 0.1
+      },
+      "details": [
+        "Pocket carriers ride on a flat belt at 0.9 m, 0.4 m apart. Between stations a 1.5 m belt acts as a buffer."
+      ]
+    },
+    "handshake": "One carrier at a time. The station takes a carrier only when one is offered (otherwise WAITING) and sends it on only when the belt to ST2 has room (otherwise HOLDING).",
+    "standAlone": "Alone, a new empty capsule in a pocket carrier appears on the belt at the input port each cycle, and the filled one is removed at the output port. Units are numbered C-0001, C-0002, …"
+  },
+  "kpis": [
+    {
+      "id": "throughput",
+      "name": "Capsules filled per hour",
+      "unit": "1/h",
+      "target": 900,
+      "headline": true,
+      "how": "3600 ÷ the unit-to-unit time."
+    },
+    {
+      "id": "unitInterval",
+      "name": "Unit-to-unit time",
+      "unit": "s",
+      "target": 4,
+      "headline": true,
+      "how": "Time between two filled capsules leaving the station."
+    },
+    {
+      "id": "utilisation",
+      "name": "Filling busy",
+      "unit": "fraction",
+      "target": 0.55,
+      "how": "Filling time (2.2 s) ÷ unit-to-unit time (4 s)."
+    },
+    {
+      "id": "downtime",
+      "name": "Fault downtime per hour",
+      "unit": "s",
+      "target": 120,
+      "how": "Fault stops per hour of running times their average repair time (about 40 s every 300 capsules)."
+    },
+    {
+      "id": "dose",
+      "name": "Coffee per capsule",
+      "unit": "count",
+      "target": 6,
+      "how": "Grams of ground coffee dosed into each capsule."
+    }
+  ],
+  "acceptance": [
+    {
+      "id": "AC-unit-interval",
+      "text": "A filled capsule leaves every 4.0 s ±10%.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "unitInterval",
+        "counter": "completed",
+        "target": 4,
+        "tolerance": 0.1
+      }
+    },
+    {
+      "id": "AC-fill-time",
+      "text": "Filling takes 2.2 s per capsule ±10%.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "stateTime",
+        "states": [
+          "FILLING"
+        ],
+        "counter": "completed",
+        "target": 2.2,
+        "tolerance": 0.1
+      }
+    },
+    {
+      "id": "AC-order",
+      "text": "Each capsule is moved in, located, checked for hopper level, dosed, then released and moved out, in that order.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "stepOrder",
+        "contains": [
+          "Carrier transport to fill point",
+          "located under nozzle",
+          "Hopper level",
+          "Auger dosing",
+          "Releasing carrier",
+          "Transport to output"
+        ]
+      }
+    },
+    {
+      "id": "AC-dose",
+      "text": "6 g of coffee is dosed into every capsule.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statusReaches",
+        "field": "dose",
+        "value": 6
+      }
+    },
+    {
+      "id": "AC-states",
+      "text": "The station shows each of its working states.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statesSeen",
+        "states": [
+          "INFEED",
+          "FILLING",
+          "OUTPUT"
+        ]
+      }
+    },
+    {
+      "id": "AC-automatic",
+      "text": "The automatic checks pass: every object named, nothing below the floor or outside the footprint, no invalid positions.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "automaticChecks"
+      }
+    },
+    {
+      "id": "AC-names",
+      "text": "Every machine, tool, product, carrier and part in this spec is an object of the same name in the scene.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "objectNames"
+      }
+    },
+    {
+      "id": "AC-budget",
+      "text": "At most 60,000 triangles and 600 meshes at the busiest moment.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "budget",
+        "triangles": 60000,
+        "meshes": 600
+      }
+    },
+    {
+      "id": "AC-placement",
+      "text": "The coffee fill ends within 5 mm of its assembled position in the capsule.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "partPlacement",
+        "parts": [
+          "Coffee"
+        ],
+        "tolerance": 0.005
+      }
+    },
+    {
+      "id": "AC-look-drop",
+      "text": "Coffee visibly drops from the nozzle into each capsule, and the fill rises inside the capsule while the auger turns.",
+      "checkedBy": "reviewer",
+      "views": [
+        "focus:FillHead",
+        "focus:CoffeeCapsule",
+        "iso"
+      ],
+      "times": [
+        2,
+        6
+      ]
+    },
+    {
+      "id": "AC-hopper",
+      "text": "The hopper level is visible through the clear wall and is a little lower after each capsule.",
+      "checkedBy": "reviewer",
+      "views": [
+        "front",
+        "focus:FillingColumn"
+      ],
+      "times": [
+        2,
+        6
+      ]
+    },
+    {
+      "id": "AC-no-spill",
+      "text": "No coffee is shown outside the capsule: the stream stops when dosing ends and the carrier and belt stay clean.",
+      "checkedBy": "reviewer",
+      "views": [
+        "focus:CoffeeCapsule",
+        "focus:FillHead"
+      ],
+      "times": [
+        3,
+        7
+      ]
+    },
+    {
+      "id": "AC-look-capsule",
+      "text": "The capsule is silver aluminium with a dark brown label with white text, standing upright in its carrier's ring.",
+      "checkedBy": "reviewer",
+      "views": [
+        "focus:CoffeeCapsule",
+        "iso"
+      ],
+      "times": [
+        0.3,
+        3
+      ]
+    },
+    {
+      "id": "AC-look-machine",
+      "text": "The filling head shows the arm, the motor, the clear auger housing with its screw and the nozzle; the locating finger is visible beside the belt.",
+      "checkedBy": "reviewer",
+      "views": [
+        "focus:FillHead",
+        "focus:CarrierLocator",
+        "iso"
+      ],
+      "times": [
+        1,
+        2
+      ]
+    }
+  ],
+  "simulation": {
+    "resources": [
+      {
+        "id": "filler",
+        "equipment": [
+          "FillBelt",
+          "CarrierLocator",
+          "FillingColumn",
+          "FillHead"
+        ],
+        "capacity": 1
+      }
+    ],
+    "phases": [
+      {
+        "phase": "intake",
+        "resource": "filler",
+        "distribution": "fixed",
+        "min": 0.9,
+        "typical": 0.9,
+        "max": 0.9
+      },
+      {
+        "phase": "work",
+        "resource": "filler",
+        "distribution": "triangular",
+        "min": 2.2,
+        "typical": 2.2,
+        "max": 2.4
+      },
+      {
+        "phase": "output",
+        "resource": "filler",
+        "distribution": "fixed",
+        "min": 0.9,
+        "typical": 0.9,
+        "max": 0.9
+      }
+    ],
+    "breakdowns": [
+      {
+        "resource": "filler",
+        "name": "Feed jam or fault stop",
+        "mtbf": 1200,
+        "mttr": 40
+      }
+    ],
+    "scrapRate": 0,
+    "details": [
+      "Times are for the station in a line. The 3D cycle always shows the typical times."
+    ]
+  },
+  "assumptions": [
+    {
+      "id": "A-supply",
+      "text": "Empty capsules arrive upright in pocket carriers on the belt. The coffee comes from a hopper that feeds the dosing auger through a feed screw in the arm.",
+      "refs": [
+        "/equipment/3",
+        "/products/0/parts/1/start"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-looks",
+      "text": "The capsule is natural silver aluminium with a dark brown label band (white text 'CAFÉ'). The coffee is dark brown. Boxes are not at this station.",
+      "refs": [
+        "/products/0/parts/0/looks",
+        "/products/0/parts/1/looks"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-handling",
+      "text": "The filling machine is one custom machine built from a hopper column and an arm with the auger head. There is no robot, and the operator tops up the hopper from the front. I made it a column behind the belt with the arm reaching over it.",
+      "refs": [
+        "/equipment/3",
+        "/equipment/4"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-tooling",
+      "text": "The tools are an auger dosing screw, a filling nozzle sized for the 36 mm capsule opening, and a hopper level sensor.",
+      "refs": [
+        "/equipment/4/tools",
+        "/equipment/3"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-capsule-size",
+      "text": "The capsule is a slightly tapered cup 40 mm across the rim and 34 mm at the base, 50 mm high, with a 2 mm wall and a 36 mm opening. The carrier is 12 × 12 cm as the line says.",
+      "refs": [
+        "/products/0/parts/0/size",
+        "/products/0/carrier"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-fill-depth",
+      "text": "6 g of ground coffee would fill about 17 mm; I drew it 25 mm deep (a domed fill) so it can be seen.",
+      "refs": [
+        "/products/0/parts/1/size",
+        "/products/0/parts/1/end"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-transport",
+      "text": "The line belt runs at 0.1 m/s, but this station's own drive indexes a carrier one 0.4 m pitch at 0.8 m/s, so the move takes 0.6 s. At 0.1 m/s the move alone would use the whole 4 s. A small pneumatic finger beside the belt stops and locates the carrier.",
+      "refs": [
+        "/process/recipes/conveyorTravel",
+        "/equipment/1",
+        "/equipment/2",
+        "/layout/ports"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-timing",
+      "text": "Of the 4.0 s per capsule, indexing in and out takes 0.6 s each, locating and releasing 0.3 s each, the level check 0.3 s, dosing 1.7 s and settling 0.2 s.",
+      "refs": [
+        "/process/steps"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-controls",
+      "text": "The control panel is at the front left, the stack light at the rear right and the sign on the back. The side card shows state, current step, hopper level, dose, capsules filled and fault stops.",
+      "refs": [
+        "/equipment/6",
+        "/equipment/7",
+        "/states/sidebar",
+        "/states/panel"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-space",
+      "text": "The footprint is 4.7 × 3.1 m, the same as the printer-line stations. The belt runs through its centre and the filling machine stands behind it.",
+      "refs": [
+        "/layout/footprint"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-hopper",
+      "text": "The hopper holds about 10 litres. Its level falls about 0.4 % per capsule, and the operator tops it up when it reaches 20 %, without stopping the station.",
+      "refs": [
+        "/equipment/3",
+        "/states/status/5"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-single-path",
+      "text": "Every capsule takes the same path; there are no variants or rejects at this station.",
+      "refs": [
+        "/process/steps",
+        "/simulation/scrapRate"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-kpis",
+      "text": "The judged numbers are capsules per hour, unit-to-unit time, filling busy (2.2 s of 4 s), and fault downtime of about 120 s per hour.",
+      "refs": [
+        "/kpis"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-mustshow",
+      "text": "I will check by eye that coffee drops into each capsule at the fill point, that the hopper level is visible and that no coffee falls outside the capsule.",
+      "refs": [
+        "/acceptance/10",
+        "/acceptance/11",
+        "/acceptance/12"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-variation",
+      "text": "Filling time varies from 2.2 s to 2.4 s (the 3D cycle shows 2.2 s). A fault stop of about 40 s (20–60 s) happens about every 300 capsules, 1,200 s of running. No scrap.",
+      "refs": [
+        "/simulation/phases/1",
+        "/simulation/breakdowns/0",
+        "/simulation/scrapRate"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-alone",
+      "text": "Alone, a new empty capsule in its carrier is always ready at the input.",
+      "refs": [
+        "/connections/standAlone"
+      ],
+      "confirmed": true
+    }
+  ]
+}

@@ -256,6 +256,9 @@ async function verifyStation(chromium, baseUrl, id) {
   await mkdir(folder, { recursive: true });
   const [width, height] = options.size;
   const query = new URLSearchParams({ station: id, t: String(options.t[0]), cam: options.cam[0], env: options.env, seed: '1' });
+  // Verify the line's own timing. A first build has no SimPy log yet, and a
+  // previous build's replay would mask changes to the generated line.
+  query.set('simlog', 'off');
   if (!options.ui) query.set('clean', '1');
   const address = `${baseUrl}/?${query}`;
   const result = { station: id, address, env: options.env, size: `${width}x${height}`, passed: false, screenshots: [], consoleErrors: [] };

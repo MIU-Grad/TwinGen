@@ -91,6 +91,17 @@ class Params:
     @classmethod
     def from_data(cls, data, seed=0, overrides=None, options=None):
         data = copy.deepcopy(data)
+        # Older specs encode a scheduled box change as a stop every N ideal
+        # cycles. Resolve N before a what-if changes the machine speed.
+        for station in data.get('stations', []):
+            if 'BOX_CHANGE' not in station.get('stateToPhase', {}):
+                continue
+            for stop in station.get('breakdowns', []):
+                if stop.get('name') == 'Box change' and 'everyGoodUnits' not in stop:
+                    cycle = sum(p['typical'] for p in station['phases'].values())
+                    count = stop['mtbf'] / cycle if cycle > 0 else 0
+                    if count >= 1 and count.is_integer():
+                        stop['everyGoodUnits'] = int(count)
         for pointer, value in (overrides or {}).items():
             set_pointer(data, pointer, value)
         if options:

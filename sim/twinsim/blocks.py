@@ -199,8 +199,11 @@ class Station:
         self.times = params.rng(f'{self.id}/times')
         self.scrap_rng = params.rng(f'{self.id}/scrap')
         self.scrap_rate = float(station.get('scrapRate', 0) or 0)
+        stops = station.get('breakdowns', [])
+        self.changeovers = [entry for entry in stops if entry.get('everyGoodUnits')]
+        self.good_units = 0
         self.breakdowns = [_Breakdown(entry, params, params.rng(f"{self.id}/breakdown/{entry['name']}"))
-                           for entry in station.get('breakdowns', [])]
+                           for entry in stops if not entry.get('everyGoodUnits')]
         self.repaired = None  # an event while the station is down
         self.calendar = params.calendar if params.shift else None
         self.process = env.process(self.run())
@@ -227,6 +230,9 @@ class Station:
             unit.data['reject'] = self.scrap_rng.random() < self.scrap_rate
         for name, phase in self.phases:
             yield from self.check_breakdowns(phase['resource'])
+            # A repair before intake can finish in the middle of a break.
+            if self.calendar and name == self.phases[0][0]:
+                yield from self.calendar.hold(env)
             rec.start(self.id, unit, name)
             seconds = self.params.sample(phase, self.times)
             yield env.timeout(seconds)
@@ -240,6 +246,12 @@ class Station:
             if not self.outlet.can_put(unit):
                 rec.block(self.id, unit, self.outlet.id)
             yield from self.outlet.put(self.id, unit)
+            # The full box has left, but its machine is occupied until the
+            # next box is ready, even in nominal and no-breakdown runs.
+            self.good_units += 1
+            for change in self.changeovers:
+                if self.good_units % change['everyGoodUnits'] == 0:
+                    yield env.timeout(change['mttr'])
         self.machine.release(request)
 
     def check_breakdowns(self, resource):

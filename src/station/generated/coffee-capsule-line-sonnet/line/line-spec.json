@@ -1,0 +1,152 @@
+{
+  "format": "twingen-line-spec",
+  "formatVersion": 1,
+  "meta": {
+    "id": "coffee-capsule-line",
+    "name": "Coffee capsule line",
+    "summary": "Empty aluminium capsules are filled with coffee, sealed with a foil lid, then checked by camera and packed in boxes of ten.",
+    "status": "approved",
+    "revision": 1,
+    "units": {
+      "length": "m",
+      "time": "s"
+    }
+  },
+  "product": {
+    "id": "CoffeeCapsule",
+    "name": "Coffee capsule",
+    "description": "A small silver aluminium capsule, about 40 mm across and 50 mm high, with a pre-printed label. It stands upright in a pocket carrier and leaves filled, sealed with a foil lid and packed in a box of ten.",
+    "size": [
+      0.04,
+      0.05,
+      0.04
+    ],
+    "carrier": {
+      "id": "PocketCarrier",
+      "name": "Pocket carrier",
+      "size": [
+        0.12,
+        0.03,
+        0.12
+      ]
+    },
+    "stages": [
+      {
+        "stage": "empty",
+        "description": "Empty open-top aluminium capsule with its label already printed."
+      },
+      {
+        "stage": "filled",
+        "description": "Open capsule with about 6 g of ground coffee."
+      },
+      {
+        "stage": "sealed",
+        "description": "Capsule closed with a foil lid."
+      },
+      {
+        "stage": "packed",
+        "description": "Sealed, labelled capsule that passed the camera check, packed in a box of ten. Rejected capsules leave the line before boxing."
+      }
+    ],
+    "looks": [
+      "Capsule body: natural silver aluminium.",
+      "Foil lid: silver foil.",
+      "Label: dark brown with white text, printed on the body.",
+      "Boxes: plain white cardboard."
+    ]
+  },
+  "stations": [
+    {
+      "id": "coffee-capsule-line-fill",
+      "code": "ST1",
+      "name": "Capsule filling",
+      "does": "Fills each empty capsule with about 6 g of ground coffee.",
+      "takes": "empty",
+      "gives": "filled"
+    },
+    {
+      "id": "coffee-capsule-line-seal",
+      "code": "ST2",
+      "name": "Foil lid sealing",
+      "does": "Places a foil lid on each filled capsule and heat-seals it.",
+      "takes": "filled",
+      "gives": "sealed"
+    },
+    {
+      "id": "coffee-capsule-line-inspect-pack",
+      "code": "ST3",
+      "name": "Inspection and boxing",
+      "does": "Checks seal and label by camera, packs good capsules in boxes of ten and rejects defective ones.",
+      "takes": "sealed",
+      "gives": "packed"
+    }
+  ],
+  "layout": {
+    "template": "straight",
+    "gap": 1.5,
+    "radius": 0.8,
+    "aisle": 1.2,
+    "floor": null
+  },
+  "belt": {
+    "height": 0.9,
+    "width": 0.18,
+    "speed": 0.1,
+    "pitch": 0.4
+  },
+  "runSize": 100,
+  "assumptions": [
+    {
+      "id": "stages",
+      "text": "The product has four stages: empty, filled with coffee, sealed with a foil lid, and packed in a box of ten.",
+      "refs": [
+        "/product/stages",
+        "/stations/0/gives",
+        "/stations/2/gives"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "looks",
+      "text": "Silver aluminium capsule and foil lid, dark brown label with white text, plain white cardboard boxes.",
+      "refs": [
+        "/product/looks"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "layout",
+      "text": "The line is straight, with the stations in order from left to right.",
+      "refs": [
+        "/layout/template"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "floor",
+      "text": "No floor limit was given, so none is set. The line is about 14 m long and 3.1 m deep.",
+      "refs": [
+        "/layout/floor"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "transfer",
+      "text": "The belts are 0.9 m high and run at 0.1 m/s. Carriers sit 0.4 m apart (one every 4 s), with 1.5 m of belt between stations as a buffer. I sized the carrier at 12 × 12 cm and the belt at 18 cm wide.",
+      "refs": [
+        "/belt",
+        "/layout/gap",
+        "/product/carrier"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "runSize",
+      "text": "One run is 100 capsules, which makes 10 boxes of ten.",
+      "refs": [
+        "/runSize"
+      ],
+      "confirmed": true
+    }
+  ]
+}

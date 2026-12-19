@@ -1,0 +1,1034 @@
+{
+  "recorded": "20261219",
+  "model": "haiku",
+  "station": "Coffee capsule production line",
+  "log": [
+    {
+      "user": "I need to build a coffee capsule production line.\nStation 1: Empty aluminium capsules arrive on a conveyor and are filled with ground coffee.\nStation 2: A foil lid is placed and sealed onto each capsule.\nStation 3: A camera checks the seal and label, then accepted capsules are packed into boxes of ten while defective capsules are rejected.\nThe line produces one capsule every 4 seconds. The final product is a sealed, labelled coffee capsule. Show the conveyors, filling machine, sealing machine, camera, reject lane, boxes, machine faults, production count, rejects, and downtime.",
+      "turn": {
+        "kind": "questions",
+        "reply": "I've set up your coffee capsule line as three stations in flow order: ST1 Capsule filling, ST2 Foil lid sealing, ST3 Inspection and boxing. Everything else I've settled with sensible defaults, listed on the summary for you to check later. Two things are still open:\n\n1. Label: is the label already printed on each empty capsule when it arrives? I'd assume yes, so the line only checks it and never applies it. (Default: yes, pre-printed label.)\n2. Coffee dose: how much ground coffee goes into each capsule? (Default: 6 g per capsule.)\n\nJust say \"fine\" to take the defaults.",
+        "questions": [
+          {
+            "topic": "product",
+            "station": "",
+            "question": "Is the label already printed on each empty capsule when it arrives? I'd assume yes, so the line only checks it and never applies it.",
+            "default": "Yes, the label is pre-printed on the empty capsule; the camera at ST3 checks it."
+          },
+          {
+            "topic": "parts",
+            "station": "fill",
+            "question": "How much ground coffee goes into each capsule?",
+            "default": "6 g of ground coffee per capsule."
+          }
+        ],
+        "brief": {
+          "station": "Coffee capsule production line",
+          "stations": [
+            {
+              "id": "fill",
+              "code": "ST1",
+              "name": "Capsule filling"
+            },
+            {
+              "id": "seal",
+              "code": "ST2",
+              "name": "Foil lid sealing"
+            },
+            {
+              "id": "inspect-pack",
+              "code": "ST3",
+              "name": "Inspection and boxing"
+            }
+          ],
+          "topics": [
+            {
+              "id": "stations",
+              "station": "",
+              "source": "user",
+              "value": "Three stations in flow order: ST1 Capsule filling (fill), ST2 Foil lid sealing (seal), ST3 Inspection and boxing (inspect-pack)."
+            },
+            {
+              "id": "product",
+              "station": "",
+              "source": "open",
+              "value": ""
+            },
+            {
+              "id": "stages",
+              "station": "",
+              "source": "assumed",
+              "value": "Before ST1: empty open-top aluminium capsule, about 40 mm diameter and 50 mm high. After ST1: open capsule with about 6 g ground coffee. After ST2: capsule sealed with a foil lid. After ST3: sealed, labelled capsule packed in a box of ten; rejected capsules leave the line before boxing."
+            },
+            {
+              "id": "looks",
+              "station": "",
+              "source": "assumed",
+              "value": "Natural silver aluminium capsule body and silver foil lid. Printed label on the body in dark brown with white text. Boxes plain white cardboard."
+            },
+            {
+              "id": "layout",
+              "station": "",
+              "source": "assumed",
+              "value": "Straight line, left to right (+X): ST1, then ST2, then ST3."
+            },
+            {
+              "id": "floor",
+              "station": "",
+              "source": "assumed",
+              "value": "No floor limit. The line is about 14 m long and 3.1 m deep."
+            },
+            {
+              "id": "transfer",
+              "station": "",
+              "source": "assumed",
+              "value": "Belt conveyors at 0.9 m height, belt speed 0.1 m/s. Capsules travel upright in pocket carriers at 0.4 m pitch (one every 4 s). Belt gap of 1.5 m between stations as buffer."
+            },
+            {
+              "id": "runSize",
+              "station": "",
+              "source": "assumed",
+              "value": "One run = 100 capsules (10 boxes of ten)."
+            },
+            {
+              "id": "purpose",
+              "station": "fill",
+              "source": "user",
+              "value": "Fill each empty aluminium capsule with ground coffee."
+            },
+            {
+              "id": "parts",
+              "station": "fill",
+              "source": "open",
+              "value": ""
+            },
+            {
+              "id": "supply",
+              "station": "fill",
+              "source": "assumed",
+              "value": "Empty capsules arrive upright in pocket carriers on the infeed belt. Ground coffee comes from a hopper feeding a dosing auger."
+            },
+            {
+              "id": "operations",
+              "station": "fill",
+              "source": "user",
+              "value": "1) Capsule arrives and is located under the filling nozzle. 2) Dosing auger fills the capsule with ground coffee. 3) Filled capsule leaves on the belt to ST2."
+            },
+            {
+              "id": "handling",
+              "station": "fill",
+              "source": "assumed",
+              "value": "One dedicated filling machine written for the station (auger doser over a hopper). No robot. Operator tends the hopper from the front."
+            },
+            {
+              "id": "tooling",
+              "station": "fill",
+              "source": "assumed",
+              "value": "Auger dosing screw with a filling nozzle sized to the capsule opening; hopper level sensor."
+            },
+            {
+              "id": "transport",
+              "station": "fill",
+              "source": "assumed",
+              "value": "Pocket carriers enter from the left on a belt at 0.9 m and leave to the right. The carrier stops and locates at the fill point."
+            },
+            {
+              "id": "controls",
+              "station": "fill",
+              "source": "assumed",
+              "value": "Control panel on the operator (front) side at about 1.4 m. Stack light. Station sign on the back. Side card shows state, current step, filled count and fault count."
+            },
+            {
+              "id": "space",
+              "station": "fill",
+              "source": "assumed",
+              "value": "4.7 m wide by 3.1 m deep, matching the existing printer-line stations. Operator works from the front."
+            },
+            {
+              "id": "cycleTime",
+              "station": "fill",
+              "source": "user",
+              "value": "4 s per capsule (the line rate), about 900 capsules per hour at full speed."
+            },
+            {
+              "id": "outcomes",
+              "station": "fill",
+              "source": "assumed",
+              "value": "Every capsule takes the same path. No product variants at this station."
+            },
+            {
+              "id": "kpis",
+              "station": "fill",
+              "source": "assumed",
+              "value": "Capsules filled per hour, filled-capsule count, utilisation, downtime in seconds from faults."
+            },
+            {
+              "id": "mustShow",
+              "station": "fill",
+              "source": "assumed",
+              "value": "Coffee visibly drops into each capsule at the fill point. Hopper level visible. No coffee shown spilling outside the capsule."
+            },
+            {
+              "id": "variation",
+              "station": "fill",
+              "source": "assumed",
+              "value": "Cycle time varies about ±0.2 s. A fault stop of 20–60 s roughly every 300 units. No scrap at this station."
+            },
+            {
+              "id": "purpose",
+              "station": "seal",
+              "source": "user",
+              "value": "Place a foil lid on each filled capsule and seal it."
+            },
+            {
+              "id": "parts",
+              "station": "seal",
+              "source": "assumed",
+              "value": "One round aluminium foil lid per capsule, about 44 mm diameter, fed from a magazine."
+            },
+            {
+              "id": "supply",
+              "station": "seal",
+              "source": "assumed",
+              "value": "Foil lids stacked in a magazine of about 200 lids beside the line, lids fed one at a time."
+            },
+            {
+              "id": "operations",
+              "station": "seal",
+              "source": "user",
+              "value": "1) Filled capsule arrives and is located. 2) Foil lid is picked from the magazine and placed on the capsule mouth. 3) Heat-seal head presses the lid rim for about 1.5 s. 4) Sealed capsule is released to the belt to ST3."
+            },
+            {
+              "id": "handling",
+              "station": "seal",
+              "source": "assumed",
+              "value": "One table-top SCARA with a parallel gripper and vacuum cup picks and places the lids. One dedicated heat-seal press."
+            },
+            {
+              "id": "tooling",
+              "station": "seal",
+              "source": "assumed",
+              "value": "Vacuum cup on the SCARA for the lid. Heated sealing head about 150 °C."
+            },
+            {
+              "id": "transport",
+              "station": "seal",
+              "source": "assumed",
+              "value": "Pocket carriers enter from the left on a belt at 0.9 m and leave to the right. The carrier stops and locates for sealing."
+            },
+            {
+              "id": "controls",
+              "station": "seal",
+              "source": "assumed",
+              "value": "Control panel on the operator (front) side at about 1.4 m. Stack light. Station sign on the back. Side card shows state, current step, sealed count and fault count."
+            },
+            {
+              "id": "space",
+              "station": "seal",
+              "source": "assumed",
+              "value": "4.7 m wide by 3.1 m deep. Operator works from the front."
+            },
+            {
+              "id": "cycleTime",
+              "station": "seal",
+              "source": "user",
+              "value": "4 s per capsule (the line rate)."
+            },
+            {
+              "id": "outcomes",
+              "station": "seal",
+              "source": "assumed",
+              "value": "Every capsule takes the same path. Seal failures are found and rejected at ST3, not here."
+            },
+            {
+              "id": "kpis",
+              "station": "seal",
+              "source": "assumed",
+              "value": "Lids placed per hour, sealed-capsule count, utilisation, downtime in seconds from faults."
+            },
+            {
+              "id": "mustShow",
+              "station": "seal",
+              "source": "assumed",
+              "value": "Lid visibly placed centred on every capsule. Seal head visibly closes on each capsule. No missed lid."
+            },
+            {
+              "id": "variation",
+              "station": "seal",
+              "source": "assumed",
+              "value": "Pick and seal time varies about ±0.2 s. A missed lid pick about 1 in 300 units causes a short stop. Fault stop of 20–60 s roughly every 300 units."
+            },
+            {
+              "id": "purpose",
+              "station": "inspect-pack",
+              "source": "user",
+              "value": "A camera checks the seal and label, accepted capsules are packed into boxes of ten, and defective capsules are rejected."
+            },
+            {
+              "id": "parts",
+              "station": "inspect-pack",
+              "source": "assumed",
+              "value": "Sealed capsules (one per unit). Flat cardboard boxes erected to hold 10 capsules in a 2 × 5 layout, about 0.14 × 0.10 × 0.055 m."
+            },
+            {
+              "id": "supply",
+              "station": "inspect-pack",
+              "source": "assumed",
+              "value": "Flat boxes stacked in a magazine at the side, erected at the box position. Empty reject bin at the back-right."
+            },
+            {
+              "id": "operations",
+              "station": "inspect-pack",
+              "source": "user",
+              "value": "1) Capsule arrives and is located under the camera. 2) Camera checks the seal and label. 3) Accepted capsule is picked and placed into the box, ten per box. 4) Rejected capsule is moved to the reject lane. 5) Full box is closed and moved out."
+            },
+            {
+              "id": "handling",
+              "station": "inspect-pack",
+              "source": "assumed",
+              "value": "One overhead Cartesian gantry with a parallel gripper and a camera on its frame, covering the inspection point and the box position. No operator hands."
+            },
+            {
+              "id": "tooling",
+              "station": "inspect-pack",
+              "source": "assumed",
+              "value": "Parallel gripper. Camera with ring light. Pusher on the reject lane."
+            },
+            {
+              "id": "transport",
+              "station": "inspect-pack",
+              "source": "assumed",
+              "value": "Capsules enter from the left on a belt at 0.9 m. Accepted capsules go to the box table to the right. Rejects slide down a reject chute into a bin at the back-right."
+            },
+            {
+              "id": "controls",
+              "station": "inspect-pack",
+              "source": "assumed",
+              "value": "Control panel on the operator (front) side at about 1.4 m. Stack light. Station sign on the back. Side card shows state, current step, accepted count, reject count, boxes packed and fault count."
+            },
+            {
+              "id": "space",
+              "station": "inspect-pack",
+              "source": "assumed",
+              "value": "4.7 m wide by 3.1 m deep. Operator works from the front."
+            },
+            {
+              "id": "cycleTime",
+              "station": "inspect-pack",
+              "source": "user",
+              "value": "4 s per capsule (the line rate). Camera check plus gantry pick-and-place must fit within this."
+            },
+            {
+              "id": "outcomes",
+              "station": "inspect-pack",
+              "source": "user",
+              "value": "Two paths: accepted capsules are packed in boxes of ten; defective capsules are rejected."
+            },
+            {
+              "id": "kpis",
+              "station": "inspect-pack",
+              "source": "assumed",
+              "value": "Production count (accepted capsules), reject count and reject rate, boxes packed, first-pass yield, utilisation, downtime in seconds from faults."
+            },
+            {
+              "id": "mustShow",
+              "station": "inspect-pack",
+              "source": "assumed",
+              "value": "Every box holds exactly ten capsules. Rejects visibly leave by the reject lane. Camera result shown on the status monitor."
+            },
+            {
+              "id": "variation",
+              "station": "inspect-pack",
+              "source": "assumed",
+              "value": "Camera check about 1 s. Reject rate about 1% of capsules. Fault stop of 20–60 s roughly every 300 units. Box change about 10 s each time a box fills."
+            }
+          ],
+          "conflicts": [],
+          "notes": [
+            "Line pace: 4 s per capsule, about 900 capsules per hour at full speed.",
+            "Production count, rejects and downtime are shown on each station's side card and counted for the line.",
+            "Machine faults appear as fault stops on the stack light and side card."
+          ]
+        }
+      },
+      "costUsd": 0.01301056,
+      "ms": 70978
+    },
+    {
+      "user": "- The product: your default is fine (Yes, the label is pre-printed on the empty capsule; the camera at ST3 checks it.).\n- ST1 Capsule filling · Parts handled here: your default is fine (6 g of ground coffee per capsule.).",
+      "turn": {
+        "kind": "summary",
+        "reply": "Thanks, both are settled. Here is the whole line.\n\n**Stations, in order:**\n1. **ST1 Capsule filling:** empty aluminium capsules arrive upright in pocket carriers. An auger doser puts 6 g of ground coffee into each one.\n2. **ST2 Foil lid sealing:** a table-top SCARA picks a 44 mm foil lid from a magazine, places it on the capsule, and a heat-seal head seals the rim for about 1.5 s.\n3. **ST3 Inspection and boxing:** a camera checks the seal and the pre-printed label. An overhead gantry packs accepted capsules into boxes of ten. Rejected capsules go down a reject chute into a bin.\n\n**The line:** a straight line, left to right, at 4 s per capsule (about 900 an hour at full speed). Belts run at 0.9 m height and 0.1 m/s, with 1.5 m of belt between stations as buffer. Each run is 100 capsules, which is 10 boxes. The counts for production, rejects and downtime show on each station's side card.\n\n**Things I assumed, please check:**\n- The label is pre-printed on each empty capsule; the line only checks it.\n- Each capsule is about 40 mm across and 50 mm high, dark brown label on silver aluminium, silver foil lid, white boxes.\n- Each station is 4.7 m wide and 3.1 m deep, the same as the existing printer-line stations; no floor-space limit (the line is about 14 m long).\n- Capsules travel upright in pocket carriers at 0.4 m pitch.\n- Lids come from a magazine of about 200; the sealing head runs at about 150 °C.\n- ST3 boxes hold ten capsules in a 2 × 5 layout (about 0.14 × 0.10 × 0.055 m).\n- Reject rate is about 1% at the camera check.\n- Faults: a 20–60 s stop roughly every 300 units at each station; a box change takes about 10 s.\n- No scrap at ST1 or ST2; seal failures are found and rejected at ST3.\n\nTell me if anything here should change, or say \"confirm\" and I'll pass it on.",
+        "questions": [],
+        "brief": {
+          "station": "Coffee capsule production line",
+          "stations": [
+            {
+              "id": "fill",
+              "code": "ST1",
+              "name": "Capsule filling"
+            },
+            {
+              "id": "seal",
+              "code": "ST2",
+              "name": "Foil lid sealing"
+            },
+            {
+              "id": "inspect-pack",
+              "code": "ST3",
+              "name": "Inspection and boxing"
+            }
+          ],
+          "topics": [
+            {
+              "id": "stations",
+              "station": "",
+              "source": "user",
+              "value": "Three stations in flow order: ST1 Capsule filling (fill), ST2 Foil lid sealing (seal), ST3 Inspection and boxing (inspect-pack)."
+            },
+            {
+              "id": "product",
+              "station": "",
+              "source": "accepted",
+              "value": "Sealed, labelled coffee capsule, about 40 mm diameter and 50 mm high. Travels upright in pocket carriers. Label is pre-printed on the empty capsule; the camera at ST3 checks it."
+            },
+            {
+              "id": "stages",
+              "station": "",
+              "source": "assumed",
+              "value": "Before ST1: empty open-top aluminium capsule, about 40 mm diameter and 50 mm high. After ST1: open capsule with about 6 g ground coffee. After ST2: capsule sealed with a foil lid. After ST3: sealed, labelled capsule packed in a box of ten; rejected capsules leave the line before boxing."
+            },
+            {
+              "id": "looks",
+              "station": "",
+              "source": "assumed",
+              "value": "Natural silver aluminium capsule body and silver foil lid. Printed label on the body in dark brown with white text. Boxes plain white cardboard."
+            },
+            {
+              "id": "layout",
+              "station": "",
+              "source": "assumed",
+              "value": "Straight line, left to right (+X): ST1, then ST2, then ST3."
+            },
+            {
+              "id": "floor",
+              "station": "",
+              "source": "assumed",
+              "value": "No floor limit. The line is about 14 m long and 3.1 m deep."
+            },
+            {
+              "id": "transfer",
+              "station": "",
+              "source": "assumed",
+              "value": "Belt conveyors at 0.9 m height, belt speed 0.1 m/s. Capsules travel upright in pocket carriers at 0.4 m pitch (one every 4 s). Belt gap of 1.5 m between stations as buffer."
+            },
+            {
+              "id": "runSize",
+              "station": "",
+              "source": "assumed",
+              "value": "One run = 100 capsules (10 boxes of ten)."
+            },
+            {
+              "id": "purpose",
+              "station": "fill",
+              "source": "user",
+              "value": "Fill each empty aluminium capsule with ground coffee."
+            },
+            {
+              "id": "parts",
+              "station": "fill",
+              "source": "accepted",
+              "value": "One empty aluminium capsule per unit, about 40 mm by 50 mm. 6 g of ground coffee per capsule."
+            },
+            {
+              "id": "supply",
+              "station": "fill",
+              "source": "assumed",
+              "value": "Empty capsules arrive upright in pocket carriers on the infeed belt. Ground coffee comes from a hopper feeding a dosing auger."
+            },
+            {
+              "id": "operations",
+              "station": "fill",
+              "source": "user",
+              "value": "1) Capsule arrives and is located under the filling nozzle. 2) Dosing auger fills the capsule with ground coffee. 3) Filled capsule leaves on the belt to ST2."
+            },
+            {
+              "id": "handling",
+              "station": "fill",
+              "source": "assumed",
+              "value": "One dedicated filling machine written for the station (auger doser over a hopper). No robot. Operator tends the hopper from the front."
+            },
+            {
+              "id": "tooling",
+              "station": "fill",
+              "source": "assumed",
+              "value": "Auger dosing screw with a filling nozzle sized to the capsule opening; hopper level sensor."
+            },
+            {
+              "id": "transport",
+              "station": "fill",
+              "source": "assumed",
+              "value": "Pocket carriers enter from the left on a belt at 0.9 m and leave to the right. The carrier stops and locates at the fill point."
+            },
+            {
+              "id": "controls",
+              "station": "fill",
+              "source": "assumed",
+              "value": "Control panel on the operator (front) side at about 1.4 m. Stack light. Station sign on the back. Side card shows state, current step, filled count and fault count."
+            },
+            {
+              "id": "space",
+              "station": "fill",
+              "source": "assumed",
+              "value": "4.7 m wide by 3.1 m deep, matching the existing printer-line stations. Operator works from the front."
+            },
+            {
+              "id": "cycleTime",
+              "station": "fill",
+              "source": "user",
+              "value": "4 s per capsule (the line rate), about 900 capsules per hour at full speed."
+            },
+            {
+              "id": "outcomes",
+              "station": "fill",
+              "source": "assumed",
+              "value": "Every capsule takes the same path. No product variants at this station."
+            },
+            {
+              "id": "kpis",
+              "station": "fill",
+              "source": "assumed",
+              "value": "Capsules filled per hour, filled-capsule count, utilisation, downtime in seconds from faults."
+            },
+            {
+              "id": "mustShow",
+              "station": "fill",
+              "source": "assumed",
+              "value": "Coffee visibly drops into each capsule at the fill point. Hopper level visible. No coffee shown spilling outside the capsule."
+            },
+            {
+              "id": "variation",
+              "station": "fill",
+              "source": "assumed",
+              "value": "Cycle time varies about ±0.2 s. A fault stop of 20–60 s roughly every 300 units. No scrap at this station."
+            },
+            {
+              "id": "purpose",
+              "station": "seal",
+              "source": "user",
+              "value": "Place a foil lid on each filled capsule and seal it."
+            },
+            {
+              "id": "parts",
+              "station": "seal",
+              "source": "assumed",
+              "value": "One round aluminium foil lid per capsule, about 44 mm diameter, fed from a magazine."
+            },
+            {
+              "id": "supply",
+              "station": "seal",
+              "source": "assumed",
+              "value": "Foil lids stacked in a magazine of about 200 lids beside the line, lids fed one at a time."
+            },
+            {
+              "id": "operations",
+              "station": "seal",
+              "source": "user",
+              "value": "1) Filled capsule arrives and is located. 2) Foil lid is picked from the magazine and placed on the capsule mouth. 3) Heat-seal head presses the lid rim for about 1.5 s. 4) Sealed capsule is released to the belt to ST3."
+            },
+            {
+              "id": "handling",
+              "station": "seal",
+              "source": "assumed",
+              "value": "One table-top SCARA with a parallel gripper and vacuum cup picks and places the lids. One dedicated heat-seal press."
+            },
+            {
+              "id": "tooling",
+              "station": "seal",
+              "source": "assumed",
+              "value": "Vacuum cup on the SCARA for the lid. Heated sealing head about 150 °C."
+            },
+            {
+              "id": "transport",
+              "station": "seal",
+              "source": "assumed",
+              "value": "Pocket carriers enter from the left on a belt at 0.9 m and leave to the right. The carrier stops and locates for sealing."
+            },
+            {
+              "id": "controls",
+              "station": "seal",
+              "source": "assumed",
+              "value": "Control panel on the operator (front) side at about 1.4 m. Stack light. Station sign on the back. Side card shows state, current step, sealed count and fault count."
+            },
+            {
+              "id": "space",
+              "station": "seal",
+              "source": "assumed",
+              "value": "4.7 m wide by 3.1 m deep. Operator works from the front."
+            },
+            {
+              "id": "cycleTime",
+              "station": "seal",
+              "source": "user",
+              "value": "4 s per capsule (the line rate)."
+            },
+            {
+              "id": "outcomes",
+              "station": "seal",
+              "source": "assumed",
+              "value": "Every capsule takes the same path. Seal failures are found and rejected at ST3, not here."
+            },
+            {
+              "id": "kpis",
+              "station": "seal",
+              "source": "assumed",
+              "value": "Lids placed per hour, sealed-capsule count, utilisation, downtime in seconds from faults."
+            },
+            {
+              "id": "mustShow",
+              "station": "seal",
+              "source": "assumed",
+              "value": "Lid visibly placed centred on every capsule. Seal head visibly closes on each capsule. No missed lid."
+            },
+            {
+              "id": "variation",
+              "station": "seal",
+              "source": "assumed",
+              "value": "Pick and seal time varies about ±0.2 s. A missed lid pick about 1 in 300 units causes a short stop. Fault stop of 20–60 s roughly every 300 units."
+            },
+            {
+              "id": "purpose",
+              "station": "inspect-pack",
+              "source": "user",
+              "value": "A camera checks the seal and label, accepted capsules are packed into boxes of ten, and defective capsules are rejected."
+            },
+            {
+              "id": "parts",
+              "station": "inspect-pack",
+              "source": "assumed",
+              "value": "Sealed capsules (one per unit). Flat cardboard boxes erected to hold 10 capsules in a 2 × 5 layout, about 0.14 × 0.10 × 0.055 m."
+            },
+            {
+              "id": "supply",
+              "station": "inspect-pack",
+              "source": "assumed",
+              "value": "Flat boxes stacked in a magazine at the side, erected at the box position. Empty reject bin at the back-right."
+            },
+            {
+              "id": "operations",
+              "station": "inspect-pack",
+              "source": "user",
+              "value": "1) Capsule arrives and is located under the camera. 2) Camera checks the seal and label. 3) Accepted capsule is picked and placed into the box, ten per box. 4) Rejected capsule is moved to the reject lane. 5) Full box is closed and moved out."
+            },
+            {
+              "id": "handling",
+              "station": "inspect-pack",
+              "source": "assumed",
+              "value": "One overhead Cartesian gantry with a parallel gripper and a camera on its frame, covering the inspection point and the box position. No operator hands."
+            },
+            {
+              "id": "tooling",
+              "station": "inspect-pack",
+              "source": "assumed",
+              "value": "Parallel gripper. Camera with ring light. Pusher on the reject lane."
+            },
+            {
+              "id": "transport",
+              "station": "inspect-pack",
+              "source": "assumed",
+              "value": "Capsules enter from the left on a belt at 0.9 m. Accepted capsules go to the box table to the right. Rejects slide down a reject chute into a bin at the back-right."
+            },
+            {
+              "id": "controls",
+              "station": "inspect-pack",
+              "source": "assumed",
+              "value": "Control panel on the operator (front) side at about 1.4 m. Stack light. Station sign on the back. Side card shows state, current step, accepted count, reject count, boxes packed and fault count."
+            },
+            {
+              "id": "space",
+              "station": "inspect-pack",
+              "source": "assumed",
+              "value": "4.7 m wide by 3.1 m deep. Operator works from the front."
+            },
+            {
+              "id": "cycleTime",
+              "station": "inspect-pack",
+              "source": "user",
+              "value": "4 s per capsule (the line rate). Camera check plus gantry pick-and-place must fit within this."
+            },
+            {
+              "id": "outcomes",
+              "station": "inspect-pack",
+              "source": "user",
+              "value": "Two paths: accepted capsules are packed in boxes of ten; defective capsules are rejected."
+            },
+            {
+              "id": "kpis",
+              "station": "inspect-pack",
+              "source": "assumed",
+              "value": "Production count (accepted capsules), reject count and reject rate, boxes packed, first-pass yield, utilisation, downtime in seconds from faults."
+            },
+            {
+              "id": "mustShow",
+              "station": "inspect-pack",
+              "source": "assumed",
+              "value": "Every box holds exactly ten capsules. Rejects visibly leave by the reject lane. Camera result shown on the status monitor."
+            },
+            {
+              "id": "variation",
+              "station": "inspect-pack",
+              "source": "assumed",
+              "value": "Camera check about 1 s. Reject rate about 1% of capsules. Fault stop of 20–60 s roughly every 300 units. Box change about 10 s each time a box fills."
+            }
+          ],
+          "conflicts": [],
+          "notes": [
+            "Line pace: 4 s per capsule, about 900 capsules per hour at full speed.",
+            "Production count, rejects and downtime are shown on each station's side card and counted for the line.",
+            "Machine faults appear as fault stops on the stack light and side card."
+          ]
+        }
+      },
+      "costUsd": 0.003759489999999999,
+      "ms": 17360
+    },
+    {
+      "user": "Yes, that is right. Go ahead.",
+      "turn": {
+        "kind": "done",
+        "reply": "Thanks, the spec writer takes it from here.",
+        "questions": [],
+        "brief": {
+          "station": "Coffee capsule production line",
+          "stations": [
+            {
+              "id": "fill",
+              "code": "ST1",
+              "name": "Capsule filling"
+            },
+            {
+              "id": "seal",
+              "code": "ST2",
+              "name": "Foil lid sealing"
+            },
+            {
+              "id": "inspect-pack",
+              "code": "ST3",
+              "name": "Inspection and boxing"
+            }
+          ],
+          "topics": [
+            {
+              "id": "stations",
+              "station": "",
+              "source": "user",
+              "value": "Three stations in flow order: ST1 Capsule filling (fill), ST2 Foil lid sealing (seal), ST3 Inspection and boxing (inspect-pack)."
+            },
+            {
+              "id": "product",
+              "station": "",
+              "source": "accepted",
+              "value": "Sealed, labelled coffee capsule, about 40 mm diameter and 50 mm high. Travels upright in pocket carriers. Label is pre-printed on the empty capsule; the camera at ST3 checks it."
+            },
+            {
+              "id": "stages",
+              "station": "",
+              "source": "assumed",
+              "value": "Before ST1: empty open-top aluminium capsule, about 40 mm diameter and 50 mm high. After ST1: open capsule with about 6 g ground coffee. After ST2: capsule sealed with a foil lid. After ST3: sealed, labelled capsule packed in a box of ten; rejected capsules leave the line before boxing."
+            },
+            {
+              "id": "looks",
+              "station": "",
+              "source": "assumed",
+              "value": "Natural silver aluminium capsule body and silver foil lid. Printed label on the body in dark brown with white text. Boxes plain white cardboard."
+            },
+            {
+              "id": "layout",
+              "station": "",
+              "source": "assumed",
+              "value": "Straight line, left to right (+X): ST1, then ST2, then ST3."
+            },
+            {
+              "id": "floor",
+              "station": "",
+              "source": "assumed",
+              "value": "No floor limit. The line is about 14 m long and 3.1 m deep."
+            },
+            {
+              "id": "transfer",
+              "station": "",
+              "source": "assumed",
+              "value": "Belt conveyors at 0.9 m height, belt speed 0.1 m/s. Capsules travel upright in pocket carriers at 0.4 m pitch (one every 4 s). Belt gap of 1.5 m between stations as buffer."
+            },
+            {
+              "id": "runSize",
+              "station": "",
+              "source": "assumed",
+              "value": "One run = 100 capsules (10 boxes of ten)."
+            },
+            {
+              "id": "purpose",
+              "station": "fill",
+              "source": "user",
+              "value": "Fill each empty aluminium capsule with ground coffee."
+            },
+            {
+              "id": "parts",
+              "station": "fill",
+              "source": "accepted",
+              "value": "One empty aluminium capsule per unit, about 40 mm by 50 mm. 6 g of ground coffee per capsule."
+            },
+            {
+              "id": "supply",
+              "station": "fill",
+              "source": "assumed",
+              "value": "Empty capsules arrive upright in pocket carriers on the infeed belt. Ground coffee comes from a hopper feeding a dosing auger."
+            },
+            {
+              "id": "operations",
+              "station": "fill",
+              "source": "user",
+              "value": "1) Capsule arrives and is located under the filling nozzle. 2) Dosing auger fills the capsule with ground coffee. 3) Filled capsule leaves on the belt to ST2."
+            },
+            {
+              "id": "handling",
+              "station": "fill",
+              "source": "assumed",
+              "value": "One dedicated filling machine written for the station (auger doser over a hopper). No robot. Operator tends the hopper from the front."
+            },
+            {
+              "id": "tooling",
+              "station": "fill",
+              "source": "assumed",
+              "value": "Auger dosing screw with a filling nozzle sized to the capsule opening; hopper level sensor."
+            },
+            {
+              "id": "transport",
+              "station": "fill",
+              "source": "assumed",
+              "value": "Pocket carriers enter from the left on a belt at 0.9 m and leave to the right. The carrier stops and locates at the fill point."
+            },
+            {
+              "id": "controls",
+              "station": "fill",
+              "source": "assumed",
+              "value": "Control panel on the operator (front) side at about 1.4 m. Stack light. Station sign on the back. Side card shows state, current step, filled count and fault count."
+            },
+            {
+              "id": "space",
+              "station": "fill",
+              "source": "assumed",
+              "value": "4.7 m wide by 3.1 m deep, matching the existing printer-line stations. Operator works from the front."
+            },
+            {
+              "id": "cycleTime",
+              "station": "fill",
+              "source": "user",
+              "value": "4 s per capsule (the line rate), about 900 capsules per hour at full speed."
+            },
+            {
+              "id": "outcomes",
+              "station": "fill",
+              "source": "assumed",
+              "value": "Every capsule takes the same path. No product variants at this station."
+            },
+            {
+              "id": "kpis",
+              "station": "fill",
+              "source": "assumed",
+              "value": "Capsules filled per hour, filled-capsule count, utilisation, downtime in seconds from faults."
+            },
+            {
+              "id": "mustShow",
+              "station": "fill",
+              "source": "assumed",
+              "value": "Coffee visibly drops into each capsule at the fill point. Hopper level visible. No coffee shown spilling outside the capsule."
+            },
+            {
+              "id": "variation",
+              "station": "fill",
+              "source": "assumed",
+              "value": "Cycle time varies about ±0.2 s. A fault stop of 20–60 s roughly every 300 units. No scrap at this station."
+            },
+            {
+              "id": "purpose",
+              "station": "seal",
+              "source": "user",
+              "value": "Place a foil lid on each filled capsule and seal it."
+            },
+            {
+              "id": "parts",
+              "station": "seal",
+              "source": "assumed",
+              "value": "One round aluminium foil lid per capsule, about 44 mm diameter, fed from a magazine."
+            },
+            {
+              "id": "supply",
+              "station": "seal",
+              "source": "assumed",
+              "value": "Foil lids stacked in a magazine of about 200 lids beside the line, lids fed one at a time."
+            },
+            {
+              "id": "operations",
+              "station": "seal",
+              "source": "user",
+              "value": "1) Filled capsule arrives and is located. 2) Foil lid is picked from the magazine and placed on the capsule mouth. 3) Heat-seal head presses the lid rim for about 1.5 s. 4) Sealed capsule is released to the belt to ST3."
+            },
+            {
+              "id": "handling",
+              "station": "seal",
+              "source": "assumed",
+              "value": "One table-top SCARA with a parallel gripper and vacuum cup picks and places the lids. One dedicated heat-seal press."
+            },
+            {
+              "id": "tooling",
+              "station": "seal",
+              "source": "assumed",
+              "value": "Vacuum cup on the SCARA for the lid. Heated sealing head about 150 °C."
+            },
+            {
+              "id": "transport",
+              "station": "seal",
+              "source": "assumed",
+              "value": "Pocket carriers enter from the left on a belt at 0.9 m and leave to the right. The carrier stops and locates for sealing."
+            },
+            {
+              "id": "controls",
+              "station": "seal",
+              "source": "assumed",
+              "value": "Control panel on the operator (front) side at about 1.4 m. Stack light. Station sign on the back. Side card shows state, current step, sealed count and fault count."
+            },
+            {
+              "id": "space",
+              "station": "seal",
+              "source": "assumed",
+              "value": "4.7 m wide by 3.1 m deep. Operator works from the front."
+            },
+            {
+              "id": "cycleTime",
+              "station": "seal",
+              "source": "user",
+              "value": "4 s per capsule (the line rate)."
+            },
+            {
+              "id": "outcomes",
+              "station": "seal",
+              "source": "assumed",
+              "value": "Every capsule takes the same path. Seal failures are found and rejected at ST3, not here."
+            },
+            {
+              "id": "kpis",
+              "station": "seal",
+              "source": "assumed",
+              "value": "Lids placed per hour, sealed-capsule count, utilisation, downtime in seconds from faults."
+            },
+            {
+              "id": "mustShow",
+              "station": "seal",
+              "source": "assumed",
+              "value": "Lid visibly placed centred on every capsule. Seal head visibly closes on each capsule. No missed lid."
+            },
+            {
+              "id": "variation",
+              "station": "seal",
+              "source": "assumed",
+              "value": "Pick and seal time varies about ±0.2 s. A missed lid pick about 1 in 300 units causes a short stop. Fault stop of 20–60 s roughly every 300 units."
+            },
+            {
+              "id": "purpose",
+              "station": "inspect-pack",
+              "source": "user",
+              "value": "A camera checks the seal and label, accepted capsules are packed into boxes of ten, and defective capsules are rejected."
+            },
+            {
+              "id": "parts",
+              "station": "inspect-pack",
+              "source": "assumed",
+              "value": "Sealed capsules (one per unit). Flat cardboard boxes erected to hold 10 capsules in a 2 × 5 layout, about 0.14 × 0.10 × 0.055 m."
+            },
+            {
+              "id": "supply",
+              "station": "inspect-pack",
+              "source": "assumed",
+              "value": "Flat boxes stacked in a magazine at the side, erected at the box position. Empty reject bin at the back-right."
+            },
+            {
+              "id": "operations",
+              "station": "inspect-pack",
+              "source": "user",
+              "value": "1) Capsule arrives and is located under the camera. 2) Camera checks the seal and label. 3) Accepted capsule is picked and placed into the box, ten per box. 4) Rejected capsule is moved to the reject lane. 5) Full box is closed and moved out."
+            },
+            {
+              "id": "handling",
+              "station": "inspect-pack",
+              "source": "assumed",
+              "value": "One overhead Cartesian gantry with a parallel gripper and a camera on its frame, covering the inspection point and the box position. No operator hands."
+            },
+            {
+              "id": "tooling",
+              "station": "inspect-pack",
+              "source": "assumed",
+              "value": "Parallel gripper. Camera with ring light. Pusher on the reject lane."
+            },
+            {
+              "id": "transport",
+              "station": "inspect-pack",
+              "source": "assumed",
+              "value": "Capsules enter from the left on a belt at 0.9 m. Accepted capsules go to the box table to the right. Rejects slide down a reject chute into a bin at the back-right."
+            },
+            {
+              "id": "controls",
+              "station": "inspect-pack",
+              "source": "assumed",
+              "value": "Control panel on the operator (front) side at about 1.4 m. Stack light. Station sign on the back. Side card shows state, current step, accepted count, reject count, boxes packed and fault count."
+            },
+            {
+              "id": "space",
+              "station": "inspect-pack",
+              "source": "assumed",
+              "value": "4.7 m wide by 3.1 m deep. Operator works from the front."
+            },
+            {
+              "id": "cycleTime",
+              "station": "inspect-pack",
+              "source": "user",
+              "value": "4 s per capsule (the line rate). Camera check plus gantry pick-and-place must fit within this."
+            },
+            {
+              "id": "outcomes",
+              "station": "inspect-pack",
+              "source": "user",
+              "value": "Two paths: accepted capsules are packed in boxes of ten; defective capsules are rejected."
+            },
+            {
+              "id": "kpis",
+              "station": "inspect-pack",
+              "source": "assumed",
+              "value": "Production count (accepted capsules), reject count and reject rate, boxes packed, first-pass yield, utilisation, downtime in seconds from faults."
+            },
+            {
+              "id": "mustShow",
+              "station": "inspect-pack",
+              "source": "assumed",
+              "value": "Every box holds exactly ten capsules. Rejects visibly leave by the reject lane. Camera result shown on the status monitor."
+            },
+            {
+              "id": "variation",
+              "station": "inspect-pack",
+              "source": "assumed",
+              "value": "Camera check about 1 s. Reject rate about 1% of capsules. Fault stop of 20–60 s roughly every 300 units. Box change about 10 s each time a box fills."
+            }
+          ],
+          "conflicts": [],
+          "notes": [
+            "Line pace: 4 s per capsule, about 900 capsules per hour at full speed.",
+            "Production count, rejects and downtime are shown on each station's side card and counted for the line.",
+            "Machine faults appear as fault stops on the stack light and side card."
+          ]
+        }
+      },
+      "costUsd": 0.003383259999999999,
+      "ms": 12077
+    }
+  ]
+}

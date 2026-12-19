@@ -1,0 +1,88 @@
+{
+  "format": "twingen-line",
+  "formatVersion": 1,
+  "line": "coffee-capsule-line-sonnet",
+  "name": "Coffee capsule line",
+  "template": "straight",
+  "runSize": 100,
+  "product": {
+    "id": "CoffeeCapsule",
+    "stages": [
+      "empty",
+      "filled",
+      "sealed",
+      "packed"
+    ]
+  },
+  "belt": {
+    "height": 0.9,
+    "width": 0.18,
+    "speed": 0.1,
+    "pitch": 0.4
+  },
+  "stations": [
+    {
+      "id": "coffee-capsule-line-fill",
+      "code": "ST1",
+      "name": "Capsule filling",
+      "takes": "empty",
+      "gives": "filled",
+      "position": [
+        0,
+        0
+      ],
+      "headingDeg": 0,
+      "cycleSeconds": 4
+    },
+    {
+      "id": "coffee-capsule-line-seal",
+      "code": "ST2",
+      "name": "Foil lid sealing",
+      "takes": "filled",
+      "gives": "sealed",
+      "position": [
+        6.2,
+        0
+      ],
+      "headingDeg": 0,
+      "cycleSeconds": 4
+    },
+    {
+      "id": "coffee-capsule-line-inspect-pack",
+      "code": "ST3",
+      "name": "Inspection and boxing",
+      "takes": "sealed",
+      "gives": "packed",
+      "position": [
+        12.4,
+        0
+      ],
+      "headingDeg": 0,
+      "cycleSeconds": 4
+    }
+  ],
+  "belts": [
+    {
+      "from": "coffee-capsule-line-fill",
+      "to": "coffee-capsule-line-seal",
+      "length": 5.5,
+      "capacity": 13,
+      "travelSeconds": 55.3
+    },
+    {
+      "from": "coffee-capsule-line-seal",
+      "to": "coffee-capsule-line-inspect-pack",
+      "length": 5.7,
+      "capacity": 14,
+      "travelSeconds": 57.3
+    }
+  ],
+  "bounds": {
+    "minX": -2.35,
+    "maxX": 14.75,
+    "minZ": -1.5,
+    "maxZ": 1.6
+  },
+  "problems": [],
+  "expectedRunSeconds": 820
+}

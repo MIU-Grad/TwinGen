@@ -1,0 +1,1504 @@
+{
+  "$schema": "../../../spec/station-spec.schema.json",
+  "format": "twingen-station-spec",
+  "formatVersion": 1,
+  "meta": {
+    "id": "coffee-capsule-line-inspect-pack",
+    "code": "ST3",
+    "name": "Inspection and boxing",
+    "summary": "A camera checks each sealed capsule's seal and label; an overhead gantry packs good capsules into boxes of ten and sends defective ones down a reject chute.",
+    "status": "approved",
+    "revision": 1,
+    "line": {
+      "id": "coffee-capsule-line",
+      "name": "Coffee capsule line",
+      "order": 3
+    },
+    "color": "#6b4a2f",
+    "units": {
+      "length": "m",
+      "time": "s",
+      "angle": "deg"
+    },
+    "notes": [
+      "Last station of the Coffee capsule line: sealed capsules in, boxes of ten out, rejects to a bin."
+    ]
+  },
+  "layout": {
+    "footprint": {
+      "shape": "rectangle",
+      "center": [
+        0,
+        0.05
+      ],
+      "size": [
+        4.7,
+        3.1
+      ]
+    },
+    "maxHeight": 3.34,
+    "flowDirection": "+X",
+    "operatorSide": "+Z",
+    "workPosition": [
+      0,
+      0.93,
+      0
+    ],
+    "ports": {
+      "input": {
+        "at": [
+          -0.2,
+          0.9,
+          0
+        ],
+        "edge": [
+          -2.35,
+          0.9,
+          0
+        ],
+        "details": [
+          "Carrier centre where a carrier stops before it moves under the camera."
+        ]
+      },
+      "output": {
+        "at": [
+          0.2,
+          0.9,
+          0
+        ],
+        "edge": [
+          2.35,
+          0.9,
+          0
+        ],
+        "details": [
+          "Carrier centre where the empty carrier leaves the station."
+        ]
+      }
+    },
+    "zones": [
+      {
+        "id": "Walkway",
+        "name": "Operator walkway",
+        "x": [
+          -2.35,
+          2.35
+        ],
+        "z": [
+          1.05,
+          1.6
+        ]
+      },
+      {
+        "id": "BoxArea",
+        "name": "Box area",
+        "x": [
+          0.3,
+          1.7
+        ],
+        "z": [
+          0.35,
+          0.95
+        ]
+      },
+      {
+        "id": "RejectArea",
+        "name": "Reject area",
+        "x": [
+          0.45,
+          0.75
+        ],
+        "z": [
+          -1.14,
+          -0.4
+        ]
+      }
+    ],
+    "details": [
+      "The belt runs along the centre line (z = 0) at 0.9 m; the camera inspection and pick point is at x = 0.",
+      "The box table, magazine and box outfeed are in front of the belt on the right (z 0.35 to 0.95). The reject chute, pusher and bin are behind the belt on the right.",
+      "The control panel and the status monitor stand at the front left, beside the walkway; the stack light stands at the rear right."
+    ]
+  },
+  "products": [
+    {
+      "id": "CoffeeCapsule",
+      "name": "Coffee capsule",
+      "description": "A small silver aluminium capsule, about 40 mm across and 50 mm high, with a pre-printed label. It arrives sealed with a foil lid, standing upright in a pocket carrier, and leaves packed in a box of ten.",
+      "size": [
+        0.04,
+        0.05,
+        0.04
+      ],
+      "madeHere": false,
+      "arrives": {
+        "stage": "sealed",
+        "description": "Capsule closed with a foil lid."
+      },
+      "leaves": {
+        "stage": "packed",
+        "description": "Sealed, labelled capsule that passed the camera check, packed in a box of ten. Rejected capsules leave the line before boxing."
+      },
+      "carrier": {
+        "id": "PocketCarrier",
+        "name": "Pocket carrier",
+        "size": [
+          0.12,
+          0.03,
+          0.12
+        ],
+        "details": [
+          "Plain plate with a round pocket 0.042 m across and 0.01 m deep in the middle that holds the capsule."
+        ]
+      },
+      "frame": {
+        "description": "Capsule space: origin at the middle of the capsule (halfway up its axis), on the carrier's centre. Axes as the station's; the capsule never rotates.",
+        "originAtWork": [
+          0,
+          0.955,
+          0
+        ]
+      },
+      "parts": [
+        {
+          "id": "Capsule",
+          "name": "Capsule",
+          "partNumber": "C-300",
+          "size": [
+            0.04,
+            0.05,
+            0.04
+          ],
+          "looks": "Natural silver aluminium cup 0.04 m across with a silver foil lid, and a dark brown printed label band with white text round the body.",
+          "handledHere": true,
+          "start": {
+            "place": "assembled",
+            "at": [
+              0,
+              0,
+              0
+            ]
+          },
+          "end": {
+            "place": "BoxTable",
+            "at": [
+              0.6,
+              0.86,
+              0.55
+            ]
+          },
+          "grasp": [
+            0,
+            0,
+            0
+          ],
+          "gripWidth": 0.04,
+          "travelHeight": 0.165,
+          "details": [
+            "Origin: the middle of the capsule body; its bounding box runs from [-0.02, -0.025, -0.02] to [0.02, 0.025, 0.02]. The lid is at the top (+y).",
+            "The label is a band 0.03 m tall, wrapped round the body between y -0.02 and +0.01; the camera reads it and the seal.",
+            "The end pose is the fixed place point above the box table. The box slides under it so each capsule lands in the next free slot.",
+            "Slots in the box (box frame, x then z): row z = -0.03 first, x = -0.1, -0.05, 0, 0.05, 0.1; then row z = +0.03, same x. The pitch is 0.05 along x and 0.06 along z.",
+            "A rejected capsule is picked the same way and put at the reject chute inlet, [0.6, 0.875, -0.45]."
+          ]
+        },
+        {
+          "id": "CartonBox",
+          "name": "Box of ten",
+          "partNumber": "C-400",
+          "size": [
+            0.26,
+            0.06,
+            0.15
+          ],
+          "looks": "Plain white cardboard box, open on top while it is filled, with four flaps that close over the capsules when it is full.",
+          "handledHere": true,
+          "start": {
+            "place": "BoxMagazine",
+            "at": [
+              1.5,
+              0.44,
+              0.55
+            ]
+          },
+          "end": {
+            "place": "BoxTable",
+            "at": [
+              0.7,
+              0.83,
+              0.58
+            ]
+          },
+          "details": [
+            "Origin: the middle of the underside of the box floor; its bounding box runs from [-0.13, 0, -0.075] to [0.13, 0.06, 0.075] when erected.",
+            "Floor and walls are 0.004 m thick, so inside it is 0.252 × 0.142 m: 2 rows of 5 capsules fit with room for the open gripper fingers.",
+            "In the magazine it is a flat blank 0.3 × 0.004 × 0.22 m lying flat on the stack; the table pose is its pose when the first capsule is placed. The carriage then moves it under the place point, slot by slot."
+          ]
+        }
+      ]
+    }
+  ],
+  "equipment": [
+    {
+      "id": "StationBase",
+      "name": "Floor slab",
+      "kind": "floor",
+      "kit": "createStationBase",
+      "position": [
+        0,
+        0,
+        0.05
+      ],
+      "size": [
+        4.7,
+        0.02,
+        3.1
+      ],
+      "options": {
+        "bounds": {
+          "minX": -2.35,
+          "maxX": 2.35,
+          "minZ": -1.5,
+          "maxZ": 1.6
+        },
+        "walkwayZ": 1.05
+      },
+      "details": [
+        "Epoxy slab with a yellow walkway line and a 2 m wire-mesh guard fence along the rear (the kit draws both)."
+      ]
+    },
+    {
+      "id": "InspectionBelt",
+      "name": "Station belt",
+      "kind": "beltConveyor",
+      "kit": "createLineConveyor",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        4.7,
+        0.9,
+        0.3
+      ],
+      "options": {
+        "beltHeight": 0.9,
+        "width": 0.18
+      },
+      "details": [
+        "Straight belt along the whole station from x = -2.35 to 2.35 at 0.9 m, 0.18 m wide, with side rails, legs and end rollers.",
+        "Carriers ride loose on it. Inside the station the carrier moves the last 0.2 m on each side of the camera point at 0.5 m/s, then stops."
+      ]
+    },
+    {
+      "id": "StationSign",
+      "name": "Station sign",
+      "kind": "sign",
+      "kit": "createStationSign",
+      "position": [
+        -0.8,
+        0,
+        -1.05
+      ],
+      "size": [
+        2,
+        3.33,
+        0.08
+      ],
+      "options": {
+        "code": "ST3",
+        "title": "Inspection and boxing",
+        "color": "#6b4a2f"
+      },
+      "details": [
+        "At the back, left of the gantry, so its posts (x = -1.7 and 0.1) clear the gantry's rear posts and the reject bin."
+      ]
+    },
+    {
+      "id": "ControlPanel",
+      "name": "Operator panel (HMI)",
+      "kind": "controlPanel",
+      "kit": "createControlPanel",
+      "position": [
+        -1.7,
+        0,
+        0.95
+      ],
+      "yaw": 17.2,
+      "size": [
+        0.68,
+        1.44,
+        0.46
+      ],
+      "details": [
+        "Pedestal with a live screen; see states.panel for what it shows."
+      ]
+    },
+    {
+      "id": "StatusMonitor",
+      "name": "Camera status monitor",
+      "kind": "monitor",
+      "kit": "createStatusMonitor",
+      "position": [
+        -0.95,
+        0,
+        0.9
+      ],
+      "yaw": 15,
+      "size": [
+        0.7,
+        1.5,
+        0.3
+      ],
+      "options": {
+        "height": 1.45
+      },
+      "details": [
+        "Pedestal monitor facing the operator. It shows the unit number and the camera result (PASS in green, REJECT in red, a dash while no capsule is checked) in large letters, plus the seal and label verdicts."
+      ]
+    },
+    {
+      "id": "StackLight",
+      "name": "Stack light",
+      "kind": "stackLight",
+      "kit": "createStackLight",
+      "position": [
+        1.9,
+        0,
+        -0.6
+      ],
+      "size": [
+        0.12,
+        2.11,
+        0.12
+      ]
+    },
+    {
+      "id": "InspectionGantry",
+      "name": "Packing gantry",
+      "kind": "cartesianGantry",
+      "kit": "createCartesianGantry",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "envelopeCenter": [
+        0.375,
+        0.05
+      ],
+      "size": [
+        1.65,
+        3.34,
+        2.04
+      ],
+      "options": {
+        "x": [
+          -0.1,
+          0.85
+        ],
+        "z": [
+          -0.6,
+          0.7
+        ],
+        "beamY": 2.3,
+        "maxGap": 0.1
+      },
+      "workspace": {
+        "x": [
+          -0.1,
+          0.85
+        ],
+        "y": [
+          0.85,
+          2.2
+        ],
+        "z": [
+          -0.6,
+          0.7
+        ]
+      },
+      "home": {
+        "x": 0,
+        "y": 1.5,
+        "z": 0,
+        "yaw": 0
+      },
+      "tools": [
+        {
+          "id": "Gripper",
+          "name": "Parallel gripper",
+          "kind": "parallelGripper",
+          "openGap": 0.05,
+          "details": [
+            "Closes across the capsule's 0.04 m width. Open it is 0.074 m wide across the fingers."
+          ]
+        }
+      ],
+      "details": [
+        "Four posts at x = -0.4 and 1.15, z = -0.92 and 1.02; two X rails, a bridge, carriage, vertical ram and wrist.",
+        "One gantry takes the capsule from the carrier at x = 0 to the box place point or the reject chute inlet. Home is above the inspection point."
+      ]
+    },
+    {
+      "id": "InspectionCamera",
+      "name": "Inspection camera with ring light",
+      "kind": "custom",
+      "position": [
+        -0.25,
+        0,
+        0.28
+      ],
+      "size": [
+        0.14,
+        1.2,
+        0.16
+      ],
+      "details": [
+        "Stands on the operator side of the belt, 0.4 m from the capsule, clear of the belt and the gantry's travel.",
+        "Base plate: dark grey steel, 0.14 × 0.02 × 0.14 m, on the floor.",
+        "Post: dark grey square tube 0.04 × 0.04 m, from the plate up to y = 1.0.",
+        "Pan bracket: small dark plate 0.06 × 0.04 × 0.04 m on top of the post at y 1.0 to 1.04.",
+        "Camera body: black housing 0.05 × 0.05 × 0.09 m, centred at y = 1.1, tilted to look down at the capsule's middle [0, 0.955, 0] (turned about 0.84 rad towards +X and -Z, down about 0.38 rad).",
+        "Lens: glossy black cylinder 0.032 m across and 0.03 m long on the front of the body.",
+        "Ring light: bright white ring (outer radius 0.032 m, tube 0.006 m) round the lens front; it glows while the camera checks a capsule.",
+        "A black cable runs from the back of the body down the post to a small grey junction box 0.06 × 0.04 × 0.04 m on the base plate."
+      ]
+    },
+    {
+      "id": "BoxTable",
+      "name": "Box table with indexing carriage",
+      "kind": "table",
+      "kit": "createTable",
+      "position": [
+        0.6,
+        0,
+        0.55
+      ],
+      "size": [
+        0.6,
+        0.9,
+        0.4
+      ],
+      "options": {
+        "length": 0.6,
+        "width": 0.4,
+        "height": 0.8
+      },
+      "details": [
+        "Kit table 0.6 (x) × 0.4 (z) m, top at y = 0.8.",
+        "On the top an indexing carriage: stainless plate 0.34 × 0.03 × 0.19 m, top at y = 0.83, moving ±0.1 m along x and ±0.03 m along z on two rails; it carries the box.",
+        "The carriage moves the box so the next free slot sits under the place point [0.6, 0.86, 0.55]. Slot pitch: 0.05 m along x, 0.06 m along z; the gripper opens 0.05 m (0.074 m across its fingers) and the box's inner width is 0.142 m, so the fingers go down inside the box.",
+        "When the box is full, flaps fold shut and a slide pusher moves the closed box +z onto the box outfeed."
+      ]
+    },
+    {
+      "id": "BoxMagazine",
+      "name": "Box magazine",
+      "kind": "custom",
+      "position": [
+        1.3,
+        0,
+        0.55
+      ],
+      "size": [
+        0.8,
+        0.9,
+        0.4
+      ],
+      "details": [
+        "Spans x 0.9 to 1.7 at the right of the box table (z 0.35 to 0.75).",
+        "Feed plate: stainless, 0.3 × 0.02 × 0.2 m, top at y = 0.3, centred at [1.5, 0.55] on four legs 0.03 m square.",
+        "Stack: up to 40 flat white cardboard blanks, 0.3 × 0.004 × 0.22 m each, lying on the plate; the top one is at y = 0.44 when the stack is full.",
+        "Four corner guides: yellow posts 0.02 m square and 0.3 m tall at the stack's corners.",
+        "Erecting arm: a grey suction arm on a post behind the stack; it lifts the top blank and folds it into an open box.",
+        "Guide plate: stainless strip 0.45 × 0.01 × 0.17 m at y = 0.82, from x = 1.35 to 0.9, along which a slide pusher moves the erected box left onto the carriage."
+      ]
+    },
+    {
+      "id": "BoxOutfeed",
+      "name": "Box outfeed lane",
+      "kind": "custom",
+      "position": [
+        0.6,
+        0,
+        0.85
+      ],
+      "size": [
+        0.45,
+        0.78,
+        0.2
+      ],
+      "details": [
+        "Short roller lane in front of the box table (z 0.75 to 0.95), 0.45 m long along x, top at y = 0.78.",
+        "Frame: aluminium rails 0.03 m square along both long edges on four legs 0.04 m square.",
+        "Rollers: 9 steel rollers, 0.03 m across, across the lane.",
+        "Closed boxes slide onto it from the table and stop at its front edge for an operator to take."
+      ]
+    },
+    {
+      "id": "RejectChute",
+      "name": "Reject chute",
+      "kind": "custom",
+      "position": [
+        0.6,
+        0,
+        -0.6
+      ],
+      "size": [
+        0.14,
+        0.95,
+        0.4
+      ],
+      "details": [
+        "Stainless chute behind the belt at x = 0.6, from z = -0.4 to -0.8.",
+        "Inlet pad: plate 0.10 × 0.01 × 0.12 m, top at y = 0.85, centred at z = -0.45, where the gantry puts a rejected capsule.",
+        "Slide: plate 0.10 m wide sloping down from the pad's end (z = -0.51, y = 0.85) to z = -0.8, y = 0.55.",
+        "Side rails: 0.005 m thick and 0.015 m tall along both long edges of the pad and the slide.",
+        "Legs: two steel posts 0.04 m square from the floor to under the pad, at z = -0.45, and two shorter posts under the slide's lower end at z = -0.75."
+      ]
+    },
+    {
+      "id": "RejectPusher",
+      "name": "Reject pusher",
+      "kind": "custom",
+      "position": [
+        0.6,
+        0,
+        -0.25
+      ],
+      "size": [
+        0.08,
+        0.95,
+        0.14
+      ],
+      "details": [
+        "Pneumatic cylinder behind the inlet pad, pushing towards -z at the capsule's middle height (y = 0.875).",
+        "Post: steel square tube 0.04 × 0.04 m from the floor up to y = 0.85, with a plate 0.08 × 0.01 × 0.1 m on top.",
+        "Cylinder body: blue, 0.04 m across and 0.1 m long, from z = -0.2 to -0.3, on the plate.",
+        "Rod: chrome, 0.012 m across; head: 0.03 × 0.03 × 0.01 m black pad on its end. Retracted the head's face is at z = -0.365; it pushes out 0.10 m to z = -0.465.",
+        "Two blue air hoses run from the cylinder's back down the post to a small grey valve box on the floor."
+      ]
+    },
+    {
+      "id": "RejectBin",
+      "name": "Reject bin",
+      "kind": "custom",
+      "position": [
+        0.6,
+        0,
+        -0.97
+      ],
+      "size": [
+        0.3,
+        0.4,
+        0.34
+      ],
+      "details": [
+        "Open steel bin, 0.3 × 0.4 × 0.34 m (z -1.14 to -0.8) at the back-right, standing on the floor.",
+        "Walls and floor 0.005 m thick, dark grey; a red stripe 0.03 m tall runs round the top edge.",
+        "The chute's lower end is 0.15 m above its top edge, so capsules drop in."
+      ]
+    }
+  ],
+  "process": {
+    "summary": "A sealed capsule on its carrier moves under the camera and stops. The camera checks the seal and label for 1 s. A good capsule is picked and placed in the next slot of the box (the box then indexes to the next slot); the tenth capsule of a box also makes the box close and move out. A bad capsule is placed on the reject chute and pushed into the bin. The empty carrier leaves.",
+    "recipes": {
+      "pickPlace": {
+        "kit": "queuePickPlace",
+        "timing": {
+          "clear": 0.2,
+          "approach": 0.3,
+          "descend": 0.15,
+          "grip": 0.1,
+          "lift": 0.15,
+          "transfer": 0.5,
+          "place": 0.1,
+          "release": 0.1
+        },
+        "clearance": 0.165,
+        "labels": [
+          "Shows 'Gripper clearing up', 'Moving to Capsule', 'Descending to Capsule', 'Gripping Capsule', 'Lifting Capsule', 'Transferring Capsule', 'Placing Capsule', 'Releasing Capsule' (1.6 s in all).",
+          "Faster than the kit's default 3.2 s so camera check and pick-and-place fit in 4 s; 'clear' (0.2 s) is fixed by the kit."
+        ]
+      },
+      "conveyorTravel": {
+        "kit": "trapezoidTravel",
+        "speed": 0.5,
+        "ramp": 0.1
+      }
+    },
+    "outcomes": [
+      {
+        "id": "accepted",
+        "name": "Accepted",
+        "when": "Seal and label pass the camera check and the box still has room afterwards.",
+        "share": 0.891
+      },
+      {
+        "id": "boxFull",
+        "name": "Accepted, box full",
+        "when": "Seal and label pass and this capsule is the tenth in its box.",
+        "share": 0.099
+      },
+      {
+        "id": "rejected",
+        "name": "Rejected",
+        "when": "The camera finds a bad seal or an unreadable or wrong label.",
+        "share": 0.01
+      }
+    ],
+    "steps": [
+      {
+        "id": "carrier-in",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Carrier moving under the camera",
+        "action": "conveyorTravel",
+        "distance": 0.2,
+        "duration": 0.5,
+        "equipment": [
+          "InspectionBelt"
+        ],
+        "status": {
+          "conveyor": "RUNNING",
+          "camera": "—",
+          "checked": 0,
+          "robot": "HOME",
+          "gripper": "OPEN"
+        }
+      },
+      {
+        "id": "camera-check",
+        "phase": "work",
+        "state": "INSPECTING",
+        "name": "Camera check · seal and label",
+        "action": "inspect",
+        "duration": 1,
+        "equipment": [
+          "InspectionCamera"
+        ],
+        "status": {
+          "conveyor": "STOPPED",
+          "checked": 1,
+          "camera": "PASS"
+        },
+        "details": [
+          "The ring light glows for the 1 s check; the monitor shows the result at its end. A capsule that fails shows REJECT instead."
+        ]
+      },
+      {
+        "id": "pack-capsule",
+        "phase": "work",
+        "state": "PACKING",
+        "name": "Pack capsule in box",
+        "action": "pickPlace",
+        "duration": 1.6,
+        "robot": "InspectionGantry",
+        "tool": "Gripper",
+        "part": "Capsule",
+        "onlyFor": "accepted",
+        "details": [
+          "The capsule goes into the next free slot of the box under the place point."
+        ]
+      },
+      {
+        "id": "pack-capsule-last",
+        "phase": "work",
+        "state": "PACKING",
+        "name": "Pack tenth capsule in box",
+        "action": "pickPlace",
+        "duration": 1.6,
+        "robot": "InspectionGantry",
+        "tool": "Gripper",
+        "part": "Capsule",
+        "onlyFor": "boxFull",
+        "details": [
+          "Same move as the other capsules; it fills the last slot."
+        ]
+      },
+      {
+        "id": "reject-capsule",
+        "phase": "work",
+        "state": "REJECTING",
+        "name": "Move rejected capsule to reject lane",
+        "action": "pickPlace",
+        "duration": 1.6,
+        "robot": "InspectionGantry",
+        "tool": "Gripper",
+        "part": "Capsule",
+        "onlyFor": "rejected",
+        "status": {
+          "camera": "REJECT"
+        },
+        "details": [
+          "Placed on the chute inlet pad at [0.6, 0.875, -0.45] instead of in the box."
+        ]
+      },
+      {
+        "id": "gantry-home",
+        "phase": "work",
+        "state": "PACKING",
+        "name": "Gantry rising home · box indexing",
+        "action": "toolMove",
+        "duration": 0.4,
+        "robot": "InspectionGantry",
+        "status": {
+          "robot": "HOME",
+          "gripper": "OPEN"
+        },
+        "details": [
+          "The open gripper rises straight up, then moves home. At the same time the box carriage moves the box one slot, so the next free slot is under the place point."
+        ]
+      },
+      {
+        "id": "push-reject",
+        "phase": "work",
+        "state": "REJECTING",
+        "name": "Pusher sending capsule down reject chute",
+        "action": "custom",
+        "duration": 0.6,
+        "equipment": [
+          "RejectPusher"
+        ],
+        "onlyFor": "rejected",
+        "details": [
+          "The pusher rod extends 0.10 m and returns; the capsule slides down the chute and drops into the bin."
+        ]
+      },
+      {
+        "id": "carrier-out",
+        "phase": "output",
+        "state": "OUTPUT",
+        "name": "Empty carrier leaving",
+        "action": "conveyorTravel",
+        "distance": 0.2,
+        "duration": 0.5,
+        "equipment": [
+          "InspectionBelt"
+        ],
+        "status": {
+          "conveyor": "RUNNING"
+        }
+      },
+      {
+        "id": "box-close",
+        "phase": "output",
+        "state": "BOX_CHANGE",
+        "name": "Closing full box and fetching a new one",
+        "action": "custom",
+        "duration": 10,
+        "equipment": [
+          "BoxTable",
+          "BoxMagazine",
+          "BoxOutfeed"
+        ],
+        "onlyFor": "boxFull",
+        "details": [
+          "The flaps fold shut, the closed box is pushed onto the outfeed lane, the erecting arm builds a new box and slides it onto the carriage."
+        ]
+      }
+    ],
+    "details": [
+      "The unit counts as completed when its carrier has left the station.",
+      "While the gantry carries a capsule it travels at the capsule's travelHeight, clear of the camera, pusher and box walls; it rises straight up before moving across."
+    ]
+  },
+  "states": {
+    "list": [
+      {
+        "id": "IDLE",
+        "meaning": "Stopped, waiting for Start.",
+        "color": "#f2a516"
+      },
+      {
+        "id": "INFEED",
+        "meaning": "A carrier is moving under the camera.",
+        "color": "#4fb3e8"
+      },
+      {
+        "id": "INSPECTING",
+        "meaning": "The camera is checking the seal and label.",
+        "color": "#d6e4ec"
+      },
+      {
+        "id": "PACKING",
+        "meaning": "The gantry is packing a capsule in the box, or going home.",
+        "color": "#e3a52b"
+      },
+      {
+        "id": "REJECTING",
+        "meaning": "A defective capsule is going to the reject lane.",
+        "color": "#e05a4a"
+      },
+      {
+        "id": "BOX_CHANGE",
+        "meaning": "A full box is being closed and a new one erected.",
+        "color": "#a98467"
+      },
+      {
+        "id": "OUTPUT",
+        "meaning": "The empty carrier is leaving.",
+        "color": "#39c46a"
+      },
+      {
+        "id": "FAULT",
+        "meaning": "Fault stop; the station waits to be cleared.",
+        "color": "#e03a3a"
+      },
+      {
+        "id": "WAITING",
+        "meaning": "No carrier offered by the station upstream.",
+        "color": "#f2a516",
+        "lineOnly": true
+      }
+    ],
+    "status": [
+      {
+        "key": "state",
+        "name": "Process State",
+        "type": "state"
+      },
+      {
+        "key": "step",
+        "name": "Current Step",
+        "type": "text"
+      },
+      {
+        "key": "unit",
+        "name": "Unit",
+        "type": "text",
+        "meaning": "Serial of the capsule at the station, or a dash when empty."
+      },
+      {
+        "key": "conveyor",
+        "name": "Belt",
+        "type": "text",
+        "values": [
+          "STOPPED",
+          "RUNNING"
+        ]
+      },
+      {
+        "key": "camera",
+        "name": "Camera result",
+        "type": "text",
+        "values": [
+          "—",
+          "PASS",
+          "REJECT"
+        ]
+      },
+      {
+        "key": "checked",
+        "name": "Checked",
+        "type": "count",
+        "meaning": "1 once the camera has checked the current capsule."
+      },
+      {
+        "key": "robot",
+        "name": "Gantry",
+        "type": "text",
+        "values": [
+          "HOME",
+          "CLEAR",
+          "APPROACH",
+          "DESCEND",
+          "GRIP",
+          "LIFT",
+          "TRANSFER",
+          "PLACE",
+          "RELEASE"
+        ]
+      },
+      {
+        "key": "gripper",
+        "name": "Gripper",
+        "type": "text",
+        "values": [
+          "OPEN",
+          "CLOSING",
+          "HOLDING",
+          "OPENING"
+        ]
+      },
+      {
+        "key": "accepted",
+        "name": "Accepted capsules",
+        "type": "count"
+      },
+      {
+        "key": "rejects",
+        "name": "Rejected capsules",
+        "type": "count"
+      },
+      {
+        "key": "boxFill",
+        "name": "Capsules in this box",
+        "type": "count"
+      },
+      {
+        "key": "boxSize",
+        "name": "Capsules per box",
+        "type": "count",
+        "meaning": "Always 10."
+      },
+      {
+        "key": "boxes",
+        "name": "Boxes packed",
+        "type": "count"
+      },
+      {
+        "key": "faults",
+        "name": "Fault stops",
+        "type": "count"
+      },
+      {
+        "key": "completed",
+        "name": "Units completed",
+        "type": "count"
+      },
+      {
+        "key": "cycles",
+        "name": "Machine cycles",
+        "type": "count"
+      },
+      {
+        "key": "speed",
+        "name": "Speed",
+        "type": "number",
+        "meaning": "Playback speed: 1, 2 or 10."
+      }
+    ],
+    "panel": {
+      "title": "ST3 · INSPECTION AND BOXING",
+      "rows": [
+        {
+          "label": "Unit",
+          "show": "{unit}"
+        },
+        {
+          "label": "Camera",
+          "show": "{camera}"
+        },
+        {
+          "label": "Gantry",
+          "show": "{robot}"
+        },
+        {
+          "label": "Accepted / rejected",
+          "show": "{accepted} / {rejects}"
+        },
+        {
+          "label": "Current box",
+          "show": "{boxFill} / {boxSize}"
+        },
+        {
+          "label": "Boxes packed",
+          "show": "{boxes}"
+        }
+      ],
+      "bar": {
+        "value": "boxFill",
+        "total": "boxSize",
+        "label": "Box {boxFill}/{boxSize}   ·   Speed {speed}×"
+      }
+    },
+    "sidebar": [
+      {
+        "label": "Process State",
+        "show": "{state}"
+      },
+      {
+        "label": "Current Step",
+        "show": "{step}"
+      },
+      {
+        "label": "Unit",
+        "show": "{unit}"
+      },
+      {
+        "label": "Camera Result",
+        "show": "{camera}"
+      },
+      {
+        "label": "Accepted Capsules",
+        "show": "{accepted}"
+      },
+      {
+        "label": "Rejected Capsules",
+        "show": "{rejects}"
+      },
+      {
+        "label": "Capsules in Box",
+        "show": "{boxFill} / {boxSize}"
+      },
+      {
+        "label": "Boxes Packed",
+        "show": "{boxes}"
+      },
+      {
+        "label": "Fault Stops",
+        "show": "{faults}"
+      },
+      {
+        "label": "Units Completed",
+        "show": "{completed}"
+      }
+    ],
+    "stackLight": {
+      "off": "Stopped",
+      "run": "Running",
+      "wait": "Waiting for a capsule",
+      "alarm": "Fault stop"
+    }
+  },
+  "connections": {
+    "upstream": {
+      "station": "coffee-capsule-line-seal",
+      "name": "ST2 · Foil lid sealing",
+      "stage": "sealed"
+    },
+    "downstream": null,
+    "interface": {
+      "kind": "beltConveyor",
+      "height": 0.9,
+      "options": {
+        "width": 0.18,
+        "speed": 0.1,
+        "pitch": 0.4
+      },
+      "details": [
+        "Belt conveyors at 0.9 m, running at 0.1 m/s between stations, with capsules in pocket carriers 0.4 m apart (one every 4 s) and a 1.5 m belt gap between stations."
+      ]
+    },
+    "handshake": "One carrier at a time. The station takes a carrier only when upstream offers one (otherwise WAITING). It is the last station, so empty carriers always leave freely.",
+    "standAlone": "Without neighbours, a new sealed capsule in a pocket carrier appears at the input every cycle (serials 1, 2, 3…) and the empty carrier is removed at the output. About 1 capsule in 100 fails the camera check at random, so the reject path also shows."
+  },
+  "kpis": [
+    {
+      "id": "unitInterval",
+      "name": "Time per capsule",
+      "unit": "s",
+      "target": 4,
+      "headline": true,
+      "how": "Time between two carriers leaving the station: the line rate."
+    },
+    {
+      "id": "throughput",
+      "name": "Capsules per hour",
+      "unit": "1/h",
+      "target": 900,
+      "headline": true,
+      "how": "3600 ÷ the time per capsule."
+    },
+    {
+      "id": "firstPassYield",
+      "name": "First-pass yield",
+      "unit": "fraction",
+      "target": 0.99,
+      "how": "Capsules accepted ÷ capsules checked."
+    },
+    {
+      "id": "rejectRate",
+      "name": "Reject rate",
+      "unit": "fraction",
+      "target": 0.01,
+      "how": "Capsules rejected ÷ capsules checked."
+    },
+    {
+      "id": "boxesPerHour",
+      "name": "Boxes packed per hour",
+      "unit": "1/h",
+      "target": 89,
+      "how": "Accepted capsules per hour ÷ 10."
+    },
+    {
+      "id": "utilisation",
+      "name": "Station busy",
+      "unit": "fraction",
+      "target": 0.85,
+      "how": "Time spent working on units ÷ total time, with box changes and fault stops counted as lost time."
+    },
+    {
+      "id": "faultDowntime",
+      "name": "Downtime per fault",
+      "unit": "s",
+      "target": 40,
+      "how": "Mean seconds a fault stop takes to clear (20 to 60 s)."
+    }
+  ],
+  "acceptance": [
+    {
+      "id": "AC-unit-interval",
+      "text": "A carrier leaves every 4.0 s ±10%.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "unitInterval",
+        "counter": "completed",
+        "target": 4,
+        "tolerance": 0.1
+      }
+    },
+    {
+      "id": "AC-work-time",
+      "text": "Camera check plus pick-and-place and gantry return take 3.0 s ±10% per capsule.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "stateTime",
+        "states": [
+          "INSPECTING",
+          "PACKING"
+        ],
+        "counter": "completed",
+        "target": 3,
+        "tolerance": 0.1
+      }
+    },
+    {
+      "id": "AC-order",
+      "text": "The camera check comes before the capsule is placed.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "stepOrder",
+        "contains": [
+          "Camera check",
+          "Placing Capsule"
+        ]
+      }
+    },
+    {
+      "id": "AC-checked",
+      "text": "Every capsule is checked by the camera once.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statusReaches",
+        "field": "checked",
+        "value": 1
+      }
+    },
+    {
+      "id": "AC-camera-result",
+      "text": "The camera result PASS is shown for accepted capsules.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statusReaches",
+        "field": "camera",
+        "value": "PASS"
+      }
+    },
+    {
+      "id": "AC-states",
+      "text": "The station shows each of its working states.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statesSeen",
+        "states": [
+          "INFEED",
+          "INSPECTING",
+          "PACKING",
+          "OUTPUT"
+        ]
+      }
+    },
+    {
+      "id": "AC-automatic",
+      "text": "The automatic checks pass: every object named, nothing below the floor or outside the footprint, no invalid positions, robots within reach.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "automaticChecks"
+      }
+    },
+    {
+      "id": "AC-names",
+      "text": "Every machine, tool, product, carrier and part in this spec is an object of the same name in the scene.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "objectNames"
+      }
+    },
+    {
+      "id": "AC-budget",
+      "text": "At most 60,000 triangles and 600 meshes at the busiest moment.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "budget",
+        "triangles": 60000,
+        "meshes": 600
+      }
+    },
+    {
+      "id": "AC-look-capsule",
+      "text": "The capsule is a silver aluminium cup with a silver foil lid and a dark brown label band with white text.",
+      "checkedBy": "reviewer",
+      "views": [
+        "focus:CoffeeCapsule",
+        "iso"
+      ],
+      "times": [
+        1
+      ]
+    },
+    {
+      "id": "AC-look-camera",
+      "text": "A camera on a post, with a glowing white ring light round its lens, looks down at the capsule from the operator side.",
+      "checkedBy": "reviewer",
+      "views": [
+        "focus:InspectionCamera",
+        "iso"
+      ],
+      "times": [
+        1
+      ]
+    },
+    {
+      "id": "AC-box-ten",
+      "text": "Capsules land in separate slots of the box, in a 2 × 5 layout (5 per row, 2 rows), none overlapping or standing outside the box, and the box closes after the tenth.",
+      "checkedBy": "reviewer",
+      "views": [
+        "top",
+        "focus:BoxTable"
+      ],
+      "times": [
+        3.3,
+        7.3
+      ]
+    },
+    {
+      "id": "AC-reject-lane",
+      "text": "The reject lane is visible: a pusher beside an inlet pad, a sloping chute and a bin at the back-right.",
+      "checkedBy": "reviewer",
+      "views": [
+        "iso",
+        "focus:RejectChute"
+      ],
+      "times": [
+        1
+      ]
+    },
+    {
+      "id": "AC-camera-monitor",
+      "text": "The status monitor shows the camera result in large letters right after the check.",
+      "checkedBy": "reviewer",
+      "views": [
+        "focus:StatusMonitor",
+        "iso"
+      ],
+      "times": [
+        1.6
+      ]
+    },
+    {
+      "id": "AC-no-clipping",
+      "text": "The gripper's fingers go down inside the box without touching its walls or the other capsules, and nothing passes through the camera or pusher.",
+      "checkedBy": "reviewer",
+      "views": [
+        "front",
+        "focus:BoxTable"
+      ],
+      "times": [
+        2,
+        2.7,
+        3.05
+      ]
+    }
+  ],
+  "simulation": {
+    "resources": [
+      {
+        "id": "cell",
+        "equipment": [
+          "InspectionBelt",
+          "InspectionGantry",
+          "InspectionCamera",
+          "BoxTable"
+        ],
+        "capacity": 1
+      }
+    ],
+    "phases": [
+      {
+        "phase": "intake",
+        "resource": "cell",
+        "distribution": "fixed",
+        "min": 0.5,
+        "typical": 0.5,
+        "max": 0.5
+      },
+      {
+        "phase": "work",
+        "resource": "cell",
+        "distribution": "triangular",
+        "min": 3,
+        "typical": 3,
+        "max": 3.4
+      },
+      {
+        "phase": "output",
+        "resource": "cell",
+        "distribution": "fixed",
+        "min": 0.5,
+        "typical": 0.5,
+        "max": 0.5
+      }
+    ],
+    "breakdowns": [
+      {
+        "resource": "cell",
+        "name": "Fault stop",
+        "mtbf": 1200,
+        "mttr": 40
+      },
+      {
+        "resource": "cell",
+        "name": "Box change",
+        "mtbf": 40,
+        "mttr": 10
+      }
+    ],
+    "scrapRate": 0.01,
+    "details": [
+      "Times are for the station in a line. The station holds one carrier at a time, so all three phases use the same resource.",
+      "Fault stop: about every 300 capsules (300 × 4 s), 20 to 60 s to clear, 40 s on average. Box change: every tenth capsule, 10 s."
+    ]
+  },
+  "assumptions": [
+    {
+      "id": "A-box-size",
+      "text": "You asked for a box of about 0.14 × 0.10 × 0.055 m, but ten 40 mm capsules in 2 × 5 cannot fit in that. I used 0.26 × 0.06 × 0.15 m, with 0.05 m between slots along the box and 0.06 m across, so the gripper fingers can go in beside a capsule that was already placed.",
+      "refs": [
+        "/products/0/parts/1/size",
+        "/products/0/parts/1/details"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-box-supply",
+      "text": "Flat boxes wait in a stack on the magazine at the right of the box table. An arm erects each one and slides it onto the table; the closed box is pushed forward onto an outfeed lane.",
+      "refs": [
+        "/products/0/parts/1/start",
+        "/equipment/9",
+        "/equipment/10"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-capsule-looks",
+      "text": "Silver aluminium body and foil lid, a dark brown label band with white text, and plain white cardboard boxes.",
+      "refs": [
+        "/products/0/parts/0/looks",
+        "/products/0/parts/1/looks"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-handling",
+      "text": "One overhead gantry with a parallel gripper does all the moves: to the box and to the reject chute. No operator hands. The camera stands on its own post beside the belt.",
+      "refs": [
+        "/equipment/6",
+        "/equipment/7"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-tools",
+      "text": "The gripper opens 0.05 m for a 0.04 m capsule. The camera has a ring light. The reject lane has an air-cylinder pusher that pushes the capsule down the chute.",
+      "refs": [
+        "/equipment/6/tools",
+        "/equipment/7",
+        "/equipment/12"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-timing",
+      "text": "The kit's usual pick-and-place takes 3.2 s, and with the 1 s camera check the 4 s cycle would not fit. I made the gantry move faster (1.6 s) so the cycle adds up to 4.0 s: 0.5 s in, 1.0 s camera, 1.6 s pick-and-place, 0.4 s home, 0.5 s out. Please check that this speed is acceptable.",
+      "refs": [
+        "/process/recipes/pickPlace",
+        "/process/steps/2",
+        "/kpis/0"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-transport",
+      "text": "The carrier stops 0.2 m before the camera point and moves out 0.2 m after it, at 0.5 m/s, faster than the line's 0.1 m/s, so the transfers fit in the 4 s cycle. The empty carrier leaves at the right end; the capsule itself is in the box or in the reject bin.",
+      "refs": [
+        "/layout/ports",
+        "/process/recipes/conveyorTravel",
+        "/process/steps/0",
+        "/process/steps/7"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-reject-path",
+      "text": "A rejected capsule is put by the gantry on the chute inlet, then pushed down the chute into the bin at the back-right (0.6 m right of the camera point).",
+      "refs": [
+        "/process/steps/4",
+        "/process/steps/6",
+        "/equipment/11",
+        "/equipment/13"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-controls",
+      "text": "The control panel stands at the front left at about 1.4 m, and a separate status monitor beside it shows the camera result. The side card shows state, step, camera result, accepted and rejected counts, box fill, boxes packed and fault stops.",
+      "refs": [
+        "/states/panel",
+        "/states/sidebar",
+        "/equipment/3",
+        "/equipment/4"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-space",
+      "text": "The station fits in 4.7 m × 3.1 m with the operator at the front. The box area is in front of the belt on the right and the reject lane behind it.",
+      "refs": [
+        "/layout/footprint"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-kpis",
+      "text": "KPIs: 4 s per capsule, 900 per hour, first-pass yield 99% (1% rejected), 89 boxes per hour, station busy 85% and 40 s per fault. The busy figure is my estimate.",
+      "refs": [
+        "/kpis"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-must-show",
+      "text": "Check by eye: ten capsules per box in a 2 × 5 layout, the reject chute and bin in place, and the camera result on the monitor. The first two units are normally good capsules, so rejects are shown by the chute layout and not by an action.",
+      "refs": [
+        "/acceptance/11",
+        "/acceptance/12",
+        "/acceptance/13"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-variation",
+      "text": "The camera check takes 1.0 to 1.4 s, about 1% of capsules are rejected, a fault stop of about 40 s (20 to 60 s) happens every 300 capsules (1,200 s of running), and a box change takes 10 s every tenth capsule (every 40 s of running). In the 3D cycle the box change appears only for the capsule that fills a box.",
+      "refs": [
+        "/simulation/phases/1",
+        "/simulation/scrapRate",
+        "/simulation/breakdowns/0",
+        "/simulation/breakdowns/1",
+        "/process/outcomes"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-standalone",
+      "text": "Alone, a new sealed capsule is always ready at the input. About 1 in 100 fails the camera check at random.",
+      "refs": [
+        "/connections/standAlone"
+      ],
+      "confirmed": true
+    }
+  ]
+}

@@ -35,6 +35,7 @@ import { analystPrompt, analystReport, analystTurn, checkScenario, overviewOf, s
 import { applyOverrides, idealCycle, plannedSeconds, TARGET_SHARE } from '../sim/params.mjs';
 import { runExperiment, runModel } from '../sim/python.mjs';
 import { mockAnalystCall, mockSets } from './mock.mjs';
+import { gunzipSync } from 'node:zlib';
 import { REPO, sandboxCall } from './sandbox.mjs';
 
 /** Shifts an overview or a what-if runs (the analyst's plan chooses its own). */
@@ -574,6 +575,11 @@ export class Simulation {
     const file = path.join(folderOf(this.build), 'logs', `r${record.rev}-${id}-shift2-seed${s}.json`);
     const about = { id, name, playable: playable(set), set };
     if (existsSync(file)) return { scenario: about, seed: s, ...JSON.parse(readFileSync(file, 'utf8')) };
+    const snapshot = this.build.build.sim.snapshot;
+    if (snapshot && record.rev === 0) {
+      const cached = path.join(REPO, 'agent/mock/snapshots', snapshot, 'logs', path.basename(file) + '.gz');
+      if (existsSync(cached)) return { scenario: about, seed: s, ...JSON.parse(gunzipSync(readFileSync(cached))) };
+    }
     const params = applyOverrides(paramsOf(this.build), set);
     const { log, timeline, error } = await runModel({ modelPath: modelFile(this.build), params, seed: s, scenario: id, options: { shift: true }, timeline: true, mode: modeOf(this.build) });
     if (error) throw new Error(`The shift didn't run: ${error}`);

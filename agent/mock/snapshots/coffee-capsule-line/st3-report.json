@@ -1,0 +1,1065 @@
+{
+  "station": "coffee-capsule-line-sonnet-st3",
+  "address": "http://127.0.0.1:63477/?station=coffee-capsule-line-sonnet-st3&t=5&cam=iso&env=studio&seed=1&simlog=off&clean=1",
+  "env": "studio",
+  "size": "1280x720",
+  "passed": true,
+  "screenshots": [
+    {
+      "time": 5,
+      "cam": "iso",
+      "file": "agent/mock/builder/coffee-capsule-line/st3/t5-iso.png"
+    },
+    {
+      "time": 5,
+      "cam": "front",
+      "file": "agent/mock/builder/coffee-capsule-line/st3/t5-front.png"
+    },
+    {
+      "time": 20,
+      "cam": "iso",
+      "file": "agent/mock/builder/coffee-capsule-line/st3/t20-iso.png"
+    },
+    {
+      "time": 20,
+      "cam": "front",
+      "file": "agent/mock/builder/coffee-capsule-line/st3/t20-front.png"
+    }
+  ],
+  "consoleErrors": [],
+  "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+  "time": 60,
+  "triangles": 39856,
+  "meshes": 284,
+  "problems": [],
+  "warnings": [],
+  "steps": [
+    "Ready",
+    "Carrier 1 moving under the camera",
+    "Camera check · seal and label",
+    "Gripper clearing up",
+    "Moving to Capsule",
+    "Descending to Capsule",
+    "Gripping Capsule",
+    "Lifting Capsule",
+    "Transferring Capsule",
+    "Placing Capsule",
+    "Releasing Capsule",
+    "Gantry rising home",
+    "Gantry rising home · box indexing",
+    "Empty carrier leaving",
+    "Carrier 2 moving under the camera",
+    "Carrier 3 moving under the camera",
+    "Carrier 4 moving under the camera",
+    "Carrier 5 moving under the camera",
+    "Carrier 6 moving under the camera",
+    "Carrier 7 moving under the camera",
+    "Pusher sending capsule down reject chute",
+    "Carrier 8 moving under the camera",
+    "Carrier 9 moving under the camera",
+    "Carrier 10 moving under the camera",
+    "Carrier 11 moving under the camera",
+    "Closing full box and fetching a new one",
+    "Carrier 12 moving under the camera",
+    "Carrier 13 moving under the camera"
+  ],
+  "transitions": [
+    {
+      "time": 0,
+      "state": "IDLE",
+      "step": "Ready"
+    },
+    {
+      "time": 0.03,
+      "state": "INFEED",
+      "step": "Carrier 1 moving under the camera"
+    },
+    {
+      "time": 0.53,
+      "state": "INSPECTING",
+      "step": "Camera check · seal and label"
+    },
+    {
+      "time": 1.53,
+      "state": "PACKING",
+      "step": "Gripper clearing up"
+    },
+    {
+      "time": 1.73,
+      "state": "PACKING",
+      "step": "Moving to Capsule"
+    },
+    {
+      "time": 2.03,
+      "state": "PACKING",
+      "step": "Descending to Capsule"
+    },
+    {
+      "time": 2.17,
+      "state": "PACKING",
+      "step": "Gripping Capsule"
+    },
+    {
+      "time": 2.27,
+      "state": "PACKING",
+      "step": "Lifting Capsule"
+    },
+    {
+      "time": 2.43,
+      "state": "PACKING",
+      "step": "Transferring Capsule"
+    },
+    {
+      "time": 2.93,
+      "state": "PACKING",
+      "step": "Placing Capsule"
+    },
+    {
+      "time": 3.03,
+      "state": "PACKING",
+      "step": "Releasing Capsule"
+    },
+    {
+      "time": 3.13,
+      "state": "PACKING",
+      "step": "Gantry rising home"
+    },
+    {
+      "time": 3.27,
+      "state": "PACKING",
+      "step": "Gantry rising home · box indexing"
+    },
+    {
+      "time": 3.53,
+      "state": "OUTPUT",
+      "step": "Empty carrier leaving"
+    },
+    {
+      "time": 4.03,
+      "state": "INFEED",
+      "step": "Carrier 2 moving under the camera"
+    },
+    {
+      "time": 4.53,
+      "state": "INSPECTING",
+      "step": "Camera check · seal and label"
+    },
+    {
+      "time": 5.53,
+      "state": "PACKING",
+      "step": "Gripper clearing up"
+    },
+    {
+      "time": 5.73,
+      "state": "PACKING",
+      "step": "Moving to Capsule"
+    },
+    {
+      "time": 6.03,
+      "state": "PACKING",
+      "step": "Descending to Capsule"
+    },
+    {
+      "time": 6.17,
+      "state": "PACKING",
+      "step": "Gripping Capsule"
+    },
+    {
+      "time": 6.27,
+      "state": "PACKING",
+      "step": "Lifting Capsule"
+    },
+    {
+      "time": 6.43,
+      "state": "PACKING",
+      "step": "Transferring Capsule"
+    },
+    {
+      "time": 6.93,
+      "state": "PACKING",
+      "step": "Placing Capsule"
+    },
+    {
+      "time": 7.03,
+      "state": "PACKING",
+      "step": "Releasing Capsule"
+    },
+    {
+      "time": 7.13,
+      "state": "PACKING",
+      "step": "Gantry rising home"
+    },
+    {
+      "time": 7.27,
+      "state": "PACKING",
+      "step": "Gantry rising home · box indexing"
+    },
+    {
+      "time": 7.53,
+      "state": "OUTPUT",
+      "step": "Empty carrier leaving"
+    },
+    {
+      "time": 8.03,
+      "state": "INFEED",
+      "step": "Carrier 3 moving under the camera"
+    },
+    {
+      "time": 8.53,
+      "state": "INSPECTING",
+      "step": "Camera check · seal and label"
+    },
+    {
+      "time": 9.53,
+      "state": "PACKING",
+      "step": "Gripper clearing up"
+    },
+    {
+      "time": 9.73,
+      "state": "PACKING",
+      "step": "Moving to Capsule"
+    },
+    {
+      "time": 10.03,
+      "state": "PACKING",
+      "step": "Descending to Capsule"
+    },
+    {
+      "time": 10.17,
+      "state": "PACKING",
+      "step": "Gripping Capsule"
+    },
+    {
+      "time": 10.27,
+      "state": "PACKING",
+      "step": "Lifting Capsule"
+    },
+    {
+      "time": 10.43,
+      "state": "PACKING",
+      "step": "Transferring Capsule"
+    },
+    {
+      "time": 10.93,
+      "state": "PACKING",
+      "step": "Placing Capsule"
+    },
+    {
+      "time": 11.03,
+      "state": "PACKING",
+      "step": "Releasing Capsule"
+    },
+    {
+      "time": 11.13,
+      "state": "PACKING",
+      "step": "Gantry rising home"
+    },
+    {
+      "time": 11.27,
+      "state": "PACKING",
+      "step": "Gantry rising home · box indexing"
+    },
+    {
+      "time": 11.53,
+      "state": "OUTPUT",
+      "step": "Empty carrier leaving"
+    },
+    {
+      "time": 12.03,
+      "state": "INFEED",
+      "step": "Carrier 4 moving under the camera"
+    },
+    {
+      "time": 12.53,
+      "state": "INSPECTING",
+      "step": "Camera check · seal and label"
+    },
+    {
+      "time": 13.53,
+      "state": "PACKING",
+      "step": "Gripper clearing up"
+    },
+    {
+      "time": 13.73,
+      "state": "PACKING",
+      "step": "Moving to Capsule"
+    },
+    {
+      "time": 14.03,
+      "state": "PACKING",
+      "step": "Descending to Capsule"
+    },
+    {
+      "time": 14.17,
+      "state": "PACKING",
+      "step": "Gripping Capsule"
+    },
+    {
+      "time": 14.27,
+      "state": "PACKING",
+      "step": "Lifting Capsule"
+    },
+    {
+      "time": 14.43,
+      "state": "PACKING",
+      "step": "Transferring Capsule"
+    },
+    {
+      "time": 14.93,
+      "state": "PACKING",
+      "step": "Placing Capsule"
+    },
+    {
+      "time": 15.03,
+      "state": "PACKING",
+      "step": "Releasing Capsule"
+    },
+    {
+      "time": 15.13,
+      "state": "PACKING",
+      "step": "Gantry rising home"
+    },
+    {
+      "time": 15.27,
+      "state": "PACKING",
+      "step": "Gantry rising home · box indexing"
+    },
+    {
+      "time": 15.53,
+      "state": "OUTPUT",
+      "step": "Empty carrier leaving"
+    },
+    {
+      "time": 16.03,
+      "state": "INFEED",
+      "step": "Carrier 5 moving under the camera"
+    },
+    {
+      "time": 16.53,
+      "state": "INSPECTING",
+      "step": "Camera check · seal and label"
+    },
+    {
+      "time": 17.53,
+      "state": "PACKING",
+      "step": "Gripper clearing up"
+    },
+    {
+      "time": 17.73,
+      "state": "PACKING",
+      "step": "Moving to Capsule"
+    },
+    {
+      "time": 18.03,
+      "state": "PACKING",
+      "step": "Descending to Capsule"
+    },
+    {
+      "time": 18.17,
+      "state": "PACKING",
+      "step": "Gripping Capsule"
+    },
+    {
+      "time": 18.27,
+      "state": "PACKING",
+      "step": "Lifting Capsule"
+    },
+    {
+      "time": 18.43,
+      "state": "PACKING",
+      "step": "Transferring Capsule"
+    },
+    {
+      "time": 18.93,
+      "state": "PACKING",
+      "step": "Placing Capsule"
+    },
+    {
+      "time": 19.03,
+      "state": "PACKING",
+      "step": "Releasing Capsule"
+    },
+    {
+      "time": 19.13,
+      "state": "PACKING",
+      "step": "Gantry rising home"
+    },
+    {
+      "time": 19.27,
+      "state": "PACKING",
+      "step": "Gantry rising home · box indexing"
+    },
+    {
+      "time": 19.53,
+      "state": "OUTPUT",
+      "step": "Empty carrier leaving"
+    },
+    {
+      "time": 20.03,
+      "state": "INFEED",
+      "step": "Carrier 6 moving under the camera"
+    },
+    {
+      "time": 20.53,
+      "state": "INSPECTING",
+      "step": "Camera check · seal and label"
+    },
+    {
+      "time": 21.53,
+      "state": "PACKING",
+      "step": "Gripper clearing up"
+    },
+    {
+      "time": 21.73,
+      "state": "PACKING",
+      "step": "Moving to Capsule"
+    },
+    {
+      "time": 22.03,
+      "state": "PACKING",
+      "step": "Descending to Capsule"
+    },
+    {
+      "time": 22.17,
+      "state": "PACKING",
+      "step": "Gripping Capsule"
+    },
+    {
+      "time": 22.27,
+      "state": "PACKING",
+      "step": "Lifting Capsule"
+    },
+    {
+      "time": 22.43,
+      "state": "PACKING",
+      "step": "Transferring Capsule"
+    },
+    {
+      "time": 22.93,
+      "state": "PACKING",
+      "step": "Placing Capsule"
+    },
+    {
+      "time": 23.03,
+      "state": "PACKING",
+      "step": "Releasing Capsule"
+    },
+    {
+      "time": 23.13,
+      "state": "PACKING",
+      "step": "Gantry rising home"
+    },
+    {
+      "time": 23.27,
+      "state": "PACKING",
+      "step": "Gantry rising home · box indexing"
+    },
+    {
+      "time": 23.53,
+      "state": "OUTPUT",
+      "step": "Empty carrier leaving"
+    },
+    {
+      "time": 24.03,
+      "state": "INFEED",
+      "step": "Carrier 7 moving under the camera"
+    },
+    {
+      "time": 24.53,
+      "state": "INSPECTING",
+      "step": "Camera check · seal and label"
+    },
+    {
+      "time": 25.53,
+      "state": "REJECTING",
+      "step": "Gripper clearing up"
+    },
+    {
+      "time": 25.73,
+      "state": "REJECTING",
+      "step": "Moving to Capsule"
+    },
+    {
+      "time": 26.03,
+      "state": "REJECTING",
+      "step": "Descending to Capsule"
+    },
+    {
+      "time": 26.17,
+      "state": "REJECTING",
+      "step": "Gripping Capsule"
+    },
+    {
+      "time": 26.27,
+      "state": "REJECTING",
+      "step": "Lifting Capsule"
+    },
+    {
+      "time": 26.43,
+      "state": "REJECTING",
+      "step": "Transferring Capsule"
+    },
+    {
+      "time": 26.93,
+      "state": "REJECTING",
+      "step": "Placing Capsule"
+    },
+    {
+      "time": 27.03,
+      "state": "REJECTING",
+      "step": "Releasing Capsule"
+    },
+    {
+      "time": 27.13,
+      "state": "REJECTING",
+      "step": "Gantry rising home"
+    },
+    {
+      "time": 27.27,
+      "state": "PACKING",
+      "step": "Gantry rising home · box indexing"
+    },
+    {
+      "time": 27.53,
+      "state": "REJECTING",
+      "step": "Pusher sending capsule down reject chute"
+    },
+    {
+      "time": 28.13,
+      "state": "OUTPUT",
+      "step": "Empty carrier leaving"
+    },
+    {
+      "time": 28.63,
+      "state": "INFEED",
+      "step": "Carrier 8 moving under the camera"
+    },
+    {
+      "time": 29.13,
+      "state": "INSPECTING",
+      "step": "Camera check · seal and label"
+    },
+    {
+      "time": 30.13,
+      "state": "PACKING",
+      "step": "Gripper clearing up"
+    },
+    {
+      "time": 30.33,
+      "state": "PACKING",
+      "step": "Moving to Capsule"
+    },
+    {
+      "time": 30.63,
+      "state": "PACKING",
+      "step": "Descending to Capsule"
+    },
+    {
+      "time": 30.77,
+      "state": "PACKING",
+      "step": "Gripping Capsule"
+    },
+    {
+      "time": 30.87,
+      "state": "PACKING",
+      "step": "Lifting Capsule"
+    },
+    {
+      "time": 31.03,
+      "state": "PACKING",
+      "step": "Transferring Capsule"
+    },
+    {
+      "time": 31.53,
+      "state": "PACKING",
+      "step": "Placing Capsule"
+    },
+    {
+      "time": 31.63,
+      "state": "PACKING",
+      "step": "Releasing Capsule"
+    },
+    {
+      "time": 31.73,
+      "state": "PACKING",
+      "step": "Gantry rising home"
+    },
+    {
+      "time": 31.87,
+      "state": "PACKING",
+      "step": "Gantry rising home · box indexing"
+    },
+    {
+      "time": 32.13,
+      "state": "OUTPUT",
+      "step": "Empty carrier leaving"
+    },
+    {
+      "time": 32.63,
+      "state": "INFEED",
+      "step": "Carrier 9 moving under the camera"
+    },
+    {
+      "time": 33.13,
+      "state": "INSPECTING",
+      "step": "Camera check · seal and label"
+    },
+    {
+      "time": 34.13,
+      "state": "PACKING",
+      "step": "Gripper clearing up"
+    },
+    {
+      "time": 34.33,
+      "state": "PACKING",
+      "step": "Moving to Capsule"
+    },
+    {
+      "time": 34.63,
+      "state": "PACKING",
+      "step": "Descending to Capsule"
+    },
+    {
+      "time": 34.77,
+      "state": "PACKING",
+      "step": "Gripping Capsule"
+    },
+    {
+      "time": 34.87,
+      "state": "PACKING",
+      "step": "Lifting Capsule"
+    },
+    {
+      "time": 35.03,
+      "state": "PACKING",
+      "step": "Transferring Capsule"
+    },
+    {
+      "time": 35.53,
+      "state": "PACKING",
+      "step": "Placing Capsule"
+    },
+    {
+      "time": 35.63,
+      "state": "PACKING",
+      "step": "Releasing Capsule"
+    },
+    {
+      "time": 35.73,
+      "state": "PACKING",
+      "step": "Gantry rising home"
+    },
+    {
+      "time": 35.87,
+      "state": "PACKING",
+      "step": "Gantry rising home · box indexing"
+    },
+    {
+      "time": 36.13,
+      "state": "OUTPUT",
+      "step": "Empty carrier leaving"
+    },
+    {
+      "time": 36.63,
+      "state": "INFEED",
+      "step": "Carrier 10 moving under the camera"
+    },
+    {
+      "time": 37.13,
+      "state": "INSPECTING",
+      "step": "Camera check · seal and label"
+    },
+    {
+      "time": 38.13,
+      "state": "PACKING",
+      "step": "Gripper clearing up"
+    },
+    {
+      "time": 38.33,
+      "state": "PACKING",
+      "step": "Moving to Capsule"
+    },
+    {
+      "time": 38.63,
+      "state": "PACKING",
+      "step": "Descending to Capsule"
+    },
+    {
+      "time": 38.77,
+      "state": "PACKING",
+      "step": "Gripping Capsule"
+    },
+    {
+      "time": 38.87,
+      "state": "PACKING",
+      "step": "Lifting Capsule"
+    },
+    {
+      "time": 39.03,
+      "state": "PACKING",
+      "step": "Transferring Capsule"
+    },
+    {
+      "time": 39.53,
+      "state": "PACKING",
+      "step": "Placing Capsule"
+    },
+    {
+      "time": 39.63,
+      "state": "PACKING",
+      "step": "Releasing Capsule"
+    },
+    {
+      "time": 39.73,
+      "state": "PACKING",
+      "step": "Gantry rising home"
+    },
+    {
+      "time": 39.87,
+      "state": "PACKING",
+      "step": "Gantry rising home · box indexing"
+    },
+    {
+      "time": 40.13,
+      "state": "OUTPUT",
+      "step": "Empty carrier leaving"
+    },
+    {
+      "time": 40.63,
+      "state": "INFEED",
+      "step": "Carrier 11 moving under the camera"
+    },
+    {
+      "time": 41.13,
+      "state": "INSPECTING",
+      "step": "Camera check · seal and label"
+    },
+    {
+      "time": 42.13,
+      "state": "PACKING",
+      "step": "Gripper clearing up"
+    },
+    {
+      "time": 42.33,
+      "state": "PACKING",
+      "step": "Moving to Capsule"
+    },
+    {
+      "time": 42.63,
+      "state": "PACKING",
+      "step": "Descending to Capsule"
+    },
+    {
+      "time": 42.77,
+      "state": "PACKING",
+      "step": "Gripping Capsule"
+    },
+    {
+      "time": 42.87,
+      "state": "PACKING",
+      "step": "Lifting Capsule"
+    },
+    {
+      "time": 43.03,
+      "state": "PACKING",
+      "step": "Transferring Capsule"
+    },
+    {
+      "time": 43.53,
+      "state": "PACKING",
+      "step": "Placing Capsule"
+    },
+    {
+      "time": 43.63,
+      "state": "PACKING",
+      "step": "Releasing Capsule"
+    },
+    {
+      "time": 43.73,
+      "state": "PACKING",
+      "step": "Gantry rising home"
+    },
+    {
+      "time": 43.87,
+      "state": "PACKING",
+      "step": "Gantry rising home · box indexing"
+    },
+    {
+      "time": 44.13,
+      "state": "OUTPUT",
+      "step": "Empty carrier leaving"
+    },
+    {
+      "time": 44.63,
+      "state": "BOX_CHANGE",
+      "step": "Closing full box and fetching a new one"
+    },
+    {
+      "time": 54.63,
+      "state": "INFEED",
+      "step": "Carrier 12 moving under the camera"
+    },
+    {
+      "time": 55.13,
+      "state": "INSPECTING",
+      "step": "Camera check · seal and label"
+    },
+    {
+      "time": 56.13,
+      "state": "PACKING",
+      "step": "Gripper clearing up"
+    },
+    {
+      "time": 56.33,
+      "state": "PACKING",
+      "step": "Moving to Capsule"
+    },
+    {
+      "time": 56.63,
+      "state": "PACKING",
+      "step": "Descending to Capsule"
+    },
+    {
+      "time": 56.77,
+      "state": "PACKING",
+      "step": "Gripping Capsule"
+    },
+    {
+      "time": 56.87,
+      "state": "PACKING",
+      "step": "Lifting Capsule"
+    },
+    {
+      "time": 57.03,
+      "state": "PACKING",
+      "step": "Transferring Capsule"
+    },
+    {
+      "time": 57.53,
+      "state": "PACKING",
+      "step": "Placing Capsule"
+    },
+    {
+      "time": 57.63,
+      "state": "PACKING",
+      "step": "Releasing Capsule"
+    },
+    {
+      "time": 57.73,
+      "state": "PACKING",
+      "step": "Gantry rising home"
+    },
+    {
+      "time": 57.87,
+      "state": "PACKING",
+      "step": "Gantry rising home · box indexing"
+    },
+    {
+      "time": 58.13,
+      "state": "OUTPUT",
+      "step": "Empty carrier leaving"
+    },
+    {
+      "time": 58.63,
+      "state": "INFEED",
+      "step": "Carrier 13 moving under the camera"
+    },
+    {
+      "time": 59.13,
+      "state": "INSPECTING",
+      "step": "Camera check · seal and label"
+    }
+  ],
+  "status": {
+    "state": "INSPECTING",
+    "step": "Camera check · seal and label",
+    "unit": 13,
+    "conveyor": "STOPPED",
+    "camera": "—",
+    "checked": 0,
+    "robot": "HOME",
+    "gripper": "OPEN",
+    "accepted": 11,
+    "rejects": 1,
+    "boxFill": 1,
+    "boxSize": 10,
+    "boxes": 1,
+    "faults": 0,
+    "completed": 12,
+    "cycles": 12,
+    "speed": 1
+  },
+  "fields": [
+    [
+      "Process State",
+      "INSPECTING"
+    ],
+    [
+      "Current Step",
+      "Camera check · seal and label"
+    ],
+    [
+      "Unit",
+      "13"
+    ],
+    [
+      "Camera Result",
+      "—"
+    ],
+    [
+      "Accepted Capsules",
+      "11"
+    ],
+    [
+      "Rejected Capsules",
+      "1"
+    ],
+    [
+      "Capsules in Box",
+      "1 / 10"
+    ],
+    [
+      "Boxes Packed",
+      "1"
+    ],
+    [
+      "Fault Stops",
+      "0"
+    ],
+    [
+      "Units Completed",
+      "12"
+    ],
+    [
+      "Machine Cycles",
+      "12"
+    ]
+  ],
+  "spec": {
+    "file": "src/station/generated/coffee-capsule-line-sonnet/st3/spec.json",
+    "status": "approved",
+    "revision": 1,
+    "validation": {
+      "valid": true,
+      "errors": [],
+      "warnings": []
+    },
+    "results": [
+      {
+        "id": "AC-unit-interval",
+        "text": "A carrier leaves every 4.0 s ±10%.",
+        "checkedBy": "code",
+        "result": "pass",
+        "detail": "4.00 s, 4.00 s between units (target 4 s ±10%)",
+        "measured": [
+          4,
+          4
+        ]
+      },
+      {
+        "id": "AC-work-time",
+        "text": "Camera check plus pick-and-place and gantry return take 3.0 s ±10% per capsule.",
+        "checkedBy": "code",
+        "result": "pass",
+        "detail": "3.00 s, 3.00 s per unit in INSPECTING, PACKING (target 3 s ±10%)",
+        "measured": [
+          3,
+          3
+        ]
+      },
+      {
+        "id": "AC-order",
+        "text": "The camera check comes before the capsule is placed.",
+        "checkedBy": "code",
+        "result": "pass",
+        "detail": "2 steps in order, in 2 unit(s)"
+      },
+      {
+        "id": "AC-checked",
+        "text": "Every capsule is checked by the camera once.",
+        "checkedBy": "code",
+        "result": "pass",
+        "detail": "'checked' reached 1 in 2 unit(s)"
+      },
+      {
+        "id": "AC-camera-result",
+        "text": "The camera result PASS is shown for accepted capsules.",
+        "checkedBy": "code",
+        "result": "pass",
+        "detail": "'camera' reached PASS in 2 unit(s)"
+      },
+      {
+        "id": "AC-states",
+        "text": "The station shows each of its working states.",
+        "checkedBy": "code",
+        "result": "pass",
+        "detail": "all 4 shown"
+      },
+      {
+        "id": "AC-automatic",
+        "text": "The automatic checks pass: every object named, nothing below the floor or outside the footprint, no invalid positions, robots within reach.",
+        "checkedBy": "code",
+        "result": "pass",
+        "detail": "no problems found"
+      },
+      {
+        "id": "AC-names",
+        "text": "Every machine, tool, product, carrier and part in this spec is an object of the same name in the scene.",
+        "checkedBy": "code",
+        "result": "pass",
+        "detail": "every equipment, tool, product, carrier, container and part id names an object"
+      },
+      {
+        "id": "AC-budget",
+        "text": "At most 60,000 triangles and 600 meshes at the busiest moment.",
+        "checkedBy": "code",
+        "result": "pass",
+        "detail": "32512 triangles, 212 meshes (limit 60000, 600)"
+      },
+      {
+        "id": "AC-look-capsule",
+        "text": "The capsule is a silver aluminium cup with a silver foil lid and a dark brown label band with white text.",
+        "checkedBy": "reviewer",
+        "result": "notChecked",
+        "detail": "for the visual reviewer"
+      },
+      {
+        "id": "AC-look-camera",
+        "text": "A camera on a post, with a glowing white ring light round its lens, looks down at the capsule from the operator side.",
+        "checkedBy": "reviewer",
+        "result": "notChecked",
+        "detail": "for the visual reviewer"
+      },
+      {
+        "id": "AC-box-ten",
+        "text": "Capsules land in separate slots of the box, in a 2 × 5 layout (5 per row, 2 rows), none overlapping or standing outside the box, and the box closes after the tenth.",
+        "checkedBy": "reviewer",
+        "result": "notChecked",
+        "detail": "for the visual reviewer"
+      },
+      {
+        "id": "AC-reject-lane",
+        "text": "The reject lane is visible: a pusher beside an inlet pad, a sloping chute and a bin at the back-right.",
+        "checkedBy": "reviewer",
+        "result": "notChecked",
+        "detail": "for the visual reviewer"
+      },
+      {
+        "id": "AC-camera-monitor",
+        "text": "The status monitor shows the camera result in large letters right after the check.",
+        "checkedBy": "reviewer",
+        "result": "notChecked",
+        "detail": "for the visual reviewer"
+      },
+      {
+        "id": "AC-no-clipping",
+        "text": "The gripper's fingers go down inside the box without touching its walls or the other capsules, and nothing passes through the camera or pusher.",
+        "checkedBy": "reviewer",
+        "result": "notChecked",
+        "detail": "for the visual reviewer"
+      }
+    ]
+  },
+  "imports": [],
+  "seconds": 14.9
+}

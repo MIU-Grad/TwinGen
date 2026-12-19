@@ -1,0 +1,167 @@
+{
+  "ok": true,
+  "problems": [],
+  "warnings": [],
+  "runs": {
+    "seed A": {
+      "finished": true,
+      "makespan": 624.4839,
+      "exited": 100,
+      "rejected": 0,
+      "throughputPerHour": 576.476,
+      "steadyPerHour": 712.5515,
+      "bottleneck": "belt-1"
+    },
+    "seed A again": {
+      "finished": true,
+      "makespan": 624.4839,
+      "exited": 100,
+      "rejected": 0,
+      "throughputPerHour": 576.476,
+      "steadyPerHour": 712.5515,
+      "bottleneck": "belt-1"
+    },
+    "seed B": {
+      "finished": true,
+      "makespan": 648.6054,
+      "exited": 100,
+      "rejected": 0,
+      "throughputPerHour": 555.037,
+      "steadyPerHour": 679.9893,
+      "bottleneck": "coffee-capsule-line-seal"
+    },
+    "nominal": {
+      "finished": true,
+      "makespan": 610,
+      "exited": 100,
+      "rejected": 0,
+      "throughputPerHour": 590.1639,
+      "steadyPerHour": 733.3333,
+      "bottleneck": "belt-1"
+    },
+    "shift": {
+      "finished": true,
+      "makespan": 28800,
+      "exited": 4897,
+      "rejected": 45,
+      "throughputPerHour": 612.125,
+      "steadyPerHour": 614.7354,
+      "bottleneck": "belt-1"
+    }
+  },
+  "conformance": [
+    {
+      "measure": "makespan (s)",
+      "simpy": 610,
+      "twin": 614.5,
+      "difference": 4.5,
+      "allowed": 12.2,
+      "ok": true
+    },
+    {
+      "measure": "units out",
+      "simpy": 100,
+      "twin": 100,
+      "difference": 0,
+      "allowed": 0,
+      "ok": true
+    },
+    {
+      "measure": "ST1 Capsule filling: first unit taken (s)",
+      "simpy": 0,
+      "twin": 0,
+      "difference": 0,
+      "allowed": 0.6,
+      "ok": true
+    },
+    {
+      "measure": "ST1 Capsule filling: intake (s, mean)",
+      "simpy": 0.9,
+      "twin": 0.9,
+      "difference": 0,
+      "allowed": 0.6,
+      "ok": true
+    },
+    {
+      "measure": "ST1 Capsule filling: work (s, mean)",
+      "simpy": 2.2,
+      "twin": 2.2,
+      "difference": 0,
+      "allowed": 0.6,
+      "ok": true
+    },
+    {
+      "measure": "ST1 Capsule filling: output (s, mean)",
+      "simpy": 0.9,
+      "twin": 0.452,
+      "difference": -0.448,
+      "allowed": 0.6,
+      "ok": true
+    },
+    {
+      "measure": "ST2 Foil lid sealing: first unit taken (s)",
+      "simpy": 59,
+      "twin": 59,
+      "difference": 0,
+      "allowed": 1.18,
+      "ok": true
+    },
+    {
+      "measure": "ST2 Foil lid sealing: intake (s, mean)",
+      "simpy": 0.4,
+      "twin": 0.4,
+      "difference": 0,
+      "allowed": 0.6,
+      "ok": true
+    },
+    {
+      "measure": "ST2 Foil lid sealing: work (s, mean)",
+      "simpy": 3.1,
+      "twin": 3.1,
+      "difference": 0,
+      "allowed": 0.6,
+      "ok": true
+    },
+    {
+      "measure": "ST2 Foil lid sealing: output (s, mean)",
+      "simpy": 0.5,
+      "twin": 0.125,
+      "difference": -0.375,
+      "allowed": 0.6,
+      "ok": true
+    },
+    {
+      "measure": "ST3 Inspection and boxing: first unit taken (s)",
+      "simpy": 120,
+      "twin": 120,
+      "difference": 0,
+      "allowed": 2.4,
+      "ok": true
+    },
+    {
+      "measure": "ST3 Inspection and boxing: intake (s, mean)",
+      "simpy": 0.5,
+      "twin": 0.5,
+      "difference": 0,
+      "allowed": 0.6,
+      "ok": true
+    },
+    {
+      "measure": "ST3 Inspection and boxing: work (s, mean)",
+      "simpy": 3,
+      "twin": 3,
+      "difference": 0,
+      "allowed": 0.6,
+      "ok": true
+    },
+    {
+      "measure": "ST3 Inspection and boxing: output (s, mean)",
+      "simpy": 0.5,
+      "twin": 0.5,
+      "difference": 0,
+      "allowed": 0.6,
+      "ok": true
+    }
+  ],
+  "round": 0
+}

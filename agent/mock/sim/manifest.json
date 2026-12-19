@@ -21,6 +21,16 @@
       "madeBy": "team",
       "rounds": 2,
       "file": "agent/mock/sim/toy-car-one-fix.json"
+    },
+    {
+      "id": "coffee-capsule-line",
+      "kind": "line",
+      "name": "Coffee capsule line, 3 stations",
+      "line": "coffee-capsule-line-sonnet",
+      "scenario": "coffee-capsule-line",
+      "madeBy": "recorded",
+      "rounds": 1,
+      "file": "agent/mock/sim/coffee-capsule-line.json"
     }
   ],
   "analyst": [

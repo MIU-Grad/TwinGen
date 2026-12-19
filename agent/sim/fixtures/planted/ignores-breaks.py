@@ -6,6 +6,9 @@ class NoBreaks(Station):
     """Takes and starts the next unit whenever its machine is free, break or not."""
 
     def run(self):
+        # Station.serve also checks the calendar after repairs. This fixture
+        # deliberately ignores breaks at both intake and the start of work.
+        self.calendar = None
         while True:
             request = self.machine.request()
             yield request

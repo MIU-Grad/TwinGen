@@ -317,7 +317,10 @@ describe('Mock for the whole crew', () => {
 
   it('offers one scenario per saved conversation, saying which roles replay another one', () => {
     const scenarios = mockScenarios(full());
-    expect(scenarios.map((x) => x.id)).toEqual(['bearing-press', 'toy-car-line']);
+    expect(scenarios.map((x) => x.id)).toEqual(['bearing-press', 'toy-car-line', 'coffee-capsule-line']);
+    const coffee = mockAllCrew(full(), 'coffee-capsule-line');
+    expect(Object.keys(coffee.roles).filter((id) => coffee.roles[id].runsOn === 'subscription').sort()).toEqual(['analyst', 'partEditor']);
+    expect(mockProblems(full(coffee))).toEqual([]);
     const bearing = scenarios.find((x) => x.id === 'bearing-press');
     expect(bearing.own).toEqual(['clarifier', 'specWriter', 'builder']);
     expect(bearing.other.map((o) => o.role)).toEqual(['fixer', 'reviewer']);

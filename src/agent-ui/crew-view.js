@@ -43,7 +43,7 @@ export async function renderCrew(root, { refreshSpend, setNav = () => {} }) {
   const members = crewMembers(data.roles);
   const memberById = Object.fromEntries(members.map((m) => [m.id, m]));
   const presetTiles = [...data.presets,
-    { id: 'mock', name: 'Mock', detail: 'Every agent replays the same saved run: free, no Claude call (D18).' },
+    { id: 'mock', name: 'Mock', detail: 'Replay a saved build. The coffee line keeps the Analyst and Part Editor live on your subscription.' },
     { id: 'custom', name: 'Custom', detail: 'Pick where each role runs, its model and effort below.' }];
   /** The tile that is on: Mock when every agent replays, Custom when only some do. */
   const currentTile = () => ({ mock: 'mock', mixed: 'custom' }[mockMode(data).mode] ?? data.preset);
@@ -67,8 +67,24 @@ export async function renderCrew(root, { refreshSpend, setNav = () => {} }) {
   }
 
   const setRole = (id, patch) => save(withRole(data.crew, id, patch));
-  /** Every agent on Mock, all replaying the saved run of one station. */
-  const useMock = (scenarioId) => save(mockAllCrew(data, scenarioId), `Every agent on Mock: “${scenarioName(scenarioId)}”`);
+  const useMock = (scenarioId) => save(mockAllCrew(data, scenarioId), `Selected “${scenarioName(scenarioId)}”`);
+
+  async function openSnapshot(id) {
+    if (state.opening) return;
+    state.opening = true;
+    try {
+      await state.saving;
+      const build = await api('/builds', { method: 'POST', body: { snapshot: id } });
+      localStorage.setItem('twingen.agent.build', build.id);
+      localStorage.setItem('twingen.agent.reach', '5');
+      localStorage.setItem('twingen.agent.twinTitle', build.title);
+      location.hash = '#/simulation';
+    } catch (error) {
+      toast(error.message, 'error');
+    } finally {
+      state.opening = false;
+    }
+  }
 
   async function choosePreset(id) {
     if (id === currentTile()) return;
@@ -178,15 +194,19 @@ export async function renderCrew(root, { refreshSpend, setNav = () => {} }) {
     const review = mockReviewNote(at);
     return h('div', { class: 'ag-mockbar' },
       h('div', { class: 'ag-mockbar-row' },
-        h('span', { class: 'ag-mockbar-label' }, icon('flask-conical', 14), 'Saved run for every agent'),
+        h('span', { class: 'ag-mockbar-label' }, icon('flask-conical', 14), 'Saved run'),
         h('div', { class: 'ag-mockbar-sets', role: 'radiogroup', 'aria-label': 'Saved run for every agent' },
           scenarios.map((x) => h('button', {
             type: 'button', role: 'radio', 'aria-checked': String(mode === 'mock' && x.id === scenario && !problems.length),
             title: `${x.name}${x.other.length ? `. ${x.other.map((o) => `${o.name} replays “${o.set}”`).join('; ')}` : ''}`,
             onclick: () => useMock(x.id),
-          }, scenarioName(x.id))))),
+          }, scenarioName(x.id)))),
+        at?.quickOpen && !problems.length && h('button', {
+          type: 'button', class: 'ag-btn is-small is-primary', onclick: () => openSnapshot(at.id),
+          title: 'Open a fresh copy with saved results and a live Analyst and Part Editor',
+        }, icon('play', 14), 'Open simulation')),
       // Said plainly: whether this saved run was ever visually reviewed (the Visual reviewer and Fixer).
-      review && mockReviewBanner(review),
+      at?.quickOpen ? h('small', {}, 'Saved checks and 30 shifts. Visual review incomplete. Analyst and Part Editor use your subscription.') : review && mockReviewBanner(review),
       problems.length > 0 && h('div', { class: 'ag-mock-alert', role: 'alert' },
         icon('triangle-alert', 15),
         h('div', {}, h('strong', {}, 'These saved runs don’t go together.'), problems.map((p) => h('p', {}, p.text))),

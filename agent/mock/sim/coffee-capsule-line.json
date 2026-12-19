@@ -1,0 +1,15 @@
+{
+  "line": "coffee-capsule-line-sonnet",
+  "answers": [
+    {
+      "role": "simModeller",
+      "modelFile": "src/station/generated/coffee-capsule-line-sonnet/sim/model.py",
+      "notes": [
+        "The specs describe three stations in a row joined by belts, so I used the plain flow-line wiring from the reference model.",
+        "The box change (10 s every tenth capsule) is modelled by the Station block's breakdown from params (mtbf 40, mttr 10), not by custom batching code.",
+        "Camera rejects at ST3 are handled by the Station block's `scrapRate` of 0.01."
+      ],
+      "ms": 100
+    }
+  ]
+}

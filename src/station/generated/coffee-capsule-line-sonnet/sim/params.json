@@ -1,0 +1,283 @@
+{
+  "format": "twinsim-params",
+  "formatVersion": 1,
+  "line": "coffee-capsule-line-sonnet",
+  "name": "Coffee capsule line",
+  "runSize": 100,
+  "horizon": 8200,
+  "options": {
+    "variability": true,
+    "breakdowns": true,
+    "scrap": true
+  },
+  "operations": {
+    "shift": {
+      "lengthHours": 8,
+      "breaks": [
+        {
+          "name": "Break",
+          "afterHours": 4,
+          "minutes": 30
+        }
+      ]
+    },
+    "shiftsPerWeek": 10,
+    "start": "empty",
+    "warmupHours": 1,
+    "target": {
+      "perShift": 5737,
+      "assumed": true
+    },
+    "assumed": true
+  },
+  "economics": {
+    "currency": "EUR",
+    "marginPerUnit": 5,
+    "scrapCostPerUnit": 2,
+    "downtimeCostPerHour": 200,
+    "investments": [
+      {
+        "id": "second-st1",
+        "name": "Second ST1 Capsule filling machine",
+        "price": 20000,
+        "set": {
+          "/stations/0/resources/filler/capacity": 2
+        }
+      }
+    ],
+    "assumed": true
+  },
+  "product": {
+    "id": "CoffeeCapsule",
+    "stages": [
+      "empty",
+      "filled",
+      "sealed",
+      "packed"
+    ]
+  },
+  "belt": {
+    "speed": 0.1,
+    "pitch": 0.4,
+    "width": 0.18,
+    "height": 0.9
+  },
+  "stations": [
+    {
+      "id": "coffee-capsule-line-fill",
+      "code": "ST1",
+      "name": "Capsule filling",
+      "label": "ST1 Capsule filling",
+      "takes": "empty",
+      "gives": "filled",
+      "resources": {
+        "filler": {
+          "capacity": 1,
+          "equipment": [
+            "FillBelt",
+            "CarrierLocator",
+            "FillingColumn",
+            "FillHead"
+          ]
+        }
+      },
+      "phases": {
+        "intake": {
+          "resource": "filler",
+          "distribution": "fixed",
+          "min": 0.9,
+          "typical": 0.9,
+          "max": 0.9
+        },
+        "work": {
+          "resource": "filler",
+          "distribution": "triangular",
+          "min": 2.2,
+          "typical": 2.2,
+          "max": 2.4
+        },
+        "output": {
+          "resource": "filler",
+          "distribution": "fixed",
+          "min": 0.9,
+          "typical": 0.9,
+          "max": 0.9
+        }
+      },
+      "breakdowns": [
+        {
+          "resource": "filler",
+          "name": "Feed jam or fault stop",
+          "mtbf": 1200,
+          "mttr": 40
+        }
+      ],
+      "scrapRate": 0,
+      "stateToPhase": {
+        "INFEED": "intake",
+        "FILLING": "work",
+        "OUTPUT": "output"
+      }
+    },
+    {
+      "id": "coffee-capsule-line-seal",
+      "code": "ST2",
+      "name": "Foil lid sealing",
+      "label": "ST2 Foil lid sealing",
+      "takes": "filled",
+      "gives": "sealed",
+      "resources": {
+        "cell": {
+          "capacity": 1,
+          "equipment": [
+            "MainBelt",
+            "CarrierStop",
+            "LidMagazine",
+            "LidScara",
+            "SealPressColumn",
+            "SealHeadUnit"
+          ]
+        }
+      },
+      "phases": {
+        "intake": {
+          "resource": "cell",
+          "distribution": "fixed",
+          "min": 0.4,
+          "typical": 0.4,
+          "max": 0.4
+        },
+        "work": {
+          "resource": "cell",
+          "distribution": "triangular",
+          "min": 3.1,
+          "typical": 3.1,
+          "max": 3.5
+        },
+        "output": {
+          "resource": "cell",
+          "distribution": "fixed",
+          "min": 0.5,
+          "typical": 0.5,
+          "max": 0.5
+        }
+      },
+      "breakdowns": [
+        {
+          "resource": "cell",
+          "name": "Fault stop",
+          "mtbf": 1200,
+          "mttr": 40
+        },
+        {
+          "resource": "cell",
+          "name": "Missed lid pick",
+          "mtbf": 1200,
+          "mttr": 8
+        }
+      ],
+      "scrapRate": 0,
+      "stateToPhase": {
+        "INFEED": "intake",
+        "LID_PLACING": "work",
+        "SEALING": "work",
+        "OUTPUT": "output"
+      }
+    },
+    {
+      "id": "coffee-capsule-line-inspect-pack",
+      "code": "ST3",
+      "name": "Inspection and boxing",
+      "label": "ST3 Inspection and boxing",
+      "takes": "sealed",
+      "gives": "packed",
+      "resources": {
+        "cell": {
+          "capacity": 1,
+          "equipment": [
+            "InspectionBelt",
+            "InspectionGantry",
+            "InspectionCamera",
+            "BoxTable"
+          ]
+        }
+      },
+      "phases": {
+        "intake": {
+          "resource": "cell",
+          "distribution": "fixed",
+          "min": 0.5,
+          "typical": 0.5,
+          "max": 0.5
+        },
+        "work": {
+          "resource": "cell",
+          "distribution": "triangular",
+          "min": 3,
+          "typical": 3,
+          "max": 3.4
+        },
+        "output": {
+          "resource": "cell",
+          "distribution": "fixed",
+          "min": 0.5,
+          "typical": 0.5,
+          "max": 0.5
+        }
+      },
+      "breakdowns": [
+        {
+          "resource": "cell",
+          "name": "Fault stop",
+          "mtbf": 1200,
+          "mttr": 40
+        },
+        {
+          "resource": "cell",
+          "name": "Box change",
+          "mtbf": 40,
+          "mttr": 10
+        }
+      ],
+      "scrapRate": 0.01,
+      "stateToPhase": {
+        "INFEED": "intake",
+        "INSPECTING": "work",
+        "PACKING": "work",
+        "REJECTING": "work",
+        "OUTPUT": "output",
+        "BOX_CHANGE": "output"
+      }
+    }
+  ],
+  "belts": [
+    {
+      "id": "belt-1",
+      "from": "coffee-capsule-line-fill",
+      "to": "coffee-capsule-line-seal",
+      "length": 5.5,
+      "capacity": 13,
+      "travelSeconds": 55,
+      "spacingSeconds": 4,
+      "waiting": "Waiting for ST1 Capsule filling"
+    },
+    {
+      "id": "belt-2",
+      "from": "coffee-capsule-line-seal",
+      "to": "coffee-capsule-line-inspect-pack",
+      "length": 5.7,
+      "capacity": 14,
+      "travelSeconds": 57,
+      "spacingSeconds": 4,
+      "waiting": "Waiting for ST2 Foil lid sealing"
+    }
+  ],
+  "sources": {
+    "lineJson": "src/station/generated/coffee-capsule-line-sonnet/line/line.json",
+    "stationSpecs": [
+      "src/station/generated/coffee-capsule-line-sonnet/line/stations/st1.json",
+      "src/station/generated/coffee-capsule-line-sonnet/line/stations/st2.json",
+      "src/station/generated/coffee-capsule-line-sonnet/line/stations/st3.json"
+    ]
+  }
+}

@@ -1,0 +1,164 @@
+{
+  "meta": {
+    "id": "coffee-capsule-line-sonnet",
+    "code": "Line",
+    "name": "Coffee capsule line",
+    "revision": 1,
+    "summary": "Empty aluminium capsules are filled with coffee, sealed with a foil lid, then checked by camera and packed in boxes of ten."
+  },
+  "reviewNote": "**This is a whole production line, not one station:** 3 stations (ST1 → ST2 → ST3), each already reviewed on its own. Judge what happens between and across them: the layout, the belts and the hand-overs from belt to station and back, and contact.\n\n`spec.json` is the line spec: the product and its stages, the stations in order, the layout and the belt. Moments are seconds from the start of the line's run (the first product enters ST1 at 0 s); `Belt 1→2` joins ST1 to ST2. The panel read-out is the whole line's.",
+  "product": {
+    "id": "CoffeeCapsule",
+    "name": "Coffee capsule",
+    "description": "A small silver aluminium capsule, about 40 mm across and 50 mm high, with a pre-printed label. It stands upright in a pocket carrier and leaves filled, sealed with a foil lid and packed in a box of ten.",
+    "size": [
+      0.04,
+      0.05,
+      0.04
+    ],
+    "carrier": {
+      "id": "PocketCarrier",
+      "name": "Pocket carrier",
+      "size": [
+        0.12,
+        0.03,
+        0.12
+      ]
+    },
+    "stages": [
+      {
+        "stage": "empty",
+        "description": "Empty open-top aluminium capsule with its label already printed."
+      },
+      {
+        "stage": "filled",
+        "description": "Open capsule with about 6 g of ground coffee."
+      },
+      {
+        "stage": "sealed",
+        "description": "Capsule closed with a foil lid."
+      },
+      {
+        "stage": "packed",
+        "description": "Sealed, labelled capsule that passed the camera check, packed in a box of ten. Rejected capsules leave the line before boxing."
+      }
+    ],
+    "looks": [
+      "Capsule body: natural silver aluminium.",
+      "Foil lid: silver foil.",
+      "Label: dark brown with white text, printed on the body.",
+      "Boxes: plain white cardboard."
+    ]
+  },
+  "stations": [
+    {
+      "id": "coffee-capsule-line-fill",
+      "code": "ST1",
+      "name": "Capsule filling",
+      "does": "Fills each empty capsule with about 6 g of ground coffee.",
+      "takes": "empty",
+      "gives": "filled"
+    },
+    {
+      "id": "coffee-capsule-line-seal",
+      "code": "ST2",
+      "name": "Foil lid sealing",
+      "does": "Places a foil lid on each filled capsule and heat-seals it.",
+      "takes": "filled",
+      "gives": "sealed"
+    },
+    {
+      "id": "coffee-capsule-line-inspect-pack",
+      "code": "ST3",
+      "name": "Inspection and boxing",
+      "does": "Checks seal and label by camera, packs good capsules in boxes of ten and rejects defective ones.",
+      "takes": "sealed",
+      "gives": "packed"
+    }
+  ],
+  "layout": {
+    "template": "straight",
+    "gap": 1.5,
+    "radius": 0.8,
+    "aisle": 1.2,
+    "floor": null
+  },
+  "belt": {
+    "height": 0.9,
+    "width": 0.18,
+    "speed": 0.1,
+    "pitch": 0.4
+  },
+  "runSize": 100,
+  "acceptance": [
+    {
+      "id": "LINE-layout",
+      "text": "The stations stand in line order (ST1 → ST2 → ST3) as a straight line, each joined to the next by one belt; no station, belt or fence overlaps another, and nothing stands in the gaps between them.",
+      "checkedBy": "reviewer",
+      "times": [
+        369
+      ],
+      "views": [
+        "top"
+      ]
+    },
+    {
+      "id": "LINE-flow",
+      "text": "Products move through the line: several stations hold a product at once, and products ride on the belts between them, one behind the other, upright, at the stage the station before has given them (empty → filled → sealed → packed).",
+      "checkedBy": "reviewer",
+      "times": [
+        369
+      ],
+      "views": [
+        "iso"
+      ]
+    },
+    {
+      "id": "LINE-belt-1",
+      "text": "Belt 1→2 (ST1 → ST2): the product rides on the belt's surface in its seat, neither sunk into the belt nor above it; it leaves ST1's output and enters ST2's input at the same height, with no step, gap or jump, and doesn't pass through a fence, guide or the station's frame.",
+      "checkedBy": "reviewer",
+      "times": [
+        31.7,
+        60.3
+      ],
+      "views": [
+        "focus:Belt 1→2"
+      ]
+    },
+    {
+      "id": "LINE-belt-2",
+      "text": "Belt 2→3 (ST2 → ST3): the product rides on the belt's surface in its seat, neither sunk into the belt nor above it; it leaves ST2's output and enters ST3's input at the same height, with no step, gap or jump, and doesn't pass through a fence, guide or the station's frame.",
+      "checkedBy": "reviewer",
+      "times": [
+        91.9,
+        121.6
+      ],
+      "views": [
+        "focus:Belt 2→3"
+      ]
+    },
+    {
+      "id": "LINE-contact",
+      "text": "Nothing passes through anything and nothing floats, anywhere in the line: products sit on belts and in fixtures; a part goes into another only where a hole or seat is drawn (an axle through its hole, not through solid material); no part of one station reaches into the next station or into a belt.",
+      "checkedBy": "reviewer",
+      "times": [
+        60.3,
+        369
+      ],
+      "views": [
+        "front"
+      ]
+    },
+    {
+      "id": "LINE-rejects",
+      "text": "A product a station rejects ends in its Reject chute and stays there: it is not left on a belt, and doesn't vanish or hang in the air on the way.",
+      "checkedBy": "reviewer",
+      "times": [
+        369
+      ],
+      "views": [
+        "focus:RejectChute"
+      ]
+    }
+  ]
+}

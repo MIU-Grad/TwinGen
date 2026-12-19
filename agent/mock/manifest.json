@@ -20,6 +20,18 @@
       "turns": 5,
       "costUsd": 0.0225,
       "file": "agent/mock/clarifier/toy-car-line.json"
+    },
+    {
+      "id": "coffee-capsule-line",
+      "kind": "line",
+      "name": "Coffee capsule line, 3 stations",
+      "model": "haiku",
+      "file": "agent/mock/clarifier/coffee-capsule-line.json",
+      "station": "Coffee capsule production line",
+      "turns": 3,
+      "costUsd": 0.020153309999999997,
+      "quickOpen": true,
+      "liveRoles": ["analyst", "partEditor"]
     }
   ],
   "specWriter": [
@@ -40,6 +52,16 @@
       "stations": 3,
       "changes": [],
       "file": "agent/mock/spec-writer/toy-car-line.json"
+    },
+    {
+      "id": "coffee-capsule-line",
+      "kind": "line",
+      "name": "Coffee capsule line, 3 stations",
+      "model": "sonnet",
+      "file": "agent/mock/spec-writer/coffee-capsule-line.json",
+      "station": "Coffee capsule production line",
+      "stations": 3,
+      "changes": []
     }
   ],
   "builder": [
@@ -61,6 +83,16 @@
       "minutes": 40,
       "costUsd": 2.6716,
       "file": "agent/mock/builder/toy-car-line.json"
+    },
+    {
+      "id": "coffee-capsule-line",
+      "kind": "line",
+      "name": "Coffee capsule line, 3 stations",
+      "model": "sonnet",
+      "file": "agent/mock/builder/coffee-capsule-line.json",
+      "station": "coffee-capsule-line-sonnet",
+      "minutes": 28,
+      "costUsd": 3.24854
     }
   ],
   "review": [

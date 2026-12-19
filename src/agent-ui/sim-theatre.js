@@ -307,7 +307,8 @@ class Theatre {
       this.stage.setTwinView(this.look.twin);
       this.stage.setHall(this.look.hall);
       this.renderLooks();
-      if (this.data.motion) await this.useMotion({ keepTime: false });
+      // The user may already have paused or scrubbed while the 3D stage loaded.
+      if (this.data.motion) await this.useMotion({ keepTime: Boolean(this.plain) });
     } catch (error) {
       this.stageError = error.message;
       this.refs.stage.classList.add('is-flat');
@@ -471,11 +472,11 @@ class Theatre {
     if (!this.player || !motion) return;
     if (this.player.log === motion.log) return;
     const t = keepTime ? this.now() : this.start();
-    const wasPlaying = keepTime ? this.player.playing : true;
+    const wasPlaying = keepTime ? this.clock.playing : true;
     this.player.pause();
     this.player.load(motion.log);
     this.player.setSpeed(this.speed);
-    if (t > 0.5) await this.seekWithRing(t);
+    if (t > 0) await this.seekWithRing(t);
     if (wasPlaying) this.player.play();
     if (!keepTime) this.stage?.frame({ fly: true });
   }
@@ -777,7 +778,8 @@ class Theatre {
     const differs = other ? differing(view.states, other.states, t) : [];
     // While the line replays (a jump), the overlay covers the stage: the frame time goes to the replay.
     if (this.stage && this.visible && !this.clock?.seeking) {
-      this.editorHost?.update(dt);
+      // The editor shares the player's line. Only advance its preview while editing.
+      if (this.editing) this.editorHost?.update(dt);
       this.stage.paint({ states, differs, dt });
       this.stage.render(dt);
       this.editor?.update();

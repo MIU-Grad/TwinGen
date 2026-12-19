@@ -1,0 +1,1230 @@
+{
+  "format": "twingen-station-spec",
+  "formatVersion": 1,
+  "meta": {
+    "id": "coffee-capsule-line-sonnet-st2",
+    "code": "ST2",
+    "name": "Foil lid sealing",
+    "summary": "A table-top SCARA places a foil lid on each filled coffee capsule and a heated seal head presses the lid rim for 1.5 s, one capsule every 4 s.",
+    "status": "approved",
+    "revision": 1,
+    "line": {
+      "id": "coffee-capsule-line",
+      "name": "Coffee capsule line",
+      "order": 2
+    },
+    "color": "#c9772b",
+    "units": {
+      "length": "m",
+      "time": "s",
+      "angle": "deg"
+    },
+    "notes": [
+      "Station 2 of 3 of the Coffee capsule line: takes 'filled' capsules, gives 'sealed' capsules.",
+      "Seal failures are not checked here; the camera at ST3 finds them.",
+      "Line build copy: meta.id set to coffee-capsule-line-sonnet-st2."
+    ]
+  },
+  "layout": {
+    "footprint": {
+      "shape": "rectangle",
+      "center": [
+        0,
+        0.05
+      ],
+      "size": [
+        4.7,
+        3.1
+      ]
+    },
+    "maxHeight": 3.33,
+    "flowDirection": "+X",
+    "operatorSide": "+Z",
+    "workPosition": [
+      0,
+      0.93,
+      0
+    ],
+    "ports": {
+      "input": {
+        "at": [
+          -0.3,
+          0.9,
+          0
+        ],
+        "edge": [
+          -2.35,
+          0.9,
+          0
+        ],
+        "details": [
+          "Carrier centre where a carrier waits before it is indexed to the stop."
+        ]
+      },
+      "output": {
+        "at": [
+          0.3,
+          0.9,
+          0
+        ],
+        "edge": [
+          2.35,
+          0.9,
+          0
+        ],
+        "details": [
+          "Carrier centre where a carrier is handed back to the line belt."
+        ]
+      }
+    },
+    "zones": [
+      {
+        "id": "Walkway",
+        "name": "Operator walkway",
+        "x": [
+          -2.35,
+          2.35
+        ],
+        "z": [
+          1.05,
+          1.6
+        ]
+      },
+      {
+        "id": "BehindLine",
+        "name": "Equipment area behind the belt",
+        "x": [
+          -2.35,
+          2.35
+        ],
+        "z": [
+          -1.5,
+          -0.2
+        ]
+      }
+    ],
+    "details": [
+      "The belt runs along z = 0 at 0.9 m; the work position is at x = 0.",
+      "The SCARA stands behind the belt at [-0.3, -0.45]; the lid magazine behind the belt at [-0.6, -0.3]; the seal press column behind the belt at [0.36, -0.24] with its arm reaching over the work position.",
+      "The control panel stands at the front left, the stack light at the rear right."
+    ]
+  },
+  "products": [
+    {
+      "id": "CoffeeCapsule",
+      "name": "Coffee capsule",
+      "description": "A small silver aluminium capsule about 40 mm across and 50 mm high with a pre-printed label, standing upright in a pocket carrier. Here it arrives filled and open and leaves with a foil lid sealed on its mouth.",
+      "size": [
+        0.04,
+        0.053,
+        0.04
+      ],
+      "madeHere": false,
+      "arrives": {
+        "stage": "filled",
+        "description": "Open capsule with about 6 g of ground coffee."
+      },
+      "leaves": {
+        "stage": "sealed",
+        "description": "Capsule closed with a foil lid."
+      },
+      "carrier": {
+        "id": "PocketCarrier",
+        "name": "Pocket carrier",
+        "size": [
+          0.12,
+          0.03,
+          0.12
+        ],
+        "details": [
+          "Grey plastic plate 0.12 × 0.03 × 0.12 m with rounded edges; its origin is the centre of its underside, so its top is 0.03 above the belt.",
+          "A raised locating ring 3 mm tall, 0.046 m inside diameter, on the top centre holds the capsule upright."
+        ]
+      },
+      "frame": {
+        "description": "Capsule space: origin at the centre of the capsule's bottom, on the carrier's top. Axes as the station's; the capsule never rotates.",
+        "originAtWork": [
+          0,
+          0.93,
+          0
+        ]
+      },
+      "parts": [
+        {
+          "id": "CapsuleBody",
+          "name": "Capsule body",
+          "size": [
+            0.04,
+            0.05,
+            0.04
+          ],
+          "looks": "Natural silver aluminium cup, 40 mm across and 50 mm high, with a dark brown printed label band with white text around its middle and about 6 g of coffee inside.",
+          "handledHere": false,
+          "start": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.025,
+              0
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.025,
+              0
+            ]
+          },
+          "details": [
+            "Origin: the centre of the cup; its bounding box runs from [-0.02, -0.025, -0.02] to [0.02, 0.025, 0.02]. The label band is 0.02 m high at mid-height.",
+            "Filled upstream; it only rides along here."
+          ]
+        },
+        {
+          "id": "FoilLid",
+          "name": "Foil lid",
+          "size": [
+            0.044,
+            0.003,
+            0.044
+          ],
+          "looks": "Round silver aluminium foil disc 44 mm across with a slightly raised rim.",
+          "handledHere": true,
+          "start": {
+            "place": "LidMagazine",
+            "at": [
+              -0.6,
+              0.9515,
+              -0.3
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.0515,
+              0
+            ]
+          },
+          "grasp": [
+            0,
+            0.0015,
+            0
+          ],
+          "gripWidth": 0.012,
+          "travelHeight": 0.18,
+          "details": [
+            "Origin: the centre of the disc; its bounding box runs from [-0.022, -0.0015, -0.022] to [0.022, 0.0015, 0.022].",
+            "The cup holds it by its top face; the lid hangs flat below the tool point.",
+            "On the capsule it sits centred on the mouth, resting on the capsule's top edge (capsule top at 0.05).",
+            "The disc is drawn 3 mm thick so it shows; real foil is much thinner."
+          ]
+        }
+      ]
+    }
+  ],
+  "equipment": [
+    {
+      "id": "StationBase",
+      "name": "Floor slab",
+      "kind": "floor",
+      "kit": "createStationBase",
+      "position": [
+        0,
+        0,
+        0.05
+      ],
+      "size": [
+        4.7,
+        0.02,
+        3.1
+      ],
+      "options": {
+        "bounds": {
+          "minX": -2.35,
+          "maxX": 2.35,
+          "minZ": -1.5,
+          "maxZ": 1.6
+        },
+        "walkwayZ": 1.05
+      },
+      "details": [
+        "Epoxy slab with a safety-yellow walkway line and a 2 m wire-mesh guard fence along the rear (the kit draws both)."
+      ]
+    },
+    {
+      "id": "MainBelt",
+      "name": "Belt conveyor",
+      "kind": "beltConveyor",
+      "kit": "createLineConveyor",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        4.7,
+        0.9,
+        0.18
+      ],
+      "options": {
+        "start": -2.35,
+        "end": 2.35,
+        "beltHeight": 0.9,
+        "width": 0.18
+      },
+      "details": [
+        "Straight belt 0.18 m wide along z = 0, belt top at 0.9 m, side rails and legs.",
+        "Carriers ride loose on it."
+      ]
+    },
+    {
+      "id": "CarrierStop",
+      "name": "Carrier stop finger",
+      "kind": "custom",
+      "position": [
+        0.075,
+        0.9,
+        0.095
+      ],
+      "size": [
+        0.08,
+        0.12,
+        0.19
+      ],
+      "details": [
+        "A small pneumatic stop on the belt's front rail: a grey block 0.06 × 0.08 × 0.06 m at [0.075, 0.96, 0.16] with a thin steel finger 0.015 × 0.03 × 0.15 m that lies across the belt edge at x 0.06–0.075, z 0.01–0.16, y 0.9–0.93.",
+        "The finger rises into the carrier's path to stop it with its centre at x = 0, and lowers to release it.",
+        "Two small cable fittings on the block's front face, with a blue air line 0.1 m long running down into the rail."
+      ]
+    },
+    {
+      "id": "LidMagazine",
+      "name": "Foil lid magazine",
+      "kind": "custom",
+      "position": [
+        -0.6,
+        0,
+        -0.3
+      ],
+      "size": [
+        0.16,
+        0.96,
+        0.16
+      ],
+      "details": [
+        "Base plate: 0.16 × 0.03 × 0.16 m, dark grey, centred at [-0.6, 0.015, -0.3].",
+        "Pedestal: grey box 0.10 × 0.31 × 0.10 m on the plate, y 0.03–0.34.",
+        "Tube: stainless tube, outer radius 0.032, inner radius 0.026, from y 0.34 to y 0.945, standing on the pedestal, holding a stack of about 200 foil lids.",
+        "A 12 mm wide vertical glass slot on the tube's front (+Z) side shows the silver lid edges.",
+        "A spring-loaded riser inside lifts the stack so that the top lid's top face is always at y 0.953 (8 mm above the tube rim); one lid is taken at a time.",
+        "A small label plate 'FOIL LIDS Ø44' on the pedestal's front face."
+      ]
+    },
+    {
+      "id": "LidScara",
+      "name": "Lid-handling SCARA",
+      "kind": "scara",
+      "kit": "createScaraRobot",
+      "position": [
+        -0.3,
+        0,
+        -0.45
+      ],
+      "size": [
+        0.3,
+        1.4,
+        0.3
+      ],
+      "options": {
+        "links": [
+          0.35,
+          0.3
+        ],
+        "armHeight": 1.3,
+        "maxGap": 0.1
+      },
+      "workspace": {
+        "x": [
+          -0.95,
+          0.35
+        ],
+        "y": [
+          0.58,
+          1.12
+        ],
+        "z": [
+          -1.1,
+          0.2
+        ],
+        "reach": 0.65
+      },
+      "home": {
+        "x": -0.3,
+        "y": 1.1,
+        "z": -0.2,
+        "yaw": 0
+      },
+      "tools": [
+        {
+          "id": "LidGripper",
+          "name": "Parallel gripper with vacuum cup",
+          "kind": "parallelGripper",
+          "openGap": 0.04,
+          "details": [
+            "Kit gripper whose fingers stay almost closed (0.012 m) on the cup's neck; the cup does the holding."
+          ]
+        },
+        {
+          "id": "LidCup",
+          "name": "Vacuum cup",
+          "kind": "vacuumGripper",
+          "details": [
+            "Black soft cup 0.03 m across with a 0.012 m neck between the gripper fingers; its face is at the tool point and a thin blue air line leaves its top and runs up to the arm."
+          ]
+        }
+      ],
+      "details": [
+        "Table-top SCARA with links 0.35 and 0.30 m, its arm at 1.3 m. Its swing is clear of the magazine, the belt and the press column; the envelope given is its base only.",
+        "It moves lids from the magazine to the capsule, then returns home above the belt."
+      ]
+    },
+    {
+      "id": "SealPressColumn",
+      "name": "Seal press column",
+      "kind": "custom",
+      "position": [
+        0.36,
+        0,
+        -0.24
+      ],
+      "size": [
+        0.2,
+        1.38,
+        0.2
+      ],
+      "details": [
+        "Base plate: dark grey 0.20 × 0.03 × 0.20 m at [0.36, 0.015, -0.24].",
+        "Column: blue steel box 0.12 × 1.35 × 0.12 m on the plate, y 0.03–1.38 (x 0.30–0.42, z -0.30–-0.18).",
+        "Valve box: black 0.04 × 0.10 × 0.08 m on the column's +X face at [0.44, 1.0, -0.24].",
+        "A blue air line runs from the valve box up the column's +X side and ends in the arm's shoulder block at [0.44, 1.38, -0.24]."
+      ]
+    },
+    {
+      "id": "SealHeadUnit",
+      "name": "Heat-seal head unit",
+      "kind": "custom",
+      "position": [
+        0,
+        1.38,
+        0
+      ],
+      "envelopeCenter": [
+        0.19,
+        -0.15
+      ],
+      "size": [
+        0.56,
+        0.47,
+        0.38
+      ],
+      "details": [
+        "Shoulder block: blue steel box 0.20 × 0.47 × 0.20 m on top of the column, centre [0.36, 1.615, -0.24].",
+        "Arm 1: blue box 0.36 × 0.20 × 0.14 m, centre [0.17, 1.75, -0.24], running towards -X.",
+        "Arm 2: blue box 0.14 × 0.20 × 0.35 m, centre [0, 1.75, -0.135], running towards the belt; its end is above the work position (0, 0).",
+        "Pneumatic cylinder: grey, radius 0.035, y 1.52–1.65, centred at x 0, z 0 under arm 2.",
+        "Rod: chrome, radius 0.01, from the cylinder down to the head; the head hangs on it.",
+        "Head: heater block, radius 0.024, 0.047 high, dark metal with an orange-red heated band; retracted its disc spans y 1.453–1.50.",
+        "Sealing ring under the head: stainless ring, outer radius 0.022, inner radius 0.016, 3 mm tall, retracted y 1.45–1.453, glowing orange (about 150 °C).",
+        "The head lowers 0.467 m (0.3 s) until the ring touches the lid rim (ring bottom y 0.983), presses (0.9 s), then rises (0.3 s). When it is down it is inside the footprint of the work position, above the capsule only.",
+        "A black heater cable runs from the head block up along the cylinder and ends in arm 2."
+      ]
+    },
+    {
+      "id": "StationSign",
+      "name": "Station sign",
+      "kind": "sign",
+      "kit": "createStationSign",
+      "position": [
+        0,
+        0,
+        -1.05
+      ],
+      "size": [
+        2,
+        3.33,
+        0.08
+      ],
+      "options": {
+        "code": "ST2",
+        "title": "Foil lid sealing",
+        "color": "#c9772b"
+      }
+    },
+    {
+      "id": "ControlPanel",
+      "name": "Operator panel (HMI)",
+      "kind": "controlPanel",
+      "kit": "createControlPanel",
+      "position": [
+        -1.55,
+        0,
+        0.95
+      ],
+      "yaw": 17.2,
+      "size": [
+        0.68,
+        1.44,
+        0.46
+      ],
+      "details": [
+        "Pedestal with a live screen about 1.4 m high on the operator side; see states.panel."
+      ]
+    },
+    {
+      "id": "StackLight",
+      "name": "Stack light",
+      "kind": "stackLight",
+      "kit": "createStackLight",
+      "position": [
+        1.95,
+        0,
+        -0.55
+      ],
+      "size": [
+        0.12,
+        2.11,
+        0.12
+      ]
+    }
+  ],
+  "process": {
+    "summary": "A filled capsule in its carrier is indexed to the stop and located. The SCARA picks one foil lid from the magazine and places it centred on the capsule's mouth, then rises and returns home. The heated seal head lowers, presses the lid rim for about 1.5 s in total, and rises. The carrier is released to the belt towards ST3.",
+    "recipes": {
+      "pickPlace": {
+        "kit": "queuePickPlace",
+        "timing": {
+          "clear": 0.2,
+          "approach": 0.2,
+          "descend": 0.1,
+          "grip": 0.1,
+          "lift": 0.1,
+          "transfer": 0.35,
+          "place": 0.15,
+          "release": 0.1
+        },
+        "clearance": 0.1,
+        "labels": [
+          "Shows 'Gripper clearing up', 'Moving to Foil lid', 'Descending to Foil lid', 'Gripping Foil lid', 'Lifting Foil lid', 'Transferring Foil lid', 'Placing Foil lid', 'Releasing Foil lid' (1.3 s in all).",
+          "Faster than the kit's usual 3.2 s so that lid, seal and carrier moves fit the 4 s line rate."
+        ]
+      }
+    },
+    "steps": [
+      {
+        "id": "locate",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Carrier located at stop",
+        "action": "locate",
+        "duration": 0.4,
+        "equipment": [
+          "MainBelt",
+          "CarrierStop"
+        ],
+        "status": {
+          "conveyor": "INDEXING",
+          "lids": 0,
+          "sealHead": "UP"
+        },
+        "details": [
+          "The stop finger rises, the carrier is indexed from the input port to the work position and stops against the finger."
+        ]
+      },
+      {
+        "id": "place-lid",
+        "phase": "work",
+        "state": "LID_PLACING",
+        "name": "Place foil lid",
+        "action": "pickPlace",
+        "duration": 1.3,
+        "robot": "LidScara",
+        "tool": "LidGripper",
+        "part": "FoilLid",
+        "status": {
+          "conveyor": "STOPPED"
+        }
+      },
+      {
+        "id": "retract",
+        "phase": "work",
+        "state": "LID_PLACING",
+        "name": "SCARA rising and returning home",
+        "action": "toolMove",
+        "duration": 0.3,
+        "robot": "LidScara",
+        "status": {
+          "robot": "HOME",
+          "gripper": "OPEN"
+        },
+        "details": [
+          "Rises straight up to travel height first, then moves home, so the open fingers don't drag across the lid."
+        ]
+      },
+      {
+        "id": "seal",
+        "phase": "work",
+        "state": "SEALING",
+        "name": "Heat-seal head pressing lid",
+        "action": "custom",
+        "duration": 1.5,
+        "equipment": [
+          "SealHeadUnit"
+        ],
+        "status": {
+          "sealHead": "LOWERING"
+        },
+        "details": [
+          "Lowers 0.3 s (sealHead LOWERING), presses the lid rim 0.9 s (PRESSING), rises 0.3 s (RAISING) and ends UP."
+        ]
+      },
+      {
+        "id": "release",
+        "phase": "output",
+        "state": "OUTPUT",
+        "name": "Carrier released to belt",
+        "action": "release",
+        "duration": 0.5,
+        "equipment": [
+          "MainBelt",
+          "CarrierStop"
+        ],
+        "status": {
+          "conveyor": "RUNNING",
+          "sealHead": "UP"
+        },
+        "details": [
+          "The stop finger lowers and the sealed capsule's carrier is moved to the output port and handed to the line belt."
+        ]
+      }
+    ],
+    "details": [
+      "The unit is counted as completed when its carrier has left the station at the end of the release step.",
+      "The SCARA pick and the heat-seal press never move at the same time."
+    ]
+  },
+  "states": {
+    "list": [
+      {
+        "id": "IDLE",
+        "meaning": "Stopped, waiting for Start.",
+        "color": "#f2a516"
+      },
+      {
+        "id": "INFEED",
+        "meaning": "A carrier is coming in and being located at the stop.",
+        "color": "#4fb3e8"
+      },
+      {
+        "id": "LID_PLACING",
+        "meaning": "The SCARA is placing a foil lid on the capsule or returning home.",
+        "color": "#e3a52b"
+      },
+      {
+        "id": "SEALING",
+        "meaning": "The heated seal head is pressing the lid rim.",
+        "color": "#e0562a"
+      },
+      {
+        "id": "OUTPUT",
+        "meaning": "The sealed capsule is leaving.",
+        "color": "#39c46a"
+      },
+      {
+        "id": "FAULT",
+        "meaning": "Fault stop: a missed lid pick or a machine fault; the station waits and then restarts.",
+        "color": "#d8362f"
+      },
+      {
+        "id": "WAITING",
+        "meaning": "No capsule offered by ST1.",
+        "color": "#f2a516",
+        "lineOnly": true
+      },
+      {
+        "id": "HOLDING",
+        "meaning": "Finished, but ST3 is not ready.",
+        "color": "#f2a516",
+        "lineOnly": true
+      }
+    ],
+    "status": [
+      {
+        "key": "state",
+        "name": "Process State",
+        "type": "state"
+      },
+      {
+        "key": "step",
+        "name": "Current Step",
+        "type": "text"
+      },
+      {
+        "key": "unit",
+        "name": "Unit",
+        "type": "text",
+        "meaning": "Serial of the capsule at the station, or — when empty."
+      },
+      {
+        "key": "conveyor",
+        "name": "Belt",
+        "type": "text",
+        "values": [
+          "STOPPED",
+          "INDEXING",
+          "RUNNING"
+        ]
+      },
+      {
+        "key": "robot",
+        "name": "SCARA",
+        "type": "text",
+        "values": [
+          "HOME",
+          "CLEAR",
+          "APPROACH",
+          "DESCEND",
+          "GRIP",
+          "LIFT",
+          "TRANSFER",
+          "PLACE",
+          "RELEASE"
+        ]
+      },
+      {
+        "key": "gripper",
+        "name": "Gripper",
+        "type": "text",
+        "values": [
+          "OPEN",
+          "CLOSING",
+          "HOLDING",
+          "OPENING"
+        ]
+      },
+      {
+        "key": "sealHead",
+        "name": "Seal head",
+        "type": "text",
+        "values": [
+          "UP",
+          "LOWERING",
+          "PRESSING",
+          "RAISING"
+        ]
+      },
+      {
+        "key": "sealTemp",
+        "name": "Seal head temperature (°C)",
+        "type": "number",
+        "meaning": "Always 150."
+      },
+      {
+        "key": "lids",
+        "name": "Lids placed on this capsule",
+        "type": "count"
+      },
+      {
+        "key": "lidTotal",
+        "name": "Lids per capsule",
+        "type": "count",
+        "meaning": "Always 1."
+      },
+      {
+        "key": "completed",
+        "name": "Capsules sealed",
+        "type": "count"
+      },
+      {
+        "key": "faults",
+        "name": "Fault stops",
+        "type": "count"
+      },
+      {
+        "key": "speed",
+        "name": "Speed",
+        "type": "number",
+        "meaning": "Playback speed: 1, 2 or 10."
+      }
+    ],
+    "panel": {
+      "title": "ST2 · FOIL LID SEALING",
+      "rows": [
+        {
+          "label": "Unit",
+          "show": "{unit}"
+        },
+        {
+          "label": "SCARA",
+          "show": "{robot}"
+        },
+        {
+          "label": "Seal head",
+          "show": "{sealHead}"
+        },
+        {
+          "label": "Temperature",
+          "show": "{sealTemp} °C"
+        },
+        {
+          "label": "Capsules sealed",
+          "show": "{completed}"
+        }
+      ],
+      "bar": {
+        "value": "lids",
+        "total": "lidTotal",
+        "label": "Lid {lids}/{lidTotal}   ·   Speed {speed}×"
+      }
+    },
+    "sidebar": [
+      {
+        "label": "Process State",
+        "show": "{state}"
+      },
+      {
+        "label": "Current Step",
+        "show": "{step}"
+      },
+      {
+        "label": "Unit",
+        "show": "{unit}"
+      },
+      {
+        "label": "Belt",
+        "show": "{conveyor}"
+      },
+      {
+        "label": "SCARA",
+        "show": "{robot}"
+      },
+      {
+        "label": "Gripper",
+        "show": "{gripper}"
+      },
+      {
+        "label": "Seal Head",
+        "show": "{sealHead}"
+      },
+      {
+        "label": "Capsules Sealed",
+        "show": "{completed}"
+      },
+      {
+        "label": "Fault Stops",
+        "show": "{faults}"
+      }
+    ],
+    "stackLight": {
+      "off": "Stopped",
+      "run": "Running",
+      "wait": "WAITING or HOLDING",
+      "alarm": "Fault stop"
+    }
+  },
+  "connections": {
+    "upstream": {
+      "station": "coffee-capsule-line-fill",
+      "name": "ST1 · Capsule filling",
+      "stage": "filled"
+    },
+    "downstream": {
+      "station": "coffee-capsule-line-inspect-pack",
+      "name": "ST3 · Inspection and boxing",
+      "stage": "sealed"
+    },
+    "interface": {
+      "kind": "beltConveyor",
+      "height": 0.9,
+      "options": {
+        "width": 0.18,
+        "speed": 0.1,
+        "pitch": 0.4
+      },
+      "details": [
+        "Line belts at 0.9 m, running at 0.1 m/s, carriers at 0.4 m pitch, 1.5 m of belt between stations as a buffer."
+      ]
+    },
+    "handshake": "One carrier at a time. The station takes a carrier only when ST1 offers one (otherwise WAITING) and sends it on only when ST3's belt has room (otherwise HOLDING).",
+    "standAlone": "Without neighbours, a new filled capsule in a pocket carrier appears at the input port at the start of each cycle, and the sealed one is removed at the output port. Units are numbered 1, 2, 3, …"
+  },
+  "kpis": [
+    {
+      "id": "unitInterval",
+      "name": "Unit-to-unit time",
+      "unit": "s",
+      "target": 4,
+      "headline": true,
+      "how": "Time between two sealed capsules leaving the station."
+    },
+    {
+      "id": "lidsPerHour",
+      "name": "Lids placed per hour",
+      "unit": "1/h",
+      "target": 900,
+      "headline": true,
+      "how": "3600 ÷ the unit-to-unit time."
+    },
+    {
+      "id": "sealedCount",
+      "name": "Sealed capsules per run of 100",
+      "unit": "count",
+      "target": 100,
+      "how": "Capsules sealed and counted as completed."
+    },
+    {
+      "id": "utilisation",
+      "name": "Utilisation",
+      "unit": "fraction",
+      "target": 0.775,
+      "how": "Work time per capsule (3.1 s) ÷ unit-to-unit time."
+    },
+    {
+      "id": "downtime",
+      "name": "Fault downtime per hour",
+      "unit": "s",
+      "target": 135,
+      "how": "Seconds stopped by faults in an hour of running: about three 40 s fault stops and three 8 s missed-lid stops."
+    }
+  ],
+  "acceptance": [
+    {
+      "id": "AC-unit-interval",
+      "text": "A sealed capsule leaves every 4.0 s ±10%.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "unitInterval",
+        "counter": "completed",
+        "target": 4,
+        "tolerance": 0.1
+      }
+    },
+    {
+      "id": "AC-work-time",
+      "text": "Lid placing and sealing take 3.1 s per capsule ±10%.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "stateTime",
+        "states": [
+          "LID_PLACING",
+          "SEALING"
+        ],
+        "counter": "completed",
+        "target": 3.1,
+        "tolerance": 0.1
+      }
+    },
+    {
+      "id": "AC-order",
+      "text": "Each unit goes in order: carrier located, foil lid placed, seal head pressing, carrier released.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "stepOrder",
+        "contains": [
+          "Carrier located",
+          "Placing Foil lid",
+          "Heat-seal head pressing",
+          "Carrier released"
+        ]
+      }
+    },
+    {
+      "id": "AC-lid",
+      "text": "A foil lid is placed on every capsule.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statusReaches",
+        "field": "lids",
+        "value": 1
+      }
+    },
+    {
+      "id": "AC-seal-head",
+      "text": "The seal head presses on every capsule.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statusReaches",
+        "field": "sealHead",
+        "value": "PRESSING"
+      }
+    },
+    {
+      "id": "AC-states",
+      "text": "The station shows each of its working states.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statesSeen",
+        "states": [
+          "INFEED",
+          "LID_PLACING",
+          "SEALING",
+          "OUTPUT"
+        ]
+      }
+    },
+    {
+      "id": "AC-automatic",
+      "text": "The automatic checks pass: every object named, nothing below the floor or outside the footprint, no invalid positions, robots within reach.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "automaticChecks"
+      }
+    },
+    {
+      "id": "AC-names",
+      "text": "Every machine, tool, product, carrier and part in this spec is an object of the same name in the scene.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "objectNames"
+      }
+    },
+    {
+      "id": "AC-budget",
+      "text": "At most 60,000 triangles and 600 meshes at the busiest moment.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "budget",
+        "triangles": 60000,
+        "meshes": 600
+      }
+    },
+    {
+      "id": "AC-placement",
+      "text": "The foil lid ends within 5 mm of its centred position on the capsule mouth.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "partPlacement",
+        "parts": [
+          "FoilLid"
+        ],
+        "tolerance": 0.005
+      }
+    },
+    {
+      "id": "AC-look-lid",
+      "text": "The foil lid sits visibly centred on the capsule's mouth, with its rim overhanging evenly, before the seal head comes down.",
+      "checkedBy": "reviewer",
+      "views": [
+        "focus:CoffeeCapsule",
+        "iso"
+      ],
+      "times": [
+        1.9,
+        5.9
+      ]
+    },
+    {
+      "id": "AC-look-seal",
+      "text": "The seal head visibly comes down onto the lid rim of every capsule and rises again; the pressed lid is flat and nothing passes through anything.",
+      "checkedBy": "reviewer",
+      "views": [
+        "focus:SealHeadUnit",
+        "front"
+      ],
+      "times": [
+        2.8,
+        6.8
+      ]
+    },
+    {
+      "id": "AC-look-robot",
+      "text": "The SCARA's vacuum cup holds a lid between the magazine and the capsule, and the magazine shows its stack of silver lids.",
+      "checkedBy": "reviewer",
+      "views": [
+        "focus:LidScara",
+        "focus:LidMagazine",
+        "iso"
+      ],
+      "times": [
+        0.8,
+        1.2
+      ]
+    }
+  ],
+  "simulation": {
+    "resources": [
+      {
+        "id": "cell",
+        "equipment": [
+          "MainBelt",
+          "CarrierStop",
+          "LidMagazine",
+          "LidScara",
+          "SealPressColumn",
+          "SealHeadUnit"
+        ],
+        "capacity": 1
+      }
+    ],
+    "phases": [
+      {
+        "phase": "intake",
+        "resource": "cell",
+        "distribution": "fixed",
+        "min": 0.4,
+        "typical": 0.4,
+        "max": 0.4
+      },
+      {
+        "phase": "work",
+        "resource": "cell",
+        "distribution": "triangular",
+        "min": 3.1,
+        "typical": 3.1,
+        "max": 3.5
+      },
+      {
+        "phase": "output",
+        "resource": "cell",
+        "distribution": "fixed",
+        "min": 0.5,
+        "typical": 0.5,
+        "max": 0.5
+      }
+    ],
+    "breakdowns": [
+      {
+        "resource": "cell",
+        "name": "Fault stop",
+        "mtbf": 1200,
+        "mttr": 40
+      },
+      {
+        "resource": "cell",
+        "name": "Missed lid pick",
+        "mtbf": 1200,
+        "mttr": 8
+      }
+    ],
+    "scrapRate": 0,
+    "details": [
+      "Times are for the station in a line. The 4 s unit interval also holds when the work time is at its typical value."
+    ]
+  },
+  "assumptions": [
+    {
+      "id": "A-lid",
+      "text": "The foil lid is a round aluminium disc about 44 mm across, drawn 3 mm thick so it shows (real foil is far thinner).",
+      "refs": [
+        "/products/0/parts/1/size",
+        "/products/0/parts/1/looks"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-supply",
+      "text": "Lids wait in a stainless magazine tube of about 200 lids behind the belt at x −0.6 m; a spring riser keeps the top lid at the same height and one lid is taken at a time.",
+      "refs": [
+        "/products/0/parts/1/start",
+        "/equipment/3"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-looks",
+      "text": "Silver aluminium capsule and silver foil lid, a dark brown label with white text on the capsule, plain white cardboard boxes (boxes are at ST3, not here).",
+      "refs": [
+        "/products/0/parts/0/looks"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-tooling",
+      "text": "The SCARA carries the kit gripper with a vacuum cup between its fingers; the fingers stay almost closed and the cup holds the lid. The seal head is a heated ring at about 150 °C on a pneumatic cylinder.",
+      "refs": [
+        "/equipment/4/tools",
+        "/equipment/6",
+        "/states/status/6"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-timing",
+      "text": "You asked for 4 s per capsule with a 1.5 s seal. The usual 3.2 s pick-and-place would not fit, so I used a faster one of 1.3 s. The unit then adds up to 4.0 s: 0.4 s locate, 1.3 s place lid, 0.3 s return, 1.5 s seal, 0.5 s release. Please check that this speed is realistic.",
+      "refs": [
+        "/process/recipes/pickPlace",
+        "/process/steps/1",
+        "/process/steps/2"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-transport",
+      "text": "The line belt runs at 0.1 m/s, but the carrier is indexed in and out quickly (about 0.3 m in 0.4 s) by the station's own stop and drive, so the 4 s unit still fits. A stop finger locates the carrier; the work position is 0.93 m high (belt 0.9 m plus the carrier's 0.03 m).",
+      "refs": [
+        "/layout/ports",
+        "/layout/workPosition",
+        "/process/steps/0",
+        "/process/steps/4"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-controls",
+      "text": "The control panel stands at the front left (about 1.4 m), the stack light at the rear right and the sign on the back. The side card shows state, current step, sealed count and fault count.",
+      "refs": [
+        "/states/panel",
+        "/states/sidebar",
+        "/equipment/8"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-space",
+      "text": "The station is 4.7 m wide by 3.1 m deep; the operator works from the front (+Z).",
+      "refs": [
+        "/layout/footprint",
+        "/layout/operatorSide"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-outcomes",
+      "text": "Every capsule takes the same path; seal failures are found and rejected at ST3, so this station's scrap rate is 0.",
+      "refs": [
+        "/simulation/scrapRate"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-kpis",
+      "text": "The station is judged by lids placed per hour (900), sealed count, utilisation (3.1 of 4 s) and fault downtime (about 135 s per hour).",
+      "refs": [
+        "/kpis/1",
+        "/kpis/3",
+        "/kpis/4"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-mustshow",
+      "text": "I check by eye that the lid sits centred on every capsule and that the seal head closes on every capsule; the code checks that a lid is placed and the head presses on every unit.",
+      "refs": [
+        "/acceptance/10",
+        "/acceptance/11"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-variation",
+      "text": "Pick and seal time varies by about ±0.2 s (work 3.1–3.5 s). A fault stop of about 40 s (20–60 s) happens roughly every 300 capsules, and a missed lid pick (about 8 s stop) about once in 300.",
+      "refs": [
+        "/simulation/phases/1",
+        "/simulation/breakdowns/0",
+        "/simulation/breakdowns/1"
+      ],
+      "confirmed": true
+    }
+  ]
+}

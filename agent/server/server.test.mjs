@@ -11,7 +11,7 @@ import { existingStations } from '../spec-writer/prompt.mjs';
 import st2Loop from '../mock/review/st2-loop.json';
 import bearingClarifier from '../mock/clarifier/bearing-press.json';
 import { applyPreset, defaultCrew, MODEL_ROLES, PRESETS, presetOf, ROLES, validateCrew } from './crew.mjs';
-import { MockSpecWriter, mockAnalystCall, mockClarifierEngine, mockLineCalls, mockSets, mockSimCalls } from './mock.mjs';
+import { MockSpecWriter, mockAnalystCall, mockClarifierEngine, mockLineCalls, mockSets, mockSimCalls, restoreMock } from './mock.mjs';
 import { MAX_WHAT_IFS, Simulation, applySettings, checkSettings, playable, settleSimulation, simulationRefusal, simulationView, whatIfOptions, whatIfSet } from './simulation.mjs';
 import { LineBuild, lineSteps, reviewSettings, simSettings } from './line-build.mjs';
 import { hasLocalPython } from '../sim/python.mjs';
@@ -53,7 +53,7 @@ describe('the crew (D17)', () => {
 
   it("gives each of the Clarifier's saved runs its opening description, for the Brief step on Mock", () => {
     const sets = mockSets().clarifier;
-    expect(sets.map((set) => set.id)).toEqual(['bearing-press', 'toy-car-line']);
+    expect(sets.map((set) => set.id)).toEqual(['bearing-press', 'toy-car-line', 'coffee-capsule-line']);
     expect(sets.find((set) => set.id === 'toy-car-line').opening).toMatch(/^I want a small line for wooden toy cars, with three stations/);
     expect(sets.find((set) => set.id === 'bearing-press').opening).toMatch(/bearing press/);
   });
@@ -81,9 +81,24 @@ describe('the crew (D17)', () => {
       expect(sim.find((role) => role.id === id)).toMatchObject({ provisional: true, default: 'sonnet', tested: { sonnet: { result: expect.stringMatching(/not benchmarked yet/) } } });
       for (const preset of PRESETS) expect(preset.models[id]).toBe('sonnet');
     }
-    expect(mockSets().simModeller.map((set) => set.id)).toEqual(['toy-car-reference', 'toy-car-one-fix']);
+    expect(mockSets().simModeller.map((set) => set.id)).toEqual(['toy-car-reference', 'toy-car-one-fix', 'coffee-capsule-line']);
     expect(validateCrew({ roles: { simFixer: { runsOn: 'mock', mock: 'toy-car-one-fix' } } }, { mockSets: mockSets() }).problems).toEqual([]);
     expect(mockSets().analyst.map((set) => set.id)).toEqual(['toy-car-second-st3']);
+  });
+
+  it('opens the verified coffee mock with a cached shift and a fresh live Analyst', async () => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'coffee-mock-'));
+    try {
+      const build = restoreMock({ id: 'copy' }, dir, 'coffee-capsule-line');
+      expect(build.build.steps.find((step) => step.code === 'ST3').result.report).toMatchObject({ passed: true, consoleErrors: 0 });
+      expect(simulationView(build)).toMatchObject({ ready: true, analyst: null, overview: { status: 'done', results: { runs: 30 } } });
+      const sim = new Simulation({ config: () => ({ runsOn: 'subscription' }) }, build);
+      expect(sim.analyst()).toMatchObject({ runsOn: 'subscription', thread: [] });
+      expect((await sim.shift({ seed: 4 })).log.shift).toBeTruthy();
+      expect(existsSync(path.join(dir, 'sim/logs'))).toBe(false);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
     expect(validateCrew({ roles: { analyst: { runsOn: 'mock', mock: 'toy-car-second-st3' } } }, { mockSets: mockSets() }).problems).toEqual([]);
   });
 

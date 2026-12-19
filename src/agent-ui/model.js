@@ -156,12 +156,12 @@ export function mockScenarios(payload) {
   const roles = buildRoles(payload);
   return (payload.mockSets.clarifier ?? []).map((set) => {
     const own = roles.filter((role) => (payload.mockSets[role.id] ?? []).some((s) => ofScenario(s, set.id))).map((role) => role.id);
-    const rest = roles.filter((role) => !own.includes(role.id));
+    const rest = roles.filter((role) => !own.includes(role.id) && !set.liveRoles?.includes(role.id));
     // Another saved run of the same kind stands in; a role with none of this kind has no part in it
     // (the review of a line isn't offered yet: the Visual reviewer and Fixer sit a line out).
     const other = rest.filter((role) => sameKind(payload.mockSets[role.id] ?? [], set)).map((role) => ({ role: role.id, name: role.name, set: sameKind(payload.mockSets[role.id], set).name }));
     const none = rest.filter((role) => !sameKind(payload.mockSets[role.id] ?? [], set)).map((role) => ({ role: role.id, name: role.name }));
-    return { id: set.id, name: set.name, kind: set.kind ?? 'station', own, other, none, complete: other.length === 0 };
+    return { id: set.id, name: set.name, kind: set.kind ?? 'station', quickOpen: set.quickOpen, own, other, none, complete: other.length === 0 };
   });
 }
 
@@ -200,6 +200,10 @@ export function mockAllCrew(payload, scenarioId) {
   const crew = structuredClone(payload.crew);
   const scenario = (payload.mockSets.clarifier ?? []).find((s) => s.id === scenarioId);
   for (const role of modelRoles(payload)) {
+    if (scenario?.liveRoles?.includes(role.id)) {
+      crew.roles[role.id] = { ...crew.roles[role.id], runsOn: 'subscription', mock: null };
+      continue;
+    }
     const sets = payload.mockSets[role.id] ?? [];
     // A role with no saved run of this kind still goes on Mock (on its first saved run): it has no
     // part in this scenario (the review of a line), so nothing of it is replayed.
@@ -223,7 +227,8 @@ export function presetCrew(payload, presetId) {
  * otherwise; with the saved run the Clarifier replays (the one the others should match).
  */
 export function mockMode(payload) {
-  const roles = buildRoles(payload);
+  const selected = payload.mockSets.clarifier?.find((s) => s.id === payload.crew.roles.clarifier?.mock);
+  const roles = buildRoles(payload).filter((role) => !selected?.liveRoles?.includes(role.id));
   const onMock = roles.filter((role) => payload.crew.roles[role.id]?.runsOn === 'mock');
   const mode = onMock.length === 0 ? 'live' : onMock.length === roles.length ? 'mock' : 'mixed';
   return { mode, scenario: mode === 'live' ? null : mockSetOf(payload, 'clarifier'), onMock: onMock.map((role) => role.id) };

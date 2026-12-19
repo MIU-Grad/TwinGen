@@ -35,7 +35,7 @@ import { gzipSync } from 'node:zlib';
 import path from 'node:path';
 import { EFFORTS, MODEL_ROLES, PRESETS, ROLES, RUNS_ON, applyPreset, loadCrew, presetOf, saveCrew, validateCrew, CREW_FILE } from './crew.mjs';
 import { EditError, PartEditing } from '../editor/editor.mjs';
-import { mockSets } from './mock.mjs';
+import { mockSets, restoreMock } from './mock.mjs';
 import { BusyError, Pipeline, summary, view } from './pipeline.mjs';
 import { REPO, SandboxPool, imageBuilding, sandboxStatus, warmImage } from './sandbox.mjs';
 import { spentByRole } from './spent.mjs';
@@ -253,7 +253,16 @@ async function route(request, response) {
     if (parts.length === 1 && method === 'GET') return send(response, 200, { builds: store.list().map(summary) });
     if (parts.length === 1 && method === 'POST') {
       const body = await readBody(request);
-      const build = store.add(newBuild(body.title));
+      const build = newBuild(body.title);
+      if (body.snapshot) {
+        const entry = mockSets().clarifier.find((set) => set.quickOpen && set.id === body.snapshot);
+        if (!entry) throw new HttpError(400, 'Unknown simulation snapshot.');
+        if (entry.liveRoles.some((role) => crew.roles[role]?.runsOn !== 'subscription')) {
+          throw new HttpError(409, 'Select the saved run again to enable the live Analyst and Part Editor.');
+        }
+        restoreMock(build, store.folder(build.id), entry.id);
+      }
+      store.add(build);
       hub.emit({ type: 'build', id: build.id, build: view(build) });
       return send(response, 201, view(build));
     }
