@@ -155,10 +155,10 @@
         ]
       },
       "frame": {
-        "description": "Speaker space: origin at the bottom centre of the speaker, on the tray's top, standing upright. Axes as the station's.",
+        "description": "Speaker space: origin at the bottom centre of the housing, on the belt (the housing stands through the tray's bore), standing upright. Axes as the station's.",
         "originAtWork": [
           0,
-          0.94,
+          0.9,
           0
         ]
       },
@@ -178,7 +178,7 @@
             "place": "assembled",
             "at": [
               0,
-              0.08,
+              0.09,
               0
             ]
           },
@@ -198,7 +198,7 @@
             "place": "assembled",
             "at": [
               0,
-              0.08,
+              0.09,
               0
             ]
           }

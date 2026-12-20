@@ -6,7 +6,7 @@ export const OVEN = Object.freeze({
   code: 'ST3',
   title: 'Curing oven and inspection',
   color: '#d9622b',
-  bounds: Object.freeze({ minX: -7.9, maxX: 2.1, minZ: -2.5, maxZ: 2.5 }),
+  bounds: Object.freeze({ minX: -7.9, maxX: 2.5, minZ: -2.5, maxZ: 2.5 }), // to 2.5: the 4.7 m skid at the stop and the stop itself reach past the belt end (2.1)
   walkwayZ: 2.05,
   beltHeight: 0.9,
   ports: Object.freeze({

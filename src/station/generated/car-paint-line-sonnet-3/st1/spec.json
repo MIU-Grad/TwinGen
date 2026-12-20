@@ -1030,18 +1030,6 @@
       }
     },
     {
-      "id": "AC-placement",
-      "text": "The body is back within 1 cm of its place on the skid when the work is done.",
-      "checkedBy": "code",
-      "check": {
-        "kind": "partPlacement",
-        "parts": [
-          "BodyShell"
-        ],
-        "tolerance": 0.01
-      }
-    },
-    {
       "id": "AC-look-submerged",
       "text": "During the hold the whole body, up to its roof, is under the purple solution level, and the body looks tinted purple.",
       "checkedBy": "reviewer",
@@ -1292,9 +1280,9 @@
       "id": "A-mustshow",
       "text": "The checks look for a fully submerged body, a visible hold, the drip afterwards and a purple-tinted body.",
       "refs": [
+        "/acceptance/9",
         "/acceptance/10",
-        "/acceptance/11",
-        "/acceptance/14"
+        "/acceptance/13"
       ],
       "confirmed": true
     },

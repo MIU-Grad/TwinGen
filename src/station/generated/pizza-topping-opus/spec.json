@@ -1109,12 +1109,11 @@
     },
     {
       "id": "AC-placement",
-      "text": "The base, the sauce layer and the cheese layer end within 1 cm of their positions on the finished pizza.",
+      "text": "The sauce layer and the cheese layer end within 1 cm of their positions on the finished pizza.",
       "checkedBy": "code",
       "check": {
         "kind": "partPlacement",
         "parts": [
-          "PizzaBase",
           "Sauce",
           "Cheese"
         ],

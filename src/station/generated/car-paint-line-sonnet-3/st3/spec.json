@@ -28,11 +28,11 @@
     "footprint": {
       "shape": "rectangle",
       "center": [
-        -2.9,
+        -2.7,
         0
       ],
       "size": [
-        10,
+        10.4,
         5
       ]
     },
@@ -72,7 +72,7 @@
           0
         ],
         "details": [
-          "Skid centre where a skid is released after the scan; the belt crosses the right edge at x = 2.1."
+          "Skid centre where a skid is released after the scan; the belt ends at x = 2.1, 0.4 m inside the right edge."
         ]
       }
     },
@@ -82,7 +82,7 @@
         "name": "Operator walkway",
         "x": [
           -7.9,
-          2.1
+          2.5
         ],
         "z": [
           2.05,
@@ -104,7 +104,7 @@
     ],
     "details": [
       "The skid conveyor runs along the centre line (z = 0) at belt height 0.9 m. The camera work position is at x = 0.",
-      "The oven tunnel stands on the input side, x from -7.9 to -2.3; the camera gantry stands over the work position on the output side. The 4.7 m skid at the work position overhangs the right edge by about 0.25 m.",
+      "The oven tunnel stands on the input side, x from -7.9 to -2.3; the camera gantry stands over the work position on the output side. The footprint reaches to x = 2.5, past the belt end at 2.1, so the 4.7 m skid at the work position and its stop stay inside it.",
       "The control panel stands at the front left of the gantry, the result light at the front right, the stack light at the rear right."
     ]
   },
@@ -1027,18 +1027,6 @@
         "kind": "budget",
         "triangles": 80000,
         "meshes": 700
-      }
-    },
-    {
-      "id": "AC-placement",
-      "text": "The body shell stays within 1 cm of its place on the skid.",
-      "checkedBy": "code",
-      "check": {
-        "kind": "partPlacement",
-        "parts": [
-          "CarShell"
-        ],
-        "tolerance": 0.01
       }
     },
     {

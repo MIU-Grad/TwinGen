@@ -678,7 +678,6 @@
         "name": "Screw 1/4 of end cap",
         "action": "driveScrews",
         "duration": 1.2,
-        "count": 1,
         "robot": "CapGantry",
         "tool": "CapDriver",
         "part": "EndCap"
@@ -704,7 +703,6 @@
         "name": "Screw 2/4 of end cap",
         "action": "driveScrews",
         "duration": 1.2,
-        "count": 1,
         "robot": "CapGantry",
         "tool": "CapDriver",
         "part": "EndCap"
@@ -730,7 +728,6 @@
         "name": "Screw 3/4 of end cap",
         "action": "driveScrews",
         "duration": 1.2,
-        "count": 1,
         "robot": "CapGantry",
         "tool": "CapDriver",
         "part": "EndCap"
@@ -756,7 +753,6 @@
         "name": "Screw 4/4 of end cap",
         "action": "driveScrews",
         "duration": 1.2,
-        "count": 1,
         "robot": "CapGantry",
         "tool": "CapDriver",
         "part": "EndCap"
