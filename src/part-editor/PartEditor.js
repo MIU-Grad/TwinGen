@@ -733,7 +733,7 @@ export class PartEditor {
     if (this.state.offline) return this.state.offline;
     if (this.job?.status === 'ready') return 'Keep it, or say what is not right yet.';
     const { runsOn, model } = this.state.crew;
-    const by = runsOn === 'mock' ? 'On Mock: only the saved edits can be replayed (Crew page).' : `Claude ${model[0].toUpperCase()}${model.slice(1)}, on your plan. ${this.more.length ? 'One change for all of them: colour, size or shape.' : 'Change how it looks, or replace it with another kind of part.'}`;
+    const by = runsOn === 'mock' ? 'On Mock, no Claude: a colour, darker or lighter, shiny or matte, a size ("20 % bigger") or hide it.' : `Claude ${model[0].toUpperCase()}${model.slice(1)}, on your plan. ${this.more.length ? 'One change for all of them: colour, size or shape.' : 'Change how it looks, or replace it with another kind of part.'}`;
     const belts = this.items.some(({ path }) => path.place === 'line') ? 'The belts between stations change together, in width and colour only. ' : '';
     if (belts) return `${belts}${by}`;
     return this.path.product ? `This is the product: every station will show the change. ${by}` : by;

@@ -59,7 +59,7 @@ export function readEditLog(records = RECORDS) {
 }
 
 /**
- * The model on the user's own Claude Code, or a saved edit on Mock (D18). `replace`: the agent that
+ * The model on the user's own Claude Code, or the Mock editor (D18, D52: a saved edit, else plain rules). `replace`: the agent that
  * replaces a part, which works with the tools of its bench. `several`: more than one part is chosen.
  */
 export function engineFor(choice, { replace = false, several = false } = {}) {
@@ -194,7 +194,8 @@ export class PartEditing {
     for (let attempt = 0; ; attempt += 1) {
       job.stage = attempt ? 'repairing' : 'asking';
       active.stop = () => session.engine.stop?.();
-      const ask = () => session.engine.send(text, { line, target, targets, request });
+      // The Mock editor (D52) writes its edit from the context itself; a model ignores these.
+      const ask = () => session.engine.send(text, { line, target, targets, request, context, read });
       const { output, costUsd = 0 } = await ask().catch((error) => {
         alive();
         if (again || attempt || !NO_ANSWER.test(error.message)) throw error;
