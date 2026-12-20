@@ -70,13 +70,17 @@ export class SceneTab {
     const current = opened && !isFileScene(opened.id) ? opened : null;
     const saved = this.saved.filter((scene) => !isFileScene(scene.id)).map((scene) => (scene.id === current?.id ? { ...scene, name: current.name, itemCount: current.items.length } : scene));
     if (current && !saved.some((scene) => scene.id === current.id)) saved.unshift({ id: current.id, name: current.name, itemCount: current.items.length });
-    // One section per production line: the full line first, then its stations as a tree under it.
-    const lineGroups = PRODUCTION_LINES.map((line) => {
+    // One folder per production line: open it to choose the full line or one of its stations.
+    const lineFolders = PRODUCTION_LINES.map((line) => {
       const full = getBuiltInScene(line.full);
+      const count = `${line.stations.length} station${line.stations.length === 1 ? '' : 's'}`;
       return {
-        title: `${line.name} · ${line.stations.length} stations`,
-        items: [
-          { id: `${BUILT_IN_PREFIX}${full.id}`, name: line.name, type: full.type, tag: 'Full line', variant: 'line' },
+        id: `line:${line.id}`,
+        name: line.name,
+        type: line.generated ? `Generated line · ${count}` : `Production line · ${count}`,
+        // A search for the line's name shows all of it; one for a station shows just that station.
+        children: [
+          { id: `${BUILT_IN_PREFIX}${full.id}`, name: 'Full line', type: full.type, tag: 'Line', variant: 'line station', keywords: line.name },
           ...line.stations.map((station, index) => {
             const entry = getBuiltInScene(station.id);
             return {
@@ -85,18 +89,17 @@ export class SceneTab {
               type: entry.type,
               tag: station.tag,
               variant: index === line.stations.length - 1 ? 'station last' : 'station',
-              // Searching "lubricant" or "printer" still finds a line's stations.
               keywords: line.name,
             };
           }),
         ],
       };
     });
-    // Built-in scenes that belong to no line (none today) still get listed.
+    // Built-in scenes that belong to no line.
     const placed = new Set(PRODUCTION_LINES.flatMap((line) => [line.full, ...line.stations.map((station) => station.id)]));
     const loose = BUILT_IN_SCENES.filter((entry) => !placed.has(entry.id));
     return [
-      ...lineGroups,
+      { title: 'Production lines', items: lineFolders },
       {
         title: 'Other built-in scenes',
         items: [

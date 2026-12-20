@@ -50,10 +50,44 @@ export function collectStations(modules) {
     full,
     stations: members.map((entry) => ({ id: entry.id, tag: entry.line.tag, short: entry.line.short })),
   }));
+  productionLines.push(...generatedLines(byId, new Set(manifests.filter((entry) => entry.line).map((entry) => entry.id))));
   const placed = productionLines.flatMap((line) => [line.full, ...line.stations.map((station) => station.id)]);
   const loose = manifests.filter((entry) => !placed.includes(entry.id)).sort((a, b) => a.id.localeCompare(b.id));
   const scenes = [...placed.map((id) => byId.get(id).manifest), ...loose];
   return { scenes, lines: productionLines, problems };
+}
+
+/**
+ * Lines the line builder wrote (src/station/generated/<line>/): their manifests carry no `line`
+ * field, so the folder says where each belongs. <line>/line/manifest.js is the full line and every
+ * other <line>/<folder>/manifest.js one of its stations, in folder order (st1, st2, … st10). A
+ * station's tag and short name come from its name, "ST2 · Cap screwing (<id>)". Listed after the
+ * hand-written lines, by name; `generated: true` tells them apart.
+ */
+function generatedLines(byId, taken) {
+  const folders = new Map();
+  byId.forEach(({ path, manifest }) => {
+    const match = path.match(/^\.\/generated\/([^/]+)\/([^/]+)\/manifest\.js$/);
+    if (!match || taken.has(manifest.id)) return;
+    const [, slug, folder] = match;
+    if (!folders.has(slug)) folders.set(slug, { full: null, members: [] });
+    if (folder === 'line') folders.get(slug).full = manifest;
+    else folders.get(slug).members.push({ folder, manifest });
+  });
+  const natural = (a, b) => a.localeCompare(b, undefined, { numeric: true });
+  return [...folders.entries()]
+    .filter(([, { full }]) => full)
+    .map(([slug, { full, members }]) => ({
+      id: slug,
+      name: full.name,
+      full: full.id,
+      generated: true,
+      stations: members.sort((a, b) => natural(a.folder, b.folder)).map(({ folder, manifest }) => {
+        const [, tag, short] = manifest.name.match(/^(\S+) · (.+?)(?: \([^)]*\))?$/) ?? [];
+        return { id: manifest.id, tag: tag ?? folder.toUpperCase(), short: short ?? manifest.name };
+      }),
+    }))
+    .sort((a, b) => natural(a.name, b.name));
 }
 
 // drafts/ holds versions of a line being edited (agent/editor/versions.mjs): not scenes of their own.

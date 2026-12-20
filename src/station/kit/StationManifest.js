@@ -14,7 +14,9 @@
  *                  the line's full-line scene  { id, name, order, full: true }   (order sorts lines)
  *                  one station of the line     { id, tag, short, order }        (tag e.g. 'ST2',
  *                                               short = its name inside the line's section)
- *                With no line the scene is listed under "Other built-in scenes".
+ *                With no line the scene is listed under "Other built-in scenes", except in a
+ *                generated line (src/station/generated/<line>/), which is grouped by its folders:
+ *                <line>/line/ is the full line, every other folder one of its stations (registry.js).
  *   robot        Optional true: the app loads the shared ABB robot and passes it to show(robot).
  *   debug        Optional true: the card offers the debug toggle (runtime.setDebug).
  *   fields       The status read-out, in order: [label, (status) => text] pairs. A field that

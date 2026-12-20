@@ -7,6 +7,8 @@
 // row styles ('line' for a production line, 'station' for a station listed under it, 'last' for
 // the last station of a line). `keywords` are matched by the search but not shown.
 // `empty` is shown when a group has nothing in it (without one, the empty group is left out).
+// An item with `children` (items) is a folder: one row that opens and closes to show them. It opens
+// by itself when it holds the open item, and while a search matches it or one of its children.
 export class PickerMenu {
   constructor({ root, groups, onChoose, noun = 'item' }) {
     this.root = root;
@@ -14,6 +16,7 @@ export class PickerMenu {
     this.onChoose = onChoose;
     this.noun = noun;
     this.currentId = null;
+    this.expanded = new Set(); // ids of the folders shown open
 
     this.button = root.querySelector('[data-picker-button]');
     this.currentName = root.querySelector('[data-picker-name]');
@@ -34,6 +37,9 @@ export class PickerMenu {
     this.menu.hidden = false;
     this.button.setAttribute('aria-expanded', 'true');
     this.search.value = '';
+    // Each time the menu opens, only the folder holding the open item starts open.
+    this.expanded = new Set(this.groups().flatMap(({ items }) => items)
+      .filter((item) => item.children?.some((child) => child.id === this.currentId)).map((item) => item.id));
     this.render();
     this.search.focus();
   }
@@ -69,7 +75,13 @@ export class PickerMenu {
     this.list.replaceChildren();
     let shown = 0;
     this.groups().forEach(({ title, items, empty }) => {
-      const visible = items.filter(matches);
+      // A folder stays when its own text or any of its children match; it then shows those children
+      // (all of them when the folder itself matched).
+      const visible = items.map((item) => {
+        if (!item.children) return matches(item) ? item : null;
+        const children = matches(item) ? item.children : item.children.filter(matches);
+        return children.length ? { ...item, children } : null;
+      }).filter(Boolean);
       if (!visible.length && (query || !empty)) return;
       const heading = document.createElement('p');
       heading.className = 'picker-group';
@@ -79,7 +91,15 @@ export class PickerMenu {
         this.list.appendChild(this.note(empty));
         return;
       }
-      visible.forEach((item) => this.list.appendChild(this.createItem(item)));
+      visible.forEach((item) => {
+        if (!item.children) {
+          this.list.appendChild(this.createItem(item));
+          return;
+        }
+        const open = Boolean(query) || this.expanded.has(item.id);
+        this.list.appendChild(this.createFolder(item, open));
+        if (open) item.children.forEach((child) => this.list.appendChild(this.createItem(child)));
+      });
       shown += visible.length;
     });
     if (!shown && query) this.list.appendChild(this.note(`Nothing matches "${this.search.value.trim()}".`));
@@ -90,6 +110,46 @@ export class PickerMenu {
     note.className = 'picker-empty';
     note.textContent = text;
     return note;
+  }
+
+  // A folder row: a button that opens or closes it (its children follow it in the list when open).
+  createFolder(item, open) {
+    const row = document.createElement('div');
+    row.className = 'picker-item picker-item--folder';
+    const holdsCurrent = item.children.some((child) => child.id === this.currentId);
+    row.classList.toggle('holds-current', holdsCurrent);
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'picker-item-choose';
+    toggle.setAttribute('aria-expanded', String(open));
+    toggle.dataset.folder = item.id;
+    const chevron = document.createElement('span');
+    chevron.className = 'picker-folder-chevron';
+    chevron.setAttribute('aria-hidden', 'true');
+    const name = document.createElement('strong');
+    name.textContent = item.name;
+    const type = document.createElement('small');
+    type.textContent = item.type || '';
+    const text = document.createElement('span');
+    text.className = 'picker-item-text';
+    text.append(name, type);
+    toggle.append(chevron, text);
+    if (item.badge) {
+      const badge = document.createElement('span');
+      badge.className = 'picker-item-badge';
+      badge.textContent = item.badge.text;
+      badge.title = item.badge.title || '';
+      toggle.appendChild(badge);
+    }
+    toggle.addEventListener('click', () => {
+      if (this.search.value.trim()) return; // a search shows every folder it matches open
+      if (this.expanded.has(item.id)) this.expanded.delete(item.id);
+      else this.expanded.add(item.id);
+      this.render();
+      this.list.querySelector(`[data-folder="${CSS.escape(item.id)}"]`)?.focus();
+    });
+    row.appendChild(toggle);
+    return row;
   }
 
   createItem(item) {

@@ -1468,6 +1468,23 @@ canvas { display: block; }
 
 .picker-item--line .picker-item-text strong { font-size: 0.8rem; font-weight: 700; }
 
+/* A production line as a folder: one row that opens to its full line and its stations. */
+.picker-item--folder .picker-item-choose { width: 100%; }
+.picker-item--folder .picker-item-text strong { font-size: 0.78rem; font-weight: 650; }
+.picker-folder-chevron {
+  flex: 0 0 auto;
+  width: 0.4rem;
+  height: 0.4rem;
+  margin: 0 0.2rem 0 0.1rem;
+  border-right: 1.5px solid var(--muted);
+  border-bottom: 1.5px solid var(--muted);
+  transform: rotate(-45deg);
+  transition: transform 120ms ease;
+}
+.picker-item--folder [aria-expanded="true"] .picker-folder-chevron { transform: rotate(45deg); }
+.picker-item--folder.holds-current .picker-folder-chevron { border-color: var(--accent); }
+.picker-item--folder.holds-current .picker-item-text strong { color: var(--accent); }
+
 .picker-item--station { position: relative; margin-left: 1.05rem; }
 
 /* Tree connector from the line down to each of its stations. */
