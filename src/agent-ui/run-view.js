@@ -70,7 +70,7 @@ export function buildLaunch(state, actions) {
             member('shield-check', 'Automatic checks', 'npm run verify: scene checks and code criteria. No model, free', null),
             member('scan-eye', 'Visual reviewer', 'Sees only the screenshots and the spec', roleChip(state.crew, 'reviewer')),
             member('wrench', 'Fixer', 'Applies what the review finds, two rounds at most', roleChip(state.crew, 'fixer'))),
-          builder?.mock && h('div', { class: 'ag-banner' }, icon('triangle-alert', 16), h('p', {}, h('strong', {}, 'The Builder is on Mock.'), ' It replays the saved bearing-press build, not this spec. Choose Subscription for it on Meet the crew to build this station.')),
+          builder?.mock && h('div', { class: 'ag-banner' }, icon('triangle-alert', 16), h('p', {}, h('strong', {}, 'The Builder is on Mock.'), ' It replays a saved build (the pizza station, the car paint line or the toy car line), not this spec. Choose Subscription for it on Meet the crew to build this station.')),
           h('a', { class: 'ag-link', href: '#/crew' }, 'Change the models', icon('arrow-right', 14))),
         h('article', { class: 'ag-card ag-launch-how' },
           h('h2', {}, 'How the build goes'),

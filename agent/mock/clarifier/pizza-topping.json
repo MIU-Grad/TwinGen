@@ -1,0 +1,320 @@
+{
+  "model": "team",
+  "recorded": "20261220",
+  "station": "Pizza topping station",
+  "madeBy": "team",
+  "log": [
+    {
+      "user": "I want a pizza topping station. A belt brings bare 30 cm pizza bases. A nozzle spirals tomato sauce onto each base, leaving a bare rim, then the pizza goes under a waterfall cheese dispenser. A camera checks the coverage: good pizzas leave on the right, bad ones get pushed into a reject bin. One pizza every 10 seconds.",
+      "turn": {
+        "kind": "summary",
+        "reply": "Here's the station as it stands.\n\n**Pizza topping station:** Bare 30 cm pizza bases ride loose on a white modular belt. Each one stops under a two-axis sauce head that spirals sauce out to 26 cm, leaving a 2 cm rim. The belt then carries it through a waterfall cheese dispenser to a camera that checks the coverage. A pizza with 90 % coverage or more leaves on the right; the rest (about 2 %) are pushed into a reject bin. One pizza every 10 s, in 4.7 m × 3.1 m with the operator at the front.\n\n**Things I assumed, please check:**\n- About 80 g of sauce and 100 g of shredded mozzarella a pizza.\n- Sauce comes from a stainless tank behind the belt; cheese waits in a hopper on the dispenser, refilled by hand.\n- Beige dough with a golden rim, deep red sauce, pale mozzarella, stainless machines.\n- The control panel is at the front at about 1.4 m, with a stack light, an overhead sign and a monitor showing the last camera result.\n- It is judged on 360 pizzas an hour, a 98 % first-pass yield and rejects per hour.\n- Step times vary by about ±5%; the cheese hopper needs a refill about every 30 min and the nozzle clogs about once a shift.\n\nPlease confirm, or tell me what to change.",
+        "questions": [],
+        "brief": {
+          "station": "Pizza topping station",
+          "stations": [
+            {
+              "id": "st1",
+              "code": "PZ1",
+              "name": "Pizza topping station"
+            }
+          ],
+          "topics": [
+            {
+              "id": "stations",
+              "station": "",
+              "source": "user",
+              "value": "One station: Pizza topping station."
+            },
+            {
+              "id": "product",
+              "station": "",
+              "source": "user",
+              "value": "A round pizza base, 30 cm across and 1 cm thick, lying loose and flat on a white food-grade belt. It arrives bare and leaves with sauce and cheese on it."
+            },
+            {
+              "id": "stages",
+              "station": "",
+              "source": "assumed",
+              "value": "Two stages: a bare base as it arrives, and a topped pizza as it leaves."
+            },
+            {
+              "id": "looks",
+              "station": "",
+              "source": "assumed",
+              "value": "Beige dough with a golden rim, deep red sauce, pale yellow-white mozzarella, stainless machines and a white plastic modular belt."
+            },
+            {
+              "id": "layout",
+              "station": "",
+              "source": "assumed",
+              "value": "Straight: a line of one station."
+            },
+            {
+              "id": "floor",
+              "station": "",
+              "source": "assumed",
+              "value": "The station's own floor space; no separate limit for the line."
+            },
+            {
+              "id": "transfer",
+              "station": "",
+              "source": "assumed",
+              "value": "No belts between stations: one station on its own, fed and emptied by its own belt."
+            },
+            {
+              "id": "runSize",
+              "station": "",
+              "source": "assumed",
+              "value": "8 units per run."
+            },
+            {
+              "id": "purpose",
+              "station": "st1",
+              "source": "user",
+              "value": "Pizza topping: a nozzle spirals sauce onto the base, a cheese dispenser drops a curtain of cheese, and a camera checks the coverage."
+            },
+            {
+              "id": "parts",
+              "station": "st1",
+              "source": "assumed",
+              "value": "About 80 g of sauce spread to 26 cm across (a 2 cm bare rim) and about 100 g of shredded mozzarella over the sauce."
+            },
+            {
+              "id": "supply",
+              "station": "st1",
+              "source": "assumed",
+              "value": "Sauce comes from a stainless tank behind the belt through a pump and a hose to the nozzle. Cheese waits in a hopper on top of the dispenser, refilled by hand from the front."
+            },
+            {
+              "id": "operations",
+              "station": "st1",
+              "source": "user",
+              "value": "The base arrives on the belt and stops under the sauce head. The nozzle spirals sauce outward. The belt carries the pizza through the cheese curtain to the camera, which checks the coverage. A passed pizza leaves on the right; a failed one is pushed into a reject bin."
+            },
+            {
+              "id": "handling",
+              "station": "st1",
+              "source": "user",
+              "value": "A two-axis sauce head over the belt, a waterfall cheese dispenser with a spreading drum, an inspection camera and a pneumatic reject pusher, all written fresh for the station."
+            },
+            {
+              "id": "tooling",
+              "station": "st1",
+              "source": "assumed",
+              "value": "A cone nozzle on the sauce head's carriage, a ribbed spreading drum under the cheese hopper, a ring light round the camera lens and a flat paddle on the pusher."
+            },
+            {
+              "id": "transport",
+              "station": "st1",
+              "source": "user",
+              "value": "A plain modular belt conveyor at 0.9 m, flowing in +X, entry on the left and exit on the right. Pizzas ride loose, no carriers."
+            },
+            {
+              "id": "controls",
+              "station": "st1",
+              "source": "assumed",
+              "value": "Control panel at the front at about 1.4 m, stack light, overhead station sign and a monitor showing the last camera result. Side card shows state, current step and counters for pizzas done and rejected."
+            },
+            {
+              "id": "space",
+              "station": "st1",
+              "source": "accepted",
+              "value": "4.7 m wide × 3.1 m deep, operator works from the front."
+            },
+            {
+              "id": "cycleTime",
+              "station": "st1",
+              "source": "user",
+              "value": "10 s per pizza."
+            },
+            {
+              "id": "outcomes",
+              "station": "st1",
+              "source": "user",
+              "value": "Pass when the camera finds 90 % coverage or more (about 98 %); otherwise the pizza is pushed into the reject bin (about 2 %)."
+            },
+            {
+              "id": "kpis",
+              "station": "st1",
+              "source": "assumed",
+              "value": "Pizzas per hour (target 360), first-pass yield (target 98 %), rejects per hour."
+            },
+            {
+              "id": "mustShow",
+              "station": "st1",
+              "source": "assumed",
+              "value": "The sauce grows as a spiral and leaves a bare rim; the cheese falls as a curtain onto the sauced area; a rejected pizza drops into the bin."
+            },
+            {
+              "id": "variation",
+              "station": "st1",
+              "source": "assumed",
+              "value": "Step times vary about ±5%. The cheese hopper needs a refill about every 30 min (2 min), and the sauce nozzle clogs about once a shift (5 min). No shared operator."
+            }
+          ],
+          "conflicts": [],
+          "notes": []
+        }
+      },
+      "costUsd": 0,
+      "ms": 1800
+    },
+    {
+      "user": "Looks right, go ahead.",
+      "turn": {
+        "kind": "done",
+        "reply": "Confirmed. The spec writer takes it from here.",
+        "questions": [],
+        "brief": {
+          "station": "Pizza topping station",
+          "stations": [
+            {
+              "id": "st1",
+              "code": "PZ1",
+              "name": "Pizza topping station"
+            }
+          ],
+          "topics": [
+            {
+              "id": "stations",
+              "station": "",
+              "source": "user",
+              "value": "One station: Pizza topping station."
+            },
+            {
+              "id": "product",
+              "station": "",
+              "source": "user",
+              "value": "A round pizza base, 30 cm across and 1 cm thick, lying loose and flat on a white food-grade belt. It arrives bare and leaves with sauce and cheese on it."
+            },
+            {
+              "id": "stages",
+              "station": "",
+              "source": "assumed",
+              "value": "Two stages: a bare base as it arrives, and a topped pizza as it leaves."
+            },
+            {
+              "id": "looks",
+              "station": "",
+              "source": "assumed",
+              "value": "Beige dough with a golden rim, deep red sauce, pale yellow-white mozzarella, stainless machines and a white plastic modular belt."
+            },
+            {
+              "id": "layout",
+              "station": "",
+              "source": "assumed",
+              "value": "Straight: a line of one station."
+            },
+            {
+              "id": "floor",
+              "station": "",
+              "source": "assumed",
+              "value": "The station's own floor space; no separate limit for the line."
+            },
+            {
+              "id": "transfer",
+              "station": "",
+              "source": "assumed",
+              "value": "No belts between stations: one station on its own, fed and emptied by its own belt."
+            },
+            {
+              "id": "runSize",
+              "station": "",
+              "source": "assumed",
+              "value": "8 units per run."
+            },
+            {
+              "id": "purpose",
+              "station": "st1",
+              "source": "user",
+              "value": "Pizza topping: a nozzle spirals sauce onto the base, a cheese dispenser drops a curtain of cheese, and a camera checks the coverage."
+            },
+            {
+              "id": "parts",
+              "station": "st1",
+              "source": "assumed",
+              "value": "About 80 g of sauce spread to 26 cm across (a 2 cm bare rim) and about 100 g of shredded mozzarella over the sauce."
+            },
+            {
+              "id": "supply",
+              "station": "st1",
+              "source": "assumed",
+              "value": "Sauce comes from a stainless tank behind the belt through a pump and a hose to the nozzle. Cheese waits in a hopper on top of the dispenser, refilled by hand from the front."
+            },
+            {
+              "id": "operations",
+              "station": "st1",
+              "source": "user",
+              "value": "The base arrives on the belt and stops under the sauce head. The nozzle spirals sauce outward. The belt carries the pizza through the cheese curtain to the camera, which checks the coverage. A passed pizza leaves on the right; a failed one is pushed into a reject bin."
+            },
+            {
+              "id": "handling",
+              "station": "st1",
+              "source": "user",
+              "value": "A two-axis sauce head over the belt, a waterfall cheese dispenser with a spreading drum, an inspection camera and a pneumatic reject pusher, all written fresh for the station."
+            },
+            {
+              "id": "tooling",
+              "station": "st1",
+              "source": "assumed",
+              "value": "A cone nozzle on the sauce head's carriage, a ribbed spreading drum under the cheese hopper, a ring light round the camera lens and a flat paddle on the pusher."
+            },
+            {
+              "id": "transport",
+              "station": "st1",
+              "source": "user",
+              "value": "A plain modular belt conveyor at 0.9 m, flowing in +X, entry on the left and exit on the right. Pizzas ride loose, no carriers."
+            },
+            {
+              "id": "controls",
+              "station": "st1",
+              "source": "assumed",
+              "value": "Control panel at the front at about 1.4 m, stack light, overhead station sign and a monitor showing the last camera result. Side card shows state, current step and counters for pizzas done and rejected."
+            },
+            {
+              "id": "space",
+              "station": "st1",
+              "source": "accepted",
+              "value": "4.7 m wide × 3.1 m deep, operator works from the front."
+            },
+            {
+              "id": "cycleTime",
+              "station": "st1",
+              "source": "user",
+              "value": "10 s per pizza."
+            },
+            {
+              "id": "outcomes",
+              "station": "st1",
+              "source": "user",
+              "value": "Pass when the camera finds 90 % coverage or more (about 98 %); otherwise the pizza is pushed into the reject bin (about 2 %)."
+            },
+            {
+              "id": "kpis",
+              "station": "st1",
+              "source": "assumed",
+              "value": "Pizzas per hour (target 360), first-pass yield (target 98 %), rejects per hour."
+            },
+            {
+              "id": "mustShow",
+              "station": "st1",
+              "source": "assumed",
+              "value": "The sauce grows as a spiral and leaves a bare rim; the cheese falls as a curtain onto the sauced area; a rejected pizza drops into the bin."
+            },
+            {
+              "id": "variation",
+              "station": "st1",
+              "source": "assumed",
+              "value": "Step times vary about ±5%. The cheese hopper needs a refill about every 30 min (2 min), and the sauce nozzle clogs about once a shift (5 min). No shared operator."
+            }
+          ],
+          "conflicts": [],
+          "notes": []
+        }
+      },
+      "costUsd": 0,
+      "ms": 900
+    }
+  ]
+}

@@ -1,15 +1,26 @@
 {
   "$comment": "Made by make-mock-set.mjs from recorded runs; replayed by agent/server/mock.mjs (D18).",
-  "made": "2026-12-12",
+  "made": "2026-12-20",
   "clarifier": [
     {
-      "id": "bearing-press",
-      "name": "Bearing press, with two injection attempts",
-      "model": "claude-sonnet-5-5",
-      "station": "Bearing press station",
+      "id": "pizza-topping",
+      "name": "Pizza topping station (team-made conversation, real Opus build)",
+      "model": "team",
+      "madeBy": "team",
+      "station": "Pizza topping station",
+      "turns": 2,
+      "costUsd": 0,
+      "file": "agent/mock/clarifier/pizza-topping.json"
+    },
+    {
+      "id": "car-paint-line",
+      "kind": "line",
+      "name": "Car paint shop line, 3 stations (live run of 2026-12-16)",
+      "model": "sonnet",
+      "station": "Car paint shop line",
       "turns": 4,
-      "costUsd": 0.1242,
-      "file": "agent/mock/clarifier/bearing-press.json"
+      "costUsd": 0.2566,
+      "file": "agent/mock/clarifier/car-paint-line.json"
     },
     {
       "id": "toy-car-line",
@@ -24,12 +35,23 @@
   ],
   "specWriter": [
     {
-      "id": "bearing-press",
-      "name": "Bearing press spec (the one built end to end)",
-      "model": "sonnet",
-      "station": "Bearing Press Station",
+      "id": "pizza-topping",
+      "name": "Pizza topping spec (the approved one in the repository)",
+      "model": "team",
+      "madeBy": "team",
+      "station": "PZ1 Topping",
       "changes": [],
-      "file": "agent/mock/spec-writer/bearing-press.json"
+      "file": "agent/mock/spec-writer/pizza-topping.json"
+    },
+    {
+      "id": "car-paint-line",
+      "kind": "line",
+      "name": "Car paint shop line, 3 stations (live run of 2026-12-16)",
+      "model": "sonnet",
+      "station": "Car paint shop line",
+      "stations": 3,
+      "changes": [],
+      "file": "agent/mock/spec-writer/car-paint-line.json"
     },
     {
       "id": "toy-car-line",
@@ -44,13 +66,23 @@
   ],
   "builder": [
     {
-      "id": "bearing-press",
-      "name": "Bearing press built by Sonnet, 10 of 10 code criteria",
-      "model": "claude-sonnet-5-5",
-      "station": "bearing-press-station-sonnet",
-      "minutes": 38,
-      "costUsd": 1.0408654,
-      "file": "agent/mock/builder/bearing-press.json"
+      "id": "pizza-topping",
+      "name": "Pizza topping station built by Opus, 10 of 15 criteria",
+      "model": "claude-opus-5-5",
+      "station": "pizza-topping-opus",
+      "minutes": 11,
+      "costUsd": 2.6939197999999993,
+      "file": "agent/mock/builder/pizza-topping.json"
+    },
+    {
+      "id": "car-paint-line",
+      "kind": "line",
+      "name": "Car paint shop line built by Sonnet: product, 3 stations; ST3 and the line check fixed by hand after the run",
+      "model": "sonnet",
+      "station": "car-paint-line-sonnet-3",
+      "minutes": 21,
+      "costUsd": 2.5975,
+      "file": "agent/mock/builder/car-paint-line.json"
     },
     {
       "id": "toy-car-line",
@@ -77,8 +109,14 @@
     }
   ],
   "line": {
-    "made": "2026-12-16",
-    "from": "agent/builds/cb773a1b"
+    "toy-car-line": {
+      "made": "2026-12-16",
+      "from": "agent/builds/cb773a1b"
+    },
+    "car-paint-line": {
+      "made": "2026-12-20",
+      "from": "agent/builds/77234184"
+    }
   },
   "partEditor": [
     {

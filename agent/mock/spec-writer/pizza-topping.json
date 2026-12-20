@@ -1,0 +1,1399 @@
+{
+  "model": "team",
+  "recorded": "20261220",
+  "madeBy": "team",
+  "message": "I wrote the spec for the pizza topping station: a bare base stops under the sauce head for its spiral, rides through the cheese curtain to the camera, and leaves on the right, or is pushed into the reject bin when the coverage is under 90 %. One pizza takes 10.0 s, which is 360 an hour. Please check it and approve it.",
+  "repairs": 0,
+  "costUsd": 0,
+  "ms": 4000,
+  "spec": {
+    "$schema": "../../../spec/station-spec.schema.json",
+    "format": "twingen-station-spec",
+    "formatVersion": 1,
+    "meta": {
+      "id": "pizza-topping",
+      "code": "PZ1",
+      "name": "PZ1 Topping",
+      "summary": "A belt carries 30 cm pizza bases under a spiral sauce nozzle and a waterfall cheese dispenser, a camera checks coverage, and failed pizzas are pushed into a reject bin.",
+      "status": "approved",
+      "revision": 1,
+      "color": "#c8452c",
+      "units": {
+        "length": "m",
+        "time": "s",
+        "angle": "deg"
+      },
+      "notes": [
+        "Sauce is drawn as a growing red layer (no fluid) and cheese as a falling curtain of a limited number of shreds plus a growing layer, to stay inside the mesh and triangle limits."
+      ]
+    },
+    "layout": {
+      "footprint": {
+        "shape": "rectangle",
+        "center": [
+          0,
+          0.05
+        ],
+        "size": [
+          4.7,
+          3.1
+        ]
+      },
+      "maxHeight": 3.33,
+      "flowDirection": "+X",
+      "operatorSide": "+Z",
+      "workPosition": [
+        0,
+        0.9,
+        0
+      ],
+      "ports": {
+        "input": {
+          "at": [
+            -1.76,
+            0.9,
+            0
+          ],
+          "edge": [
+            -2.35,
+            0.9,
+            0
+          ],
+          "details": [
+            "Where a base sits on the belt when its cycle starts (alone: where a new base appears)."
+          ]
+        },
+        "output": {
+          "at": [
+            1.92,
+            0.9,
+            0
+          ],
+          "edge": [
+            2.35,
+            0.9,
+            0
+          ],
+          "details": [
+            "Where a passed pizza stands when it has left the station."
+          ]
+        }
+      },
+      "zones": [
+        {
+          "id": "Walkway",
+          "name": "Operator walkway",
+          "x": [
+            -2.35,
+            2.35
+          ],
+          "z": [
+            1.05,
+            1.6
+          ]
+        },
+        {
+          "id": "RejectArea",
+          "name": "Reject bin area",
+          "x": [
+            1.35,
+            1.85
+          ],
+          "z": [
+            0.32,
+            0.72
+          ]
+        }
+      ],
+      "details": [
+        "The belt runs along the centre line (z = 0) with its top at 0.9 m. The work position (under the sauce nozzle) is at x = 0; cheese curtain at x = 0.65, camera at x = 1.12, pusher at x = 1.55.",
+        "The sauce tank stands behind the belt on the input side; the reject bin stands in front of the belt on the output side.",
+        "The control panel stands at the front left and the status monitor at the front right, both on the operator side."
+      ]
+    },
+    "products": [
+      {
+        "id": "Pizza",
+        "name": "Round pizza",
+        "description": "A 0.30 m pizza base that rides loose on the belt (no carrier). The sauce layer and the cheese layer are added to it here.",
+        "size": [
+          0.3,
+          0.022,
+          0.3
+        ],
+        "madeHere": false,
+        "arrives": {
+          "stage": "base",
+          "description": "A bare pale dough base, 0.30 m across and 0.01 m thick, lying flat in the middle of the belt."
+        },
+        "leaves": {
+          "stage": "topped",
+          "description": "The base with a red sauce layer (0.26 m across, 2 cm bare rim) and a yellow-white cheese layer on top; checked by the camera."
+        },
+        "frame": {
+          "description": "Pizza space: origin at the middle of the bottom face of the base, on the belt. Axes as the station's; the pizza never rotates.",
+          "originAtWork": [
+            0,
+            0.9,
+            0
+          ]
+        },
+        "parts": [
+          {
+            "id": "PizzaBase",
+            "name": "Pizza base",
+            "size": [
+              0.3,
+              0.01,
+              0.3
+            ],
+            "looks": "Pale beige dough disc, slightly mottled, with a slightly darker golden rim.",
+            "handledHere": false,
+            "start": {
+              "place": "assembled",
+              "at": [
+                0,
+                0.005,
+                0
+              ]
+            },
+            "end": {
+              "place": "assembled",
+              "at": [
+                0,
+                0.005,
+                0
+              ]
+            },
+            "details": [
+              "Origin: the centre of the disc; its bounding box runs from [-0.15, -0.005, -0.15] to [0.15, 0.005, 0.15]. Its bottom face is on the belt.",
+              "Arrives already formed; only rides along here."
+            ]
+          },
+          {
+            "id": "Sauce",
+            "name": "Tomato sauce layer",
+            "size": [
+              0.26,
+              0.004,
+              0.26
+            ],
+            "looks": "Deep red tomato sauce, a little glossy, with a visible spiral ribbon pattern while it is being laid.",
+            "handledHere": true,
+            "end": {
+              "place": "assembled",
+              "at": [
+                0,
+                0.012,
+                0
+              ]
+            },
+            "details": [
+              "About 80 g. Origin: the centre of the disc; its bounding box runs from [-0.13, -0.002, -0.13] to [0.13, 0.002, 0.13]. It lies on the base top (y = 0.010), leaving a bare rim of 0.02 m.",
+              "It is made in the cycle when the nozzle starts, and grows from the centre outward following the nozzle's radius, so it is a growing red disc, not a fluid.",
+              "Drawn 4 mm thick so it shows (real sauce is thinner)."
+            ],
+            "start": {
+              "place": "assembled",
+              "at": [
+                0,
+                0.012,
+                0
+              ]
+            }
+          },
+          {
+            "id": "Cheese",
+            "name": "Shredded cheese layer",
+            "size": [
+              0.26,
+              0.008,
+              0.26
+            ],
+            "looks": "Pale yellow-white shredded mozzarella: many short thin strands piled in an even layer.",
+            "handledHere": true,
+            "end": {
+              "place": "assembled",
+              "at": [
+                0,
+                0.018,
+                0
+              ]
+            },
+            "details": [
+              "About 100 g. Origin: the centre of the layer; its bounding box runs from [-0.13, -0.004, -0.13] to [0.13, 0.004, 0.13]. It lies on the sauce (top y = 0.014) and covers the whole sauced area.",
+              "The layer grows across the pizza as it passes under the curtain (it appears strip by strip from the front edge, along the belt direction).",
+              "About 250 small shreds (4 mm) in one instanced mesh lie on top of the layer to show texture; the shreds of the falling curtain are separate and disappear when the pizza has passed."
+            ],
+            "start": {
+              "place": "assembled",
+              "at": [
+                0,
+                0.018,
+                0
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "equipment": [
+      {
+        "id": "StationBase",
+        "name": "Floor slab",
+        "kind": "floor",
+        "kit": "createStationBase",
+        "position": [
+          0,
+          0,
+          0.05
+        ],
+        "size": [
+          4.7,
+          0.02,
+          3.1
+        ],
+        "options": {
+          "bounds": {
+            "minX": -2.35,
+            "maxX": 2.35,
+            "minZ": -1.5,
+            "maxZ": 1.6
+          },
+          "walkwayZ": 1.05
+        },
+        "details": [
+          "Epoxy slab with a safety-yellow walkway line and a 2 m wire-mesh guard fence along the rear (the kit draws both)."
+        ]
+      },
+      {
+        "id": "MainBelt",
+        "name": "Modular belt conveyor",
+        "kind": "beltConveyor",
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "size": [
+          4.4,
+          0.9,
+          0.6
+        ],
+        "details": [
+          "Written fresh (the kit has only a pallet conveyor). Runs along +X from x = -2.2 to x = 2.2; belt top at y = 0.9; belt 0.5 m wide (z = ±0.25).",
+          "Belt: white food-grade plastic modular belt, 0.03 m thick, with a brick-bond link pattern drawn into its texture; it scrolls when the belt moves.",
+          "Frame: two stainless side plates at z = ±0.285 (0.03 thick, 0.08 high), top at y = 0.897, so there is no side lip and a pizza can be pushed off the front edge.",
+          "Legs: stainless square legs 0.05 m at x = -2.0, -1.0, 0, 1.0, 2.0 under each side plate (z = ±0.285), with rubber feet and a cross brace between each pair at y = 0.3.",
+          "Rollers: end rollers of 0.05 m radius at x = -2.15 and x = 2.15; the belt's return run is just under the top run (y 0.82).",
+          "A grey drive motor (radius 0.07 m, length 0.2 m, axis along z) under the frame at [2.05, 0.6, -0.2], with a stainless guard."
+        ]
+      },
+      {
+        "id": "SauceTank",
+        "name": "Sauce tank",
+        "kind": "custom",
+        "position": [
+          -1.5,
+          0,
+          -0.75
+        ],
+        "size": [
+          0.5,
+          0.9,
+          0.5
+        ],
+        "details": [
+          "Behind the belt on the input side: x -1.75…-1.25, z -1.0…-0.5; clear of the sign's left post (x = -0.9) and the fence (z = -1.25).",
+          "Stainless cylinder, 0.5 m across (radius 0.25) and 0.8 m tall: body from y = 0.1 to y = 0.8, on four short stainless legs 0.1 m high with rubber feet; a shallow domed lid with a hinged hatch on top.",
+          "A pump on the lid: a small blue-grey box 0.15 × 0.1 × 0.15 m centred at [-1.40, 0.85, -0.75], with an outlet fitting on its top at [-1.40, 0.9, -0.75].",
+          "A vertical sight-glass strip (0.04 × 0.4 m) on the front (+Z) side of the body at z = -0.5, y 0.3…0.7, with a red-sauce level behind it.",
+          "A hose of 0.02 m radius runs from the outlet fitting up and across to the hose junction on the head's left rear post (see SauceHead). No hose ends in mid-air."
+        ]
+      },
+      {
+        "id": "SauceHead",
+        "name": "Sauce head (2-axis)",
+        "kind": "custom",
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "size": [
+          0.7,
+          1.6,
+          0.86
+        ],
+        "details": [
+          "A small dedicated overhead head over the work position; it is not a robot, and moves only in X and Z. Envelope x ±0.35, z ±0.43, up to y = 1.6.",
+          "Four stainless posts 0.05 m square, 1.55 m tall, at (x, z) = (-0.3, -0.4), (0.3, -0.4), (-0.3, 0.4), (0.3, 0.4), on small base plates 0.12 × 0.01 × 0.12 m.",
+          "Two rails 0.04 m square along X at y = 1.56, one at z = -0.4 and one at z = 0.4, each from x = -0.3 to 0.3.",
+          "A bridge beam 0.05 m square along Z from z = -0.4 to 0.4 at y = 1.50, hanging from the rails on two sliders; it slides in X by ±0.14 m around x = 0.",
+          "A carriage block 0.1 × 0.08 × 0.1 m at y = 1.45 slides along the bridge in Z by ±0.14 m around z = 0.",
+          "A stainless drop tube of 0.012 m radius from y = 1.41 down to y = 1.10, ending in a cone nozzle (radius 0.012 m narrowing to 0.004 m) from y = 1.10 down to y = 1.0. The tip is 0.086 m above the base top. This is the tool SauceNozzle.",
+          "Hose junction: a small stainless block 0.05 m on the left rear post's -X face at [-0.325, 1.0, -0.4]; the hose from the sauce tank ends in it. From the post top [-0.3, 1.55, -0.4] a flexible hose (about 0.8 m with a slack loop) runs along the bridge to the top of the drop tube. No hose ends in mid-air.",
+          "Motion: home is x = 0, z = 0 with the nozzle at y = 1.0 (over the base centre). The spiral goes outward from the centre: radius r = 0.13 × θ / (10π), θ from 0 to 10π (5 turns), turning at a steady rate, in 3.5 s, then 0.5 s to return to the centre. Two small servo motors (dark grey, radius 0.025 m) on the bridge end and on the carriage drive the axes."
+        ],
+        "tools": [
+          {
+            "id": "SauceNozzle",
+            "name": "Sauce nozzle",
+            "kind": "custom",
+            "details": [
+              "Stainless cone nozzle on the carriage's drop tube; shows a short red sauce ribbon below the tip while dispensing."
+            ]
+          }
+        ]
+      },
+      {
+        "id": "CheeseDispenser",
+        "name": "Waterfall cheese dispenser",
+        "kind": "custom",
+        "position": [
+          0.65,
+          0,
+          0
+        ],
+        "size": [
+          0.5,
+          1.95,
+          0.86
+        ],
+        "details": [
+          "Straddles the belt at x = 0.40…0.90, z ±0.43; the pizza passes through the curtain at x = 0.65. Clear of the head (x ≤ 0.35) and the camera hood (x ≥ 0.94).",
+          "Four stainless posts 0.05 m square, 1.65 m tall, at (x, z) = (0.43, ±0.4) and (0.87, ±0.4), with base plates 0.12 × 0.01 × 0.12 m; two cross beams along Z at y = 1.65 on the posts of each side, between z = -0.4 and 0.4.",
+          "Hopper: a stainless open-top box 0.4 (x) × 0.26 (y) × 0.46 (z) m centred at [0.65, 1.78, 0] (y 1.65…1.91), with lugs resting on the cross beams, and a tapered lower section from y = 1.65 down to y = 1.43 narrowing to 0.1 m (x) × 0.46 m (z). It is refilled by hand from the front (+Z); a pile of pale cheese shreds is visible at its open top.",
+          "Spreading drum: a grey cylinder of 0.05 m radius and 0.4 m length with 8 longitudinal ribs, axis along Z, centred at [0.65, 1.38, 0] (z ±0.2); it turns while cheese is falling. This is the tool SpreadDrum. A small grey drum motor (radius 0.04 m, length 0.1 m, axis along Z) sits at z = 0.25…0.35 on its end.",
+          "Curtain: a falling sheet 0.4 m wide (z ±0.2) and 0.03 m thick (x), from y = 1.32 down to the pizza top at y = 0.91, of about 120 small pale shreds (4 mm) that fall and are reused; it is shown only while a pizza passes under it.",
+          "Catch tray: a stainless tray 0.4 (x) × 0.04 (y) × 0.62 (z) m at y 0.58…0.62 centred at [0.65, 0.6, 0], with 0.03 m walls, held by two brackets on the belt's side plates; it lies under the belt's edges to catch shreds that fall off. It is under the belt return run (y 0.82) and clear of the belt legs (x = 0, 1.0)."
+        ],
+        "tools": [
+          {
+            "id": "SpreadDrum",
+            "name": "Spreading drum",
+            "kind": "custom",
+            "details": [
+              "Ribbed drum under the hopper that spreads the cheese into the falling curtain."
+            ]
+          }
+        ]
+      },
+      {
+        "id": "CoverageCamera",
+        "name": "Coverage camera with ring light",
+        "kind": "custom",
+        "position": [
+          1.12,
+          0,
+          0
+        ],
+        "size": [
+          0.36,
+          1.45,
+          0.7
+        ],
+        "details": [
+          "Fixed overhead camera after the cheese; hood x 0.94…1.30, posts at z = ±0.33.",
+          "Two stainless posts 0.04 m square, 1.34 m tall, at (x, z) = (1.12, ±0.33), on base plates 0.1 × 0.01 × 0.1 m, with an arm 0.04 m square from each post to the hood's side at y = 1.30.",
+          "Hood: a stainless box top plate 0.36 (x) × 0.02 (y) × 0.5 (z) m at y = 1.34, with four skirt panels 0.02 m thick hanging from it down to y = 1.12; open underneath, so the pizza top (y = 0.92) is 0.2 m below its lower edge.",
+          "Camera: a dark grey body (radius 0.04 m, height 0.12 m) on the top plate at [1.12, 1.41, 0], with a lens (radius 0.025 m, glossy black) pointing down to y = 1.25.",
+          "Ring light: a white ring of 0.1 m outer radius and 0.015 m tube radius at y = 1.26 under the lens, that glows white for the 0.5 s of the check.",
+          "A result lamp strip 0.2 × 0.03 m on the hood's front (+Z) skirt, centred at [1.12, 1.2, 0.26]: green for PASS, red for FAIL, grey otherwise.",
+          "A thin grey data cable (radius 0.006 m) runs from the camera body along the right post to its base, ending in a small junction box 0.06 m on the post at y = 0.3."
+        ]
+      },
+      {
+        "id": "RejectPusher",
+        "name": "Reject pusher",
+        "kind": "custom",
+        "position": [
+          1.55,
+          0,
+          -0.55
+        ],
+        "size": [
+          0.34,
+          1.1,
+          0.5
+        ],
+        "details": [
+          "Behind the belt at x = 1.55; envelope z -0.8…-0.3. It sweeps forward (+Z) across the belt.",
+          "Stand: a stainless base plate 0.34 × 0.02 × 0.4 m on the floor at z = -0.6, and a column 0.1 × 0.9 × 0.1 m on it at [1.55, 0.45, -0.6].",
+          "Pneumatic cylinder: a blue-grey body of 0.04 m radius and 0.35 m length, axis along Z, from z = -0.75 to z = -0.40 at y = 0.95, clamped to the column; two blue air lines (0.006 m radius) run from its ends down the column to a small valve block 0.06 m at y = 0.3, ending there.",
+          "Rod: a chrome rod of 0.012 m radius from the cylinder front at z = -0.40 to the paddle.",
+          "Paddle (tool PusherPaddle): a white food-grade plastic box 0.3 (x) × 0.1 (y) × 0.02 (z) m, y 0.905…1.005, centred at rest at [1.55, 0.955, -0.32] (just behind the belt's side plate, which ends at z = -0.30).",
+          "Stroke: the paddle goes from z = -0.32 to z = 0.22 (0.54 m) in 0.5 s and back in 0.3 s; this sweeps a pizza at x = 1.55 sideways off the front edge and into the bin."
+        ],
+        "tools": [
+          {
+            "id": "PusherPaddle",
+            "name": "Pusher paddle",
+            "kind": "custom",
+            "details": [
+              "Flat white plastic paddle, 0.3 m wide, on the end of the pusher rod."
+            ]
+          }
+        ]
+      },
+      {
+        "id": "RejectBin",
+        "name": "Reject bin",
+        "kind": "custom",
+        "position": [
+          1.6,
+          0,
+          0.52
+        ],
+        "size": [
+          0.5,
+          0.55,
+          0.4
+        ],
+        "details": [
+          "In front of the belt on the output side: x 1.35…1.85, z 0.32…0.72; clear of the camera hood (x ≤ 1.30) and the monitor (z ≥ 0.8).",
+          "Stainless open-top bin 0.5 × 0.45 × 0.4 m, on four feet 0.1 m high, walls 0.01 m, top edge at y = 0.55, with a red 'REJECT' band painted on the front face and a handle on the front.",
+          "A sloping stainless chute plate 0.5 m wide from [1.6, 0.88, 0.30] (just below the belt's edge) down to [1.6, 0.6, 0.42], guiding the swept pizza into the bin.",
+          "Rejected pizzas pile up in the bin; the stack of up to 3 pizzas is shown, and the pile is cleared when the 3D cycle is reset."
+        ]
+      },
+      {
+        "id": "StationSign",
+        "name": "Station sign",
+        "kind": "sign",
+        "kit": "createStationSign",
+        "position": [
+          0,
+          0,
+          -1.05
+        ],
+        "size": [
+          2,
+          3.33,
+          0.08
+        ],
+        "options": {
+          "code": "PZ1",
+          "title": "Topping",
+          "color": "#c8452c"
+        }
+      },
+      {
+        "id": "ControlPanel",
+        "name": "Operator panel (HMI)",
+        "kind": "controlPanel",
+        "kit": "createControlPanel",
+        "position": [
+          -1.55,
+          0,
+          0.95
+        ],
+        "yaw": 17.2,
+        "size": [
+          0.68,
+          1.44,
+          0.46
+        ],
+        "details": [
+          "Pedestal with a live screen at the front left; see states.panel for what it shows."
+        ]
+      },
+      {
+        "id": "StackLight",
+        "name": "Stack light",
+        "kind": "stackLight",
+        "kit": "createStackLight",
+        "position": [
+          2,
+          0,
+          -0.7
+        ],
+        "size": [
+          0.12,
+          2.11,
+          0.12
+        ]
+      },
+      {
+        "id": "StatusMonitor",
+        "name": "Status monitor",
+        "kind": "monitor",
+        "kit": "createStatusMonitor",
+        "position": [
+          0.9,
+          0,
+          0.95
+        ],
+        "size": [
+          0.7,
+          1.6,
+          0.3
+        ],
+        "options": {
+          "size": [
+            0.7,
+            0.42
+          ],
+          "height": 1.45
+        },
+        "details": [
+          "Pedestal monitor at the front, facing the operator. Its screen shows the camera result for the last pizza: a big green PASS or red FAIL, the coverage in % and the counters done and rejects."
+        ]
+      }
+    ],
+    "process": {
+      "summary": "A bare base runs along the belt and stops under the sauce head for 4 s while the nozzle spirals sauce outward, leaving a 2 cm bare rim. The belt then carries it through the cheese curtain to the camera, which checks it for 0.5 s. A passed pizza leaves on the right; a failed one is carried to the pusher and swept into the reject bin.",
+      "recipes": {
+        "conveyorTravel": {
+          "kit": "trapezoidTravel",
+          "speed": 0.8,
+          "ramp": 0.3
+        }
+      },
+      "outcomes": [
+        {
+          "id": "pass",
+          "name": "Passed",
+          "when": "The camera finds the sauce and cheese coverage at 90% or more.",
+          "share": 0.98
+        },
+        {
+          "id": "reject",
+          "name": "Rejected",
+          "when": "The camera finds the coverage below 90%.",
+          "share": 0.02
+        }
+      ],
+      "steps": [
+        {
+          "id": "base-in",
+          "phase": "intake",
+          "state": "INFEED",
+          "name": "Base arriving to sauce head",
+          "action": "conveyorTravel",
+          "distance": 1.76,
+          "duration": 2.5,
+          "equipment": [
+            "MainBelt"
+          ],
+          "part": "PizzaBase",
+          "status": {
+            "conveyor": "RUNNING",
+            "camera": "IDLE",
+            "sauceGrams": 0,
+            "cheeseGrams": 0
+          }
+        },
+        {
+          "id": "sauce-spiral",
+          "phase": "work",
+          "state": "SAUCING",
+          "name": "Spiralling sauce onto base",
+          "action": "custom",
+          "duration": 3.5,
+          "equipment": [
+            "SauceHead",
+            "SauceTank"
+          ],
+          "tool": "SauceNozzle",
+          "part": "Sauce",
+          "status": {
+            "conveyor": "STOPPED",
+            "sauceHead": "SPIRALLING"
+          },
+          "details": [
+            "The belt is stopped. The nozzle moves from the centre outward in 5 turns to a radius of 0.13 m, and the red layer grows with it; the sauce counter climbs to 80 g."
+          ]
+        },
+        {
+          "id": "sauce-up",
+          "phase": "work",
+          "state": "SAUCING",
+          "name": "Sauce head returning to centre",
+          "action": "custom",
+          "duration": 0.5,
+          "equipment": [
+            "SauceHead"
+          ],
+          "tool": "SauceNozzle",
+          "status": {
+            "sauceHead": "RETURNING"
+          },
+          "details": [
+            "The nozzle goes back to the centre; the belt starts again at the end of this step."
+          ]
+        },
+        {
+          "id": "cheese-pass",
+          "phase": "work",
+          "state": "CHEESING",
+          "name": "Base through cheese curtain",
+          "action": "conveyorTravel",
+          "distance": 1.12,
+          "duration": 1.7,
+          "equipment": [
+            "MainBelt",
+            "CheeseDispenser"
+          ],
+          "tool": "SpreadDrum",
+          "part": "Cheese",
+          "status": {
+            "conveyor": "RUNNING",
+            "sauceHead": "HOME",
+            "dispenser": "POURING"
+          },
+          "details": [
+            "The pizza moves from x = 0 to x = 1.12, under the camera. The curtain falls while the pizza passes x = 0.65; the cheese layer grows across it and the cheese counter climbs to 100 g."
+          ]
+        },
+        {
+          "id": "camera-check",
+          "phase": "work",
+          "state": "INSPECTING",
+          "name": "Camera checking coverage",
+          "action": "inspect",
+          "duration": 0.5,
+          "equipment": [
+            "CoverageCamera"
+          ],
+          "status": {
+            "conveyor": "STOPPED",
+            "dispenser": "OFF",
+            "camera": "CHECKING"
+          },
+          "details": [
+            "The belt stops briefly with the pizza under the hood; the ring light glows. At the end the result (PASS or FAIL) and the coverage % appear on the lamp strip, the monitor and the panel.",
+            "In the 3D cycle the second pizza after Start fails (coverage 84%), then every 50th pizza: a fixed stand-in for the 2% rate. Passed pizzas show 94–99%."
+          ]
+        },
+        {
+          "id": "pizza-out",
+          "phase": "output",
+          "state": "OUTPUT",
+          "name": "Pizza leaving on belt",
+          "action": "conveyorTravel",
+          "distance": 0.8,
+          "duration": 1.3,
+          "onlyFor": "pass",
+          "equipment": [
+            "MainBelt"
+          ],
+          "status": {
+            "conveyor": "RUNNING"
+          },
+          "details": [
+            "The pizza goes from x = 1.12 to the output port at x = 1.92 and is counted as done."
+          ]
+        },
+        {
+          "id": "reject-push",
+          "phase": "output",
+          "state": "OUTPUT",
+          "name": "Reject pushed into bin",
+          "action": "custom",
+          "duration": 1.3,
+          "onlyFor": "reject",
+          "equipment": [
+            "MainBelt",
+            "RejectPusher",
+            "RejectBin"
+          ],
+          "tool": "PusherPaddle",
+          "status": {
+            "conveyor": "RUNNING"
+          },
+          "details": [
+            "The belt carries the pizza 0.43 m to x = 1.55 (0.5 s); then the paddle sweeps it forward off the belt edge into the bin (0.5 s out, 0.3 s back). It is counted as done and as a reject."
+          ]
+        }
+      ],
+      "details": [
+        "Belt speed is 0.8 m/s with 0.3 s ramps. The unit is counted (pizzas done) when it has left: at the end of its output step, whether passed or rejected."
+      ]
+    },
+    "states": {
+      "list": [
+        {
+          "id": "IDLE",
+          "meaning": "Stopped, waiting for Start.",
+          "color": "#f2a516"
+        },
+        {
+          "id": "INFEED",
+          "meaning": "A base is coming along the belt to the sauce head.",
+          "color": "#4fb3e8"
+        },
+        {
+          "id": "SAUCING",
+          "meaning": "The belt is stopped and the nozzle is laying the sauce spiral.",
+          "color": "#d23c3c"
+        },
+        {
+          "id": "CHEESING",
+          "meaning": "The pizza is going through the cheese curtain.",
+          "color": "#e8d36a"
+        },
+        {
+          "id": "INSPECTING",
+          "meaning": "The camera is checking the coverage.",
+          "color": "#8f6fe0"
+        },
+        {
+          "id": "OUTPUT",
+          "meaning": "The pizza is leaving, or a reject is being pushed into the bin.",
+          "color": "#39c46a"
+        },
+        {
+          "id": "WAITING",
+          "meaning": "No base offered by the station upstream.",
+          "color": "#f2a516",
+          "lineOnly": true
+        },
+        {
+          "id": "HOLDING",
+          "meaning": "Finished, but the station downstream (the oven feed) is not ready.",
+          "color": "#f2a516",
+          "lineOnly": true
+        }
+      ],
+      "status": [
+        {
+          "key": "state",
+          "name": "Process State",
+          "type": "state"
+        },
+        {
+          "key": "step",
+          "name": "Current Step",
+          "type": "text"
+        },
+        {
+          "key": "unit",
+          "name": "Unit",
+          "type": "text",
+          "meaning": "Serial of the pizza at the station (PZ-0001…), or — when empty."
+        },
+        {
+          "key": "conveyor",
+          "name": "Belt",
+          "type": "text",
+          "values": [
+            "STOPPED",
+            "RUNNING"
+          ]
+        },
+        {
+          "key": "sauceHead",
+          "name": "Sauce head",
+          "type": "text",
+          "values": [
+            "HOME",
+            "SPIRALLING",
+            "RETURNING"
+          ]
+        },
+        {
+          "key": "dispenser",
+          "name": "Cheese dispenser",
+          "type": "text",
+          "values": [
+            "OFF",
+            "POURING"
+          ]
+        },
+        {
+          "key": "camera",
+          "name": "Camera",
+          "type": "text",
+          "values": [
+            "IDLE",
+            "CHECKING",
+            "PASS",
+            "FAIL"
+          ]
+        },
+        {
+          "key": "coverage",
+          "name": "Last coverage %",
+          "type": "number",
+          "meaning": "Coverage the camera found for the last pizza."
+        },
+        {
+          "key": "sauceGrams",
+          "name": "Sauce (g)",
+          "type": "count",
+          "meaning": "Sauce laid on the current pizza; ends at 80."
+        },
+        {
+          "key": "cheeseGrams",
+          "name": "Cheese (g)",
+          "type": "count",
+          "meaning": "Cheese dropped on the current pizza; ends at 100."
+        },
+        {
+          "key": "completed",
+          "name": "Pizzas done",
+          "type": "count",
+          "meaning": "Pizzas that have left the station, passed or rejected."
+        },
+        {
+          "key": "passed",
+          "name": "Pizzas passed",
+          "type": "count"
+        },
+        {
+          "key": "rejects",
+          "name": "Rejects",
+          "type": "count"
+        },
+        {
+          "key": "speed",
+          "name": "Speed",
+          "type": "number",
+          "meaning": "Playback speed: 1, 2 or 10."
+        }
+      ],
+      "panel": {
+        "title": "PZ1 · TOPPING",
+        "rows": [
+          {
+            "label": "Unit",
+            "show": "{unit}"
+          },
+          {
+            "label": "Sauce head",
+            "show": "{sauceHead}"
+          },
+          {
+            "label": "Camera",
+            "show": "{camera}"
+          },
+          {
+            "label": "Last coverage",
+            "show": "{coverage} %"
+          },
+          {
+            "label": "Pizzas done",
+            "show": "{completed}"
+          },
+          {
+            "label": "Rejects",
+            "show": "{rejects}"
+          }
+        ],
+        "bar": {
+          "value": "sauceGrams",
+          "total": 80,
+          "label": "Sauce {sauceGrams} / 80 g   ·   Speed {speed}×"
+        }
+      },
+      "sidebar": [
+        {
+          "label": "Process State",
+          "show": "{state}"
+        },
+        {
+          "label": "Current Step",
+          "show": "{step}"
+        },
+        {
+          "label": "Unit",
+          "show": "{unit}"
+        },
+        {
+          "label": "Belt",
+          "show": "{conveyor}"
+        },
+        {
+          "label": "Sauce Head",
+          "show": "{sauceHead}"
+        },
+        {
+          "label": "Cheese Dispenser",
+          "show": "{dispenser}"
+        },
+        {
+          "label": "Camera",
+          "show": "{camera}"
+        },
+        {
+          "label": "Last Coverage %",
+          "show": "{coverage}"
+        },
+        {
+          "label": "Sauce / Cheese (g)",
+          "show": "{sauceGrams} / {cheeseGrams}"
+        },
+        {
+          "label": "Pizzas Done",
+          "show": "{completed}"
+        },
+        {
+          "label": "Pizzas Passed",
+          "show": "{passed}"
+        },
+        {
+          "label": "Rejects",
+          "show": "{rejects}"
+        }
+      ],
+      "stackLight": {
+        "off": "Stopped",
+        "run": "Running",
+        "wait": "WAITING or HOLDING",
+        "alarm": "A reject is being pushed into the bin"
+      }
+    },
+    "connections": {
+      "upstream": null,
+      "downstream": null,
+      "interface": {
+        "kind": "beltConveyor",
+        "height": 0.9,
+        "details": [
+          "Loose pizzas on a modular belt at 0.9 m; a neighbouring belt of the same height joins at the left and right edge."
+        ]
+      },
+      "handshake": "One pizza at a time through the station. It takes a base only when upstream offers one (otherwise WAITING) and sends a passed pizza on only when downstream is ready (otherwise HOLDING).",
+      "standAlone": "Without neighbours, a new bare base appears on the belt at the input port at the start of every cycle and a passed pizza is removed at the output port; rejects stay in the bin. Units are numbered PZ-0001, PZ-0002, …"
+    },
+    "kpis": [
+      {
+        "id": "throughput",
+        "name": "Pizzas per hour",
+        "unit": "1/h",
+        "target": 360,
+        "headline": true,
+        "how": "3600 ÷ the unit-to-unit time."
+      },
+      {
+        "id": "unitInterval",
+        "name": "Unit-to-unit time",
+        "unit": "s",
+        "target": 10,
+        "headline": true,
+        "how": "Time between two pizzas leaving the station."
+      },
+      {
+        "id": "firstPassYield",
+        "name": "First-pass yield",
+        "unit": "fraction",
+        "target": 0.98,
+        "headline": true,
+        "how": "Pizzas that pass the camera ÷ all pizzas checked."
+      },
+      {
+        "id": "rejectsPerHour",
+        "name": "Rejects per hour",
+        "unit": "count",
+        "target": 7.2,
+        "how": "2% of 360 pizzas per hour."
+      },
+      {
+        "id": "workTime",
+        "name": "Topping time per pizza",
+        "unit": "s",
+        "target": 6.2,
+        "how": "Time per pizza in SAUCING, CHEESING and INSPECTING."
+      },
+      {
+        "id": "sauceHeadUtilisation",
+        "name": "Sauce head busy",
+        "unit": "fraction",
+        "target": 0.4,
+        "how": "Time the nozzle works (4.0 s) ÷ the unit-to-unit time."
+      },
+      {
+        "id": "cheeseUtilisation",
+        "name": "Cheese dispenser busy",
+        "unit": "fraction",
+        "target": 0.17,
+        "how": "Time the curtain is running (1.7 s) ÷ the unit-to-unit time."
+      }
+    ],
+    "acceptance": [
+      {
+        "id": "AC-unit-interval",
+        "text": "A pizza leaves every 10.0 s ±10%.",
+        "checkedBy": "code",
+        "check": {
+          "kind": "unitInterval",
+          "counter": "completed",
+          "target": 10,
+          "tolerance": 0.1
+        }
+      },
+      {
+        "id": "AC-work-time",
+        "text": "Topping time per pizza is 6.2 s ±10%.",
+        "checkedBy": "code",
+        "check": {
+          "kind": "stateTime",
+          "states": [
+            "SAUCING",
+            "CHEESING",
+            "INSPECTING"
+          ],
+          "counter": "completed",
+          "target": 6.2,
+          "tolerance": 0.1
+        }
+      },
+      {
+        "id": "AC-order",
+        "text": "The operations come in order: base arrives, sauce, cheese, camera check.",
+        "checkedBy": "code",
+        "check": {
+          "kind": "stepOrder",
+          "contains": [
+            "Base arriving",
+            "Spiralling sauce",
+            "cheese curtain",
+            "Camera checking"
+          ]
+        }
+      },
+      {
+        "id": "AC-sauce",
+        "text": "80 g of sauce are laid on every pizza.",
+        "checkedBy": "code",
+        "check": {
+          "kind": "statusReaches",
+          "field": "sauceGrams",
+          "value": 80
+        }
+      },
+      {
+        "id": "AC-cheese",
+        "text": "100 g of cheese fall on every pizza.",
+        "checkedBy": "code",
+        "check": {
+          "kind": "statusReaches",
+          "field": "cheeseGrams",
+          "value": 100
+        }
+      },
+      {
+        "id": "AC-states",
+        "text": "The station shows each of its working states.",
+        "checkedBy": "code",
+        "check": {
+          "kind": "statesSeen",
+          "states": [
+            "INFEED",
+            "SAUCING",
+            "CHEESING",
+            "INSPECTING",
+            "OUTPUT"
+          ]
+        }
+      },
+      {
+        "id": "AC-automatic",
+        "text": "The automatic checks pass: every object named, nothing below the floor or outside the footprint, no invalid positions.",
+        "checkedBy": "code",
+        "check": {
+          "kind": "automaticChecks"
+        }
+      },
+      {
+        "id": "AC-names",
+        "text": "Every machine, tool, product and part in this spec is an object of the same name in the scene.",
+        "checkedBy": "code",
+        "check": {
+          "kind": "objectNames"
+        }
+      },
+      {
+        "id": "AC-budget",
+        "text": "At most 60,000 triangles and 500 meshes at the busiest moment.",
+        "checkedBy": "code",
+        "check": {
+          "kind": "budget",
+          "triangles": 60000,
+          "meshes": 500
+        }
+      },
+      {
+        "id": "AC-placement",
+        "text": "The sauce layer and the cheese layer end within 1 cm of their positions on the finished pizza.",
+        "checkedBy": "code",
+        "check": {
+          "kind": "partPlacement",
+          "parts": [
+            "Sauce",
+            "Cheese"
+          ],
+          "tolerance": 0.01
+        }
+      },
+      {
+        "id": "AC-look-sauce",
+        "text": "The sauce visibly spreads outward in a spiral from the centre and leaves a bare rim of about 2 cm.",
+        "checkedBy": "reviewer",
+        "views": [
+          "focus:Pizza",
+          "iso"
+        ],
+        "times": [
+          3.5,
+          5,
+          5.9
+        ]
+      },
+      {
+        "id": "AC-look-cheese",
+        "text": "The cheese falls as a curtain across the belt and visibly covers the sauce, strip by strip, as the pizza passes through.",
+        "checkedBy": "reviewer",
+        "views": [
+          "focus:CheeseDispenser",
+          "focus:Pizza"
+        ],
+        "times": [
+          7.3,
+          7.6,
+          8
+        ]
+      },
+      {
+        "id": "AC-look-camera",
+        "text": "The camera's PASS or FAIL result and coverage % appear on the monitor and the camera's lamp strip for each pizza.",
+        "checkedBy": "reviewer",
+        "views": [
+          "focus:CoverageCamera",
+          "focus:StatusMonitor"
+        ],
+        "times": [
+          8.6,
+          9
+        ]
+      },
+      {
+        "id": "AC-look-reject",
+        "text": "The second pizza fails: the paddle sweeps it off the belt and it lands in the reject bin.",
+        "checkedBy": "reviewer",
+        "views": [
+          "focus:RejectBin",
+          "front"
+        ],
+        "times": [
+          19.4,
+          19.8
+        ]
+      },
+      {
+        "id": "AC-look-machines",
+        "text": "The sauce head, the cheese dispenser, the sauce tank with its hose and the camera hood look like real stainless machines, and no hose ends in mid-air.",
+        "checkedBy": "reviewer",
+        "views": [
+          "iso",
+          "focus:SauceHead",
+          "focus:SauceTank"
+        ],
+        "times": [
+          5
+        ]
+      }
+    ],
+    "simulation": {
+      "resources": [
+        {
+          "id": "cell",
+          "equipment": [
+            "MainBelt",
+            "SauceHead",
+            "CheeseDispenser",
+            "CoverageCamera",
+            "RejectPusher"
+          ],
+          "capacity": 1
+        }
+      ],
+      "phases": [
+        {
+          "phase": "intake",
+          "resource": "cell",
+          "distribution": "triangular",
+          "min": 2.5,
+          "typical": 2.5,
+          "max": 2.63
+        },
+        {
+          "phase": "work",
+          "resource": "cell",
+          "distribution": "triangular",
+          "min": 6.2,
+          "typical": 6.2,
+          "max": 6.51
+        },
+        {
+          "phase": "output",
+          "resource": "cell",
+          "distribution": "triangular",
+          "min": 1.3,
+          "typical": 1.3,
+          "max": 1.37
+        }
+      ],
+      "breakdowns": [
+        {
+          "resource": "cell",
+          "name": "Cheese hopper refill",
+          "mtbf": 1800,
+          "mttr": 120
+        },
+        {
+          "resource": "cell",
+          "name": "Sauce nozzle clog",
+          "mtbf": 28800,
+          "mttr": 300
+        }
+      ],
+      "scrapRate": 0.02,
+      "details": [
+        "The station holds one pizza at a time, so all three phases use the same resource.",
+        "One operator is shared between hopper refills and clearing clogs; the simulation treats them as separate stops of the whole cell."
+      ]
+    },
+    "assumptions": [
+      {
+        "id": "A-parts",
+        "text": "About 80 g of sauce spread to 0.26 m across and about 100 g of cheese covering the sauced area. They are drawn 4 mm and 8 mm thick so they show; real layers are thinner.",
+        "refs": [
+          "/products/0/parts/1",
+          "/products/0/parts/2"
+        ],
+        "confirmed": true
+      },
+      {
+        "id": "A-supply",
+        "text": "Sauce comes from a stainless tank (0.5 m across, 0.8 m tall) behind the belt, with a pump and a hose to the nozzle. Cheese waits in the hopper on top of the dispenser, refilled by hand from the front.",
+        "refs": [
+          "/equipment/2",
+          "/equipment/4"
+        ],
+        "confirmed": true
+      },
+      {
+        "id": "A-looks",
+        "text": "Beige dough, deep red sauce, pale yellow-white mozzarella, stainless machines and a white plastic modular belt.",
+        "refs": [
+          "/products/0/parts/0/looks",
+          "/products/0/parts/1/looks",
+          "/products/0/parts/2/looks"
+        ],
+        "confirmed": true
+      },
+      {
+        "id": "A-tooling",
+        "text": "The sauce nozzle is a stainless cone on a small 2-axis head; the cheese dispenser has a ribbed drum making a 0.4 m wide curtain with a catch tray under the belt; the camera is in a stainless hood with a ring light; the pusher has a 0.3 m wide paddle on a pneumatic cylinder. All sizes are my guesses.",
+        "refs": [
+          "/equipment/3",
+          "/equipment/4",
+          "/equipment/5",
+          "/equipment/6"
+        ],
+        "confirmed": true
+      },
+      {
+        "id": "A-transport",
+        "text": "One 0.5 m wide belt at 0.9 m height runs the full 4.4 m, left to right, with no side lips so rejects can be pushed off the front.",
+        "refs": [
+          "/equipment/1"
+        ],
+        "confirmed": true
+      },
+      {
+        "id": "A-belt-speed",
+        "text": "The belt runs at 0.8 m/s with 0.3 s ramps, and stops for 4.0 s at the sauce head and 0.5 s under the camera. The 0.5 s stop under the camera is my addition (you did not say the camera was on a stopped belt), and the numbers add up to your 10 s.",
+        "refs": [
+          "/process/recipes/conveyorTravel",
+          "/process/steps/4"
+        ],
+        "confirmed": true
+      },
+      {
+        "id": "A-spiral",
+        "text": "The sauce spiral is 5 turns outward to 0.13 m radius in 3.5 s, then 0.5 s back to the centre: 4.0 s of the pause in all.",
+        "refs": [
+          "/process/steps/1",
+          "/process/steps/2"
+        ],
+        "confirmed": true
+      },
+      {
+        "id": "A-controls",
+        "text": "The panel and the side card show state, step, sauce head, camera, last coverage %, pizzas done and rejects; the monitor shows the PASS/FAIL result. The stack light's red lamp shows while a reject is pushed.",
+        "refs": [
+          "/states/panel",
+          "/states/stackLight",
+          "/equipment/11"
+        ],
+        "confirmed": true
+      },
+      {
+        "id": "A-pass-limit",
+        "text": "A pizza passes when the camera finds at least 90% coverage; in the 3D demo the second pizza fails with 84% and then every 50th, as a fixed stand-in for 2%.",
+        "refs": [
+          "/process/outcomes/0",
+          "/process/steps/4"
+        ],
+        "confirmed": true
+      },
+      {
+        "id": "A-counter",
+        "text": "Pizzas done counts every pizza that has left, passed or rejected, so the unit-to-unit time is 10 s for every unit.",
+        "refs": [
+          "/states/status/9"
+        ],
+        "confirmed": true
+      },
+      {
+        "id": "A-neighbours",
+        "text": "Upstream (dough pressing) and downstream (the oven) are not stations that exist yet, so no neighbour is named. Alone, a new base appears at the left end each cycle and passed pizzas are removed at the right end.",
+        "refs": [
+          "/connections/upstream",
+          "/connections/downstream",
+          "/connections/standAlone"
+        ],
+        "confirmed": true
+      },
+      {
+        "id": "A-kpis",
+        "text": "The headline numbers are pizzas per hour (360), unit-to-unit time (10 s) and first-pass yield (98%); the sauce head is busy 40% and the cheese dispenser 17% of the cycle.",
+        "refs": [
+          "/kpis/0",
+          "/kpis/2",
+          "/kpis/5",
+          "/kpis/6"
+        ],
+        "confirmed": true
+      },
+      {
+        "id": "A-mustshow",
+        "text": "The visual checks cover the sauce spiral with its bare rim, the cheese covering the sauce, the camera result on the monitor and a reject landing in the bin.",
+        "refs": [
+          "/acceptance/11",
+          "/acceptance/12",
+          "/acceptance/13",
+          "/acceptance/14"
+        ],
+        "confirmed": true
+      },
+      {
+        "id": "A-variation",
+        "text": "Step times vary by up to 5%. The cheese hopper refill stops the station for about 2 min every 30 min; a sauce nozzle clog about every 8 h takes 5 min to clear. 2% of pizzas are rejected.",
+        "refs": [
+          "/simulation/phases/0",
+          "/simulation/phases/1",
+          "/simulation/phases/2",
+          "/simulation/breakdowns/0",
+          "/simulation/breakdowns/1",
+          "/simulation/scrapRate"
+        ],
+        "confirmed": true
+      }
+    ]
+  },
+  "changes": []
+}
