@@ -22,16 +22,42 @@ const KPI_NAME = { output: 'Good output', oee: 'OEE', contribution: 'Contributio
 /** Builds whose page has already played its entrance: a repaint doesn't replay it. */
 const entered = new Set();
 
-/** The page's parts, for the jump bar in the head. */
-const JUMPS = [
-  ['ag-sim-kpis', 'gauge', 'KPIs'],
-  ['ag-sim-twin', 'boxes', 'Live twin'],
-  ['ag-sim-why', 'chart-column', 'Diagnostics'],
-  ['ag-sim-lab', 'flask-conical', 'Scenarios'],
-  ['ag-sim-analyst', 'bot', 'Analyst'],
-  ['ag-sim-settings', 'settings-2', 'Settings'],
+/**
+ * The page's tabs: one part of the step at a time, so the KPIs, the 3D shift, the what-ifs, the
+ * Analyst and the settings don't all stack up. Every panel stays in the page (hidden), so the 3D
+ * view, a half-typed question and the what-if form carry on when you switch.
+ */
+export const SIM_TABS = [
+  ['overview', 'gauge', 'Overview'],
+  ['twin', 'boxes', 'Watch in 3D'],
+  ['lab', 'flask-conical', 'What-ifs'],
+  ['analyst', 'bot', 'Ask the Analyst'],
+  ['settings', 'settings-2', 'Settings'],
 ];
-const jumpTo = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+/** Where each old section id lives now (the 3D theatre, "Try a what-if here" and the chips jump to them). */
+const TAB_OF = { 'ag-sim-kpis': 'overview', 'ag-sim-why': 'overview', 'ag-sim-twin': 'twin', 'ag-sim-lab': 'lab', 'ag-sim-whatif': 'lab', 'ag-sim-analyst': 'analyst', 'ag-sim-settings': 'settings' };
+
+/** Shows one tab without repainting the page (state.simTab keeps it across repaints). */
+export function showSimTab(state, tab) {
+  state.simTab = tab;
+  document.querySelectorAll('[data-sim-tab]').forEach((el) => {
+    const on = el.dataset.simTab === tab;
+    el.classList.toggle('is-on', on);
+    el.setAttribute('aria-selected', String(on));
+    el.tabIndex = on ? 0 : -1;
+  });
+  document.querySelectorAll('[data-sim-panel]').forEach((el) => { el.hidden = el.dataset.simPanel !== tab; });
+}
+
+let pageState = null;
+/** Opens the tab a section is on, then brings the section into view. */
+function jumpTo(id, { focus = null } = {}) {
+  if (pageState && TAB_OF[id] && pageState.simTab !== TAB_OF[id]) showSimTab(pageState, TAB_OF[id]);
+  const el = document.getElementById(id);
+  const tabs = document.querySelector('.ag-sim-tabs');
+  (TAB_OF[id] === 'overview' || !tabs ? el : tabs)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (focus) setTimeout(() => el?.querySelector(focus)?.focus({ preventScroll: true }), 350);
+}
 
 export function renderSim(state, actions) {
   const b = state.build;
@@ -53,19 +79,73 @@ export function renderSim(state, actions) {
   const stale = sim.overview && sim.overview.rev !== sim.rev;
   const enter = Boolean(results) && !entered.has(b.id);
   if (results) entered.add(b.id);
+  pageState = state;
+  // A build opens on its overview; the tab you were on stays through repaints.
+  if (state.simTabBuild !== b.id) Object.assign(state, { simTab: 'overview', simTabBuild: b.id });
+  const tab = SIM_TABS.some(([id]) => id === state.simTab) ? state.simTab : 'overview';
+  const panel = (id, ...body) => h('div', { class: 'ag-sim-panel', role: 'tabpanel', id: `ag-sim-panel-${id}`, 'aria-labelledby': `ag-sim-tab-${id}`, 'data-sim-panel': id, hidden: id !== tab }, ...body);
   return h('section', { class: `ag-sim${enter ? ' is-entering' : ''}` },
     head(state, sim, results, actions),
     sim.overview?.status === 'failed' && notice({ iconName: 'circle-alert', title: 'The shifts didn\'t run', body: sim.overview.error, action: h('button', { type: 'button', class: 'ag-btn is-primary is-small ag-notice-action', disabled: state.busy, onclick: () => actions.simExperiment() }, icon('refresh-ccw', 14), 'Try again') }),
     !results && sim.overview?.status !== 'failed' && runningCard(sim),
-    results && [
-      stale && h('p', { class: 'ag-sim-stale', role: 'status' }, icon('info', 15), h('span', {}, 'The settings changed since these shifts ran.'), h('button', { type: 'button', class: 'ag-btn is-small', disabled: state.busy, onclick: () => actions.simExperiment() }, icon('refresh-ccw', 14), 'Run them again')),
-      kpiBand(results, sim),
-      h('div', { class: 'ag-sim-stage', id: 'ag-sim-twin' }, theatreView(state, sim, results, actions)),
-      diagnostics(results, sim),
-    ],
-    compareSection(state, sim, results, actions),
-    analystSection(state, sim, results, actions),
-    settingsSection(state, sim, actions));
+    stale && h('p', { class: 'ag-sim-stale', role: 'status' }, icon('info', 15), h('span', {}, 'The settings changed since these shifts ran.'), h('button', { type: 'button', class: 'ag-btn is-small', disabled: state.busy, onclick: () => actions.simExperiment() }, icon('refresh-ccw', 14), 'Run them again')),
+    tabBar(state, sim, results, tab),
+    panel('overview', results && [kpiBand(results, sim), nextSteps(state, sim, results, actions), diagnostics(results, sim)]),
+    panel('twin', results && h('div', { class: 'ag-sim-stage', id: 'ag-sim-twin' }, theatreView(state, sim, results, actions))),
+    panel('lab', compareSection(state, sim, results, actions)),
+    panel('analyst', analystSection(state, sim, results, actions)),
+    panel('settings', settingsSection(state, sim, actions)));
+}
+
+/** The tabs, each with what waits there: a plan to approve, a report, what-ifs, assumed settings. */
+function tabBar(state, sim, results, tab) {
+  const analyst = sim.analyst;
+  const done = sim.whatIfs.filter((w) => w.status === 'done').length;
+  const running = sim.whatIfs.some((w) => w.status === 'running');
+  const assumed = sim.effective.operations.assumed || sim.effective.economics.assumed;
+  const badge = {
+    lab: running ? ['is-busy', 'running'] : done ? ['', String(done)] : null,
+    analyst: analyst?.status === 'planned' && !analyst.problems?.length ? ['is-wait', 'plan to approve']
+      : ['thinking', 'running', 'writing'].includes(analyst?.status) ? ['is-busy', 'working']
+        : analyst?.status === 'reported' ? ['is-done', 'report'] : null,
+    settings: assumed ? ['is-warn', 'assumed'] : null,
+  };
+  const keys = (event) => {
+    const ids = SIM_TABS.map(([id]) => id);
+    const at = ids.indexOf(state.simTab);
+    const next = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: ids.length - 1 }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    const id = ids[(next + ids.length) % ids.length];
+    showSimTab(state, id);
+    document.getElementById(`ag-sim-tab-${id}`)?.focus();
+  };
+  return h('nav', { class: 'ag-sim-tabs', role: 'tablist', 'aria-label': 'Parts of the simulation', onkeydown: keys },
+    SIM_TABS.map(([id, iconName, label]) => h('button', {
+      type: 'button', role: 'tab', id: `ag-sim-tab-${id}`, class: id === tab ? 'is-on' : '', 'data-sim-tab': id,
+      'aria-selected': String(id === tab), 'aria-controls': `ag-sim-panel-${id}`, tabindex: id === tab ? '0' : '-1',
+      disabled: !results && id === 'twin', onclick: () => showSimTab(state, id),
+    }, icon(iconName, 15), h('span', {}, label), badge[id] && h('em', { class: `ag-sim-tab-badge ${badge[id][0]}` }, badge[id][1]))));
+}
+
+/** Under the KPIs: what to do next, a question to ask, a what-if to try, a shift to watch. */
+function nextSteps(state, sim, results, actions) {
+  const ask = (text) => { jumpTo('ag-sim-analyst'); actions.simAsk(text); };
+  const list = starters(sim, results).slice(0, 3);
+  return h('section', { class: 'ag-sim-next', 'aria-label': 'What to do next' },
+    h('div', { class: 'ag-sim-next-ask' },
+      h('span', { class: 'ag-sim-next-icon', 'aria-hidden': 'true' }, icon('bot', 18)),
+      h('div', { class: 'ag-sim-next-copy' },
+        h('strong', {}, 'Ask the Analyst about these numbers'),
+        h('p', {}, 'It plans an experiment, code runs it, and it explains what came out.')),
+      h('ul', { class: 'ag-sim-next-chips' }, list.map(([iconName, text]) => h('li', {},
+        h('button', { type: 'button', disabled: state.busy || ['thinking', 'running', 'writing'].includes(sim.analyst?.status), onclick: () => ask(text) }, icon(iconName, 13), h('span', {}, text))))),
+      h('button', { type: 'button', class: 'ag-btn is-small', onclick: () => jumpTo('ag-sim-analyst', { focus: 'textarea, input' }) }, icon('message-circle-question-mark', 14), 'Ask your own')),
+    h('div', { class: 'ag-sim-next-side' },
+      h('button', { type: 'button', class: 'ag-sim-next-card', onclick: () => jumpTo('ag-sim-whatif', { focus: 'input' }) },
+        icon('flask-conical', 16), h('span', {}, h('b', {}, 'Try a what-if'), h('small', {}, 'Change one number, run 30 shifts'))),
+      h('button', { type: 'button', class: 'ag-sim-next-card', onclick: () => { jumpTo('ag-sim-twin'); showInTheatre({ a: 'base', b: null, which: 'typical' }); } },
+        icon('play', 16), h('span', {}, h('b', {}, 'Watch a shift in 3D'), h('small', {}, 'Click a part there to edit it')))));
 }
 
 /** A section's head: its title over one line of what it is for. */
@@ -90,10 +170,10 @@ function head(state, sim, results, actions) {
         o?.ms && h('span', { class: 'ag-chip is-quiet' }, icon('timer', 12), `ran in ${num(o.ms / 1000, 1)} s`),
         assumed && h('button', { type: 'button', class: 'ag-chip is-warn ag-sim-chip-btn', title: 'Set them in the settings', onclick: () => jumpTo('ag-sim-settings') }, icon('triangle-alert', 12), `${results.operationsAssumed && results.economics.assumed ? 'Shift, target and money' : results.operationsAssumed ? 'Shift and target' : 'Money rates'} assumed`, icon('arrow-right', 12)))),
     h('div', { class: 'ag-sim-head-actions' },
-      results && h('button', { type: 'button', class: 'ag-btn is-primary', title: 'Plays the typical shift of the base case on the line\'s 3D stations, from the start', onclick: () => { jumpTo('ag-sim-twin'); showInTheatre({ a: 'base', b: null, which: 'typical' }); } }, icon('play', 16), 'Watch a shift'),
-      h('button', { type: 'button', class: 'ag-btn', disabled: state.busy, title: 'Runs the base case, the investments and the line without breakdowns again', onclick: () => actions.simExperiment() }, icon('refresh-ccw', 15), 'Run again')),
-    results && h('nav', { class: 'ag-sim-jump', 'aria-label': 'On this page' },
-      JUMPS.map(([id, iconName, label]) => h('button', { type: 'button', onclick: () => jumpTo(id) }, icon(iconName, 14), label))));
+      results && h('button', { type: 'button', class: 'ag-btn is-primary', title: 'Ask a question about the line in plain words', onclick: () => jumpTo('ag-sim-analyst', { focus: 'textarea, input' }) }, icon('bot', 16), 'Ask the Analyst'),
+      results && h('button', { type: 'button', class: 'ag-btn', title: 'Change one number and run the same 30 shifts', onclick: () => jumpTo('ag-sim-whatif', { focus: 'input' }) }, icon('flask-conical', 15), 'Try a what-if'),
+      results && h('button', { type: 'button', class: 'ag-btn', title: 'Plays the typical shift of the base case on the line\'s 3D stations, from the start', onclick: () => { jumpTo('ag-sim-twin'); showInTheatre({ a: 'base', b: null, which: 'typical' }); } }, icon('play', 15), 'Watch a shift'),
+      h('button', { type: 'button', class: 'ag-icon-btn', disabled: state.busy, title: 'Run the shifts again: the base case, the investments and the line without breakdowns', 'aria-label': 'Run the shifts again', onclick: () => actions.simExperiment() }, icon('refresh-ccw', 15))));
 }
 
 function runningCard(sim) {
@@ -393,7 +473,7 @@ function compareSection(state, sim, results, actions) {
     ...investments.map((row) => scenarioCard(row, { playable: playableOf[row.id], currency, actions, kind: 'investment', maxAbs, i: i++ })),
   ].filter(Boolean);
   return h('section', { class: 'ag-sim-section', id: 'ag-sim-lab' },
-    sectionHead('flask-conical', 'Scenario lab', 'Change one thing and run the same 30 shifts. The bar is the gain\'s 95 % range: when it crosses zero, the change is luck, not real.',
+    sectionHead('flask-conical', 'What-ifs', 'Change one number at one station and run the same 30 shifts. The bar is the gain\'s 95 % range: when it crosses zero, the change is luck, not real.',
       cards.length > 0 && h('span', { class: 'ag-sim-count' }, `${cards.length} scenario${cards.length === 1 ? '' : 's'}`)),
     h('div', { class: 'ag-sim-lab' },
       h('div', { class: 'ag-sim-lab-side' }, whatIfForm(state, sim, actions), savedList(state, sim, actions)),
@@ -532,7 +612,6 @@ function analystSection(state, sim, results, actions) {
       STAGES.map(([, iconName, label, caption], i) => h('li', { class: `is-${stages[i]}`, 'aria-current': stages[i] === 'active' || stages[i] === 'wait' ? 'step' : null },
         h('span', { class: 'ag-sim-flow-node' }, icon(stages[i] === 'done' ? 'check' : stages[i] === 'failed' ? 'x' : iconName, 14)),
         h('span', { class: 'ag-sim-flow-text' }, h('b', {}, label), h('small', {}, caption))))),
-    analyst?.why && notice({ iconName: 'flask-conical', title: 'No saved Analyst run for this line', body: analyst.why, action: h('a', { class: 'ag-btn is-small ag-notice-action', href: '#/crew' }, 'Meet the crew') }),
     h('div', { class: 'ag-sim-agent-body' },
       h('div', { class: 'ag-sim-chat' },
         thread(items, state, { placeholder: 'Ask the Analyst about the line', onSend: (text) => actions.simAsk(text), typing: 'analyst', suggestion: null, draftKey: 'simAsk' }),
@@ -540,16 +619,17 @@ function analystSection(state, sim, results, actions) {
       side),
     analyst?.report && reportCard(state, sim, analyst),
     h('footer', { class: 'ag-sim-agent-foot' },
-      onMock && h('span', {}, icon('flask-conical', 12), 'Mock: the plan and report are team-made saved answers; the checklist, the experiment and the number check are real.'),
+      onMock && h('span', {}, icon('flask-conical', 12), 'Mock: plain rules plan and write the report, no Claude; the checklist, the experiment and the number check are real.'),
       analyst?.costUsd > 0 && h('span', {}, icon('coins', 12), `${money(analyst.costUsd)} so far in this conversation (at API prices)`)));
 }
 
 /** Beside the conversation before there is a plan: questions to start from, and what it answers. */
 function askPanel(state, sim, results, actions, { onMock, asked }) {
-  const list = onMock ? (sim.mockQuestion ? [['history', sim.mockQuestion]] : []) : starters(sim, results);
+  const list = [...(onMock && sim.mockQuestion ? [['history', sim.mockQuestion]] : []), ...starters(sim, results)]
+    .filter(([, text], i, all) => all.findIndex(([, other]) => other.toLowerCase() === text.toLowerCase()) === i).slice(0, 4);
   return h('aside', { class: 'ag-sim-ask' },
     h('h3', {}, icon('sparkles', 14), asked ? 'Ask a follow-up' : 'Start with a question'),
-    onMock && h('p', {}, 'On Mock the Analyst replays one saved run, whatever you ask.'),
+    onMock && h('p', {}, 'On Mock the Analyst plans from plain rules: an investment, the bottleneck, breakdowns, the target, or one change at one station ("What if ST2 were 20 % faster?").'),
     list.length > 0 && h('ul', { class: 'ag-sim-starters' }, list.map(([iconName, text]) => h('li', {},
       h('button', { type: 'button', disabled: state.busy, onclick: () => actions.simAsk(text) }, icon(iconName, 15), h('span', {}, text), icon('arrow-up-right', 14))))),
     h('div', { class: 'ag-sim-ask-kinds' },
