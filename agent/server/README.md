@@ -16,6 +16,20 @@ The Vite dev server forwards `/agent-api` to it. Open http://localhost:5173/agen
 twin's **Station Builder** button): `#/crew`, `#/brief`, `#/documents`, `#/build` open one step.
 The page keeps the build it is on in the browser; the builds themselves stay on the server.
 
+## The orchestrator (LangGraph, D51)
+
+Which step runs when is decided by a LangGraph `StateGraph` (`graph.mjs`), one thread per build.
+A build waits at the gate of its stage (describe, spec, build, review, done: each an
+`interrupt()`); an action the gate doesn't allow gets a 409 ("Not now"). The action's step runs
+in its node (clarifier, specWriter, approval, builder, reviewer, simulation), then the graph
+routes again. Progress is saved in `agent/builds/<id>/graph.json`, so a restart resumes each
+build at its gate. Stop goes straight to the running step.
+
+```bash
+curl -s http://127.0.0.1:5175/agent-api/graph                 # the graph as a Mermaid flowchart
+curl -s http://127.0.0.1:5175/agent-api/builds/<id>/graph     # where one build waits
+```
+
 ## What runs where
 
 | Role | Runs | How |

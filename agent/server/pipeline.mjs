@@ -1,8 +1,8 @@
 /*
  * The pipeline behind the Station Builder page (agent.html): clarify → spec → approve → build → review, one station build
  * at a time per build record, each step on the model and "runs on" the crew settings give it
- * when the step starts (D17, D18). Until step 12 this is plain code around the existing pieces;
- * the LangGraph graph of D22 replaces this file, and the HTTP API in server.mjs stays.
+ * when the step starts (D17, D18). The order is decided by the orchestrator's LangGraph graph
+ * (graph.mjs, D22, D51): it calls these methods as its steps; this file does each step's work.
  *
  *   clarifier: agent/clarifier (Conversation + the checklist rules) on the chat sandbox or a mock
  *   spec:      agent/spec-writer (SpecWriter + the five check layers) on the sandbox or a mock;
