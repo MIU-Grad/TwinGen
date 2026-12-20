@@ -13,8 +13,10 @@
  * GET  /agent-api/builds/:id  DELETE
  * POST /agent-api/builds/:id/<action>          clarifier/send { text } · clarifier/restart ·
  *      spec/write · spec/change { request } · spec/accept · spec/reject · spec/revert { revision } ·
- *      spec/approve · build/start · build/stop · build/retry { step, review } ·
- *      review/start · review/stop
+ *      every action but the two stops goes through the orchestrator's LangGraph graph (graph.mjs),
+ *      which refuses one the build's gate doesn't allow (409)
+ * GET  /agent-api/builds/:id/graph            where the build's graph waits: its gate, what that gate allows, the last step
+ * GET  /agent-api/graph                       the orchestrator's graph as a Mermaid flowchart (text)
  * GET  /agent-api/lines/:line                 a generated line for the part editor (agent/editor/): its specs, kept edits and running edit
  * POST /agent-api/lines/:line/<action>        edit { station, path, request, … } · stop · keep { n } · discard { n } · undo · save
  *      spec/approve · build/start · build/stop · build/retry { step, review } · build/sim-again ·
@@ -36,6 +38,7 @@ import path from 'node:path';
 import { EFFORTS, MODEL_ROLES, PRESETS, ROLES, RUNS_ON, applyPreset, loadCrew, presetOf, saveCrew, validateCrew, CREW_FILE } from './crew.mjs';
 import { EditError, PartEditing } from '../editor/editor.mjs';
 import { mockSets } from './mock.mjs';
+import { GateError, Orchestrator } from './graph.mjs';
 import { BusyError, Pipeline, summary, view } from './pipeline.mjs';
 import { REPO, SandboxPool, imageBuilding, sandboxStatus, warmImage } from './sandbox.mjs';
 import { spentByRole } from './spent.mjs';
@@ -191,6 +194,9 @@ const ACTIONS = {
   'sim/forget': (build, body) => pipeline.simForget(build, body),
 };
 
+// The orchestrator (D22): a LangGraph graph decides which of these runs when, one build per thread.
+const orchestrator = new Orchestrator({ store, actions: ACTIONS, dir: BUILDS_DIR });
+
 const LINE_ACTIONS = {
   edit: (line, body) => partEditing.edit(line, body),
   stop: (line) => partEditing.stop(line),
@@ -223,6 +229,10 @@ async function route(request, response) {
   }
   if (parts[0] === 'file' && method === 'GET') return serveFile(response, url.searchParams.get('path'));
   if (parts[0] === 'stations' && method === 'GET') return send(response, 200, { stations: stations() });
+  if (parts[0] === 'graph' && method === 'GET') {
+    response.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
+    return response.end(await orchestrator.mermaid());
+  }
   if (parts[0] === 'lines' && parts.slice(2).join('/') === 'sim/log' && method === 'GET') {
     let found;
     try {
@@ -260,6 +270,7 @@ async function route(request, response) {
     const build = store.get(parts[1]);
     if (!build) throw new HttpError(404, 'No such build.');
     if (parts.length === 2 && method === 'GET') return send(response, 200, view(build));
+    if (parts[2] === 'graph' && parts.length === 3 && method === 'GET') return send(response, 200, await orchestrator.where(build));
     if (parts.slice(2).join('/') === 'sim/log' && method === 'GET') {
       try {
         const log = await pipeline.simLog(build, { scenario: url.searchParams.get('scenario') ?? 'base', seed: url.searchParams.get('seed') ?? 1 });
@@ -281,6 +292,7 @@ async function route(request, response) {
       if (build.busy) throw new HttpError(409, `${build.busy.label}: wait for it to finish.`);
       pool.stop(build.id);
       store.remove(build.id);
+      await orchestrator.checkpointer.deleteThread(build.id);
       hub.emit({ type: 'build', id: build.id, build: null });
       return send(response, 200, { removed: build.id });
     }
@@ -288,11 +300,12 @@ async function route(request, response) {
     if (action && method === 'POST') {
       const body = await readBody(request);
       try {
-        // Long steps run in the background; the answer is the build as it now stands.
-        const running = action(build, body);
-        if (running?.catch) running.catch(() => { /* recorded on the build */ });
+        // Through the graph: resolves once the step has started. Long steps run on in the
+        // background; the answer is the build as it now stands.
+        const running = await orchestrator.act(build, parts.slice(2).join('/'), body);
+        if (running?.catch) running.catch(() => { /* a stop: recorded on the build */ });
       } catch (error) {
-        if (error instanceof BusyError) throw new HttpError(409, error.message);
+        if (error instanceof BusyError || error instanceof GateError) throw new HttpError(409, error.message);
         throw new HttpError(400, error.message);
       }
       return send(response, 202, view(build));
