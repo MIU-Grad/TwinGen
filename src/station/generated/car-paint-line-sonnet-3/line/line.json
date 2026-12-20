@@ -1,0 +1,88 @@
+{
+  "format": "twingen-line",
+  "formatVersion": 1,
+  "line": "car-paint-line-sonnet-3",
+  "name": "Car paint shop line",
+  "template": "L",
+  "runSize": 10,
+  "product": {
+    "id": "CarBody",
+    "stages": [
+      "bare",
+      "treated",
+      "painted",
+      "inspected"
+    ]
+  },
+  "belt": {
+    "height": 0.9,
+    "width": 2,
+    "speed": 0.15,
+    "pitch": 5.2
+  },
+  "stations": [
+    {
+      "id": "car-paint-line-pretreatment",
+      "code": "ST1",
+      "name": "Pre-treatment",
+      "takes": "bare",
+      "gives": "treated",
+      "position": [
+        0,
+        0
+      ],
+      "headingDeg": 0,
+      "cycleSeconds": 60
+    },
+    {
+      "id": "car-paint-line-paint-booth",
+      "code": "ST2",
+      "name": "Paint booth",
+      "takes": "treated",
+      "gives": "painted",
+      "position": [
+        10.2,
+        0
+      ],
+      "headingDeg": 0,
+      "cycleSeconds": 60
+    },
+    {
+      "id": "car-paint-line-oven-inspection",
+      "code": "ST3",
+      "name": "Curing oven and inspection",
+      "takes": "painted",
+      "gives": "inspected",
+      "position": [
+        16.4,
+        12.6
+      ],
+      "headingDeg": -90,
+      "cycleSeconds": 60
+    }
+  ],
+  "belts": [
+    {
+      "from": "car-paint-line-pretreatment",
+      "to": "car-paint-line-paint-booth",
+      "length": 8.4,
+      "capacity": 1,
+      "travelSeconds": 56.3
+    },
+    {
+      "from": "car-paint-line-paint-booth",
+      "to": "car-paint-line-oven-inspection",
+      "length": 12.071,
+      "capacity": 2,
+      "travelSeconds": 80.77
+    }
+  ],
+  "bounds": {
+    "minX": -4,
+    "maxX": 18.9,
+    "minZ": -4.2,
+    "maxZ": 14.7
+  },
+  "problems": [],
+  "expectedRunSeconds": 1320
+}

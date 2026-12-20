@@ -1,0 +1,1430 @@
+{
+  "$schema": "../../../spec/station-spec.schema.json",
+  "format": "twingen-station-spec",
+  "formatVersion": 1,
+  "meta": {
+    "id": "car-paint-line-sonnet-3-st2",
+    "code": "ST2",
+    "name": "Paint booth",
+    "summary": "Two six-axis arms spray the car body inside an enclosed booth with primer, then glossy red base coat, then clear coat, one body every 60 s.",
+    "status": "approved",
+    "revision": 1,
+    "line": {
+      "id": "car-paint-line",
+      "name": "Car paint shop line",
+      "order": 2
+    },
+    "color": "#c0392b",
+    "units": {
+      "length": "m",
+      "time": "s",
+      "angle": "deg"
+    },
+    "notes": [
+      "Station 2 of 3 of the Car paint shop line (L-shaped layout, corner after this station).",
+      "The body is far longer than the arms' reach, so spray cones sweep the middle section while the whole body's colour changes (see assumptions).",
+      "Line build copy: meta.id set to car-paint-line-sonnet-3-st2."
+    ]
+  },
+  "layout": {
+    "footprint": {
+      "shape": "rectangle",
+      "center": [
+        0,
+        0.15
+      ],
+      "size": [
+        8.4,
+        6.1
+      ]
+    },
+    "maxHeight": 3.4,
+    "flowDirection": "+X",
+    "operatorSide": "+Z",
+    "workPosition": [
+      0,
+      1.05,
+      0
+    ],
+    "ports": {
+      "input": {
+        "at": [
+          -1,
+          0.9,
+          0
+        ],
+        "edge": [
+          -4.2,
+          0.9,
+          0
+        ],
+        "details": [
+          "Skid centre where a skid arrives and is taken by the station; the skid then travels 1.0 m to the work position."
+        ]
+      },
+      "output": {
+        "at": [
+          1,
+          0.9,
+          0
+        ],
+        "edge": [
+          4.2,
+          0.9,
+          0
+        ],
+        "details": [
+          "Skid centre where a finished skid is handed on to the belt towards the corner and ST3."
+        ]
+      }
+    },
+    "zones": [
+      {
+        "id": "Booth",
+        "name": "Paint booth interior",
+        "x": [
+          -2.75,
+          2.75
+        ],
+        "z": [
+          -2.2,
+          2.2
+        ]
+      },
+      {
+        "id": "Walkway",
+        "name": "Operator walkway",
+        "x": [
+          -4.2,
+          4.2
+        ],
+        "z": [
+          2.85,
+          3.2
+        ]
+      }
+    ],
+    "details": [
+      "The skid conveyor runs along z = 0 at 0.9 m belt height, straight through the booth's two end openings.",
+      "The booth is 5.8 m long, 4.6 m wide and 3.0 m high; the guard fence of the floor kit stands behind it, the walkway along the front.",
+      "The control panel stands at the front left, the stack light at the front right, the paint cabinet outside the right end of the booth at the rear."
+    ]
+  },
+  "products": [
+    {
+      "id": "CarBody",
+      "name": "Car body shell",
+      "description": "A simplified sedan body shell with no wheels and no interior, 4.5 m long, 1.8 m wide and 1.4 m high, riding on a dark grey steel skid. It arrives treated (dry, faintly purple-tinted) and leaves with three coats: dark green primer, glossy red base coat, extra-glossy clear coat.",
+      "size": [
+        4.5,
+        1.4,
+        1.8
+      ],
+      "madeHere": false,
+      "arrives": {
+        "stage": "treated",
+        "description": "Phosphate-treated: tinted purple and wet, then dripped dry."
+      },
+      "leaves": {
+        "stage": "painted",
+        "description": "Dark green primer, then glossy red base coat, then clear coat: the body ends glossy red."
+      },
+      "carrier": {
+        "id": "Skid",
+        "name": "Steel skid",
+        "size": [
+          4.7,
+          0.15,
+          1.9
+        ],
+        "details": [
+          "Dark grey steel frame: two long side rails and five cross beams, on the belt top; its origin is the centre of its underside, so its top is 0.15 m above the belt (1.05 m).",
+          "Four short locating posts at the corners of the body's seat."
+        ]
+      },
+      "frame": {
+        "description": "Body space: origin at the bottom centre of the body on the skid's top. Axes as the station's; the body never rotates.",
+        "originAtWork": [
+          0,
+          1.05,
+          0
+        ]
+      },
+      "parts": [
+        {
+          "id": "BodyShell",
+          "name": "Body shell",
+          "size": [
+            4.5,
+            1.4,
+            1.8
+          ],
+          "looks": "Sedan shell of grey steel with a faint purple tint on arrival. One shared body material changes colour in each pass: dark green primer, then glossy red base coat, then extra-glossy red clear coat (clearcoat shine). Window openings are dark glass.",
+          "handledHere": false,
+          "details": [
+            "Origin: the bottom centre of the shell; its bounding box runs from [-2.25, 0, -0.9] to [2.25, 1.4, 0.9].",
+            "Built from about ten bevelled boxes (lower body, cabin, hood, boot, wings) sharing one body material; it is not gripped, only sprayed.",
+            "Colours: grey #8a8f94 (tint #9a8fb0 on arrival), primer #1f5a3a, base coat #b3151b glossy, clear coat the same red with a higher clearcoat shine."
+          ]
+        }
+      ]
+    }
+  ],
+  "equipment": [
+    {
+      "id": "StationBase",
+      "name": "Floor slab",
+      "kind": "floor",
+      "kit": "createStationBase",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        8.4,
+        0.02,
+        6.1
+      ],
+      "options": {
+        "bounds": {
+          "minX": -4.2,
+          "maxX": 4.2,
+          "minZ": -2.9,
+          "maxZ": 3.2
+        },
+        "walkwayZ": 3
+      },
+      "details": [
+        "The kit draws the slab, the yellow walkway line at z = 3.0 and a 2 m wire fence behind the booth at z = -2.65."
+      ],
+      "envelopeCenter": [
+        0,
+        0.15
+      ]
+    },
+    {
+      "id": "BoothConveyor",
+      "name": "Skid conveyor",
+      "kind": "beltConveyor",
+      "kit": "createLineConveyor",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        8.4,
+        0.9,
+        2
+      ],
+      "options": {
+        "beltHeight": 0.9,
+        "width": 2
+      },
+      "details": [
+        "A straight line path from x = -4.2 to x = 4.2 along z = 0; belt top at 0.9 m, 2.0 m wide, with side rails and legs.",
+        "Passes through the booth's end openings (2.4 m wide, 2.6 m high). The skid rides on it; there is no stop pin or lift."
+      ]
+    },
+    {
+      "id": "BoothRearWall",
+      "name": "Booth rear wall",
+      "kind": "custom",
+      "position": [
+        0,
+        0,
+        -2.25
+      ],
+      "size": [
+        5.5,
+        2.85,
+        0.1
+      ],
+      "details": [
+        "Light grey painted steel panel wall, 5.5 × 2.85 × 0.1 m, from the floor to the roof.",
+        "Five recessed white lamp panels at 2.3 m height, 0.8 m wide, evenly spaced along it."
+      ]
+    },
+    {
+      "id": "BoothFrontWall",
+      "name": "Booth front wall",
+      "kind": "custom",
+      "position": [
+        0,
+        0,
+        2.25
+      ],
+      "size": [
+        5.5,
+        2.85,
+        0.1
+      ],
+      "details": [
+        "Light grey painted steel panel wall, 5.5 × 2.85 × 0.1 m, from the floor to the roof.",
+        "Three large glass inspection windows, 1.4 × 1.0 m, centred at x = -1.8, 0 and 1.8 and 1.7 m high (sight glass material, no shadow)."
+      ]
+    },
+    {
+      "id": "BoothRoof",
+      "name": "Booth roof",
+      "kind": "custom",
+      "position": [
+        0,
+        2.85,
+        0
+      ],
+      "size": [
+        5.8,
+        0.15,
+        4.6
+      ],
+      "details": [
+        "Flat grey steel roof, 5.8 × 0.15 × 4.6 m, on top of the walls (its underside at 2.85 m).",
+        "A square air-supply plenum 0.8 × 0.15 × 0.8 m sits on its middle and a round extraction duct (radius 0.15 m, 0.3 m high) on its right rear corner. Both stay under the 3.4 m height limit."
+      ]
+    },
+    {
+      "id": "EndWallLR",
+      "name": "Left end wall, rear",
+      "kind": "custom",
+      "position": [
+        -2.825,
+        0,
+        -1.75
+      ],
+      "size": [
+        0.15,
+        2.85,
+        1.1
+      ],
+      "details": [
+        "Grey steel panel, 0.15 m thick, beside the left opening (rear side)."
+      ]
+    },
+    {
+      "id": "EndWallLF",
+      "name": "Left end wall, front",
+      "kind": "custom",
+      "position": [
+        -2.825,
+        0,
+        1.75
+      ],
+      "size": [
+        0.15,
+        2.85,
+        1.1
+      ],
+      "details": [
+        "Grey steel panel, 0.15 m thick, beside the left opening (front side)."
+      ]
+    },
+    {
+      "id": "EndWallRR",
+      "name": "Right end wall, rear",
+      "kind": "custom",
+      "position": [
+        2.825,
+        0,
+        -1.75
+      ],
+      "size": [
+        0.15,
+        2.85,
+        1.1
+      ],
+      "details": [
+        "Grey steel panel, 0.15 m thick, beside the right opening (rear side).",
+        "A round hose port, radius 0.05 m, through it at [2.825, 2.3, -1.75], where the paint hose enters."
+      ]
+    },
+    {
+      "id": "EndWallRF",
+      "name": "Right end wall, front",
+      "kind": "custom",
+      "position": [
+        2.825,
+        0,
+        1.75
+      ],
+      "size": [
+        0.15,
+        2.85,
+        1.1
+      ],
+      "details": [
+        "Grey steel panel, 0.15 m thick, beside the right opening (front side)."
+      ]
+    },
+    {
+      "id": "EndHeaderL",
+      "name": "Left opening header",
+      "kind": "custom",
+      "position": [
+        -2.825,
+        2.6,
+        0
+      ],
+      "size": [
+        0.15,
+        0.25,
+        2.4
+      ],
+      "details": [
+        "Grey steel beam over the left opening; the opening is 2.4 m wide and 2.6 m high."
+      ]
+    },
+    {
+      "id": "EndHeaderR",
+      "name": "Right opening header",
+      "kind": "custom",
+      "position": [
+        2.825,
+        2.6,
+        0
+      ],
+      "size": [
+        0.15,
+        0.25,
+        2.4
+      ],
+      "details": [
+        "Grey steel beam over the right opening; the opening is 2.4 m wide and 2.6 m high."
+      ]
+    },
+    {
+      "id": "FrontArmPlatform",
+      "name": "Front arm platform",
+      "kind": "custom",
+      "position": [
+        0,
+        0,
+        1.9
+      ],
+      "size": [
+        0.5,
+        0.9,
+        0.5
+      ],
+      "details": [
+        "Dark steel box 0.5 × 0.9 × 0.5 m centred at z = 1.9, with a 0.6 × 0.04 × 0.6 m base plate under it (kept inside the booth's front wall) and a bolted top plate on which the front arm stands at 0.9 m."
+      ]
+    },
+    {
+      "id": "RearArmPlatform",
+      "name": "Rear arm platform",
+      "kind": "custom",
+      "position": [
+        0,
+        0,
+        -1.9
+      ],
+      "size": [
+        0.5,
+        0.9,
+        0.5
+      ],
+      "details": [
+        "Same as the front platform, centred at z = -1.9."
+      ]
+    },
+    {
+      "id": "FrontArm",
+      "name": "Front spray arm",
+      "kind": "sixAxisArm",
+      "kit": "createSixAxisArm",
+      "position": [
+        0,
+        0.9,
+        1.9
+      ],
+      "size": [
+        0.6,
+        1.8,
+        0.6
+      ],
+      "options": {
+        "heading": 1.5708,
+        "bodyMaterial": "machineWhite"
+      },
+      "workspace": {
+        "x": [
+          -0.8,
+          0.8
+        ],
+        "y": [
+          1.5,
+          2.2
+        ],
+        "z": [
+          1.25,
+          1.35
+        ],
+        "reach": 1.15
+      },
+      "home": {
+        "x": 0,
+        "y": 1.9,
+        "z": 1.3,
+        "yaw": 0
+      },
+      "tools": [
+        {
+          "id": "FrontSprayGun",
+          "name": "Front spray gun",
+          "kind": "custom",
+          "details": [
+            "Replaces the kit gripper. A grey gun body with a bent neck on the flange: it points sideways, because the arm's tool always points down.",
+            "The nozzle block (0.06 m) sits 0.15 m ahead of the tool point along the tool's -Z, so at yaw 0 it aims at the body (towards -Z); its tip is at z = 1.15, 0.25 m from the body side.",
+            "A hose from the gun runs up to a fitting on the arm's wrist.",
+            "Spray cone: a translucent cone 0.25 m long, 0.06 m radius at the nozzle widening to 0.2 m, shown only while spraying. Its colour is dark green for primer, red for base coat and a near-clear pale blue for clear coat, 40% opaque."
+          ]
+        }
+      ],
+      "details": [
+        "White kit arm facing the body (heading 90°), standing on its platform at y = 0.9.",
+        "Every tool target stays at z = 1.3 (tool point), x between -0.8 and 0.8 and height between 1.5 and 2.2 m; that is 0.6 to 1.0 m from the base axis.",
+        "A paint hose fitting sits on its shoulder housing at [0, 1.8, 1.9]."
+      ]
+    },
+    {
+      "id": "RearArm",
+      "name": "Rear spray arm",
+      "kind": "sixAxisArm",
+      "kit": "createSixAxisArm",
+      "position": [
+        0,
+        0.9,
+        -1.9
+      ],
+      "size": [
+        0.6,
+        1.8,
+        0.6
+      ],
+      "options": {
+        "heading": -1.5708,
+        "bodyMaterial": "machineWhite"
+      },
+      "workspace": {
+        "x": [
+          -0.8,
+          0.8
+        ],
+        "y": [
+          1.5,
+          2.2
+        ],
+        "z": [
+          -1.35,
+          -1.25
+        ],
+        "reach": 1.15
+      },
+      "home": {
+        "x": 0,
+        "y": 1.9,
+        "z": -1.3,
+        "yaw": 180
+      },
+      "tools": [
+        {
+          "id": "RearSprayGun",
+          "name": "Rear spray gun",
+          "kind": "custom",
+          "details": [
+            "Same gun as the front one, turned 180° (yaw 180) so the nozzle faces +Z, towards the body; its tip is at z = -1.15.",
+            "Same translucent spray cone, shown only while spraying, in the colour of the current coat."
+          ]
+        }
+      ],
+      "details": [
+        "Mirror image of the front arm, standing on its platform at z = -1.9 facing +Z (heading -90°).",
+        "Its paint hose fitting sits at [0, 1.8, -1.9]."
+      ]
+    },
+    {
+      "id": "PaintCabinet",
+      "name": "Paint cabinet",
+      "kind": "custom",
+      "position": [
+        3.5,
+        0,
+        -1.6
+      ],
+      "size": [
+        0.9,
+        1.9,
+        0.8
+      ],
+      "details": [
+        "Beside the booth, outside its right end: a grey steel cabinet 0.9 × 1.9 × 0.8 m with three colour-coded canisters behind a front window (dark green, red, clear) and a small pump unit on top.",
+        "One bundled hose rises from its top at [3.2, 1.9, -1.6], arches over and passes through the hose port in the right rear end wall at [2.825, 2.3, -1.75].",
+        "Inside the booth the bundle runs along a steel hose rail (radius 0.04 m) at y = 2.7 m: from x = 2.75 to x = 0 along z = -1.75, then across along x = 0 from z = -1.75 to z = 1.75. At each end a hose drops down to the arm's shoulder fitting, [0, 1.8, -1.9] and [0, 1.8, 1.9]. No hose ends in mid-air."
+      ]
+    },
+    {
+      "id": "StationSign",
+      "name": "Station sign",
+      "kind": "sign",
+      "kit": "createStationSign",
+      "position": [
+        0,
+        0,
+        -2.45
+      ],
+      "size": [
+        2,
+        3.33,
+        0.08
+      ],
+      "options": {
+        "code": "ST2",
+        "title": "Paint booth",
+        "color": "#c0392b"
+      }
+    },
+    {
+      "id": "ControlPanel",
+      "name": "Operator panel (HMI)",
+      "kind": "controlPanel",
+      "kit": "createControlPanel",
+      "position": [
+        -3.4,
+        0,
+        2.6
+      ],
+      "yaw": 17.2,
+      "size": [
+        0.68,
+        1.44,
+        0.46
+      ],
+      "details": [
+        "Pedestal at the front left beside the walkway, screen at 1.4 m; see states.panel."
+      ]
+    },
+    {
+      "id": "StackLight",
+      "name": "Stack light",
+      "kind": "stackLight",
+      "kit": "createStackLight",
+      "position": [
+        3.8,
+        0,
+        2.6
+      ],
+      "size": [
+        0.12,
+        2.11,
+        0.12
+      ]
+    }
+  ],
+  "process": {
+    "summary": "A skid with a treated body moves 1.0 m into the booth to the work position. Both arms spray primer, then base coat, then clear coat, each coat in about 15 s, while the body's colour changes with each pass. The arms go home and the skid moves 1.0 m out.",
+    "recipes": {
+      "conveyorTravel": {
+        "kit": "trapezoidTravel",
+        "speed": 0.15,
+        "ramp": 0.3
+      }
+    },
+    "steps": [
+      {
+        "id": "skid-in",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Skid transport into booth",
+        "action": "conveyorTravel",
+        "distance": 1,
+        "duration": 7,
+        "equipment": [
+          "BoothConveyor"
+        ],
+        "status": {
+          "conveyor": "RUNNING",
+          "arms": "HOME",
+          "coat": "NONE",
+          "coatsDone": 0
+        },
+        "details": [
+          "1.0 m at 0.15 m/s with a 0.3 s ramp is 7.0 s."
+        ]
+      },
+      {
+        "id": "move-primer",
+        "phase": "work",
+        "state": "PRIMING",
+        "name": "Arms moving to primer start",
+        "action": "toolMove",
+        "duration": 2,
+        "robot": "FrontArm",
+        "equipment": [
+          "RearArm"
+        ],
+        "status": {
+          "conveyor": "STOPPED",
+          "arms": "MOVING",
+          "coat": "PRIMER",
+          "coatsDone": 0
+        },
+        "details": [
+          "Both guns go from home to x = -0.8, y = 2.2 (z = ±1.3) together."
+        ]
+      },
+      {
+        "id": "spray-primer",
+        "phase": "work",
+        "state": "PRIMING",
+        "name": "Spraying primer",
+        "action": "custom",
+        "duration": 13,
+        "robot": "FrontArm",
+        "equipment": [
+          "RearArm"
+        ],
+        "status": {
+          "arms": "SPRAYING",
+          "coat": "PRIMER"
+        },
+        "details": [
+          "Both guns zigzag along the body's side: three sweeps between x = -0.8 and x = 0.8 while stepping down from y = 2.2 to 1.85 to 1.5.",
+          "Cones are shown (dark green); the body's colour blends from grey to dark green over the pass and is fully green at its end.",
+          "coatsDone goes up to 1 at the end of the step."
+        ]
+      },
+      {
+        "id": "move-base",
+        "phase": "work",
+        "state": "BASE_COATING",
+        "name": "Arms moving to base coat start",
+        "action": "toolMove",
+        "duration": 2,
+        "robot": "FrontArm",
+        "equipment": [
+          "RearArm"
+        ],
+        "status": {
+          "arms": "MOVING",
+          "coat": "BASE COAT"
+        },
+        "details": [
+          "Cones off; both guns return to x = -0.8, y = 2.2."
+        ]
+      },
+      {
+        "id": "spray-base",
+        "phase": "work",
+        "state": "BASE_COATING",
+        "name": "Spraying base coat",
+        "action": "custom",
+        "duration": 13,
+        "robot": "FrontArm",
+        "equipment": [
+          "RearArm"
+        ],
+        "status": {
+          "arms": "SPRAYING",
+          "coat": "BASE COAT"
+        },
+        "details": [
+          "Same sweeps as the primer; red cones; the body's colour blends from dark green to glossy red.",
+          "coatsDone goes up to 2 at the end of the step."
+        ]
+      },
+      {
+        "id": "move-clear",
+        "phase": "work",
+        "state": "CLEAR_COATING",
+        "name": "Arms moving to clear coat start",
+        "action": "toolMove",
+        "duration": 2,
+        "robot": "FrontArm",
+        "equipment": [
+          "RearArm"
+        ],
+        "status": {
+          "arms": "MOVING",
+          "coat": "CLEAR COAT"
+        },
+        "details": [
+          "Cones off; both guns return to x = -0.8, y = 2.2."
+        ]
+      },
+      {
+        "id": "spray-clear",
+        "phase": "work",
+        "state": "CLEAR_COATING",
+        "name": "Spraying clear coat",
+        "action": "custom",
+        "duration": 13,
+        "robot": "FrontArm",
+        "equipment": [
+          "RearArm"
+        ],
+        "status": {
+          "arms": "SPRAYING",
+          "coat": "CLEAR COAT"
+        },
+        "details": [
+          "Same sweeps; near-clear pale blue cones; the red body's shine rises to extra glossy.",
+          "coatsDone goes up to 3 at the end of the step."
+        ]
+      },
+      {
+        "id": "arms-home",
+        "phase": "work",
+        "state": "CLEAR_COATING",
+        "name": "Arms returning home",
+        "action": "toolMove",
+        "duration": 1,
+        "robot": "FrontArm",
+        "equipment": [
+          "RearArm"
+        ],
+        "status": {
+          "arms": "HOME",
+          "coat": "CLEAR COAT"
+        },
+        "details": [
+          "Cones off. Each gun goes to its home pose (x = 0, y = 1.9, z = ±1.3), moving out sideways, clear of the body."
+        ]
+      },
+      {
+        "id": "skid-out",
+        "phase": "output",
+        "state": "OUTPUT",
+        "name": "Skid transport out of booth",
+        "action": "conveyorTravel",
+        "distance": 1,
+        "duration": 7,
+        "equipment": [
+          "BoothConveyor"
+        ],
+        "status": {
+          "conveyor": "RUNNING",
+          "coat": "NONE"
+        },
+        "details": [
+          "1.0 m at 0.15 m/s with a 0.3 s ramp is 7.0 s. The unit is counted when it has left."
+        ]
+      }
+    ],
+    "details": [
+      "7 s intake + 46 s of work (three passes of 15 s and 1 s homing) + 7 s output = 60 s.",
+      "The arms never move while the skid moves; they wait at home outside the skid's width (z = ±1.3, skid edge ±0.95)."
+    ]
+  },
+  "states": {
+    "list": [
+      {
+        "id": "IDLE",
+        "meaning": "Stopped, waiting for Start.",
+        "color": "#f2a516"
+      },
+      {
+        "id": "INFEED",
+        "meaning": "A skid with a body is moving into the booth.",
+        "color": "#4fb3e8"
+      },
+      {
+        "id": "PRIMING",
+        "meaning": "The arms spray dark green primer.",
+        "color": "#2e7d4f"
+      },
+      {
+        "id": "BASE_COATING",
+        "meaning": "The arms spray the red base coat.",
+        "color": "#d93a2f"
+      },
+      {
+        "id": "CLEAR_COATING",
+        "meaning": "The arms spray the clear coat and then go home.",
+        "color": "#9ad3f0"
+      },
+      {
+        "id": "OUTPUT",
+        "meaning": "The painted body is moving out.",
+        "color": "#39c46a"
+      },
+      {
+        "id": "WAITING",
+        "meaning": "No skid offered by the station upstream.",
+        "color": "#f2a516",
+        "lineOnly": true
+      },
+      {
+        "id": "HOLDING",
+        "meaning": "Finished, but the station downstream is not ready.",
+        "color": "#f2a516",
+        "lineOnly": true
+      }
+    ],
+    "status": [
+      {
+        "key": "state",
+        "name": "Process State",
+        "type": "state"
+      },
+      {
+        "key": "step",
+        "name": "Current Step",
+        "type": "text"
+      },
+      {
+        "key": "unit",
+        "name": "Unit",
+        "type": "text",
+        "meaning": "Serial of the body in the booth, or — when empty."
+      },
+      {
+        "key": "conveyor",
+        "name": "Conveyor",
+        "type": "text",
+        "values": [
+          "STOPPED",
+          "RUNNING"
+        ]
+      },
+      {
+        "key": "arms",
+        "name": "Arms",
+        "type": "text",
+        "values": [
+          "HOME",
+          "MOVING",
+          "SPRAYING"
+        ]
+      },
+      {
+        "key": "coat",
+        "name": "Current coat",
+        "type": "text",
+        "values": [
+          "NONE",
+          "PRIMER",
+          "BASE COAT",
+          "CLEAR COAT"
+        ]
+      },
+      {
+        "key": "coatsDone",
+        "name": "Coats completed",
+        "type": "count"
+      },
+      {
+        "key": "coatTotal",
+        "name": "Coats per body",
+        "type": "count",
+        "meaning": "Always 3."
+      },
+      {
+        "key": "completed",
+        "name": "Units completed",
+        "type": "count"
+      },
+      {
+        "key": "cycles",
+        "name": "Machine cycles",
+        "type": "count"
+      },
+      {
+        "key": "speed",
+        "name": "Speed",
+        "type": "number",
+        "meaning": "Playback speed: 1, 2 or 10."
+      }
+    ],
+    "panel": {
+      "title": "ST2 · PAINT BOOTH",
+      "rows": [
+        {
+          "label": "Unit",
+          "show": "{unit}"
+        },
+        {
+          "label": "Arms",
+          "show": "{arms}"
+        },
+        {
+          "label": "Coat",
+          "show": "{coat}"
+        },
+        {
+          "label": "Coats completed",
+          "show": "{coatsDone} / {coatTotal}"
+        },
+        {
+          "label": "Bodies painted",
+          "show": "{completed}"
+        }
+      ],
+      "bar": {
+        "value": "coatsDone",
+        "total": "coatTotal",
+        "label": "Coat {coatsDone}/{coatTotal}   ·   Speed {speed}×"
+      }
+    },
+    "sidebar": [
+      {
+        "label": "Process State",
+        "show": "{state}"
+      },
+      {
+        "label": "Current Step",
+        "show": "{step}"
+      },
+      {
+        "label": "Unit",
+        "show": "{unit}"
+      },
+      {
+        "label": "Conveyor",
+        "show": "{conveyor}"
+      },
+      {
+        "label": "Arms",
+        "show": "{arms}"
+      },
+      {
+        "label": "Current Coat",
+        "show": "{coat}"
+      },
+      {
+        "label": "Coats Completed",
+        "show": "{coatsDone} / {coatTotal}"
+      },
+      {
+        "label": "Units Completed",
+        "show": "{completed}"
+      },
+      {
+        "label": "Machine Cycles",
+        "show": "{cycles}"
+      }
+    ],
+    "stackLight": {
+      "off": "Stopped",
+      "run": "Running",
+      "wait": "WAITING or HOLDING",
+      "alarm": "Not used by this station"
+    }
+  },
+  "connections": {
+    "upstream": {
+      "station": "car-paint-line-pretreatment",
+      "name": "ST1 · Pre-treatment",
+      "stage": "treated"
+    },
+    "downstream": {
+      "station": "car-paint-line-oven-inspection",
+      "name": "ST3 · Curing oven and inspection",
+      "stage": "painted"
+    },
+    "interface": {
+      "kind": "palletConveyor",
+      "height": 0.9,
+      "options": {
+        "width": 2,
+        "speed": 0.15,
+        "pitch": 5.2
+      },
+      "details": [
+        "Skid conveyors 2.0 m wide at 0.9 m belt height, 0.15 m/s, with a 2 m gap between stations as buffer; a 90-degree transfer follows this station."
+      ]
+    },
+    "handshake": "One skid at a time. The station takes a skid only when upstream offers one (otherwise WAITING) and sends it on only when downstream is ready (otherwise HOLDING).",
+    "standAlone": "Alone, a new treated body on a skid appears at the input each cycle, and the painted one is removed at the output."
+  },
+  "kpis": [
+    {
+      "id": "throughput",
+      "name": "Bodies per hour",
+      "unit": "1/h",
+      "target": 60,
+      "headline": true,
+      "how": "3600 ÷ the unit-to-unit time."
+    },
+    {
+      "id": "unitInterval",
+      "name": "Unit-to-unit time",
+      "unit": "s",
+      "target": 60,
+      "headline": true,
+      "how": "Time between two painted bodies leaving the booth."
+    },
+    {
+      "id": "paintTime",
+      "name": "Painting time per body",
+      "unit": "s",
+      "target": 46,
+      "how": "Time per unit in PRIMING, BASE_COATING and CLEAR_COATING."
+    },
+    {
+      "id": "utilisation",
+      "name": "Arms busy",
+      "unit": "fraction",
+      "target": 0.77,
+      "how": "Painting time ÷ unit-to-unit time."
+    },
+    {
+      "id": "coatsPerBody",
+      "name": "Coats completed per body",
+      "unit": "count",
+      "target": 3,
+      "headline": true,
+      "how": "Primer, base coat and clear coat."
+    }
+  ],
+  "acceptance": [
+    {
+      "id": "AC-unit-interval",
+      "text": "Alone, a painted body leaves every 60 s ±10%.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "unitInterval",
+        "counter": "completed",
+        "target": 60,
+        "tolerance": 0.1
+      }
+    },
+    {
+      "id": "AC-paint-time",
+      "text": "Painting time per body is 46 s ±10%.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "stateTime",
+        "states": [
+          "PRIMING",
+          "BASE_COATING",
+          "CLEAR_COATING"
+        ],
+        "counter": "completed",
+        "target": 46,
+        "tolerance": 0.1
+      }
+    },
+    {
+      "id": "AC-order",
+      "text": "The coats are sprayed in order: primer, base coat, clear coat.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "stepOrder",
+        "contains": [
+          "Spraying primer",
+          "Spraying base coat",
+          "Spraying clear coat"
+        ]
+      }
+    },
+    {
+      "id": "AC-coats",
+      "text": "All 3 coats are completed on every body.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statusReaches",
+        "field": "coatsDone",
+        "value": 3
+      }
+    },
+    {
+      "id": "AC-last-coat",
+      "text": "The clear coat is shown as the current coat during every unit.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statusReaches",
+        "field": "coat",
+        "value": "CLEAR COAT"
+      }
+    },
+    {
+      "id": "AC-states",
+      "text": "The station shows each of its working states.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statesSeen",
+        "states": [
+          "INFEED",
+          "PRIMING",
+          "BASE_COATING",
+          "CLEAR_COATING",
+          "OUTPUT"
+        ]
+      }
+    },
+    {
+      "id": "AC-automatic",
+      "text": "The automatic checks pass: every object named, nothing below the floor or outside the footprint, robots within reach, no arm flips.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "automaticChecks"
+      }
+    },
+    {
+      "id": "AC-names",
+      "text": "Every machine, tool, product, skid and part in this spec is an object of the same name in the scene.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "objectNames"
+      }
+    },
+    {
+      "id": "AC-budget",
+      "text": "At most 100,000 triangles and 800 meshes at the busiest moment.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "budget",
+        "triangles": 100000,
+        "meshes": 800
+      }
+    },
+    {
+      "id": "AC-look-cones",
+      "text": "Both spray guns show a translucent spray cone while spraying, dark green for primer, red for base coat, pale blue for clear coat, aimed at the body's side.",
+      "checkedBy": "reviewer",
+      "views": [
+        "focus:FrontSprayGun",
+        "focus:RearSprayGun",
+        "iso"
+      ],
+      "times": [
+        15,
+        30,
+        45
+      ]
+    },
+    {
+      "id": "AC-look-colour",
+      "text": "The body's colour clearly changes from grey to dark green to glossy red, and ends extra glossy.",
+      "checkedBy": "reviewer",
+      "views": [
+        "iso",
+        "focus:CarBody"
+      ],
+      "times": [
+        8,
+        23,
+        38,
+        55
+      ]
+    },
+    {
+      "id": "AC-look-booth",
+      "text": "The booth is enclosed, with end openings the skid passes through, front windows, a roof, and a paint cabinet beside it with a hose entering through the end wall and running over to both arms.",
+      "checkedBy": "reviewer",
+      "views": [
+        "iso",
+        "front",
+        "focus:PaintCabinet"
+      ],
+      "times": [
+        30
+      ]
+    },
+    {
+      "id": "AC-no-clipping",
+      "text": "No arm, gun or hose touches the body, the skid or the booth walls at any moment, and the arms are not stretched out of reach.",
+      "checkedBy": "reviewer",
+      "views": [
+        "top",
+        "front",
+        "right"
+      ],
+      "times": [
+        10,
+        15,
+        30,
+        45,
+        53
+      ]
+    }
+  ],
+  "simulation": {
+    "resources": [
+      {
+        "id": "booth",
+        "equipment": [
+          "BoothConveyor",
+          "FrontArm",
+          "RearArm",
+          "PaintCabinet"
+        ],
+        "capacity": 1
+      }
+    ],
+    "phases": [
+      {
+        "phase": "intake",
+        "resource": "booth",
+        "distribution": "fixed",
+        "min": 7,
+        "typical": 7,
+        "max": 7
+      },
+      {
+        "phase": "work",
+        "resource": "booth",
+        "distribution": "triangular",
+        "min": 46,
+        "typical": 46,
+        "max": 48.3
+      },
+      {
+        "phase": "output",
+        "resource": "booth",
+        "distribution": "fixed",
+        "min": 7,
+        "typical": 7,
+        "max": 7
+      }
+    ],
+    "breakdowns": [
+      {
+        "resource": "booth",
+        "name": "Spray supply stop",
+        "mtbf": 12000,
+        "mttr": 120
+      }
+    ],
+    "scrapRate": 0.01,
+    "details": [
+      "The station holds one skid at a time, so all three phases share one resource.",
+      "Times are for the station in a line."
+    ]
+  },
+  "assumptions": [
+    {
+      "id": "A-parts",
+      "text": "The station works only on the body shell; the three coatings are shown as colour changes of the body, not as separate parts.",
+      "refs": [
+        "/products/0/parts"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-supply",
+      "text": "Paint comes through hoses from a cabinet beside the booth, outside its right end. The hoses enter through the end wall and run along an overhead rail to the arms.",
+      "refs": [
+        "/equipment/15"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-looks",
+      "text": "Colours: grey shell with a faint purple tint on arrival, dark green primer, glossy red base coat, extra-glossy clear coat, dark grey skid.",
+      "refs": [
+        "/products/0/parts/0/looks",
+        "/products/0/carrier/details"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-tools",
+      "text": "Each arm carries a spray gun with a translucent spray cone. The gun is bent so that it sprays sideways, because a six-axis arm's tool always points straight down.",
+      "refs": [
+        "/equipment/13/tools",
+        "/equipment/14/tools"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-platform",
+      "text": "The arms stand on 0.9 m platforms, each 0.5 m wide, so that they can reach the body's side panels (which are between 1.05 and 2.45 m high).",
+      "refs": [
+        "/equipment/11",
+        "/equipment/12",
+        "/equipment/13/position",
+        "/equipment/14/position"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-coverage",
+      "text": "The arms reach only about 2 m along the 4.5 m long body. The cones therefore sweep the middle section of each side, while the whole body's colour changes in each pass. A full-length pass would need arms that travel along the body.",
+      "refs": [
+        "/equipment/13/workspace",
+        "/equipment/14/workspace",
+        "/process/steps/2"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-transport",
+      "text": "The skid travels from the input point to the work position and from there to the output point, 1.0 m each way, at the line's 0.15 m/s with a 0.3 s ramp: 7 s each. The belt runs through the booth's two end openings.",
+      "refs": [
+        "/layout/ports",
+        "/process/recipes/conveyorTravel",
+        "/process/steps/0",
+        "/process/steps/8"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-controls",
+      "text": "The control panel is at the front left, the stack light at the front right and the sign at the back. The stack light's alarm is not used by the 3D station.",
+      "refs": [
+        "/states/stackLight",
+        "/states/panel",
+        "/equipment/17",
+        "/equipment/18"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-space",
+      "text": "The footprint is 8.4 × 6.1 m, a little more than 8 × 5 m, so that the arms fit inside the booth and the operator walkway runs along the front.",
+      "refs": [
+        "/layout/footprint"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-cycle",
+      "text": "The 60 s per body are split as 7 s in, 46 s of work (three passes of 15 s, one second of homing) and 7 s out.",
+      "refs": [
+        "/process/steps",
+        "/kpis/1"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-outcomes",
+      "text": "Every body takes the same path through the booth; the 1% scrap is only in the simulation.",
+      "refs": [
+        "/process/summary",
+        "/simulation/scrapRate"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-kpis",
+      "text": "The numbers shown are bodies per hour, time per body, arm utilisation and coats completed.",
+      "refs": [
+        "/kpis"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-mustshow",
+      "text": "I will have the reviewer check that the spray cones are visible, that the colours change from grey to green to red, and that the arms do not hit the body.",
+      "refs": [
+        "/acceptance/9",
+        "/acceptance/10",
+        "/acceptance/12"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-variation",
+      "text": "Step times vary by about 5% (work 46 to 48.3 s). The booth stops for about 2 min every 200 bodies (every 12,000 s of running), and 1% of bodies are scrapped.",
+      "refs": [
+        "/simulation/phases/1",
+        "/simulation/breakdowns/0",
+        "/simulation/scrapRate"
+      ],
+      "confirmed": true
+    }
+  ]
+}

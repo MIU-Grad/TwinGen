@@ -1,0 +1,88 @@
+{
+  "format": "twingen-line",
+  "formatVersion": 1,
+  "line": "bluetooth-speaker-line-opus",
+  "name": "Bluetooth speaker assembly line",
+  "template": "U",
+  "runSize": 30,
+  "product": {
+    "id": "BluetoothSpeaker",
+    "stages": [
+      "open-housing",
+      "loaded",
+      "capped",
+      "tested"
+    ]
+  },
+  "belt": {
+    "height": 0.9,
+    "width": 0.22,
+    "speed": 0.2,
+    "pitch": 0.2
+  },
+  "stations": [
+    {
+      "id": "bluetooth-speaker-line-st1",
+      "code": "ST1",
+      "name": "Driver & battery placing",
+      "takes": "open-housing",
+      "gives": "loaded",
+      "position": [
+        0,
+        0
+      ],
+      "headingDeg": 0,
+      "cycleSeconds": 22
+    },
+    {
+      "id": "bluetooth-speaker-line-st2",
+      "code": "ST2",
+      "name": "Cap screwing",
+      "takes": "loaded",
+      "gives": "capped",
+      "position": [
+        0,
+        4.4
+      ],
+      "headingDeg": -180,
+      "cycleSeconds": 30
+    },
+    {
+      "id": "bluetooth-speaker-line-st3",
+      "code": "ST3",
+      "name": "Sound test & sorting",
+      "takes": "capped",
+      "gives": "tested",
+      "position": [
+        -5.5,
+        4.4
+      ],
+      "headingDeg": -180,
+      "cycleSeconds": 25
+    }
+  ],
+  "belts": [
+    {
+      "from": "bluetooth-speaker-line-st1",
+      "to": "bluetooth-speaker-line-st2",
+      "length": 9.385,
+      "capacity": 46,
+      "travelSeconds": 47.22
+    },
+    {
+      "from": "bluetooth-speaker-line-st2",
+      "to": "bluetooth-speaker-line-st3",
+      "length": 4.6,
+      "capacity": 23,
+      "travelSeconds": 23.3
+    }
+  ],
+  "bounds": {
+    "minX": -7.75,
+    "maxX": 2.25,
+    "minZ": -1.6,
+    "maxZ": 6
+  },
+  "problems": [],
+  "expectedRunSeconds": 1560
+}

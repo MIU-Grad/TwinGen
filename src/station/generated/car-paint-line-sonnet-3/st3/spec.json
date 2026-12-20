@@ -1,0 +1,1273 @@
+{
+  "format": "twingen-station-spec",
+  "formatVersion": 1,
+  "meta": {
+    "id": "car-paint-line-sonnet-3-st3",
+    "code": "ST3",
+    "name": "Curing oven and inspection",
+    "summary": "The painted body, riding on its skid, passes slowly through a heated tunnel oven, is scanned by a camera gantry, and a green or red light shows pass or fail.",
+    "status": "approved",
+    "revision": 1,
+    "line": {
+      "id": "car-paint-line",
+      "name": "Car paint shop line",
+      "order": 3
+    },
+    "color": "#d9622b",
+    "units": {
+      "length": "m",
+      "time": "s",
+      "angle": "deg"
+    },
+    "notes": [
+      "Last station of the L-shaped Car paint shop line.",
+      "Line build copy: meta.id set to car-paint-line-sonnet-3-st3."
+    ]
+  },
+  "layout": {
+    "footprint": {
+      "shape": "rectangle",
+      "center": [
+        -2.9,
+        0
+      ],
+      "size": [
+        10,
+        5
+      ]
+    },
+    "maxHeight": 3.8,
+    "flowDirection": "+X",
+    "operatorSide": "+Z",
+    "workPosition": [
+      0,
+      1.058,
+      0
+    ],
+    "ports": {
+      "input": {
+        "at": [
+          -5.3,
+          0.9,
+          0
+        ],
+        "edge": [
+          -7.9,
+          0.9,
+          0
+        ],
+        "details": [
+          "Skid centre where a skid arrives, inside the oven's entry end. The belt crosses the footprint's left edge at x = -7.9."
+        ]
+      },
+      "output": {
+        "at": [
+          0.2,
+          0.9,
+          0
+        ],
+        "edge": [
+          2.1,
+          0.9,
+          0
+        ],
+        "details": [
+          "Skid centre where a skid is released after the scan; the belt crosses the right edge at x = 2.1."
+        ]
+      }
+    },
+    "zones": [
+      {
+        "id": "Walkway",
+        "name": "Operator walkway",
+        "x": [
+          -7.9,
+          2.1
+        ],
+        "z": [
+          2.05,
+          2.5
+        ]
+      },
+      {
+        "id": "ScanArea",
+        "name": "Camera scan area",
+        "x": [
+          -1.9,
+          2.1
+        ],
+        "z": [
+          -1.2,
+          1.2
+        ]
+      }
+    ],
+    "details": [
+      "The skid conveyor runs along the centre line (z = 0) at belt height 0.9 m. The camera work position is at x = 0.",
+      "The oven tunnel stands on the input side, x from -7.9 to -2.3; the camera gantry stands over the work position on the output side. The 4.7 m skid at the work position overhangs the right edge by about 0.25 m.",
+      "The control panel stands at the front left of the gantry, the result light at the front right, the stack light at the rear right."
+    ]
+  },
+  "products": [
+    {
+      "id": "CarBody",
+      "name": "Car body shell",
+      "description": "A simplified sedan body shell with no wheels and no interior, about 4.5 m long, glossy red. It rides on a dark grey steel skid.",
+      "size": [
+        4.5,
+        1.4,
+        1.8
+      ],
+      "madeHere": false,
+      "arrives": {
+        "stage": "painted",
+        "description": "Dark green primer, then glossy red base coat, then clear coat: the body ends glossy red."
+      },
+      "leaves": {
+        "stage": "inspected",
+        "description": "Cured in the oven and inspected, flagged pass or fail."
+      },
+      "carrier": {
+        "id": "Skid",
+        "name": "Steel skid",
+        "size": [
+          4.7,
+          0.15,
+          1.9
+        ],
+        "details": [
+          "Dark grey steel skid: a flat frame 4.7 × 1.9 m, 0.15 m thick, with two longer runners underneath over the conveyor strands (z = ±0.7).",
+          "Its origin is the centre of its underside."
+        ]
+      },
+      "frame": {
+        "description": "Body space: origin at the bottom centre of the body on the skid's top, at the work position. Axes as the station's; the body never rotates.",
+        "originAtWork": [
+          0,
+          1.058,
+          0
+        ]
+      },
+      "parts": [
+        {
+          "id": "CarShell",
+          "name": "Painted body shell",
+          "size": [
+            4.5,
+            1.4,
+            1.8
+          ],
+          "looks": "Glossy red clear-coated sedan shell (extra glossy, light reflections visible), dark glass-coloured window openings, no wheels, no interior.",
+          "handledHere": false,
+          "start": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.7,
+              0
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.7,
+              0
+            ]
+          },
+          "details": [
+            "Origin: the centre of the shell; its bounding box runs from [-2.25, -0.7, -0.9] to [2.25, 0.7, 0.9].",
+            "Simplified sedan: a lower body 4.5 × 0.75 × 1.8 m (y from -0.7 to 0.05) and a cabin 2.4 × 0.65 × 1.5 m on top (y from 0.05 to 0.7), centred 0.1 m behind the middle.",
+            "Rides along; nothing is fitted or removed here. The roof top is 2.45 m above the floor."
+          ]
+        }
+      ]
+    }
+  ],
+  "equipment": [
+    {
+      "id": "StationBase",
+      "name": "Floor slab",
+      "kind": "floor",
+      "kit": "createStationBase",
+      "position": [
+        -2.9,
+        0,
+        0
+      ],
+      "size": [
+        10,
+        0.02,
+        5
+      ],
+      "options": {
+        "bounds": {
+          "minX": -7.9,
+          "maxX": 2.1,
+          "minZ": -2.5,
+          "maxZ": 2.5
+        },
+        "walkwayZ": 2.05
+      },
+      "details": [
+        "Epoxy slab with the yellow edge markings, the walkway line along the front and a 2 m guard fence along the rear."
+      ]
+    },
+    {
+      "id": "MainConveyor",
+      "name": "Skid conveyor",
+      "kind": "palletConveyor",
+      "kit": "createPalletConveyor",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "envelopeCenter": [
+        -2.9,
+        0
+      ],
+      "size": [
+        10,
+        0.9,
+        1.6
+      ],
+      "options": {
+        "start": -7.9,
+        "end": 2.1,
+        "beltHeight": 0.9,
+        "strandZ": 0.7,
+        "strandWidth": 0.1,
+        "carrierLength": 4.7,
+        "stopX": 0,
+        "returnLine": false
+      },
+      "details": [
+        "Twin-strand skid conveyor through the oven and under the gantry, belt top at 0.9 m.",
+        "A stop pin and a lift-and-locate plate at x = 0 hold the skid under the camera; locating lifts it 8 mm, so the skid's top is at 1.058 m."
+      ]
+    },
+    {
+      "id": "OvenTunnel",
+      "name": "Curing oven tunnel",
+      "kind": "custom",
+      "position": [
+        -5.1,
+        0,
+        0
+      ],
+      "size": [
+        5.6,
+        3.7,
+        2.9
+      ],
+      "details": [
+        "A heated tunnel 5.6 m long over the conveyor, open at both ends, x from -7.9 to -2.3. Positions below are relative to the oven's own origin (the tunnel's centre on the floor, x = -5.1 in the station).",
+        "Two steel sills under the walls: 5.6 × 0.2 × 0.15 m at y 0.1, z = ±1.375, dark grey.",
+        "Rear wall (z = -1.375): 5.6 × 2.75 × 0.15 m, y 0.2 to 2.95, light grey painted steel.",
+        "Front wall (z = +1.375) in three bands: a solid lower panel 5.6 × 1.1 × 0.15 m (y 0.2 to 1.3), a glass band 5.6 × 1.2 × 0.04 m (y 1.3 to 2.5, clear sight glass so the glowing elements show), and a solid upper panel 5.6 × 0.45 × 0.15 m (y 2.5 to 2.95).",
+        "Roof: 5.6 × 0.15 × 2.9 m, y 2.95 to 3.1, resting on both walls.",
+        "Inside the tunnel (clear width 2.6 m, clear height 2.95 m above the floor): six side heating elements, 5.2 m long, 0.06 m square, at z = ±1.25 and y = 1.4, 1.9 and 2.4, and three roof elements 5.2 m long, 0.06 m square, at y = 2.75 and z = -0.6, 0, 0.6.",
+        "All nine elements are dark when the oven is idle and glow orange (emissive) while a skid is in the oven or the oven is running; the glow fades a little in the empty moments.",
+        "Control box on the roof: 0.8 × 0.5 × 0.6 m, dark grey, at x = +1.5, z = -0.6, y 3.1 to 3.6.",
+        "Exhaust stack: round, radius 0.18 m, 0.6 m tall, brushed steel, standing on the roof at x = -1.5, z = +0.6 (y 3.1 to 3.7).",
+        "Temperature display: a 0.3 × 0.15 × 0.04 m dark panel on the front wall's upper panel at x = -2.0, y = 2.725, z = 1.47, showing 180 °C in green digits."
+      ]
+    },
+    {
+      "id": "CameraGantry",
+      "name": "Camera gantry",
+      "kind": "cartesianGantry",
+      "kit": "createCartesianGantry",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        3.64,
+        3.5,
+        2.56
+      ],
+      "options": {
+        "x": [
+          -1.4,
+          1.4
+        ],
+        "z": [
+          -0.8,
+          0.8
+        ],
+        "beamY": 3.3,
+        "minToolY": 2.6,
+        "maxGap": 0.2
+      },
+      "workspace": {
+        "x": [
+          -1.4,
+          1.4
+        ],
+        "y": [
+          2.6,
+          3.2
+        ],
+        "z": [
+          -0.8,
+          0.8
+        ]
+      },
+      "home": {
+        "x": 0,
+        "y": 3,
+        "z": 0,
+        "yaw": 0
+      },
+      "tools": [
+        {
+          "id": "Camera",
+          "name": "Inspection camera",
+          "kind": "custom",
+          "details": [
+            "A dark grey camera housing 0.16 × 0.12 × 0.12 m on the tool, its centre 0.15 m towards +X of the tool point and level with it.",
+            "A black lens, round, radius 0.035 m, 0.04 m long, under the housing, pointing straight down; its lowest point is 0.1 m below the tool point.",
+            "While scanning, a thin translucent blue light sheet 0.03 m thick (x) × 0.4 m tall × 1.0 m wide (z) hangs from the lens, so the sweep is visible on the roof of the body."
+          ]
+        }
+      ],
+      "details": [
+        "Overhead gantry with four posts at x = ±1.7 and z = ±1.12 (posts 0.3 m beyond the X range and 0.32 m beyond the Z range).",
+        "The tool travels at y = 3.0 m, so the camera lens is 0.45 m above the body's roof. Two passes at z = -0.45 and z = +0.45 cover the body's whole width (each swath 1.0 m); along x they cover the middle 2.8 m of the 4.5 m body, which holds the cabin and roof."
+      ]
+    },
+    {
+      "id": "ResultLight",
+      "name": "Pass/fail result light",
+      "kind": "custom",
+      "position": [
+        1.3,
+        0,
+        1.5
+      ],
+      "size": [
+        0.7,
+        2.3,
+        0.3
+      ],
+      "details": [
+        "Stands at the front right of the work position, facing +Z so the operator sees it. Positions relative to its origin (on the floor).",
+        "Pole: round, radius 0.04 m, 1.9 m tall, grey steel, with a 0.3 × 0.02 × 0.3 m base plate at the floor.",
+        "Housing: black box 0.7 × 0.4 × 0.3 m, its centre at y = 2.1 (y 1.9 to 2.3).",
+        "Two round lenses of radius 0.12 m standing 0.02 m out of the housing's +Z face, at y = 2.1: green at x = -0.18, red at x = +0.18. Each has its own glowing lamp.",
+        "Pass: the green lens glows and the red is dim. Fail: the red lens glows and the green is dim. Both are dim when no result is shown. The result stays lit until the skid is released."
+      ]
+    },
+    {
+      "id": "StationSign",
+      "name": "Station sign",
+      "kind": "sign",
+      "kit": "createStationSign",
+      "position": [
+        -5.55,
+        0,
+        -2.05
+      ],
+      "size": [
+        2,
+        3.33,
+        0.08
+      ],
+      "options": {
+        "code": "ST3",
+        "title": "Curing oven and inspection",
+        "color": "#d9622b"
+      }
+    },
+    {
+      "id": "ControlPanel",
+      "name": "Operator panel (HMI)",
+      "kind": "controlPanel",
+      "kit": "createControlPanel",
+      "position": [
+        -1.6,
+        0,
+        1.75
+      ],
+      "yaw": 17.2,
+      "size": [
+        0.68,
+        1.44,
+        0.46
+      ],
+      "details": [
+        "Pedestal with a live screen at 1.4 m; see states.panel for what it shows."
+      ]
+    },
+    {
+      "id": "StackLight",
+      "name": "Stack light",
+      "kind": "stackLight",
+      "kit": "createStackLight",
+      "position": [
+        1.5,
+        0,
+        -1.7
+      ],
+      "size": [
+        0.12,
+        2.11,
+        0.12
+      ]
+    }
+  ],
+  "process": {
+    "summary": "A painted body on its skid is detected at the oven entry, moves slowly through the 5.6 m heated tunnel, stops under the camera gantry, is scanned in two passes, the result light shows green (pass) or red (fail), and the skid is released.",
+    "recipes": {
+      "conveyorTravel": {
+        "kit": "trapezoidTravel",
+        "speed": 0.17,
+        "ramp": 4.8
+      }
+    },
+    "outcomes": [
+      {
+        "id": "pass",
+        "name": "Pass",
+        "when": "The scan finds no defect.",
+        "share": 0.9
+      },
+      {
+        "id": "fail",
+        "name": "Fail",
+        "when": "The scan finds a defect. Only the red light shows; the body goes on like the others.",
+        "share": 0.1
+      }
+    ],
+    "steps": [
+      {
+        "id": "skid-detect",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Skid detected · oven entry opens",
+        "action": "stop",
+        "duration": 2,
+        "equipment": [
+          "MainConveyor"
+        ],
+        "status": {
+          "conveyor": "STOPPED",
+          "result": "—",
+          "scanPasses": 0,
+          "gantry": "HOME"
+        }
+      },
+      {
+        "id": "oven-pass",
+        "phase": "work",
+        "state": "CURING",
+        "name": "Body passing slowly through oven",
+        "action": "conveyorTravel",
+        "distance": 5.3,
+        "duration": 36,
+        "equipment": [
+          "MainConveyor",
+          "OvenTunnel"
+        ],
+        "status": {
+          "conveyor": "RUNNING"
+        },
+        "details": [
+          "The skid goes from x = -5.3 to the work position at x = 0 at 0.17 m/s, with 4.8 s of ramp (36 s in all)."
+        ]
+      },
+      {
+        "id": "locate",
+        "phase": "work",
+        "state": "SCANNING",
+        "name": "Lift & locate skid under camera",
+        "action": "locate",
+        "duration": 0.4,
+        "equipment": [
+          "MainConveyor"
+        ],
+        "status": {
+          "conveyor": "STOPPED"
+        }
+      },
+      {
+        "id": "scan-start",
+        "phase": "work",
+        "state": "SCANNING",
+        "name": "Camera moving to scan start",
+        "action": "toolMove",
+        "duration": 1.5,
+        "robot": "CameraGantry",
+        "tool": "Camera",
+        "status": {
+          "gantry": "MOVING"
+        },
+        "details": [
+          "From home [0, 3.0, 0] to [-1.4, 3.0, -0.45]."
+        ]
+      },
+      {
+        "id": "scan-1",
+        "phase": "work",
+        "state": "SCANNING",
+        "name": "Scanning pass 1 · camera over body",
+        "action": "toolMove",
+        "duration": 4.5,
+        "robot": "CameraGantry",
+        "tool": "Camera",
+        "status": {
+          "gantry": "SCANNING",
+          "scanPasses": 1
+        },
+        "details": [
+          "Along x from -1.4 to +1.4 at z = -0.45, y = 3.0."
+        ]
+      },
+      {
+        "id": "scan-across",
+        "phase": "work",
+        "state": "SCANNING",
+        "name": "Camera stepping across",
+        "action": "toolMove",
+        "duration": 1,
+        "robot": "CameraGantry",
+        "tool": "Camera",
+        "status": {
+          "gantry": "MOVING"
+        },
+        "details": [
+          "At x = 1.4, from z = -0.45 to z = +0.45."
+        ]
+      },
+      {
+        "id": "scan-2",
+        "phase": "work",
+        "state": "SCANNING",
+        "name": "Scanning pass 2 · camera over body",
+        "action": "toolMove",
+        "duration": 4.5,
+        "robot": "CameraGantry",
+        "tool": "Camera",
+        "status": {
+          "gantry": "SCANNING",
+          "scanPasses": 2
+        },
+        "details": [
+          "Along x from +1.4 back to -1.4 at z = +0.45, y = 3.0."
+        ]
+      },
+      {
+        "id": "evaluate",
+        "phase": "work",
+        "state": "RESULT",
+        "name": "Evaluating scan",
+        "action": "inspect",
+        "duration": 2,
+        "robot": "CameraGantry",
+        "tool": "Camera",
+        "status": {
+          "gantry": "HOLD"
+        }
+      },
+      {
+        "id": "light-pass",
+        "phase": "work",
+        "state": "RESULT",
+        "name": "Result light green · PASS",
+        "action": "inspect",
+        "duration": 1.5,
+        "onlyFor": "pass",
+        "status": {
+          "result": "PASS"
+        },
+        "details": [
+          "The green lens glows."
+        ]
+      },
+      {
+        "id": "light-fail",
+        "phase": "work",
+        "state": "RESULT",
+        "name": "Result light red · FAIL",
+        "action": "inspect",
+        "duration": 1.5,
+        "onlyFor": "fail",
+        "status": {
+          "result": "FAIL"
+        },
+        "details": [
+          "The red lens glows."
+        ]
+      },
+      {
+        "id": "gantry-home",
+        "phase": "work",
+        "state": "RESULT",
+        "name": "Camera returning home",
+        "action": "toolMove",
+        "duration": 1.6,
+        "robot": "CameraGantry",
+        "tool": "Camera",
+        "status": {
+          "gantry": "MOVING"
+        }
+      },
+      {
+        "id": "release",
+        "phase": "output",
+        "state": "OUTPUT",
+        "name": "Releasing skid",
+        "action": "release",
+        "duration": 1,
+        "equipment": [
+          "MainConveyor"
+        ],
+        "status": {
+          "conveyor": "STARTING",
+          "gantry": "HOME"
+        }
+      },
+      {
+        "id": "handoff",
+        "phase": "output",
+        "state": "OUTPUT",
+        "name": "Skid handed to outgoing belt",
+        "action": "custom",
+        "duration": 4,
+        "equipment": [
+          "MainConveyor"
+        ],
+        "status": {
+          "conveyor": "RUNNING"
+        },
+        "details": [
+          "The skid moves 0.2 m to the output port and rides on; a unit is counted (completed, and passed or failed) when this step ends."
+        ]
+      }
+    ],
+    "details": [
+      "The oven holds one skid at a time; the unit's steps add up to 60 s."
+    ]
+  },
+  "states": {
+    "list": [
+      {
+        "id": "IDLE",
+        "meaning": "Stopped, waiting for Start.",
+        "color": "#f2a516"
+      },
+      {
+        "id": "INFEED",
+        "meaning": "A skid has arrived at the oven entry.",
+        "color": "#4fb3e8"
+      },
+      {
+        "id": "CURING",
+        "meaning": "The body is moving slowly through the heated oven.",
+        "color": "#e8742a"
+      },
+      {
+        "id": "SCANNING",
+        "meaning": "The body is located and the camera sweeps over it.",
+        "color": "#5d8de0"
+      },
+      {
+        "id": "RESULT",
+        "meaning": "The scan is judged and the pass or fail light shows.",
+        "color": "#d6e4ec"
+      },
+      {
+        "id": "OUTPUT",
+        "meaning": "The inspected body is leaving.",
+        "color": "#39c46a"
+      },
+      {
+        "id": "WAITING",
+        "meaning": "No skid offered by the station upstream.",
+        "color": "#f2a516",
+        "lineOnly": true
+      }
+    ],
+    "status": [
+      {
+        "key": "state",
+        "name": "Process State",
+        "type": "state"
+      },
+      {
+        "key": "step",
+        "name": "Current Step",
+        "type": "text"
+      },
+      {
+        "key": "unit",
+        "name": "Unit",
+        "type": "text",
+        "meaning": "Serial of the body at the station, or — when empty."
+      },
+      {
+        "key": "conveyor",
+        "name": "Conveyor",
+        "type": "text",
+        "values": [
+          "STOPPED",
+          "STARTING",
+          "RUNNING"
+        ]
+      },
+      {
+        "key": "ovenTemp",
+        "name": "Oven temperature",
+        "type": "number",
+        "meaning": "Always 180 °C while running."
+      },
+      {
+        "key": "gantry",
+        "name": "Camera gantry",
+        "type": "text",
+        "values": [
+          "HOME",
+          "MOVING",
+          "SCANNING",
+          "HOLD"
+        ]
+      },
+      {
+        "key": "scanPasses",
+        "name": "Scan passes",
+        "type": "count"
+      },
+      {
+        "key": "scanTotal",
+        "name": "Passes per body",
+        "type": "count",
+        "meaning": "Always 2."
+      },
+      {
+        "key": "result",
+        "name": "Result",
+        "type": "text",
+        "values": [
+          "—",
+          "PASS",
+          "FAIL"
+        ]
+      },
+      {
+        "key": "completed",
+        "name": "Bodies completed",
+        "type": "count"
+      },
+      {
+        "key": "passed",
+        "name": "Bodies passed",
+        "type": "count"
+      },
+      {
+        "key": "failed",
+        "name": "Bodies failed",
+        "type": "count"
+      },
+      {
+        "key": "cycles",
+        "name": "Machine cycles",
+        "type": "count"
+      },
+      {
+        "key": "speed",
+        "name": "Speed",
+        "type": "number",
+        "meaning": "Playback speed: 1, 2 or 10."
+      }
+    ],
+    "panel": {
+      "title": "ST3 · OVEN & INSPECTION",
+      "rows": [
+        {
+          "label": "Unit",
+          "show": "{unit}"
+        },
+        {
+          "label": "Oven",
+          "show": "{ovenTemp} °C"
+        },
+        {
+          "label": "Gantry",
+          "show": "{gantry}"
+        },
+        {
+          "label": "Result",
+          "show": "{result}"
+        },
+        {
+          "label": "Pass / fail",
+          "show": "{passed} / {failed}"
+        },
+        {
+          "label": "Bodies done",
+          "show": "{completed}"
+        }
+      ],
+      "bar": {
+        "value": "scanPasses",
+        "total": "scanTotal",
+        "label": "Scan {scanPasses}/{scanTotal} passes   ·   Speed {speed}×"
+      }
+    },
+    "sidebar": [
+      {
+        "label": "Process State",
+        "show": "{state}"
+      },
+      {
+        "label": "Current Step",
+        "show": "{step}"
+      },
+      {
+        "label": "Unit",
+        "show": "{unit}"
+      },
+      {
+        "label": "Conveyor",
+        "show": "{conveyor}"
+      },
+      {
+        "label": "Oven Temperature",
+        "show": "{ovenTemp} °C"
+      },
+      {
+        "label": "Camera Gantry",
+        "show": "{gantry}"
+      },
+      {
+        "label": "Scan Passes",
+        "show": "{scanPasses} / {scanTotal}"
+      },
+      {
+        "label": "Result",
+        "show": "{result}"
+      },
+      {
+        "label": "Passed",
+        "show": "{passed}"
+      },
+      {
+        "label": "Failed",
+        "show": "{failed}"
+      },
+      {
+        "label": "Bodies Completed",
+        "show": "{completed}"
+      },
+      {
+        "label": "Machine Cycles",
+        "show": "{cycles}"
+      }
+    ],
+    "stackLight": {
+      "off": "Stopped",
+      "run": "Running",
+      "wait": "WAITING for a skid",
+      "alarm": "Not used; a fail shows on the result light"
+    }
+  },
+  "connections": {
+    "upstream": {
+      "station": "car-paint-line-paint-booth",
+      "name": "ST2 · Paint booth",
+      "stage": "painted"
+    },
+    "downstream": null,
+    "interface": {
+      "kind": "palletConveyor",
+      "height": 0.9,
+      "options": {
+        "strandZ": 0.7,
+        "strandWidth": 0.1,
+        "carrierLength": 4.7
+      },
+      "details": [
+        "Skid conveyors join the stations at 0.9 m belt height, 0.15 m/s, with a 2 m gap between stations as a buffer."
+      ]
+    },
+    "handshake": "One skid at a time. The station takes a skid only when upstream offers one (otherwise WAITING). It is the last station: there is nothing downstream to wait for.",
+    "standAlone": "Without neighbours, each cycle a new painted body on a skid appears at the input and is carried to the oven entry; the inspected one is removed after it is released at the output. Units are numbered 1, 2, 3, …"
+  },
+  "kpis": [
+    {
+      "id": "throughput",
+      "name": "Bodies per hour",
+      "unit": "1/h",
+      "target": 60,
+      "headline": true,
+      "how": "3600 ÷ the unit-to-unit time."
+    },
+    {
+      "id": "unitInterval",
+      "name": "Unit-to-unit time",
+      "unit": "s",
+      "target": 60,
+      "headline": true,
+      "how": "Time between two bodies leaving the station."
+    },
+    {
+      "id": "firstPassYield",
+      "name": "First-pass yield",
+      "unit": "fraction",
+      "target": 0.9,
+      "headline": true,
+      "how": "Bodies passed ÷ bodies completed."
+    },
+    {
+      "id": "passedPerHour",
+      "name": "Bodies passed per hour",
+      "unit": "1/h",
+      "target": 54,
+      "how": "Bodies per hour × first-pass yield."
+    },
+    {
+      "id": "processTime",
+      "name": "Oven and scan time per body",
+      "unit": "s",
+      "target": 53,
+      "how": "Time per unit in CURING, SCANNING and RESULT."
+    }
+  ],
+  "acceptance": [
+    {
+      "id": "AC-unit-interval",
+      "text": "A body leaves the station every 60 s ±10%.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "unitInterval",
+        "counter": "completed",
+        "target": 60,
+        "tolerance": 0.1
+      }
+    },
+    {
+      "id": "AC-work-time",
+      "text": "Oven and scan time per body is 53 s ±10%.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "stateTime",
+        "states": [
+          "CURING",
+          "SCANNING",
+          "RESULT"
+        ],
+        "counter": "completed",
+        "target": 53,
+        "tolerance": 0.1
+      }
+    },
+    {
+      "id": "AC-order",
+      "text": "Each body goes through the oven, then scan pass 1, then scan pass 2, then the result light.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "stepOrder",
+        "contains": [
+          "through oven",
+          "Scanning pass 1",
+          "Scanning pass 2",
+          "Result light"
+        ]
+      }
+    },
+    {
+      "id": "AC-scans",
+      "text": "Both scan passes are made on every body.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statusReaches",
+        "field": "scanPasses",
+        "value": 2
+      }
+    },
+    {
+      "id": "AC-states",
+      "text": "The station shows each of its working states.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statesSeen",
+        "states": [
+          "INFEED",
+          "CURING",
+          "SCANNING",
+          "RESULT",
+          "OUTPUT"
+        ]
+      }
+    },
+    {
+      "id": "AC-automatic",
+      "text": "The automatic checks pass: every object named, nothing below the floor or outside the footprint, no invalid positions, the gantry within reach.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "automaticChecks"
+      }
+    },
+    {
+      "id": "AC-names",
+      "text": "Every machine, tool, product, skid and part in this spec is an object of the same name in the scene.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "objectNames"
+      }
+    },
+    {
+      "id": "AC-budget",
+      "text": "At most 80,000 triangles and 700 meshes at the busiest moment.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "budget",
+        "triangles": 80000,
+        "meshes": 700
+      }
+    },
+    {
+      "id": "AC-placement",
+      "text": "The body shell stays within 1 cm of its place on the skid.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "partPlacement",
+        "parts": [
+          "CarShell"
+        ],
+        "tolerance": 0.01
+      }
+    },
+    {
+      "id": "AC-look-elements",
+      "text": "The nine oven heating elements glow orange and can be seen through the front glass band while a body is in the oven.",
+      "checkedBy": "reviewer",
+      "views": [
+        "iso",
+        "focus:OvenTunnel"
+      ],
+      "times": [
+        20
+      ]
+    },
+    {
+      "id": "AC-look-scan",
+      "text": "The camera on the gantry sweeps along the body's length twice, once on each half of its width, with its blue light sheet falling on the roof.",
+      "checkedBy": "reviewer",
+      "views": [
+        "iso",
+        "top",
+        "focus:CameraGantry"
+      ],
+      "times": [
+        42,
+        47
+      ]
+    },
+    {
+      "id": "AC-look-result",
+      "text": "The result light clearly shows green for pass or red for fail, with the other lens dim.",
+      "checkedBy": "reviewer",
+      "views": [
+        "front",
+        "focus:ResultLight"
+      ],
+      "times": [
+        52.5,
+        112.5
+      ]
+    },
+    {
+      "id": "AC-look-body",
+      "text": "The glossy red body sits on its dark grey skid, inside the oven and under the camera.",
+      "checkedBy": "reviewer",
+      "views": [
+        "iso",
+        "focus:CarBody"
+      ],
+      "times": [
+        10,
+        45
+      ]
+    }
+  ],
+  "simulation": {
+    "resources": [
+      {
+        "id": "cell",
+        "equipment": [
+          "MainConveyor",
+          "OvenTunnel",
+          "CameraGantry",
+          "ResultLight"
+        ],
+        "capacity": 1
+      }
+    ],
+    "phases": [
+      {
+        "phase": "intake",
+        "resource": "cell",
+        "distribution": "triangular",
+        "min": 2,
+        "typical": 2,
+        "max": 2.1
+      },
+      {
+        "phase": "work",
+        "resource": "cell",
+        "distribution": "triangular",
+        "min": 53,
+        "typical": 53,
+        "max": 55.7
+      },
+      {
+        "phase": "output",
+        "resource": "cell",
+        "distribution": "triangular",
+        "min": 5,
+        "typical": 5,
+        "max": 5.3
+      }
+    ],
+    "breakdowns": [
+      {
+        "resource": "cell",
+        "name": "Occasional stop",
+        "mtbf": 18000,
+        "mttr": 120
+      }
+    ],
+    "scrapRate": 0,
+    "details": [
+      "Step times vary about 5% above the 3D cycle; the 3D cycle always shows its fixed times."
+    ]
+  },
+  "assumptions": [
+    {
+      "id": "A-footprint",
+      "text": "You asked for about 10 × 5 m. To fit, I made the oven 5.6 m long (you said about 6 m), slowed the belt in the oven to 0.17 m/s so the body still takes about 36 s, and shortened the camera sweep to 2.8 m along the body. The 4.7 m skid at the camera overhangs the right edge by about 0.25 m.",
+      "refs": [
+        "/layout/footprint",
+        "/equipment/2/size",
+        "/equipment/3/options",
+        "/process/recipes/conveyorTravel"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-parts",
+      "text": "The station only works on the body, nothing is fitted or removed. I took the body shell as 4.5 × 1.4 × 1.8 m.",
+      "refs": [
+        "/products/0/parts",
+        "/products/0/parts/0/size",
+        "/products/0/parts/0/handledHere"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-supply",
+      "text": "No parts are supplied or kept waiting at this station.",
+      "refs": [
+        "/products/0/parts/0/start"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-looks",
+      "text": "The body is glossy red clear coat with dark windows, on a dark grey skid, and the oven elements glow orange. I chose the exact shades.",
+      "refs": [
+        "/products/0/parts/0/looks"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-handling",
+      "text": "A slow skid conveyor carries the body through a custom-built oven, and one overhead Cartesian gantry carries the camera. Its sizes, 3.0 m of travel along the flow, and a scan height of 3.0 m are my choices.",
+      "refs": [
+        "/equipment/2",
+        "/equipment/3",
+        "/equipment/3/workspace"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-tooling",
+      "text": "The camera is a grey housing with a black lens and a thin blue light sheet. I chose its size. The oven has nine glowing elements and the result light has one green and one red lens.",
+      "refs": [
+        "/equipment/3/tools",
+        "/equipment/4"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-transport",
+      "text": "The skid comes in from the left and leaves to the right on the line's belt at 0.9 m. It moves at 0.17 m/s through the oven, with a 4.8 s ramp.",
+      "refs": [
+        "/layout/ports",
+        "/process/recipes"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-controls",
+      "text": "The control panel stands at the front, with the stack light at the rear right and the station sign at the back. The panel and side card show state, step, scan passes and pass/fail counts.",
+      "refs": [
+        "/states/list",
+        "/states/panel",
+        "/states/sidebar",
+        "/equipment/6"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-space",
+      "text": "The walkway runs along the front, and the station is 3.8 m high at most to hold the oven's exhaust stack and the gantry.",
+      "refs": [
+        "/layout/maxHeight",
+        "/layout/operatorSide",
+        "/layout/zones/0"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-outcomes",
+      "text": "90% of bodies pass. A failed body only shows the red light and goes on like the others.",
+      "refs": [
+        "/process/outcomes",
+        "/process/steps/8/onlyFor"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-kpis",
+      "text": "The station is judged by bodies per hour (60), first-pass yield (90%) and the pass and fail counts.",
+      "refs": [
+        "/kpis/0/target",
+        "/kpis/2/target"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-mustshow",
+      "text": "The checks are: glowing elements seen through the glass, the camera sweeping the body twice with its blue light sheet, and a clear green or red result light. I chose the views and moments.",
+      "refs": [
+        "/acceptance"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-variation",
+      "text": "Step times vary about 5% longer than the 3D cycle. An occasional stop of about 2 minutes happens every 300 bodies, and no bodies are scrapped.",
+      "refs": [
+        "/simulation/phases",
+        "/simulation/breakdowns/0",
+        "/simulation/scrapRate"
+      ],
+      "confirmed": true
+    }
+  ]
+}

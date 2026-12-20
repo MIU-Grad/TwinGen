@@ -1,0 +1,5529 @@
+{
+ "format": "twinlog",
+ "formatVersion": 1,
+ "line": "bluetooth-speaker-line-opus",
+ "name": "Bluetooth speaker assembly line",
+ "source": "twin",
+ "scenario": "3d",
+ "seed": 0,
+ "options": {
+  "variability": false,
+  "breakdowns": false,
+  "scrap": false
+ },
+ "paramsHash": null,
+ "modelHash": null,
+ "runSize": 30,
+ "horizon": 15600,
+ "stations": [
+  {
+   "id": "bluetooth-speaker-line-st1",
+   "code": "ST1",
+   "name": "Driver & battery placing",
+   "label": "ST1 Driver & battery placing",
+   "stateToPhase": {
+    "INFEED": "intake",
+    "CHECKING": "work",
+    "PLACING": "work",
+    "OUTPUT": "output"
+   }
+  },
+  {
+   "id": "bluetooth-speaker-line-st2",
+   "code": "ST2",
+   "name": "Cap screwing",
+   "label": "ST2 Cap screwing",
+   "stateToPhase": {
+    "INFEED": "intake",
+    "CHECKING": "work",
+    "CAP_PLACING": "work",
+    "SCREWING": "work",
+    "OUTPUT": "output"
+   }
+  },
+  {
+   "id": "bluetooth-speaker-line-st3",
+   "code": "ST3",
+   "name": "Sound test & sorting",
+   "label": "ST3 Sound test & sorting",
+   "stateToPhase": {
+    "INFEED": "intake",
+    "LOADING": "work",
+    "TESTING": "work",
+    "SORTING": "work",
+    "OUTPUT": "output"
+   }
+  }
+ ],
+ "belts": [
+  {
+   "id": "belt-1",
+   "from": "bluetooth-speaker-line-st1",
+   "to": "bluetooth-speaker-line-st2",
+   "capacity": 46
+  },
+  {
+   "id": "belt-2",
+   "from": "bluetooth-speaker-line-st2",
+   "to": "bluetooth-speaker-line-st3",
+   "capacity": 23
+  }
+ ],
+ "events": [
+  {
+   "t": 0,
+   "kind": "release",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 1
+  },
+  {
+   "t": 0,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 1,
+   "source": "source"
+  },
+  {
+   "t": 0,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 1,
+   "phase": "intake"
+  },
+  {
+   "t": 0,
+   "kind": "wait",
+   "station": "bluetooth-speaker-line-st2",
+   "reason": "Waiting for ST1 Driver & battery placing"
+  },
+  {
+   "t": 0,
+   "kind": "wait",
+   "station": "bluetooth-speaker-line-st3",
+   "reason": "Waiting for ST2 Cap screwing"
+  },
+  {
+   "t": 4,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 1,
+   "phase": "intake"
+  },
+  {
+   "t": 4,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 1,
+   "phase": "work"
+  },
+  {
+   "t": 18.35,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 1,
+   "phase": "work"
+  },
+  {
+   "t": 18.35,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 1,
+   "phase": "output"
+  },
+  {
+   "t": 22,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 1,
+   "phase": "output"
+  },
+  {
+   "t": 22,
+   "kind": "leave",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 1,
+   "belt": "belt-1"
+  },
+  {
+   "t": 22,
+   "kind": "release",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 2
+  },
+  {
+   "t": 22,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 2,
+   "source": "source"
+  },
+  {
+   "t": 22,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 2,
+   "phase": "intake"
+  },
+  {
+   "t": 26,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 2,
+   "phase": "intake"
+  },
+  {
+   "t": 26,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 2,
+   "phase": "work"
+  },
+  {
+   "t": 40.35,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 2,
+   "phase": "work"
+  },
+  {
+   "t": 40.35,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 2,
+   "phase": "output"
+  },
+  {
+   "t": 44,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 2,
+   "phase": "output"
+  },
+  {
+   "t": 44,
+   "kind": "leave",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 2,
+   "belt": "belt-1"
+  },
+  {
+   "t": 44,
+   "kind": "release",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 3
+  },
+  {
+   "t": 44,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 3,
+   "source": "source"
+  },
+  {
+   "t": 44,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 3,
+   "phase": "intake"
+  },
+  {
+   "t": 48,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 3,
+   "phase": "intake"
+  },
+  {
+   "t": 48,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 3,
+   "phase": "work"
+  },
+  {
+   "t": 62.35,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 3,
+   "phase": "work"
+  },
+  {
+   "t": 62.35,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 3,
+   "phase": "output"
+  },
+  {
+   "t": 66,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 3,
+   "phase": "output"
+  },
+  {
+   "t": 66,
+   "kind": "leave",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 3,
+   "belt": "belt-1"
+  },
+  {
+   "t": 66,
+   "kind": "release",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 4
+  },
+  {
+   "t": 66,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 4,
+   "source": "source"
+  },
+  {
+   "t": 66,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 4,
+   "phase": "intake"
+  },
+  {
+   "t": 69,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 1,
+   "source": "belt-1"
+  },
+  {
+   "t": 69,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 1,
+   "phase": "intake"
+  },
+  {
+   "t": 70,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 4,
+   "phase": "intake"
+  },
+  {
+   "t": 70,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 4,
+   "phase": "work"
+  },
+  {
+   "t": 73.3,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 1,
+   "phase": "intake"
+  },
+  {
+   "t": 73.3,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 1,
+   "phase": "work"
+  },
+  {
+   "t": 84.35,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 4,
+   "phase": "work"
+  },
+  {
+   "t": 84.35,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 4,
+   "phase": "output"
+  },
+  {
+   "t": 88,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 4,
+   "phase": "output"
+  },
+  {
+   "t": 88,
+   "kind": "leave",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 4,
+   "belt": "belt-1"
+  },
+  {
+   "t": 88,
+   "kind": "release",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 5
+  },
+  {
+   "t": 88,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 5,
+   "source": "source"
+  },
+  {
+   "t": 88,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 5,
+   "phase": "intake"
+  },
+  {
+   "t": 92,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 5,
+   "phase": "intake"
+  },
+  {
+   "t": 92,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 5,
+   "phase": "work"
+  },
+  {
+   "t": 95.2,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 1,
+   "phase": "work"
+  },
+  {
+   "t": 95.2,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 1,
+   "phase": "output"
+  },
+  {
+   "t": 99,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 1,
+   "phase": "output"
+  },
+  {
+   "t": 99,
+   "kind": "leave",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 1,
+   "belt": "belt-2"
+  },
+  {
+   "t": 99,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 2,
+   "source": "belt-1"
+  },
+  {
+   "t": 99,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 2,
+   "phase": "intake"
+  },
+  {
+   "t": 103.3,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 2,
+   "phase": "intake"
+  },
+  {
+   "t": 103.3,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 2,
+   "phase": "work"
+  },
+  {
+   "t": 106.35,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 5,
+   "phase": "work"
+  },
+  {
+   "t": 106.35,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 5,
+   "phase": "output"
+  },
+  {
+   "t": 110,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 5,
+   "phase": "output"
+  },
+  {
+   "t": 110,
+   "kind": "leave",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 5,
+   "belt": "belt-1"
+  },
+  {
+   "t": 110,
+   "kind": "release",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 6
+  },
+  {
+   "t": 110,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 6,
+   "source": "source"
+  },
+  {
+   "t": 110,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 6,
+   "phase": "intake"
+  },
+  {
+   "t": 114,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 6,
+   "phase": "intake"
+  },
+  {
+   "t": 114,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 6,
+   "phase": "work"
+  },
+  {
+   "t": 122,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 1,
+   "source": "belt-2"
+  },
+  {
+   "t": 122,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 1,
+   "phase": "intake"
+  },
+  {
+   "t": 124.5,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 1,
+   "phase": "intake"
+  },
+  {
+   "t": 124.5,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 1,
+   "phase": "work"
+  },
+  {
+   "t": 125.2,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 2,
+   "phase": "work"
+  },
+  {
+   "t": 125.2,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 2,
+   "phase": "output"
+  },
+  {
+   "t": 128.35,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 6,
+   "phase": "work"
+  },
+  {
+   "t": 128.35,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 6,
+   "phase": "output"
+  },
+  {
+   "t": 129,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 2,
+   "phase": "output"
+  },
+  {
+   "t": 129,
+   "kind": "leave",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 2,
+   "belt": "belt-2"
+  },
+  {
+   "t": 129,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 3,
+   "source": "belt-1"
+  },
+  {
+   "t": 129,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 3,
+   "phase": "intake"
+  },
+  {
+   "t": 132,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 6,
+   "phase": "output"
+  },
+  {
+   "t": 132,
+   "kind": "leave",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 6,
+   "belt": "belt-1"
+  },
+  {
+   "t": 132,
+   "kind": "release",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 7
+  },
+  {
+   "t": 132,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 7,
+   "source": "source"
+  },
+  {
+   "t": 132,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 7,
+   "phase": "intake"
+  },
+  {
+   "t": 133.3,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 3,
+   "phase": "intake"
+  },
+  {
+   "t": 133.3,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 3,
+   "phase": "work"
+  },
+  {
+   "t": 136,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 7,
+   "phase": "intake"
+  },
+  {
+   "t": 136,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 7,
+   "phase": "work"
+  },
+  {
+   "t": 144.9,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 1,
+   "phase": "work"
+  },
+  {
+   "t": 144.9,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 1,
+   "phase": "output"
+  },
+  {
+   "t": 147,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 1,
+   "phase": "output"
+  },
+  {
+   "t": 147,
+   "kind": "exit",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 1
+  },
+  {
+   "t": 147,
+   "kind": "wait",
+   "station": "bluetooth-speaker-line-st3",
+   "reason": "Waiting for ST2 Cap screwing"
+  },
+  {
+   "t": 150.35,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 7,
+   "phase": "work"
+  },
+  {
+   "t": 150.35,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 7,
+   "phase": "output"
+  },
+  {
+   "t": 152,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 2,
+   "source": "belt-2"
+  },
+  {
+   "t": 152,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 2,
+   "phase": "intake"
+  },
+  {
+   "t": 154,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 7,
+   "phase": "output"
+  },
+  {
+   "t": 154,
+   "kind": "leave",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 7,
+   "belt": "belt-1"
+  },
+  {
+   "t": 154,
+   "kind": "release",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 8
+  },
+  {
+   "t": 154,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 8,
+   "source": "source"
+  },
+  {
+   "t": 154,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 8,
+   "phase": "intake"
+  },
+  {
+   "t": 154.5,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 2,
+   "phase": "intake"
+  },
+  {
+   "t": 154.5,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 2,
+   "phase": "work"
+  },
+  {
+   "t": 155.2,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 3,
+   "phase": "work"
+  },
+  {
+   "t": 155.2,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 3,
+   "phase": "output"
+  },
+  {
+   "t": 158,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 8,
+   "phase": "intake"
+  },
+  {
+   "t": 158,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 8,
+   "phase": "work"
+  },
+  {
+   "t": 159,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 3,
+   "phase": "output"
+  },
+  {
+   "t": 159,
+   "kind": "leave",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 3,
+   "belt": "belt-2"
+  },
+  {
+   "t": 159,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 4,
+   "source": "belt-1"
+  },
+  {
+   "t": 159,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 4,
+   "phase": "intake"
+  },
+  {
+   "t": 163.3,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 4,
+   "phase": "intake"
+  },
+  {
+   "t": 163.3,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 4,
+   "phase": "work"
+  },
+  {
+   "t": 172.35,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 8,
+   "phase": "work"
+  },
+  {
+   "t": 172.35,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 8,
+   "phase": "output"
+  },
+  {
+   "t": 174.9,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 2,
+   "phase": "work"
+  },
+  {
+   "t": 174.9,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 2,
+   "phase": "output"
+  },
+  {
+   "t": 176,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 8,
+   "phase": "output"
+  },
+  {
+   "t": 176,
+   "kind": "leave",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 8,
+   "belt": "belt-1"
+  },
+  {
+   "t": 176,
+   "kind": "release",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 9
+  },
+  {
+   "t": 176,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 9,
+   "source": "source"
+  },
+  {
+   "t": 176,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 9,
+   "phase": "intake"
+  },
+  {
+   "t": 177,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 2,
+   "phase": "output"
+  },
+  {
+   "t": 177,
+   "kind": "exit",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 2
+  },
+  {
+   "t": 177,
+   "kind": "wait",
+   "station": "bluetooth-speaker-line-st3",
+   "reason": "Waiting for ST2 Cap screwing"
+  },
+  {
+   "t": 180,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 9,
+   "phase": "intake"
+  },
+  {
+   "t": 180,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 9,
+   "phase": "work"
+  },
+  {
+   "t": 182,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 3,
+   "source": "belt-2"
+  },
+  {
+   "t": 182,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 3,
+   "phase": "intake"
+  },
+  {
+   "t": 184.5,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 3,
+   "phase": "intake"
+  },
+  {
+   "t": 184.5,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 3,
+   "phase": "work"
+  },
+  {
+   "t": 185.2,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 4,
+   "phase": "work"
+  },
+  {
+   "t": 185.2,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 4,
+   "phase": "output"
+  },
+  {
+   "t": 189,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 4,
+   "phase": "output"
+  },
+  {
+   "t": 189,
+   "kind": "leave",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 4,
+   "belt": "belt-2"
+  },
+  {
+   "t": 189,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 5,
+   "source": "belt-1"
+  },
+  {
+   "t": 189,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 5,
+   "phase": "intake"
+  },
+  {
+   "t": 193.3,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 5,
+   "phase": "intake"
+  },
+  {
+   "t": 193.3,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 5,
+   "phase": "work"
+  },
+  {
+   "t": 194.35,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 9,
+   "phase": "work"
+  },
+  {
+   "t": 194.35,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 9,
+   "phase": "output"
+  },
+  {
+   "t": 198,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 9,
+   "phase": "output"
+  },
+  {
+   "t": 198,
+   "kind": "leave",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 9,
+   "belt": "belt-1"
+  },
+  {
+   "t": 198,
+   "kind": "release",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 10
+  },
+  {
+   "t": 198,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 10,
+   "source": "source"
+  },
+  {
+   "t": 198,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 10,
+   "phase": "intake"
+  },
+  {
+   "t": 202,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 10,
+   "phase": "intake"
+  },
+  {
+   "t": 202,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 10,
+   "phase": "work"
+  },
+  {
+   "t": 204.9,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 3,
+   "phase": "work"
+  },
+  {
+   "t": 204.9,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 3,
+   "phase": "output"
+  },
+  {
+   "t": 207,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 3,
+   "phase": "output"
+  },
+  {
+   "t": 207,
+   "kind": "exit",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 3
+  },
+  {
+   "t": 207,
+   "kind": "wait",
+   "station": "bluetooth-speaker-line-st3",
+   "reason": "Waiting for ST2 Cap screwing"
+  },
+  {
+   "t": 212,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 4,
+   "source": "belt-2"
+  },
+  {
+   "t": 212,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 4,
+   "phase": "intake"
+  },
+  {
+   "t": 214.5,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 4,
+   "phase": "intake"
+  },
+  {
+   "t": 214.5,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 4,
+   "phase": "work"
+  },
+  {
+   "t": 215.2,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 5,
+   "phase": "work"
+  },
+  {
+   "t": 215.2,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 5,
+   "phase": "output"
+  },
+  {
+   "t": 216.35,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 10,
+   "phase": "work"
+  },
+  {
+   "t": 216.35,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 10,
+   "phase": "output"
+  },
+  {
+   "t": 219,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 5,
+   "phase": "output"
+  },
+  {
+   "t": 219,
+   "kind": "leave",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 5,
+   "belt": "belt-2"
+  },
+  {
+   "t": 219,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 6,
+   "source": "belt-1"
+  },
+  {
+   "t": 219,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 6,
+   "phase": "intake"
+  },
+  {
+   "t": 220,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 10,
+   "phase": "output"
+  },
+  {
+   "t": 220,
+   "kind": "leave",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 10,
+   "belt": "belt-1"
+  },
+  {
+   "t": 220,
+   "kind": "release",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 11
+  },
+  {
+   "t": 220,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 11,
+   "source": "source"
+  },
+  {
+   "t": 220,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 11,
+   "phase": "intake"
+  },
+  {
+   "t": 223.3,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 6,
+   "phase": "intake"
+  },
+  {
+   "t": 223.3,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 6,
+   "phase": "work"
+  },
+  {
+   "t": 224,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 11,
+   "phase": "intake"
+  },
+  {
+   "t": 224,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 11,
+   "phase": "work"
+  },
+  {
+   "t": 234.9,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 4,
+   "phase": "work"
+  },
+  {
+   "t": 234.9,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 4,
+   "phase": "output"
+  },
+  {
+   "t": 237,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 4,
+   "phase": "output"
+  },
+  {
+   "t": 237,
+   "kind": "exit",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 4
+  },
+  {
+   "t": 237,
+   "kind": "wait",
+   "station": "bluetooth-speaker-line-st3",
+   "reason": "Waiting for ST2 Cap screwing"
+  },
+  {
+   "t": 238.35,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 11,
+   "phase": "work"
+  },
+  {
+   "t": 238.35,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 11,
+   "phase": "output"
+  },
+  {
+   "t": 242,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 11,
+   "phase": "output"
+  },
+  {
+   "t": 242,
+   "kind": "leave",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 11,
+   "belt": "belt-1"
+  },
+  {
+   "t": 242,
+   "kind": "release",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 12
+  },
+  {
+   "t": 242,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 12,
+   "source": "source"
+  },
+  {
+   "t": 242,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 12,
+   "phase": "intake"
+  },
+  {
+   "t": 242,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 5,
+   "source": "belt-2"
+  },
+  {
+   "t": 242,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 5,
+   "phase": "intake"
+  },
+  {
+   "t": 244.5,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 5,
+   "phase": "intake"
+  },
+  {
+   "t": 244.5,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 5,
+   "phase": "work"
+  },
+  {
+   "t": 245.2,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 6,
+   "phase": "work"
+  },
+  {
+   "t": 245.2,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 6,
+   "phase": "output"
+  },
+  {
+   "t": 246,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 12,
+   "phase": "intake"
+  },
+  {
+   "t": 246,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 12,
+   "phase": "work"
+  },
+  {
+   "t": 249,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 6,
+   "phase": "output"
+  },
+  {
+   "t": 249,
+   "kind": "leave",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 6,
+   "belt": "belt-2"
+  },
+  {
+   "t": 249,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 7,
+   "source": "belt-1"
+  },
+  {
+   "t": 249,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 7,
+   "phase": "intake"
+  },
+  {
+   "t": 253.3,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 7,
+   "phase": "intake"
+  },
+  {
+   "t": 253.3,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 7,
+   "phase": "work"
+  },
+  {
+   "t": 260.35,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 12,
+   "phase": "work"
+  },
+  {
+   "t": 260.35,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 12,
+   "phase": "output"
+  },
+  {
+   "t": 264,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 12,
+   "phase": "output"
+  },
+  {
+   "t": 264,
+   "kind": "leave",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 12,
+   "belt": "belt-1"
+  },
+  {
+   "t": 264,
+   "kind": "release",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 13
+  },
+  {
+   "t": 264,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 13,
+   "source": "source"
+  },
+  {
+   "t": 264,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 13,
+   "phase": "intake"
+  },
+  {
+   "t": 264.9,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 5,
+   "phase": "work"
+  },
+  {
+   "t": 264.9,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 5,
+   "phase": "output"
+  },
+  {
+   "t": 267,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 5,
+   "phase": "output"
+  },
+  {
+   "t": 267,
+   "kind": "exit",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 5
+  },
+  {
+   "t": 267,
+   "kind": "wait",
+   "station": "bluetooth-speaker-line-st3",
+   "reason": "Waiting for ST2 Cap screwing"
+  },
+  {
+   "t": 268,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 13,
+   "phase": "intake"
+  },
+  {
+   "t": 268,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 13,
+   "phase": "work"
+  },
+  {
+   "t": 272,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 6,
+   "source": "belt-2"
+  },
+  {
+   "t": 272,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 6,
+   "phase": "intake"
+  },
+  {
+   "t": 274.5,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 6,
+   "phase": "intake"
+  },
+  {
+   "t": 274.5,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 6,
+   "phase": "work"
+  },
+  {
+   "t": 275.2,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 7,
+   "phase": "work"
+  },
+  {
+   "t": 275.2,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 7,
+   "phase": "output"
+  },
+  {
+   "t": 279,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 7,
+   "phase": "output"
+  },
+  {
+   "t": 279,
+   "kind": "leave",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 7,
+   "belt": "belt-2"
+  },
+  {
+   "t": 279,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 8,
+   "source": "belt-1"
+  },
+  {
+   "t": 279,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 8,
+   "phase": "intake"
+  },
+  {
+   "t": 282.35,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 13,
+   "phase": "work"
+  },
+  {
+   "t": 282.35,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 13,
+   "phase": "output"
+  },
+  {
+   "t": 283.3,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 8,
+   "phase": "intake"
+  },
+  {
+   "t": 283.3,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 8,
+   "phase": "work"
+  },
+  {
+   "t": 286,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 13,
+   "phase": "output"
+  },
+  {
+   "t": 286,
+   "kind": "leave",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 13,
+   "belt": "belt-1"
+  },
+  {
+   "t": 286,
+   "kind": "release",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 14
+  },
+  {
+   "t": 286,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 14,
+   "source": "source"
+  },
+  {
+   "t": 286,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 14,
+   "phase": "intake"
+  },
+  {
+   "t": 290,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 14,
+   "phase": "intake"
+  },
+  {
+   "t": 290,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 14,
+   "phase": "work"
+  },
+  {
+   "t": 294.9,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 6,
+   "phase": "work"
+  },
+  {
+   "t": 294.9,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 6,
+   "phase": "output"
+  },
+  {
+   "t": 297,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 6,
+   "phase": "output"
+  },
+  {
+   "t": 297,
+   "kind": "exit",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 6
+  },
+  {
+   "t": 297,
+   "kind": "wait",
+   "station": "bluetooth-speaker-line-st3",
+   "reason": "Waiting for ST2 Cap screwing"
+  },
+  {
+   "t": 302,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 7,
+   "source": "belt-2"
+  },
+  {
+   "t": 302,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 7,
+   "phase": "intake"
+  },
+  {
+   "t": 304.35,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 14,
+   "phase": "work"
+  },
+  {
+   "t": 304.35,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 14,
+   "phase": "output"
+  },
+  {
+   "t": 304.5,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 7,
+   "phase": "intake"
+  },
+  {
+   "t": 304.5,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 7,
+   "phase": "work"
+  },
+  {
+   "t": 305.2,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 8,
+   "phase": "work"
+  },
+  {
+   "t": 305.2,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 8,
+   "phase": "output"
+  },
+  {
+   "t": 308,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 14,
+   "phase": "output"
+  },
+  {
+   "t": 308,
+   "kind": "leave",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 14,
+   "belt": "belt-1"
+  },
+  {
+   "t": 308,
+   "kind": "release",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 15
+  },
+  {
+   "t": 308,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 15,
+   "source": "source"
+  },
+  {
+   "t": 308,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 15,
+   "phase": "intake"
+  },
+  {
+   "t": 309,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 8,
+   "phase": "output"
+  },
+  {
+   "t": 309,
+   "kind": "leave",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 8,
+   "belt": "belt-2"
+  },
+  {
+   "t": 309,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 9,
+   "source": "belt-1"
+  },
+  {
+   "t": 309,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 9,
+   "phase": "intake"
+  },
+  {
+   "t": 312,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 15,
+   "phase": "intake"
+  },
+  {
+   "t": 312,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 15,
+   "phase": "work"
+  },
+  {
+   "t": 313.3,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 9,
+   "phase": "intake"
+  },
+  {
+   "t": 313.3,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 9,
+   "phase": "work"
+  },
+  {
+   "t": 324.9,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 7,
+   "phase": "work"
+  },
+  {
+   "t": 324.9,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 7,
+   "phase": "output"
+  },
+  {
+   "t": 326.35,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 15,
+   "phase": "work"
+  },
+  {
+   "t": 326.35,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 15,
+   "phase": "output"
+  },
+  {
+   "t": 327,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 7,
+   "phase": "output"
+  },
+  {
+   "t": 327,
+   "kind": "exit",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 7
+  },
+  {
+   "t": 327,
+   "kind": "wait",
+   "station": "bluetooth-speaker-line-st3",
+   "reason": "Waiting for ST2 Cap screwing"
+  },
+  {
+   "t": 330,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 15,
+   "phase": "output"
+  },
+  {
+   "t": 330,
+   "kind": "leave",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 15,
+   "belt": "belt-1"
+  },
+  {
+   "t": 330,
+   "kind": "release",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 16
+  },
+  {
+   "t": 330,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 16,
+   "source": "source"
+  },
+  {
+   "t": 330,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 16,
+   "phase": "intake"
+  },
+  {
+   "t": 332,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 8,
+   "source": "belt-2"
+  },
+  {
+   "t": 332,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 8,
+   "phase": "intake"
+  },
+  {
+   "t": 334,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 16,
+   "phase": "intake"
+  },
+  {
+   "t": 334,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 16,
+   "phase": "work"
+  },
+  {
+   "t": 334.5,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 8,
+   "phase": "intake"
+  },
+  {
+   "t": 334.5,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 8,
+   "phase": "work"
+  },
+  {
+   "t": 335.2,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 9,
+   "phase": "work"
+  },
+  {
+   "t": 335.2,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 9,
+   "phase": "output"
+  },
+  {
+   "t": 339,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 9,
+   "phase": "output"
+  },
+  {
+   "t": 339,
+   "kind": "leave",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 9,
+   "belt": "belt-2"
+  },
+  {
+   "t": 339,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 10,
+   "source": "belt-1"
+  },
+  {
+   "t": 339,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 10,
+   "phase": "intake"
+  },
+  {
+   "t": 343.3,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 10,
+   "phase": "intake"
+  },
+  {
+   "t": 343.3,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 10,
+   "phase": "work"
+  },
+  {
+   "t": 348.35,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 16,
+   "phase": "work"
+  },
+  {
+   "t": 348.35,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 16,
+   "phase": "output"
+  },
+  {
+   "t": 352,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 16,
+   "phase": "output"
+  },
+  {
+   "t": 352,
+   "kind": "leave",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 16,
+   "belt": "belt-1"
+  },
+  {
+   "t": 352,
+   "kind": "release",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 17
+  },
+  {
+   "t": 352,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 17,
+   "source": "source"
+  },
+  {
+   "t": 352,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 17,
+   "phase": "intake"
+  },
+  {
+   "t": 354.9,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 8,
+   "phase": "work"
+  },
+  {
+   "t": 354.9,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 8,
+   "phase": "output"
+  },
+  {
+   "t": 356,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 17,
+   "phase": "intake"
+  },
+  {
+   "t": 356,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 17,
+   "phase": "work"
+  },
+  {
+   "t": 357,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 8,
+   "phase": "output"
+  },
+  {
+   "t": 357,
+   "kind": "exit",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 8
+  },
+  {
+   "t": 357,
+   "kind": "wait",
+   "station": "bluetooth-speaker-line-st3",
+   "reason": "Waiting for ST2 Cap screwing"
+  },
+  {
+   "t": 362,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 9,
+   "source": "belt-2"
+  },
+  {
+   "t": 362,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 9,
+   "phase": "intake"
+  },
+  {
+   "t": 364.5,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 9,
+   "phase": "intake"
+  },
+  {
+   "t": 364.5,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 9,
+   "phase": "work"
+  },
+  {
+   "t": 365.2,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 10,
+   "phase": "work"
+  },
+  {
+   "t": 365.2,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 10,
+   "phase": "output"
+  },
+  {
+   "t": 369,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 10,
+   "phase": "output"
+  },
+  {
+   "t": 369,
+   "kind": "leave",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 10,
+   "belt": "belt-2"
+  },
+  {
+   "t": 369,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 11,
+   "source": "belt-1"
+  },
+  {
+   "t": 369,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 11,
+   "phase": "intake"
+  },
+  {
+   "t": 370.35,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 17,
+   "phase": "work"
+  },
+  {
+   "t": 370.35,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 17,
+   "phase": "output"
+  },
+  {
+   "t": 373.3,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 11,
+   "phase": "intake"
+  },
+  {
+   "t": 373.3,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 11,
+   "phase": "work"
+  },
+  {
+   "t": 374,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 17,
+   "phase": "output"
+  },
+  {
+   "t": 374,
+   "kind": "leave",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 17,
+   "belt": "belt-1"
+  },
+  {
+   "t": 374,
+   "kind": "release",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 18
+  },
+  {
+   "t": 374,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 18,
+   "source": "source"
+  },
+  {
+   "t": 374,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 18,
+   "phase": "intake"
+  },
+  {
+   "t": 378,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 18,
+   "phase": "intake"
+  },
+  {
+   "t": 378,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 18,
+   "phase": "work"
+  },
+  {
+   "t": 384.9,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 9,
+   "phase": "work"
+  },
+  {
+   "t": 384.9,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 9,
+   "phase": "output"
+  },
+  {
+   "t": 387,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 9,
+   "phase": "output"
+  },
+  {
+   "t": 387,
+   "kind": "exit",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 9
+  },
+  {
+   "t": 387,
+   "kind": "wait",
+   "station": "bluetooth-speaker-line-st3",
+   "reason": "Waiting for ST2 Cap screwing"
+  },
+  {
+   "t": 392,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 10,
+   "source": "belt-2"
+  },
+  {
+   "t": 392,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 10,
+   "phase": "intake"
+  },
+  {
+   "t": 392.35,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 18,
+   "phase": "work"
+  },
+  {
+   "t": 392.35,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 18,
+   "phase": "output"
+  },
+  {
+   "t": 394.5,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 10,
+   "phase": "intake"
+  },
+  {
+   "t": 394.5,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 10,
+   "phase": "work"
+  },
+  {
+   "t": 395.2,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 11,
+   "phase": "work"
+  },
+  {
+   "t": 395.2,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 11,
+   "phase": "output"
+  },
+  {
+   "t": 396,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 18,
+   "phase": "output"
+  },
+  {
+   "t": 396,
+   "kind": "leave",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 18,
+   "belt": "belt-1"
+  },
+  {
+   "t": 396,
+   "kind": "release",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 19
+  },
+  {
+   "t": 396,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 19,
+   "source": "source"
+  },
+  {
+   "t": 396,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 19,
+   "phase": "intake"
+  },
+  {
+   "t": 399,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 11,
+   "phase": "output"
+  },
+  {
+   "t": 399,
+   "kind": "leave",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 11,
+   "belt": "belt-2"
+  },
+  {
+   "t": 399,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 12,
+   "source": "belt-1"
+  },
+  {
+   "t": 399,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 12,
+   "phase": "intake"
+  },
+  {
+   "t": 400,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 19,
+   "phase": "intake"
+  },
+  {
+   "t": 400,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 19,
+   "phase": "work"
+  },
+  {
+   "t": 403.3,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 12,
+   "phase": "intake"
+  },
+  {
+   "t": 403.3,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 12,
+   "phase": "work"
+  },
+  {
+   "t": 414.35,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 19,
+   "phase": "work"
+  },
+  {
+   "t": 414.35,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 19,
+   "phase": "output"
+  },
+  {
+   "t": 414.9,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 10,
+   "phase": "work"
+  },
+  {
+   "t": 414.9,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 10,
+   "phase": "output"
+  },
+  {
+   "t": 417,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 10,
+   "phase": "output"
+  },
+  {
+   "t": 417,
+   "kind": "exit",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 10
+  },
+  {
+   "t": 417,
+   "kind": "wait",
+   "station": "bluetooth-speaker-line-st3",
+   "reason": "Waiting for ST2 Cap screwing"
+  },
+  {
+   "t": 418,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 19,
+   "phase": "output"
+  },
+  {
+   "t": 418,
+   "kind": "leave",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 19,
+   "belt": "belt-1"
+  },
+  {
+   "t": 418,
+   "kind": "release",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 20
+  },
+  {
+   "t": 418,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 20,
+   "source": "source"
+  },
+  {
+   "t": 418,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 20,
+   "phase": "intake"
+  },
+  {
+   "t": 422,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 20,
+   "phase": "intake"
+  },
+  {
+   "t": 422,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 20,
+   "phase": "work"
+  },
+  {
+   "t": 422,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 11,
+   "source": "belt-2"
+  },
+  {
+   "t": 422,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 11,
+   "phase": "intake"
+  },
+  {
+   "t": 424.5,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 11,
+   "phase": "intake"
+  },
+  {
+   "t": 424.5,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 11,
+   "phase": "work"
+  },
+  {
+   "t": 425.2,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 12,
+   "phase": "work"
+  },
+  {
+   "t": 425.2,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 12,
+   "phase": "output"
+  },
+  {
+   "t": 429,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 12,
+   "phase": "output"
+  },
+  {
+   "t": 429,
+   "kind": "leave",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 12,
+   "belt": "belt-2"
+  },
+  {
+   "t": 429,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 13,
+   "source": "belt-1"
+  },
+  {
+   "t": 429,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 13,
+   "phase": "intake"
+  },
+  {
+   "t": 433.3,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 13,
+   "phase": "intake"
+  },
+  {
+   "t": 433.3,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 13,
+   "phase": "work"
+  },
+  {
+   "t": 436.35,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 20,
+   "phase": "work"
+  },
+  {
+   "t": 436.35,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 20,
+   "phase": "output"
+  },
+  {
+   "t": 440,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 20,
+   "phase": "output"
+  },
+  {
+   "t": 440,
+   "kind": "leave",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 20,
+   "belt": "belt-1"
+  },
+  {
+   "t": 440,
+   "kind": "release",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 21
+  },
+  {
+   "t": 440,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 21,
+   "source": "source"
+  },
+  {
+   "t": 440,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 21,
+   "phase": "intake"
+  },
+  {
+   "t": 444,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 21,
+   "phase": "intake"
+  },
+  {
+   "t": 444,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 21,
+   "phase": "work"
+  },
+  {
+   "t": 444.9,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 11,
+   "phase": "work"
+  },
+  {
+   "t": 444.9,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 11,
+   "phase": "output"
+  },
+  {
+   "t": 447,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 11,
+   "phase": "output"
+  },
+  {
+   "t": 447,
+   "kind": "exit",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 11
+  },
+  {
+   "t": 447,
+   "kind": "wait",
+   "station": "bluetooth-speaker-line-st3",
+   "reason": "Waiting for ST2 Cap screwing"
+  },
+  {
+   "t": 452,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 12,
+   "source": "belt-2"
+  },
+  {
+   "t": 452,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 12,
+   "phase": "intake"
+  },
+  {
+   "t": 454.5,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 12,
+   "phase": "intake"
+  },
+  {
+   "t": 454.5,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 12,
+   "phase": "work"
+  },
+  {
+   "t": 455.2,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 13,
+   "phase": "work"
+  },
+  {
+   "t": 455.2,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 13,
+   "phase": "output"
+  },
+  {
+   "t": 458.35,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 21,
+   "phase": "work"
+  },
+  {
+   "t": 458.35,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 21,
+   "phase": "output"
+  },
+  {
+   "t": 459,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 13,
+   "phase": "output"
+  },
+  {
+   "t": 459,
+   "kind": "leave",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 13,
+   "belt": "belt-2"
+  },
+  {
+   "t": 459,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 14,
+   "source": "belt-1"
+  },
+  {
+   "t": 459,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 14,
+   "phase": "intake"
+  },
+  {
+   "t": 462,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 21,
+   "phase": "output"
+  },
+  {
+   "t": 462,
+   "kind": "leave",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 21,
+   "belt": "belt-1"
+  },
+  {
+   "t": 462,
+   "kind": "release",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 22
+  },
+  {
+   "t": 462,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 22,
+   "source": "source"
+  },
+  {
+   "t": 462,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 22,
+   "phase": "intake"
+  },
+  {
+   "t": 463.3,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 14,
+   "phase": "intake"
+  },
+  {
+   "t": 463.3,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 14,
+   "phase": "work"
+  },
+  {
+   "t": 466,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 22,
+   "phase": "intake"
+  },
+  {
+   "t": 466,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 22,
+   "phase": "work"
+  },
+  {
+   "t": 474.9,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 12,
+   "phase": "work"
+  },
+  {
+   "t": 474.9,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 12,
+   "phase": "output"
+  },
+  {
+   "t": 477,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 12,
+   "phase": "output"
+  },
+  {
+   "t": 477,
+   "kind": "exit",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 12
+  },
+  {
+   "t": 477,
+   "kind": "wait",
+   "station": "bluetooth-speaker-line-st3",
+   "reason": "Waiting for ST2 Cap screwing"
+  },
+  {
+   "t": 480.35,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 22,
+   "phase": "work"
+  },
+  {
+   "t": 480.35,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 22,
+   "phase": "output"
+  },
+  {
+   "t": 482,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 13,
+   "source": "belt-2"
+  },
+  {
+   "t": 482,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 13,
+   "phase": "intake"
+  },
+  {
+   "t": 484,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 22,
+   "phase": "output"
+  },
+  {
+   "t": 484,
+   "kind": "leave",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 22,
+   "belt": "belt-1"
+  },
+  {
+   "t": 484,
+   "kind": "release",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 23
+  },
+  {
+   "t": 484,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 23,
+   "source": "source"
+  },
+  {
+   "t": 484,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 23,
+   "phase": "intake"
+  },
+  {
+   "t": 484.5,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 13,
+   "phase": "intake"
+  },
+  {
+   "t": 484.5,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 13,
+   "phase": "work"
+  },
+  {
+   "t": 485.2,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 14,
+   "phase": "work"
+  },
+  {
+   "t": 485.2,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 14,
+   "phase": "output"
+  },
+  {
+   "t": 488,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 23,
+   "phase": "intake"
+  },
+  {
+   "t": 488,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 23,
+   "phase": "work"
+  },
+  {
+   "t": 489,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 14,
+   "phase": "output"
+  },
+  {
+   "t": 489,
+   "kind": "leave",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 14,
+   "belt": "belt-2"
+  },
+  {
+   "t": 489,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 15,
+   "source": "belt-1"
+  },
+  {
+   "t": 489,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 15,
+   "phase": "intake"
+  },
+  {
+   "t": 493.3,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 15,
+   "phase": "intake"
+  },
+  {
+   "t": 493.3,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 15,
+   "phase": "work"
+  },
+  {
+   "t": 502.35,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 23,
+   "phase": "work"
+  },
+  {
+   "t": 502.35,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 23,
+   "phase": "output"
+  },
+  {
+   "t": 504.9,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 13,
+   "phase": "work"
+  },
+  {
+   "t": 504.9,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 13,
+   "phase": "output"
+  },
+  {
+   "t": 506,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 23,
+   "phase": "output"
+  },
+  {
+   "t": 506,
+   "kind": "leave",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 23,
+   "belt": "belt-1"
+  },
+  {
+   "t": 506,
+   "kind": "release",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 24
+  },
+  {
+   "t": 506,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 24,
+   "source": "source"
+  },
+  {
+   "t": 506,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 24,
+   "phase": "intake"
+  },
+  {
+   "t": 507,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 13,
+   "phase": "output"
+  },
+  {
+   "t": 507,
+   "kind": "exit",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 13
+  },
+  {
+   "t": 507,
+   "kind": "wait",
+   "station": "bluetooth-speaker-line-st3",
+   "reason": "Waiting for ST2 Cap screwing"
+  },
+  {
+   "t": 510,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 24,
+   "phase": "intake"
+  },
+  {
+   "t": 510,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 24,
+   "phase": "work"
+  },
+  {
+   "t": 512,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 14,
+   "source": "belt-2"
+  },
+  {
+   "t": 512,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 14,
+   "phase": "intake"
+  },
+  {
+   "t": 514.5,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 14,
+   "phase": "intake"
+  },
+  {
+   "t": 514.5,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 14,
+   "phase": "work"
+  },
+  {
+   "t": 515.2,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 15,
+   "phase": "work"
+  },
+  {
+   "t": 515.2,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 15,
+   "phase": "output"
+  },
+  {
+   "t": 519,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 15,
+   "phase": "output"
+  },
+  {
+   "t": 519,
+   "kind": "leave",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 15,
+   "belt": "belt-2"
+  },
+  {
+   "t": 519,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 16,
+   "source": "belt-1"
+  },
+  {
+   "t": 519,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 16,
+   "phase": "intake"
+  },
+  {
+   "t": 523.3,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 16,
+   "phase": "intake"
+  },
+  {
+   "t": 523.3,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 16,
+   "phase": "work"
+  },
+  {
+   "t": 524.35,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 24,
+   "phase": "work"
+  },
+  {
+   "t": 524.35,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 24,
+   "phase": "output"
+  },
+  {
+   "t": 528,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 24,
+   "phase": "output"
+  },
+  {
+   "t": 528,
+   "kind": "leave",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 24,
+   "belt": "belt-1"
+  },
+  {
+   "t": 528,
+   "kind": "release",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 25
+  },
+  {
+   "t": 528,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 25,
+   "source": "source"
+  },
+  {
+   "t": 528,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 25,
+   "phase": "intake"
+  },
+  {
+   "t": 532,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 25,
+   "phase": "intake"
+  },
+  {
+   "t": 532,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 25,
+   "phase": "work"
+  },
+  {
+   "t": 534.9,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 14,
+   "phase": "work"
+  },
+  {
+   "t": 534.9,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 14,
+   "phase": "output"
+  },
+  {
+   "t": 537,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 14,
+   "phase": "output"
+  },
+  {
+   "t": 537,
+   "kind": "exit",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 14
+  },
+  {
+   "t": 537,
+   "kind": "wait",
+   "station": "bluetooth-speaker-line-st3",
+   "reason": "Waiting for ST2 Cap screwing"
+  },
+  {
+   "t": 542,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 15,
+   "source": "belt-2"
+  },
+  {
+   "t": 542,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 15,
+   "phase": "intake"
+  },
+  {
+   "t": 544.5,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 15,
+   "phase": "intake"
+  },
+  {
+   "t": 544.5,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 15,
+   "phase": "work"
+  },
+  {
+   "t": 545.2,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 16,
+   "phase": "work"
+  },
+  {
+   "t": 545.2,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 16,
+   "phase": "output"
+  },
+  {
+   "t": 546.35,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 25,
+   "phase": "work"
+  },
+  {
+   "t": 546.35,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 25,
+   "phase": "output"
+  },
+  {
+   "t": 549,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 16,
+   "phase": "output"
+  },
+  {
+   "t": 549,
+   "kind": "leave",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 16,
+   "belt": "belt-2"
+  },
+  {
+   "t": 549,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 17,
+   "source": "belt-1"
+  },
+  {
+   "t": 549,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 17,
+   "phase": "intake"
+  },
+  {
+   "t": 550,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 25,
+   "phase": "output"
+  },
+  {
+   "t": 550,
+   "kind": "leave",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 25,
+   "belt": "belt-1"
+  },
+  {
+   "t": 550,
+   "kind": "release",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 26
+  },
+  {
+   "t": 550,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 26,
+   "source": "source"
+  },
+  {
+   "t": 550,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 26,
+   "phase": "intake"
+  },
+  {
+   "t": 553.3,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 17,
+   "phase": "intake"
+  },
+  {
+   "t": 553.3,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 17,
+   "phase": "work"
+  },
+  {
+   "t": 554,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 26,
+   "phase": "intake"
+  },
+  {
+   "t": 554,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 26,
+   "phase": "work"
+  },
+  {
+   "t": 564.9,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 15,
+   "phase": "work"
+  },
+  {
+   "t": 564.9,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 15,
+   "phase": "output"
+  },
+  {
+   "t": 567,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 15,
+   "phase": "output"
+  },
+  {
+   "t": 567,
+   "kind": "exit",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 15
+  },
+  {
+   "t": 567,
+   "kind": "wait",
+   "station": "bluetooth-speaker-line-st3",
+   "reason": "Waiting for ST2 Cap screwing"
+  },
+  {
+   "t": 568.35,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 26,
+   "phase": "work"
+  },
+  {
+   "t": 568.35,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 26,
+   "phase": "output"
+  },
+  {
+   "t": 572,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 26,
+   "phase": "output"
+  },
+  {
+   "t": 572,
+   "kind": "leave",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 26,
+   "belt": "belt-1"
+  },
+  {
+   "t": 572,
+   "kind": "release",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 27
+  },
+  {
+   "t": 572,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 27,
+   "source": "source"
+  },
+  {
+   "t": 572,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 27,
+   "phase": "intake"
+  },
+  {
+   "t": 572,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 16,
+   "source": "belt-2"
+  },
+  {
+   "t": 572,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 16,
+   "phase": "intake"
+  },
+  {
+   "t": 574.5,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 16,
+   "phase": "intake"
+  },
+  {
+   "t": 574.5,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 16,
+   "phase": "work"
+  },
+  {
+   "t": 575.2,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 17,
+   "phase": "work"
+  },
+  {
+   "t": 575.2,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 17,
+   "phase": "output"
+  },
+  {
+   "t": 576,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 27,
+   "phase": "intake"
+  },
+  {
+   "t": 576,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 27,
+   "phase": "work"
+  },
+  {
+   "t": 579,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 17,
+   "phase": "output"
+  },
+  {
+   "t": 579,
+   "kind": "leave",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 17,
+   "belt": "belt-2"
+  },
+  {
+   "t": 579,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 18,
+   "source": "belt-1"
+  },
+  {
+   "t": 579,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 18,
+   "phase": "intake"
+  },
+  {
+   "t": 583.3,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 18,
+   "phase": "intake"
+  },
+  {
+   "t": 583.3,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 18,
+   "phase": "work"
+  },
+  {
+   "t": 590.35,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 27,
+   "phase": "work"
+  },
+  {
+   "t": 590.35,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 27,
+   "phase": "output"
+  },
+  {
+   "t": 594,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 27,
+   "phase": "output"
+  },
+  {
+   "t": 594,
+   "kind": "leave",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 27,
+   "belt": "belt-1"
+  },
+  {
+   "t": 594,
+   "kind": "release",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 28
+  },
+  {
+   "t": 594,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 28,
+   "source": "source"
+  },
+  {
+   "t": 594,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 28,
+   "phase": "intake"
+  },
+  {
+   "t": 594.9,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 16,
+   "phase": "work"
+  },
+  {
+   "t": 594.9,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 16,
+   "phase": "output"
+  },
+  {
+   "t": 597,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 16,
+   "phase": "output"
+  },
+  {
+   "t": 597,
+   "kind": "exit",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 16
+  },
+  {
+   "t": 597,
+   "kind": "wait",
+   "station": "bluetooth-speaker-line-st3",
+   "reason": "Waiting for ST2 Cap screwing"
+  },
+  {
+   "t": 598,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 28,
+   "phase": "intake"
+  },
+  {
+   "t": 598,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 28,
+   "phase": "work"
+  },
+  {
+   "t": 602,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 17,
+   "source": "belt-2"
+  },
+  {
+   "t": 602,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 17,
+   "phase": "intake"
+  },
+  {
+   "t": 604.5,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 17,
+   "phase": "intake"
+  },
+  {
+   "t": 604.5,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 17,
+   "phase": "work"
+  },
+  {
+   "t": 605.2,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 18,
+   "phase": "work"
+  },
+  {
+   "t": 605.2,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 18,
+   "phase": "output"
+  },
+  {
+   "t": 609,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 18,
+   "phase": "output"
+  },
+  {
+   "t": 609,
+   "kind": "leave",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 18,
+   "belt": "belt-2"
+  },
+  {
+   "t": 609,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 19,
+   "source": "belt-1"
+  },
+  {
+   "t": 609,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 19,
+   "phase": "intake"
+  },
+  {
+   "t": 612.35,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 28,
+   "phase": "work"
+  },
+  {
+   "t": 612.35,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 28,
+   "phase": "output"
+  },
+  {
+   "t": 613.3,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 19,
+   "phase": "intake"
+  },
+  {
+   "t": 613.3,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 19,
+   "phase": "work"
+  },
+  {
+   "t": 616,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 28,
+   "phase": "output"
+  },
+  {
+   "t": 616,
+   "kind": "leave",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 28,
+   "belt": "belt-1"
+  },
+  {
+   "t": 616,
+   "kind": "release",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 29
+  },
+  {
+   "t": 616,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 29,
+   "source": "source"
+  },
+  {
+   "t": 616,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 29,
+   "phase": "intake"
+  },
+  {
+   "t": 620,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 29,
+   "phase": "intake"
+  },
+  {
+   "t": 620,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 29,
+   "phase": "work"
+  },
+  {
+   "t": 624.9,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 17,
+   "phase": "work"
+  },
+  {
+   "t": 624.9,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 17,
+   "phase": "output"
+  },
+  {
+   "t": 627,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 17,
+   "phase": "output"
+  },
+  {
+   "t": 627,
+   "kind": "exit",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 17
+  },
+  {
+   "t": 627,
+   "kind": "wait",
+   "station": "bluetooth-speaker-line-st3",
+   "reason": "Waiting for ST2 Cap screwing"
+  },
+  {
+   "t": 632,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 18,
+   "source": "belt-2"
+  },
+  {
+   "t": 632,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 18,
+   "phase": "intake"
+  },
+  {
+   "t": 634.35,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 29,
+   "phase": "work"
+  },
+  {
+   "t": 634.35,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 29,
+   "phase": "output"
+  },
+  {
+   "t": 634.5,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 18,
+   "phase": "intake"
+  },
+  {
+   "t": 634.5,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 18,
+   "phase": "work"
+  },
+  {
+   "t": 635.2,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 19,
+   "phase": "work"
+  },
+  {
+   "t": 635.2,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 19,
+   "phase": "output"
+  },
+  {
+   "t": 638,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 29,
+   "phase": "output"
+  },
+  {
+   "t": 638,
+   "kind": "leave",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 29,
+   "belt": "belt-1"
+  },
+  {
+   "t": 638,
+   "kind": "release",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 30
+  },
+  {
+   "t": 638,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 30,
+   "source": "source"
+  },
+  {
+   "t": 638,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 30,
+   "phase": "intake"
+  },
+  {
+   "t": 639,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 19,
+   "phase": "output"
+  },
+  {
+   "t": 639,
+   "kind": "leave",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 19,
+   "belt": "belt-2"
+  },
+  {
+   "t": 639,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 20,
+   "source": "belt-1"
+  },
+  {
+   "t": 639,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 20,
+   "phase": "intake"
+  },
+  {
+   "t": 642,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 30,
+   "phase": "intake"
+  },
+  {
+   "t": 642,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 30,
+   "phase": "work"
+  },
+  {
+   "t": 643.3,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 20,
+   "phase": "intake"
+  },
+  {
+   "t": 643.3,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 20,
+   "phase": "work"
+  },
+  {
+   "t": 654.9,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 18,
+   "phase": "work"
+  },
+  {
+   "t": 654.9,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 18,
+   "phase": "output"
+  },
+  {
+   "t": 656.35,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 30,
+   "phase": "work"
+  },
+  {
+   "t": 656.35,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 30,
+   "phase": "output"
+  },
+  {
+   "t": 657,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 18,
+   "phase": "output"
+  },
+  {
+   "t": 657,
+   "kind": "exit",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 18
+  },
+  {
+   "t": 657,
+   "kind": "wait",
+   "station": "bluetooth-speaker-line-st3",
+   "reason": "Waiting for ST2 Cap screwing"
+  },
+  {
+   "t": 660,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 30,
+   "phase": "output"
+  },
+  {
+   "t": 660,
+   "kind": "leave",
+   "station": "bluetooth-speaker-line-st1",
+   "unit": 30,
+   "belt": "belt-1"
+  },
+  {
+   "t": 660,
+   "kind": "wait",
+   "station": "bluetooth-speaker-line-st1",
+   "reason": "Run complete: every unit released"
+  },
+  {
+   "t": 662,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 19,
+   "source": "belt-2"
+  },
+  {
+   "t": 662,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 19,
+   "phase": "intake"
+  },
+  {
+   "t": 664.5,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 19,
+   "phase": "intake"
+  },
+  {
+   "t": 664.5,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 19,
+   "phase": "work"
+  },
+  {
+   "t": 665.2,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 20,
+   "phase": "work"
+  },
+  {
+   "t": 665.2,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 20,
+   "phase": "output"
+  },
+  {
+   "t": 669,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 20,
+   "phase": "output"
+  },
+  {
+   "t": 669,
+   "kind": "leave",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 20,
+   "belt": "belt-2"
+  },
+  {
+   "t": 669,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 21,
+   "source": "belt-1"
+  },
+  {
+   "t": 669,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 21,
+   "phase": "intake"
+  },
+  {
+   "t": 673.3,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 21,
+   "phase": "intake"
+  },
+  {
+   "t": 673.3,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 21,
+   "phase": "work"
+  },
+  {
+   "t": 684.9,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 19,
+   "phase": "work"
+  },
+  {
+   "t": 684.9,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 19,
+   "phase": "output"
+  },
+  {
+   "t": 687,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 19,
+   "phase": "output"
+  },
+  {
+   "t": 687,
+   "kind": "exit",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 19
+  },
+  {
+   "t": 687,
+   "kind": "wait",
+   "station": "bluetooth-speaker-line-st3",
+   "reason": "Waiting for ST2 Cap screwing"
+  },
+  {
+   "t": 692,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 20,
+   "source": "belt-2"
+  },
+  {
+   "t": 692,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 20,
+   "phase": "intake"
+  },
+  {
+   "t": 694.5,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 20,
+   "phase": "intake"
+  },
+  {
+   "t": 694.5,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 20,
+   "phase": "work"
+  },
+  {
+   "t": 695.2,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 21,
+   "phase": "work"
+  },
+  {
+   "t": 695.2,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 21,
+   "phase": "output"
+  },
+  {
+   "t": 699,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 21,
+   "phase": "output"
+  },
+  {
+   "t": 699,
+   "kind": "leave",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 21,
+   "belt": "belt-2"
+  },
+  {
+   "t": 699,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 22,
+   "source": "belt-1"
+  },
+  {
+   "t": 699,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 22,
+   "phase": "intake"
+  },
+  {
+   "t": 703.3,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 22,
+   "phase": "intake"
+  },
+  {
+   "t": 703.3,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 22,
+   "phase": "work"
+  },
+  {
+   "t": 714.9,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 20,
+   "phase": "work"
+  },
+  {
+   "t": 714.9,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 20,
+   "phase": "output"
+  },
+  {
+   "t": 717,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 20,
+   "phase": "output"
+  },
+  {
+   "t": 717,
+   "kind": "exit",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 20
+  },
+  {
+   "t": 717,
+   "kind": "wait",
+   "station": "bluetooth-speaker-line-st3",
+   "reason": "Waiting for ST2 Cap screwing"
+  },
+  {
+   "t": 722,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 21,
+   "source": "belt-2"
+  },
+  {
+   "t": 722,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 21,
+   "phase": "intake"
+  },
+  {
+   "t": 724.5,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 21,
+   "phase": "intake"
+  },
+  {
+   "t": 724.5,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 21,
+   "phase": "work"
+  },
+  {
+   "t": 725.2,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 22,
+   "phase": "work"
+  },
+  {
+   "t": 725.2,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 22,
+   "phase": "output"
+  },
+  {
+   "t": 729,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 22,
+   "phase": "output"
+  },
+  {
+   "t": 729,
+   "kind": "leave",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 22,
+   "belt": "belt-2"
+  },
+  {
+   "t": 729,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 23,
+   "source": "belt-1"
+  },
+  {
+   "t": 729,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 23,
+   "phase": "intake"
+  },
+  {
+   "t": 733.3,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 23,
+   "phase": "intake"
+  },
+  {
+   "t": 733.3,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 23,
+   "phase": "work"
+  },
+  {
+   "t": 744.9,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 21,
+   "phase": "work"
+  },
+  {
+   "t": 744.9,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 21,
+   "phase": "output"
+  },
+  {
+   "t": 747,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 21,
+   "phase": "output"
+  },
+  {
+   "t": 747,
+   "kind": "exit",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 21
+  },
+  {
+   "t": 747,
+   "kind": "wait",
+   "station": "bluetooth-speaker-line-st3",
+   "reason": "Waiting for ST2 Cap screwing"
+  },
+  {
+   "t": 752,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 22,
+   "source": "belt-2"
+  },
+  {
+   "t": 752,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 22,
+   "phase": "intake"
+  },
+  {
+   "t": 754.5,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 22,
+   "phase": "intake"
+  },
+  {
+   "t": 754.5,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 22,
+   "phase": "work"
+  },
+  {
+   "t": 755.2,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 23,
+   "phase": "work"
+  },
+  {
+   "t": 755.2,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 23,
+   "phase": "output"
+  },
+  {
+   "t": 759,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 23,
+   "phase": "output"
+  },
+  {
+   "t": 759,
+   "kind": "leave",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 23,
+   "belt": "belt-2"
+  },
+  {
+   "t": 759,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 24,
+   "source": "belt-1"
+  },
+  {
+   "t": 759,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 24,
+   "phase": "intake"
+  },
+  {
+   "t": 763.3,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 24,
+   "phase": "intake"
+  },
+  {
+   "t": 763.3,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 24,
+   "phase": "work"
+  },
+  {
+   "t": 774.9,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 22,
+   "phase": "work"
+  },
+  {
+   "t": 774.9,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 22,
+   "phase": "output"
+  },
+  {
+   "t": 777,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 22,
+   "phase": "output"
+  },
+  {
+   "t": 777,
+   "kind": "exit",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 22
+  },
+  {
+   "t": 777,
+   "kind": "wait",
+   "station": "bluetooth-speaker-line-st3",
+   "reason": "Waiting for ST2 Cap screwing"
+  },
+  {
+   "t": 782,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 23,
+   "source": "belt-2"
+  },
+  {
+   "t": 782,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 23,
+   "phase": "intake"
+  },
+  {
+   "t": 784.5,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 23,
+   "phase": "intake"
+  },
+  {
+   "t": 784.5,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 23,
+   "phase": "work"
+  },
+  {
+   "t": 785.2,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 24,
+   "phase": "work"
+  },
+  {
+   "t": 785.2,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 24,
+   "phase": "output"
+  },
+  {
+   "t": 789,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 24,
+   "phase": "output"
+  },
+  {
+   "t": 789,
+   "kind": "leave",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 24,
+   "belt": "belt-2"
+  },
+  {
+   "t": 789,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 25,
+   "source": "belt-1"
+  },
+  {
+   "t": 789,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 25,
+   "phase": "intake"
+  },
+  {
+   "t": 793.3,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 25,
+   "phase": "intake"
+  },
+  {
+   "t": 793.3,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 25,
+   "phase": "work"
+  },
+  {
+   "t": 804.9,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 23,
+   "phase": "work"
+  },
+  {
+   "t": 804.9,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 23,
+   "phase": "output"
+  },
+  {
+   "t": 807,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 23,
+   "phase": "output"
+  },
+  {
+   "t": 807,
+   "kind": "exit",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 23
+  },
+  {
+   "t": 807,
+   "kind": "wait",
+   "station": "bluetooth-speaker-line-st3",
+   "reason": "Waiting for ST2 Cap screwing"
+  },
+  {
+   "t": 812,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 24,
+   "source": "belt-2"
+  },
+  {
+   "t": 812,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 24,
+   "phase": "intake"
+  },
+  {
+   "t": 814.5,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 24,
+   "phase": "intake"
+  },
+  {
+   "t": 814.5,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 24,
+   "phase": "work"
+  },
+  {
+   "t": 815.2,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 25,
+   "phase": "work"
+  },
+  {
+   "t": 815.2,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 25,
+   "phase": "output"
+  },
+  {
+   "t": 819,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 25,
+   "phase": "output"
+  },
+  {
+   "t": 819,
+   "kind": "leave",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 25,
+   "belt": "belt-2"
+  },
+  {
+   "t": 819,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 26,
+   "source": "belt-1"
+  },
+  {
+   "t": 819,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 26,
+   "phase": "intake"
+  },
+  {
+   "t": 823.3,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 26,
+   "phase": "intake"
+  },
+  {
+   "t": 823.3,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 26,
+   "phase": "work"
+  },
+  {
+   "t": 834.9,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 24,
+   "phase": "work"
+  },
+  {
+   "t": 834.9,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 24,
+   "phase": "output"
+  },
+  {
+   "t": 837,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 24,
+   "phase": "output"
+  },
+  {
+   "t": 837,
+   "kind": "exit",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 24
+  },
+  {
+   "t": 837,
+   "kind": "wait",
+   "station": "bluetooth-speaker-line-st3",
+   "reason": "Waiting for ST2 Cap screwing"
+  },
+  {
+   "t": 842,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 25,
+   "source": "belt-2"
+  },
+  {
+   "t": 842,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 25,
+   "phase": "intake"
+  },
+  {
+   "t": 844.5,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 25,
+   "phase": "intake"
+  },
+  {
+   "t": 844.5,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 25,
+   "phase": "work"
+  },
+  {
+   "t": 845.2,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 26,
+   "phase": "work"
+  },
+  {
+   "t": 845.2,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 26,
+   "phase": "output"
+  },
+  {
+   "t": 849,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 26,
+   "phase": "output"
+  },
+  {
+   "t": 849,
+   "kind": "leave",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 26,
+   "belt": "belt-2"
+  },
+  {
+   "t": 849,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 27,
+   "source": "belt-1"
+  },
+  {
+   "t": 849,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 27,
+   "phase": "intake"
+  },
+  {
+   "t": 853.3,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 27,
+   "phase": "intake"
+  },
+  {
+   "t": 853.3,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 27,
+   "phase": "work"
+  },
+  {
+   "t": 864.9,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 25,
+   "phase": "work"
+  },
+  {
+   "t": 864.9,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 25,
+   "phase": "output"
+  },
+  {
+   "t": 867,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 25,
+   "phase": "output"
+  },
+  {
+   "t": 867,
+   "kind": "exit",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 25
+  },
+  {
+   "t": 867,
+   "kind": "wait",
+   "station": "bluetooth-speaker-line-st3",
+   "reason": "Waiting for ST2 Cap screwing"
+  },
+  {
+   "t": 872,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 26,
+   "source": "belt-2"
+  },
+  {
+   "t": 872,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 26,
+   "phase": "intake"
+  },
+  {
+   "t": 874.5,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 26,
+   "phase": "intake"
+  },
+  {
+   "t": 874.5,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 26,
+   "phase": "work"
+  },
+  {
+   "t": 875.2,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 27,
+   "phase": "work"
+  },
+  {
+   "t": 875.2,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 27,
+   "phase": "output"
+  },
+  {
+   "t": 879,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 27,
+   "phase": "output"
+  },
+  {
+   "t": 879,
+   "kind": "leave",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 27,
+   "belt": "belt-2"
+  },
+  {
+   "t": 879,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 28,
+   "source": "belt-1"
+  },
+  {
+   "t": 879,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 28,
+   "phase": "intake"
+  },
+  {
+   "t": 883.3,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 28,
+   "phase": "intake"
+  },
+  {
+   "t": 883.3,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 28,
+   "phase": "work"
+  },
+  {
+   "t": 894.9,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 26,
+   "phase": "work"
+  },
+  {
+   "t": 894.9,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 26,
+   "phase": "output"
+  },
+  {
+   "t": 897,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 26,
+   "phase": "output"
+  },
+  {
+   "t": 897,
+   "kind": "exit",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 26
+  },
+  {
+   "t": 897,
+   "kind": "wait",
+   "station": "bluetooth-speaker-line-st3",
+   "reason": "Waiting for ST2 Cap screwing"
+  },
+  {
+   "t": 902,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 27,
+   "source": "belt-2"
+  },
+  {
+   "t": 902,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 27,
+   "phase": "intake"
+  },
+  {
+   "t": 904.5,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 27,
+   "phase": "intake"
+  },
+  {
+   "t": 904.5,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 27,
+   "phase": "work"
+  },
+  {
+   "t": 905.2,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 28,
+   "phase": "work"
+  },
+  {
+   "t": 905.2,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 28,
+   "phase": "output"
+  },
+  {
+   "t": 909,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 28,
+   "phase": "output"
+  },
+  {
+   "t": 909,
+   "kind": "leave",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 28,
+   "belt": "belt-2"
+  },
+  {
+   "t": 909,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 29,
+   "source": "belt-1"
+  },
+  {
+   "t": 909,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 29,
+   "phase": "intake"
+  },
+  {
+   "t": 913.3,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 29,
+   "phase": "intake"
+  },
+  {
+   "t": 913.3,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 29,
+   "phase": "work"
+  },
+  {
+   "t": 924.9,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 27,
+   "phase": "work"
+  },
+  {
+   "t": 924.9,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 27,
+   "phase": "output"
+  },
+  {
+   "t": 927,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 27,
+   "phase": "output"
+  },
+  {
+   "t": 927,
+   "kind": "exit",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 27
+  },
+  {
+   "t": 927,
+   "kind": "wait",
+   "station": "bluetooth-speaker-line-st3",
+   "reason": "Waiting for ST2 Cap screwing"
+  },
+  {
+   "t": 932,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 28,
+   "source": "belt-2"
+  },
+  {
+   "t": 932,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 28,
+   "phase": "intake"
+  },
+  {
+   "t": 934.5,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 28,
+   "phase": "intake"
+  },
+  {
+   "t": 934.5,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 28,
+   "phase": "work"
+  },
+  {
+   "t": 935.2,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 29,
+   "phase": "work"
+  },
+  {
+   "t": 935.2,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 29,
+   "phase": "output"
+  },
+  {
+   "t": 939,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 29,
+   "phase": "output"
+  },
+  {
+   "t": 939,
+   "kind": "leave",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 29,
+   "belt": "belt-2"
+  },
+  {
+   "t": 939,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 30,
+   "source": "belt-1"
+  },
+  {
+   "t": 939,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 30,
+   "phase": "intake"
+  },
+  {
+   "t": 943.3,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 30,
+   "phase": "intake"
+  },
+  {
+   "t": 943.3,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 30,
+   "phase": "work"
+  },
+  {
+   "t": 954.9,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 28,
+   "phase": "work"
+  },
+  {
+   "t": 954.9,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 28,
+   "phase": "output"
+  },
+  {
+   "t": 957,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 28,
+   "phase": "output"
+  },
+  {
+   "t": 957,
+   "kind": "exit",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 28
+  },
+  {
+   "t": 957,
+   "kind": "wait",
+   "station": "bluetooth-speaker-line-st3",
+   "reason": "Waiting for ST2 Cap screwing"
+  },
+  {
+   "t": 962,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 29,
+   "source": "belt-2"
+  },
+  {
+   "t": 962,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 29,
+   "phase": "intake"
+  },
+  {
+   "t": 964.5,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 29,
+   "phase": "intake"
+  },
+  {
+   "t": 964.5,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 29,
+   "phase": "work"
+  },
+  {
+   "t": 965.2,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 30,
+   "phase": "work"
+  },
+  {
+   "t": 965.2,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 30,
+   "phase": "output"
+  },
+  {
+   "t": 969,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 30,
+   "phase": "output"
+  },
+  {
+   "t": 969,
+   "kind": "leave",
+   "station": "bluetooth-speaker-line-st2",
+   "unit": 30,
+   "belt": "belt-2"
+  },
+  {
+   "t": 969,
+   "kind": "wait",
+   "station": "bluetooth-speaker-line-st2",
+   "reason": "Waiting for ST1 Driver & battery placing"
+  },
+  {
+   "t": 984.9,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 29,
+   "phase": "work"
+  },
+  {
+   "t": 984.9,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 29,
+   "phase": "output"
+  },
+  {
+   "t": 987,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 29,
+   "phase": "output"
+  },
+  {
+   "t": 987,
+   "kind": "exit",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 29
+  },
+  {
+   "t": 987,
+   "kind": "wait",
+   "station": "bluetooth-speaker-line-st3",
+   "reason": "Waiting for ST2 Cap screwing"
+  },
+  {
+   "t": 992,
+   "kind": "arrive",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 30,
+   "source": "belt-2"
+  },
+  {
+   "t": 992,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 30,
+   "phase": "intake"
+  },
+  {
+   "t": 994.5,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 30,
+   "phase": "intake"
+  },
+  {
+   "t": 994.5,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 30,
+   "phase": "work"
+  },
+  {
+   "t": 1014.9,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 30,
+   "phase": "work"
+  },
+  {
+   "t": 1014.9,
+   "kind": "start",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 30,
+   "phase": "output"
+  },
+  {
+   "t": 1017,
+   "kind": "finish",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 30,
+   "phase": "output"
+  },
+  {
+   "t": 1017,
+   "kind": "exit",
+   "station": "bluetooth-speaker-line-st3",
+   "unit": 30
+  },
+  {
+   "t": 1017,
+   "kind": "wait",
+   "station": "bluetooth-speaker-line-st3",
+   "reason": "Waiting for ST2 Cap screwing"
+  }
+ ],
+ "summary": {
+  "finished": true,
+  "makespan": 1017,
+  "released": 30,
+  "exited": 30,
+  "rejected": 0,
+  "inProcess": 0,
+  "throughputPerHour": 106.1947,
+  "taktSeconds": 30.0,
+  "steadyPerHour": 120.0,
+  "leadTime": {
+   "mean": 263.0,
+   "min": 147,
+   "max": 379
+  },
+  "wip": {
+   "mean": 7.7581,
+   "max": 13
+  },
+  "belts": {
+   "belt-1": {
+    "maxUnits": 10,
+    "fullSeconds": 0
+   },
+   "belt-2": {
+    "maxUnits": 1,
+    "fullSeconds": 0
+   }
+  },
+  "stations": {
+   "bluetooth-speaker-line-st1": {
+    "units": 30,
+    "busy": 660.0,
+    "starved": 0.0,
+    "blocked": 0,
+    "down": 0,
+    "breakdowns": 0,
+    "utilisation": 0.649
+   },
+   "bluetooth-speaker-line-st2": {
+    "units": 30,
+    "busy": 900.0,
+    "starved": 69.0,
+    "blocked": 0,
+    "down": 0,
+    "breakdowns": 0,
+    "utilisation": 0.885
+   },
+   "bluetooth-speaker-line-st3": {
+    "units": 30,
+    "busy": 750.0,
+    "starved": 267.0,
+    "blocked": 0,
+    "down": 0,
+    "breakdowns": 0,
+    "utilisation": 0.7375
+   }
+  },
+  "bottleneck": "bluetooth-speaker-line-st2",
+  "bottleneckKind": "station"
+ }
+}

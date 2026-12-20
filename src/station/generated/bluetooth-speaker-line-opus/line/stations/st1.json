@@ -1,0 +1,1466 @@
+{
+  "$schema": "../../../spec/station-spec.schema.json",
+  "format": "twingen-station-spec",
+  "formatVersion": 1,
+  "meta": {
+    "id": "bluetooth-speaker-line-st1",
+    "code": "ST1",
+    "name": "Driver & battery placing",
+    "summary": "A SCARA with a vacuum cup picks a round driver and a battery pack from two trays and puts them into the open speaker housing standing in its tray on the belt.",
+    "status": "approved",
+    "revision": 1,
+    "line": {
+      "id": "bluetooth-speaker-line",
+      "name": "Bluetooth speaker assembly line",
+      "order": 1
+    },
+    "color": "#2c7fb8",
+    "units": {
+      "length": "m",
+      "time": "s",
+      "angle": "deg"
+    },
+    "notes": [
+      "Station 1 of 3 of the Bluetooth speaker assembly line."
+    ]
+  },
+  "layout": {
+    "footprint": {
+      "shape": "rectangle",
+      "center": [
+        0,
+        0
+      ],
+      "size": [
+        4.5,
+        3.2
+      ]
+    },
+    "maxHeight": 3.2,
+    "flowDirection": "+X",
+    "operatorSide": "+Z",
+    "workPosition": [
+      0,
+      0.94,
+      0
+    ],
+    "ports": {
+      "input": {
+        "at": [
+          -0.6,
+          0.9,
+          0
+        ],
+        "edge": [
+          -2.25,
+          0.9,
+          0
+        ],
+        "details": [
+          "Where a tray stands when it is released towards the stop (alone: where a new tray appears)."
+        ]
+      },
+      "output": {
+        "at": [
+          0.6,
+          0.9,
+          0
+        ],
+        "edge": [
+          2.25,
+          0.9,
+          0
+        ],
+        "details": [
+          "Where a tray stands after it has left the work position (alone: where it is removed)."
+        ]
+      }
+    },
+    "zones": [
+      {
+        "id": "Walkway",
+        "name": "Operator walkway",
+        "x": [
+          -2.25,
+          2.25
+        ],
+        "z": [
+          1.05,
+          1.6
+        ]
+      },
+      {
+        "id": "PartsArea",
+        "name": "Part trays and SCARA",
+        "x": [
+          -0.8,
+          0.8
+        ],
+        "z": [
+          -1,
+          -0.3
+        ]
+      }
+    ],
+    "details": [
+      "The belt runs along z = 0 at 0.9 m; the tray stops at x = 0.",
+      "The part tables and the SCARA stand behind the belt, inside the rear guard fence (z = -1.35).",
+      "The control panel stands at the front left, the stack light at the rear right, the camera post in front of the work position."
+    ]
+  },
+  "products": [
+    {
+      "id": "BluetoothSpeaker",
+      "name": "Bluetooth speaker",
+      "description": "A cylindrical portable speaker, 0.08 m across and 0.18 m tall, standing upright with its open end up in a small grey tray. Here it receives a driver and a battery pack.",
+      "size": [
+        0.08,
+        0.18,
+        0.08
+      ],
+      "madeHere": false,
+      "arrives": {
+        "stage": "open-housing",
+        "description": "Empty open housing, dark blue with a black grille, standing in its tray."
+      },
+      "leaves": {
+        "stage": "loaded",
+        "description": "Driver and battery pack inside the housing, the battery behind the driver."
+      },
+      "carrier": {
+        "id": "SpeakerTray",
+        "name": "Grey plastic tray",
+        "size": [
+          0.14,
+          0.04,
+          0.14
+        ],
+        "details": [
+          "Grey plastic open tray, 0.14 × 0.14 × 0.04 m, floor 0.01 m thick, walls 0.006 m. Its origin is the centre of its underside.",
+          "A round locating ring 0.085 m across and 0.003 m high on the floor holds the housing's base."
+        ]
+      },
+      "frame": {
+        "description": "Speaker space: origin at the bottom centre of the housing, on the tray floor, 0.01 m above the tray's underside. Axes as the station's; the speaker never rotates.",
+        "originAtWork": [
+          0,
+          0.91,
+          0
+        ]
+      },
+      "parts": [
+        {
+          "id": "Housing",
+          "name": "Speaker housing",
+          "size": [
+            0.08,
+            0.18,
+            0.08
+          ],
+          "looks": "Matte dark blue plastic tube, open at the top, with a black mesh grille band around the lower part of the wall.",
+          "handledHere": false,
+          "start": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.09,
+              0
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.09,
+              0
+            ]
+          },
+          "details": [
+            "Origin: the centre of the housing; it runs from y = 0 to 0.18 in the speaker frame.",
+            "Wall 0.0025 m thick, so the inside is 0.075 m across; floor 0.005 m thick.",
+            "The grille is a ring band from y = 0.03 to 0.15, standing 0.002 m proud of the wall.",
+            "Arrives already in the tray; only rides along here."
+          ]
+        },
+        {
+          "id": "Driver",
+          "name": "Driver",
+          "size": [
+            0.065,
+            0.03,
+            0.065
+          ],
+          "looks": "Black round loudspeaker driver with a black rim and a silver centre dust cap on its top face.",
+          "handledHere": true,
+          "start": {
+            "place": "DriverTray",
+            "at": [
+              -0.67,
+              0.875,
+              -0.71
+            ],
+            "yaw": 0
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.02,
+              0
+            ]
+          },
+          "grasp": [
+            0,
+            0.015,
+            0
+          ],
+          "travelHeight": 0.26,
+          "details": [
+            "Origin: the centre of the disc (0.065 m across, 0.03 m high), axis vertical, silver centre up.",
+            "Grasp: the centre of its top face, held by the vacuum cup.",
+            "Picked from the left tray, dropped into the housing on its floor (floor top at y = 0.005, so the driver centre is at y = 0.02)."
+          ]
+        },
+        {
+          "id": "Battery",
+          "name": "Battery pack",
+          "size": [
+            0.06,
+            0.02,
+            0.04
+          ],
+          "looks": "Dark grey rectangular battery pack with a white label on its top face and a short lead.",
+          "handledHere": true,
+          "start": {
+            "place": "BatteryTray",
+            "at": [
+              0.43,
+              0.87,
+              -0.71
+            ],
+            "yaw": 0
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.045,
+              0
+            ]
+          },
+          "grasp": [
+            0,
+            0.01,
+            0
+          ],
+          "travelHeight": 0.25,
+          "details": [
+            "Origin: the centre of the box (0.06 along x, 0.02 high, 0.04 along z); it lies flat, label up.",
+            "Grasp: the centre of its top face, held by the vacuum cup.",
+            "Placed flat on top of the driver (driver top at y = 0.035), so it sits behind the driver towards the open end and is visible from above."
+          ]
+        }
+      ]
+    }
+  ],
+  "equipment": [
+    {
+      "id": "StationBase",
+      "name": "Floor slab",
+      "kind": "floor",
+      "kit": "createStationBase",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        4.5,
+        0.02,
+        3.2
+      ],
+      "options": {
+        "bounds": {
+          "minX": -2.25,
+          "maxX": 2.25,
+          "minZ": -1.6,
+          "maxZ": 1.6
+        },
+        "walkwayZ": 1.05
+      },
+      "details": [
+        "Floor slab with the yellow edge lines, the walkway line at z = 1.05 and the 2 m wire-mesh guard fence along the rear (z = -1.35)."
+      ]
+    },
+    {
+      "id": "StationBelt",
+      "name": "Tray belt conveyor",
+      "kind": "beltConveyor",
+      "kit": "createLineConveyor",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        4.5,
+        0.9,
+        0.26
+      ],
+      "options": {
+        "beltHeight": 0.9,
+        "width": 0.22
+      },
+      "details": [
+        "Plain belt along z = 0 from x = -2.25 to 2.25, belt top at 0.9 m, speed 0.2 m/s.",
+        "Trays ride loose on it."
+      ]
+    },
+    {
+      "id": "TrayStop",
+      "name": "Tray stop pin",
+      "kind": "custom",
+      "position": [
+        0.085,
+        0.9,
+        -0.09
+      ],
+      "size": [
+        0.06,
+        0.06,
+        0.24
+      ],
+      "details": [
+        "A small pneumatic stop on the rear side of the belt, outside the rail, stopping the tray at x = 0.",
+        "Cylinder body 0.04 (x) × 0.04 (y) × 0.08 (z), dark grey, centred at [0.085, 0.92, -0.19].",
+        "Stop rod: chrome, 0.012 m across, along z at y = 0.92, x = 0.085, from the body.",
+        "Extended, the rod reaches from the body to z = 0.02 and blocks the tray's front edge (x = 0.07). Retracted, it is back inside the body.",
+        "The tray is located when it rests against the extended rod."
+      ]
+    },
+    {
+      "id": "TrayCamera",
+      "name": "Inspection camera",
+      "kind": "custom",
+      "position": [
+        0,
+        0,
+        0.32
+      ],
+      "size": [
+        0.1,
+        1.4,
+        0.36
+      ],
+      "details": [
+        "A thin black post 0.03 × 1.25 × 0.03 m, on a round foot plate 0.1 m across and 0.01 m high, at [0, 0, 0.45].",
+        "A horizontal arm 0.02 × 0.02 × 0.27 m at y = 1.25 runs from the post top towards the belt to z = 0.18.",
+        "A camera head 0.06 × 0.04 × 0.1 m, black, at [0, 1.3, 0.2], tilted down towards the housing's open end with a glossy black lens on its underside.",
+        "It looks at the open housing from the front, clear of the SCARA's moves."
+      ]
+    },
+    {
+      "id": "StationSign",
+      "name": "Station sign",
+      "kind": "sign",
+      "kit": "createStationSign",
+      "position": [
+        0,
+        0,
+        -1.15
+      ],
+      "size": [
+        2,
+        3.13,
+        0.08
+      ],
+      "options": {
+        "code": "ST1",
+        "title": "Driver & battery placing",
+        "color": "#2c7fb8",
+        "height": 2.9
+      }
+    },
+    {
+      "id": "ControlPanel",
+      "name": "Operator panel (HMI)",
+      "kind": "controlPanel",
+      "kit": "createControlPanel",
+      "position": [
+        -1.55,
+        0,
+        0.95
+      ],
+      "yaw": 17.2,
+      "size": [
+        0.68,
+        1.44,
+        0.46
+      ],
+      "details": [
+        "Pedestal with a live screen, about 1.4 m high, on the operator side."
+      ]
+    },
+    {
+      "id": "StackLight",
+      "name": "Stack light",
+      "kind": "stackLight",
+      "kit": "createStackLight",
+      "position": [
+        1.95,
+        0,
+        -1
+      ],
+      "size": [
+        0.12,
+        2.11,
+        0.12
+      ]
+    },
+    {
+      "id": "DriverTable",
+      "name": "Driver tray table",
+      "kind": "table",
+      "kit": "createTable",
+      "position": [
+        -0.55,
+        0,
+        -0.55
+      ],
+      "size": [
+        0.4,
+        0.85,
+        0.5
+      ],
+      "options": {
+        "length": 0.4,
+        "width": 0.5,
+        "height": 0.85
+      },
+      "details": [
+        "Small stainless table, top at 0.85 m, left of the SCARA."
+      ]
+    },
+    {
+      "id": "DriverTray",
+      "name": "Driver parts tray",
+      "kind": "custom",
+      "position": [
+        -0.55,
+        0.85,
+        -0.55
+      ],
+      "size": [
+        0.36,
+        0.03,
+        0.44
+      ],
+      "details": [
+        "Grey plastic tray 0.36 (x) × 0.03 (y) × 0.44 (z) m on the table top; its origin is the centre of its underside.",
+        "Floor 0.01 m thick, walls 0.006 m. A dark foam insert 0.02 m thick covers the floor, from y = 0.86 to 0.88 m.",
+        "20 round pockets of 0.07 m across through the foam, in 4 columns (x) × 5 rows (z), pitch 0.08 m in both directions.",
+        "Pocket centres: x = -0.67, -0.59, -0.51, -0.43; z = -0.71, -0.63, -0.55, -0.47, -0.39. First pick: x = -0.67, z = -0.71; then along x, row by row.",
+        "A driver sits in each pocket on the tray floor, silver centre up, its top 0.01 m above the foam. Copies in the pockets carry their own names ('Tray driver 1' …); the picked one is hidden when the unit's Driver is made.",
+        "When all 20 are used, the tray shows full again (the operator's swap)."
+      ]
+    },
+    {
+      "id": "BatteryTable",
+      "name": "Battery tray table",
+      "kind": "table",
+      "kit": "createTable",
+      "position": [
+        0.55,
+        0,
+        -0.55
+      ],
+      "size": [
+        0.4,
+        0.85,
+        0.5
+      ],
+      "options": {
+        "length": 0.4,
+        "width": 0.5,
+        "height": 0.85
+      },
+      "details": [
+        "Small stainless table, top at 0.85 m, right of the SCARA."
+      ]
+    },
+    {
+      "id": "BatteryTray",
+      "name": "Battery parts tray",
+      "kind": "custom",
+      "position": [
+        0.55,
+        0.85,
+        -0.55
+      ],
+      "size": [
+        0.36,
+        0.03,
+        0.44
+      ],
+      "details": [
+        "Grey plastic tray 0.36 (x) × 0.03 (y) × 0.44 (z) m on the table top; its origin is the centre of its underside.",
+        "Floor 0.01 m thick, walls 0.006 m. A dark foam insert 0.02 m thick covers the floor, from y = 0.86 to 0.88 m.",
+        "20 rectangular pockets of 0.062 (x) × 0.042 (z) m through the foam, in 4 columns (x) × 5 rows (z), pitch 0.08 m in both directions.",
+        "Pocket centres: x = 0.43, 0.51, 0.59, 0.67; z = -0.71, -0.63, -0.55, -0.47, -0.39. First pick: x = 0.43, z = -0.71; then along x, row by row.",
+        "A battery pack lies flat in each pocket, white label up, its top flush with the foam (y = 0.88). Copies carry their own names ('Tray battery 1' …); the picked one is hidden when the unit's Battery is made.",
+        "When all 20 are used, the tray shows full again (the operator's swap)."
+      ]
+    },
+    {
+      "id": "PlacingRobot",
+      "name": "Placing SCARA",
+      "kind": "scara",
+      "kit": "createScaraRobot",
+      "position": [
+        0,
+        0,
+        -0.8
+      ],
+      "size": [
+        0.4,
+        1.5,
+        0.4
+      ],
+      "options": {
+        "links": [
+          0.55,
+          0.5
+        ],
+        "armHeight": 1.45
+      },
+      "workspace": {
+        "x": [
+          -0.9,
+          0.9
+        ],
+        "y": [
+          0.73,
+          1.27
+        ],
+        "z": [
+          -1,
+          0.2
+        ],
+        "reach": 1.05
+      },
+      "home": {
+        "x": 0,
+        "y": 1.17,
+        "z": -0.45,
+        "yaw": 0
+      },
+      "tools": [
+        {
+          "id": "VacuumGripper",
+          "name": "Vacuum gripper",
+          "kind": "vacuumGripper",
+          "details": [
+            "Replaces the kit's parallel gripper; written fresh for this station.",
+            "Black rubber bellows suction cup 0.03 m across and 0.015 m high, its face the tool point (lowest point).",
+            "Above it a chrome stem 0.008 m across with a visible spring 0.03 m long, then a grey valve block 0.04 × 0.03 × 0.04 m.",
+            "A thin blue air tube runs from the valve block up the arm to the wrist (ending in a fitting).",
+            "The grip LED is green while holding."
+          ]
+        }
+      ],
+      "details": [
+        "Stands on the floor between the two tables, behind the belt. Every pick and place point is between 0.44 and 0.8 m from its axis."
+      ]
+    }
+  ],
+  "process": {
+    "summary": "A tray with an open housing is stopped and located. The SCARA picks a driver from the left tray and drops it into the housing, then picks a battery pack from the right tray and places it on the driver. Cameras check the housing and the placements, then the tray is released and leaves.",
+    "recipes": {
+      "pickPlace": {
+        "kit": "queuePickPlace",
+        "timing": {
+          "clear": 0.2,
+          "approach": 0.6,
+          "descend": 0.35,
+          "grip": 0.2,
+          "lift": 0.35,
+          "transfer": 0.8,
+          "place": 0.5,
+          "release": 0.2
+        },
+        "clearance": 0.05,
+        "labels": [
+          "Shows 'Gripper clearing up', 'Moving to <part>', 'Descending to <part>', 'Gripping <part>', 'Lifting <part>', 'Transferring <part>', 'Lowering <part>', 'Sliding <part> into place', 'Releasing <part>' (3.7 s in all, with the insert)."
+        ]
+      },
+      "conveyorTravel": {
+        "kit": "trapezoidTravel",
+        "speed": 0.2,
+        "ramp": 0.3
+      }
+    },
+    "steps": [
+      {
+        "id": "stop-extend",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Stop pin extended",
+        "action": "stop",
+        "duration": 0.3,
+        "equipment": [
+          "TrayStop"
+        ],
+        "status": {
+          "conveyor": "STARTING"
+        }
+      },
+      {
+        "id": "tray-in",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Tray transport to the stop",
+        "action": "conveyorTravel",
+        "distance": 0.6,
+        "duration": 3.3,
+        "equipment": [
+          "StationBelt"
+        ],
+        "status": {
+          "conveyor": "RUNNING"
+        }
+      },
+      {
+        "id": "locate",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Tray located at the stop",
+        "action": "locate",
+        "duration": 0.4,
+        "equipment": [
+          "TrayStop"
+        ],
+        "status": {
+          "conveyor": "STOPPED"
+        }
+      },
+      {
+        "id": "rfid",
+        "phase": "work",
+        "state": "CHECKING",
+        "name": "Tray tag read",
+        "action": "inspect",
+        "duration": 0.35,
+        "status": {
+          "placed": 0,
+          "robot": "HOME",
+          "gripper": "OPEN"
+        }
+      },
+      {
+        "id": "housing-check",
+        "phase": "work",
+        "state": "CHECKING",
+        "name": "Camera check · open housing present",
+        "action": "inspect",
+        "duration": 1.2,
+        "equipment": [
+          "TrayCamera"
+        ]
+      },
+      {
+        "id": "place-driver",
+        "phase": "work",
+        "state": "PLACING",
+        "name": "Place driver in housing",
+        "action": "pickPlace",
+        "duration": 3.7,
+        "robot": "PlacingRobot",
+        "tool": "VacuumGripper",
+        "part": "Driver",
+        "insert": [
+          0,
+          0.02,
+          0
+        ],
+        "details": [
+          "The driver is lowered into the housing beside the final position and drops 0.02 m onto the floor."
+        ]
+      },
+      {
+        "id": "driver-check",
+        "phase": "work",
+        "state": "CHECKING",
+        "name": "Camera check · driver seated",
+        "action": "inspect",
+        "duration": 1.2,
+        "equipment": [
+          "TrayCamera"
+        ]
+      },
+      {
+        "id": "retreat",
+        "phase": "work",
+        "state": "PLACING",
+        "name": "SCARA rising and returning home",
+        "action": "toolMove",
+        "duration": 1.5,
+        "robot": "PlacingRobot",
+        "status": {
+          "robot": "HOME",
+          "gripper": "OPEN"
+        },
+        "details": [
+          "Rises straight up first, then moves home. Split 0.5 s rise, 1.0 s move."
+        ]
+      },
+      {
+        "id": "place-battery",
+        "phase": "work",
+        "state": "PLACING",
+        "name": "Place battery pack behind driver",
+        "action": "pickPlace",
+        "duration": 3.7,
+        "robot": "PlacingRobot",
+        "tool": "VacuumGripper",
+        "part": "Battery",
+        "insert": [
+          0,
+          0.02,
+          0
+        ]
+      },
+      {
+        "id": "battery-check",
+        "phase": "work",
+        "state": "CHECKING",
+        "name": "Camera check · battery seated",
+        "action": "inspect",
+        "duration": 1.2,
+        "equipment": [
+          "TrayCamera"
+        ]
+      },
+      {
+        "id": "home",
+        "phase": "work",
+        "state": "PLACING",
+        "name": "SCARA returning home",
+        "action": "toolMove",
+        "duration": 1.5,
+        "robot": "PlacingRobot",
+        "status": {
+          "robot": "HOME",
+          "gripper": "OPEN"
+        },
+        "details": [
+          "Rises straight up first, then moves home. Split 0.5 s rise, 1.0 s move."
+        ]
+      },
+      {
+        "id": "release",
+        "phase": "output",
+        "state": "OUTPUT",
+        "name": "Stop pin retracted · tray released",
+        "action": "release",
+        "duration": 0.35,
+        "equipment": [
+          "TrayStop"
+        ],
+        "status": {
+          "conveyor": "STARTING"
+        }
+      },
+      {
+        "id": "tray-out",
+        "phase": "output",
+        "state": "OUTPUT",
+        "name": "Tray transport to the output",
+        "action": "conveyorTravel",
+        "distance": 0.6,
+        "duration": 3.3,
+        "equipment": [
+          "StationBelt"
+        ],
+        "status": {
+          "conveyor": "RUNNING"
+        }
+      }
+    ],
+    "details": [
+      "Every unit takes the same path.",
+      "The parts counter goes up when each part is released into the housing; a unit is counted when its tray has left."
+    ]
+  },
+  "states": {
+    "list": [
+      {
+        "id": "IDLE",
+        "meaning": "Stopped, waiting for Start.",
+        "color": "#f2a516"
+      },
+      {
+        "id": "INFEED",
+        "meaning": "A tray is coming in and being stopped and located.",
+        "color": "#4fb3e8"
+      },
+      {
+        "id": "PLACING",
+        "meaning": "The SCARA is placing the driver or the battery pack, or moving home.",
+        "color": "#e3a52b"
+      },
+      {
+        "id": "CHECKING",
+        "meaning": "The tray tag is read or the camera checks the housing and the parts.",
+        "color": "#d6e4ec"
+      },
+      {
+        "id": "OUTPUT",
+        "meaning": "The loaded speaker is leaving.",
+        "color": "#39c46a"
+      },
+      {
+        "id": "WAITING",
+        "meaning": "No tray offered by the belt upstream.",
+        "color": "#f2a516",
+        "lineOnly": true
+      },
+      {
+        "id": "HOLDING",
+        "meaning": "Finished, but ST2 downstream is not ready to take the tray.",
+        "color": "#f2a516",
+        "lineOnly": true
+      }
+    ],
+    "status": [
+      {
+        "key": "state",
+        "name": "Process State",
+        "type": "state"
+      },
+      {
+        "key": "step",
+        "name": "Current Step",
+        "type": "text"
+      },
+      {
+        "key": "unit",
+        "name": "Unit",
+        "type": "text",
+        "meaning": "Serial of the speaker at the station, or — when empty."
+      },
+      {
+        "key": "conveyor",
+        "name": "Conveyor",
+        "type": "text",
+        "values": [
+          "STOPPED",
+          "STARTING",
+          "RUNNING"
+        ]
+      },
+      {
+        "key": "robot",
+        "name": "SCARA",
+        "type": "text",
+        "values": [
+          "HOME",
+          "CLEAR",
+          "APPROACH",
+          "DESCEND",
+          "GRIP",
+          "LIFT",
+          "TRANSFER",
+          "PLACE",
+          "INSERT",
+          "RELEASE"
+        ]
+      },
+      {
+        "key": "gripper",
+        "name": "Vacuum cup",
+        "type": "text",
+        "values": [
+          "OPEN",
+          "CLOSING",
+          "HOLDING",
+          "OPENING"
+        ]
+      },
+      {
+        "key": "placed",
+        "name": "Parts placed",
+        "type": "count"
+      },
+      {
+        "key": "total",
+        "name": "Parts per speaker",
+        "type": "count",
+        "meaning": "Always 2."
+      },
+      {
+        "key": "driversLeft",
+        "name": "Drivers left",
+        "type": "count",
+        "meaning": "Drivers left in the left tray (20 when full)."
+      },
+      {
+        "key": "batteriesLeft",
+        "name": "Batteries left",
+        "type": "count",
+        "meaning": "Battery packs left in the right tray (20 when full)."
+      },
+      {
+        "key": "completed",
+        "name": "Units completed",
+        "type": "count"
+      },
+      {
+        "key": "cycles",
+        "name": "Machine cycles",
+        "type": "count"
+      },
+      {
+        "key": "speed",
+        "name": "Speed",
+        "type": "number",
+        "meaning": "Playback speed: 1, 2 or 10."
+      }
+    ],
+    "panel": {
+      "title": "ST1 · DRIVER & BATTERY",
+      "rows": [
+        {
+          "label": "Unit",
+          "show": "{unit}"
+        },
+        {
+          "label": "SCARA",
+          "show": "{robot}"
+        },
+        {
+          "label": "Vacuum cup",
+          "show": "{gripper}"
+        },
+        {
+          "label": "Drivers left",
+          "show": "{driversLeft} / 20"
+        },
+        {
+          "label": "Batteries left",
+          "show": "{batteriesLeft} / 20"
+        },
+        {
+          "label": "Speakers done",
+          "show": "{completed}"
+        }
+      ],
+      "bar": {
+        "value": "placed",
+        "total": "total",
+        "label": "Speaker {placed}/{total} parts   ·   Speed {speed}×"
+      }
+    },
+    "sidebar": [
+      {
+        "label": "Process State",
+        "show": "{state}"
+      },
+      {
+        "label": "Current Step",
+        "show": "{step}"
+      },
+      {
+        "label": "Unit",
+        "show": "{unit}"
+      },
+      {
+        "label": "Conveyor",
+        "show": "{conveyor}"
+      },
+      {
+        "label": "SCARA",
+        "show": "{robot}"
+      },
+      {
+        "label": "Vacuum Cup",
+        "show": "{gripper}"
+      },
+      {
+        "label": "Parts Placed",
+        "show": "{placed} / {total}"
+      },
+      {
+        "label": "Drivers Left",
+        "show": "{driversLeft} / 20"
+      },
+      {
+        "label": "Batteries Left",
+        "show": "{batteriesLeft} / 20"
+      },
+      {
+        "label": "Units Completed",
+        "show": "{completed}"
+      },
+      {
+        "label": "Machine Cycles",
+        "show": "{cycles}"
+      }
+    ],
+    "stackLight": {
+      "off": "Stopped",
+      "run": "Running",
+      "wait": "WAITING for a tray or HOLDING for ST2",
+      "alarm": "Short stop: missed pick or empty tray (simulation only)"
+    }
+  },
+  "connections": {
+    "upstream": null,
+    "downstream": {
+      "station": "bluetooth-speaker-line-st2",
+      "name": "ST2 · Cap screwing",
+      "stage": "loaded"
+    },
+    "interface": {
+      "kind": "beltConveyor",
+      "height": 0.9,
+      "options": {
+        "width": 0.22,
+        "speed": 0.2
+      },
+      "details": [
+        "Plain belt at 0.9 m. Trays ride loose on it, one every 0.2 m of belt at most."
+      ]
+    },
+    "handshake": "One tray at a time. The station takes a tray only when the belt offers one (otherwise WAITING) and sends it on only when the belt to ST2 has room (otherwise HOLDING).",
+    "standAlone": "Without neighbours, a new tray with an open housing appears at the input port at the start of each cycle, and the loaded one is removed at the output port. Units are numbered S-0001, S-0002, …"
+  },
+  "kpis": [
+    {
+      "id": "throughput",
+      "name": "Speakers per hour",
+      "unit": "1/h",
+      "target": 163.6,
+      "headline": true,
+      "how": "3600 ÷ the unit-to-unit time."
+    },
+    {
+      "id": "unitInterval",
+      "name": "Unit-to-unit time",
+      "unit": "s",
+      "target": 22,
+      "headline": true,
+      "how": "Time between two trays leaving the station."
+    },
+    {
+      "id": "utilisation",
+      "name": "SCARA busy",
+      "unit": "fraction",
+      "target": 0.65,
+      "how": "Work time (14.35 s) ÷ unit-to-unit time."
+    },
+    {
+      "id": "blockedTime",
+      "name": "Waiting for or blocked by ST2",
+      "unit": "fraction",
+      "target": 0.05,
+      "how": "Share of time the station waits for a tray or holds a finished one because ST2 is not ready. Only measured in the line."
+    },
+    {
+      "id": "partsPerUnit",
+      "name": "Parts per speaker",
+      "unit": "count",
+      "target": 2,
+      "how": "One driver and one battery pack per speaker."
+    }
+  ],
+  "acceptance": [
+    {
+      "id": "AC-unit-interval",
+      "text": "Alone, a loaded speaker leaves every 22 s ±10%.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "unitInterval",
+        "counter": "completed",
+        "target": 22,
+        "tolerance": 0.1
+      }
+    },
+    {
+      "id": "AC-work-time",
+      "text": "Work time per speaker is 14.35 s ±10%.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "stateTime",
+        "states": [
+          "PLACING",
+          "CHECKING"
+        ],
+        "counter": "completed",
+        "target": 14.35,
+        "tolerance": 0.1
+      }
+    },
+    {
+      "id": "AC-build-order",
+      "text": "The driver goes into the housing first, then the battery pack.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "stepOrder",
+        "contains": [
+          "Sliding Driver into place",
+          "Sliding Battery pack into place"
+        ]
+      }
+    },
+    {
+      "id": "AC-placed",
+      "text": "Both parts are placed on every speaker.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statusReaches",
+        "field": "placed",
+        "value": 2
+      }
+    },
+    {
+      "id": "AC-states",
+      "text": "The station shows each of its working states.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statesSeen",
+        "states": [
+          "INFEED",
+          "PLACING",
+          "CHECKING",
+          "OUTPUT"
+        ]
+      }
+    },
+    {
+      "id": "AC-automatic",
+      "text": "The automatic checks pass: every object named, nothing below the floor or outside the footprint, robot within reach.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "automaticChecks"
+      }
+    },
+    {
+      "id": "AC-names",
+      "text": "Every machine, tool, product, tray and part in this spec is an object of the same name in the scene.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "objectNames"
+      }
+    },
+    {
+      "id": "AC-budget",
+      "text": "At most 60,000 triangles and 600 meshes at the busiest moment.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "budget",
+        "triangles": 60000,
+        "meshes": 600
+      }
+    },
+    {
+      "id": "AC-placement",
+      "text": "The driver and the battery pack end within 5 mm of their assembled positions.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "partPlacement",
+        "parts": [
+          "Driver",
+          "Battery"
+        ],
+        "tolerance": 0.005
+      }
+    },
+    {
+      "id": "AC-look-loaded",
+      "text": "The driver sits inside the housing with the battery pack visibly on top of it, behind the driver, before the tray leaves.",
+      "checkedBy": "reviewer",
+      "views": [
+        "focus:BluetoothSpeaker",
+        "top"
+      ],
+      "times": [
+        10,
+        17.5
+      ]
+    },
+    {
+      "id": "AC-look-vacuum",
+      "text": "The vacuum gripper is a 0.03 m suction cup on a spring stem with an air tube, and it holds the driver by its top face.",
+      "checkedBy": "reviewer",
+      "views": [
+        "focus:VacuumGripper",
+        "iso"
+      ],
+      "times": [
+        7.5,
+        13.5
+      ]
+    },
+    {
+      "id": "AC-look-trays",
+      "text": "Both part trays show a 4 × 5 grid of pockets, drivers on the left and battery packs on the right, with one pocket empty after the first pick.",
+      "checkedBy": "reviewer",
+      "views": [
+        "focus:DriverTray",
+        "focus:BatteryTray"
+      ],
+      "times": [
+        2,
+        12
+      ]
+    },
+    {
+      "id": "AC-look-stop",
+      "text": "The stop pin is extended in front of the tray while it is worked on and retracted when it leaves.",
+      "checkedBy": "reviewer",
+      "views": [
+        "focus:TrayStop",
+        "iso"
+      ],
+      "times": [
+        2,
+        8,
+        20
+      ]
+    },
+    {
+      "id": "AC-reach",
+      "text": "The SCARA stays in front of the rear guard fence and never reaches past it, and no finger-free part or the cup passes through the housing, trays or camera.",
+      "checkedBy": "reviewer",
+      "views": [
+        "top",
+        "iso",
+        "right"
+      ],
+      "times": [
+        8,
+        14,
+        18
+      ]
+    }
+  ],
+  "simulation": {
+    "resources": [
+      {
+        "id": "cell",
+        "equipment": [
+          "StationBelt",
+          "TrayStop",
+          "PlacingRobot"
+        ],
+        "capacity": 1
+      }
+    ],
+    "phases": [
+      {
+        "phase": "intake",
+        "resource": "cell",
+        "distribution": "triangular",
+        "min": 4,
+        "typical": 4,
+        "max": 4.4
+      },
+      {
+        "phase": "work",
+        "resource": "cell",
+        "distribution": "triangular",
+        "min": 14.35,
+        "typical": 14.35,
+        "max": 15.79
+      },
+      {
+        "phase": "output",
+        "resource": "cell",
+        "distribution": "triangular",
+        "min": 3.65,
+        "typical": 3.65,
+        "max": 4.02
+      }
+    ],
+    "breakdowns": [
+      {
+        "resource": "cell",
+        "name": "Missed pick or empty tray swap",
+        "mtbf": 14400,
+        "mttr": 120
+      }
+    ],
+    "scrapRate": 0,
+    "details": [
+      "Times include the 3D steps of each phase; the variation is 10% above them.",
+      "The station holds one tray at a time from intake to output, so all phases use one resource."
+    ]
+  },
+  "assumptions": [
+    {
+      "id": "A-housing",
+      "text": "The housing wall is 2.5 mm thick (inside 0.075 m across) with a 5 mm floor. The driver rests on the floor and the battery pack (0.06 × 0.04 footprint, 0.02 thick) lies flat on top of it, so 'behind the driver' means towards the open end.",
+      "refs": [
+        "/products/0/parts/0/size",
+        "/products/0/parts/1/end",
+        "/products/0/parts/2/end"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-battery-flat",
+      "text": "The battery pack's 0.02 m thickness is the vertical one in the tray and in the housing, so the suction cup (0.03 m) fits on its 0.06 × 0.04 top face.",
+      "refs": [
+        "/products/0/parts/2/size",
+        "/products/0/parts/2/start"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-trays",
+      "text": "Each part tray is a 0.36 × 0.44 m tray with a 4 × 5 grid at 0.08 m pitch on a 0.85 m table, the driver tray at x = -0.55 and the battery tray at x = +0.55. In the 3D run a tray counts as refilled when it empties after 20 speakers.",
+      "refs": [
+        "/equipment/8",
+        "/equipment/10",
+        "/products/0/parts/1/start",
+        "/products/0/parts/2/start"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-robot-place",
+      "text": "The SCARA stands on the floor between the two tables, 0.8 m behind the belt, not on a table. Its reach ring (0.05–1.05 m) covers both trays and the work position.",
+      "refs": [
+        "/equipment/11/position",
+        "/equipment/11/workspace"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-vacuum",
+      "text": "The vacuum gripper has one 0.03 m cup on a short spring stem. It has no finger gap, so the drivers and batteries have no grip width.",
+      "refs": [
+        "/equipment/11/tools/0"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-transport",
+      "text": "The belt carries trays loose with a pneumatic stop pin on the rear side that locates the tray at x = 0. A tray travels 0.6 m from the input point to the stop and 0.6 m to the output point.",
+      "refs": [
+        "/equipment/1",
+        "/equipment/2",
+        "/layout/ports",
+        "/process/recipes/conveyorTravel"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-timings",
+      "text": "The 22 s cycle is made of 4.0 s intake, 14.35 s of work and 3.65 s of output. Pick-and-place takes 3.7 s each (with the drop into the housing). A tray tag read, three camera checks and two returns home fill the rest of the cycle.",
+      "refs": [
+        "/process/steps/3",
+        "/process/steps/4",
+        "/process/steps/6",
+        "/process/steps/7",
+        "/process/steps/9",
+        "/process/steps/10",
+        "/kpis/1"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-camera",
+      "text": "A camera on a post in front of the belt, looking down at the housing, does the three checks. It is my addition and is not in the brief.",
+      "refs": [
+        "/equipment/3"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-operator-side",
+      "text": "The walkway, panel and camera are drawn on the +Z side and the fence on the −Z side. The line layout decides which way the U turns; the operator must end up on the outside of the U, with the fence facing the inside.",
+      "refs": [
+        "/layout/operatorSide",
+        "/equipment/5"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-controls",
+      "text": "The panel, stack light and sign are as in the brief; the side card shows state, step, units done and the parts left in each tray.",
+      "refs": [
+        "/states/panel",
+        "/states/sidebar",
+        "/states/stackLight",
+        "/equipment/4"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-sign",
+      "text": "The sign is 2.9 m high (top about 3.13 m) so the station stays under the 3.2 m limit.",
+      "refs": [
+        "/equipment/4/options",
+        "/layout/maxHeight"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-details",
+      "text": "Small details are drawn larger than real life so they show: the grille band 2 mm proud, the tray's locating ring 3 mm high, the stop rod 12 mm across.",
+      "refs": [
+        "/products/0/parts/0/details",
+        "/products/0/carrier/details",
+        "/equipment/2/details"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-outcomes",
+      "text": "Every unit takes the same path: nothing is rejected here.",
+      "refs": [
+        "/simulation/scrapRate"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-kpis",
+      "text": "The KPIs are speakers per hour, SCARA utilisation and time waiting or blocked by ST2. I guessed 5% for the waiting share.",
+      "refs": [
+        "/kpis/0",
+        "/kpis/2",
+        "/kpis/3"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-mustshow",
+      "text": "To check the result we look at the finished speaker from above and close up, and at the SCARA from above, to see that it stays in front of the fence.",
+      "refs": [
+        "/acceptance/9",
+        "/acceptance/13"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-variation",
+      "text": "Step times vary by up to 10% above the 3D times. A short stop of about 2 minutes (missed pick or tray swap) happens about once every 4 hours of running. No scrap.",
+      "refs": [
+        "/simulation/phases/0",
+        "/simulation/phases/1",
+        "/simulation/phases/2",
+        "/simulation/breakdowns/0"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-standalone",
+      "text": "Alone, a new open housing in its tray is always ready at the input.",
+      "refs": [
+        "/connections/standAlone"
+      ],
+      "confirmed": true
+    }
+  ]
+}

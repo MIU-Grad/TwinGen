@@ -1,0 +1,158 @@
+{
+  "format": "twingen-line-spec",
+  "formatVersion": 1,
+  "meta": {
+    "id": "car-paint-line",
+    "name": "Car paint shop line",
+    "summary": "Car body shells on skids are dipped in phosphate, painted in three coats and then cured and inspected, in an L-shaped line of three stations.",
+    "status": "approved",
+    "revision": 1,
+    "units": {
+      "length": "m",
+      "time": "s"
+    }
+  },
+  "product": {
+    "id": "CarBody",
+    "name": "Car body shell",
+    "description": "A simplified sedan body shell with no wheels and no interior, about 4.5 m long. It rides on a dark grey steel skid along the conveyors.",
+    "size": [
+      4.5,
+      1.4,
+      1.8
+    ],
+    "carrier": {
+      "id": "Skid",
+      "name": "Steel skid",
+      "size": [
+        4.7,
+        0.15,
+        1.9
+      ]
+    },
+    "stages": [
+      {
+        "stage": "bare",
+        "description": "Bare grey steel shell on its skid."
+      },
+      {
+        "stage": "treated",
+        "description": "Phosphate-treated: tinted purple and wet, then dripped dry."
+      },
+      {
+        "stage": "painted",
+        "description": "Dark green primer, then glossy red base coat, then clear coat: the body ends glossy red."
+      },
+      {
+        "stage": "inspected",
+        "description": "Cured in the oven and inspected, flagged pass or fail."
+      }
+    ],
+    "looks": [
+      "Bare shell: grey metal.",
+      "Phosphate solution: purple.",
+      "Primer: dark green.",
+      "Base coat: glossy red.",
+      "Clear coat: extra glossy.",
+      "Skid: dark grey steel.",
+      "Oven heating elements: glow orange.",
+      "Result light: green for pass, red for fail."
+    ]
+  },
+  "stations": [
+    {
+      "id": "car-paint-line-pretreatment",
+      "code": "ST1",
+      "name": "Pre-treatment",
+      "does": "Lowers the body into a dip tank of purple phosphate solution, holds it, raises it and lets it drip before putting it back on the conveyor.",
+      "takes": "bare",
+      "gives": "treated"
+    },
+    {
+      "id": "car-paint-line-paint-booth",
+      "code": "ST2",
+      "name": "Paint booth",
+      "does": "Two six-axis arms spray the body with primer, then base coat, then clear coat inside an enclosed booth.",
+      "takes": "treated",
+      "gives": "painted"
+    },
+    {
+      "id": "car-paint-line-oven-inspection",
+      "code": "ST3",
+      "name": "Curing oven and inspection",
+      "does": "Passes the body slowly through a heated tunnel oven, then scans it under a camera gantry and shows a pass or fail light.",
+      "takes": "painted",
+      "gives": "inspected"
+    }
+  ],
+  "layout": {
+    "template": "L",
+    "turnAfter": 1,
+    "gap": 2,
+    "radius": 1,
+    "aisle": 1.5,
+    "floor": null
+  },
+  "belt": {
+    "height": 0.9,
+    "width": 2,
+    "speed": 0.15,
+    "pitch": 5.2
+  },
+  "runSize": 10,
+  "assumptions": [
+    {
+      "id": "skidSize",
+      "text": "The skid is about 4.7 × 1.9 m and 0.15 m thick, a little bigger than the body.",
+      "refs": [
+        "/product/carrier/size"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "stageNames",
+      "text": "The body's stages are: bare, treated (after pre-treatment), painted (after the booth) and inspected (after the oven and camera).",
+      "refs": [
+        "/product/stages",
+        "/stations/0/gives",
+        "/stations/1/gives",
+        "/stations/2/gives"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "looksChoice",
+      "text": "Colours and materials are as listed: grey shell, purple solution, green primer, glossy red base coat, orange oven glow, green or red result light.",
+      "refs": [
+        "/product/looks"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "beltChoice",
+      "text": "Skid conveyors run at 0.15 m/s, 0.9 m high, 2 m long between stations, with a 90-degree turn after the paint booth. The belt is 2.0 m wide (the widest allowed) and a skid needs about 5.2 m of belt; the curve radius of 1.0 m is my guess.",
+      "refs": [
+        "/belt",
+        "/layout/gap",
+        "/layout/radius"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "runSizeChoice",
+      "text": "A run releases 10 bodies.",
+      "refs": [
+        "/runSize"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "floorChoice",
+      "text": "No floor limit was given, so none is set; each station is about 8 × 5 m (the oven station about 10 × 5 m).",
+      "refs": [
+        "/layout/floor"
+      ],
+      "confirmed": true
+    }
+  ]
+}

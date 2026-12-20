@@ -1,0 +1,1504 @@
+{
+  "$schema": "../../../spec/station-spec.schema.json",
+  "format": "twingen-station-spec",
+  "formatVersion": 1,
+  "meta": {
+    "id": "bluetooth-speaker-line-opus-st3",
+    "code": "ST3",
+    "name": "Sound test & sorting",
+    "summary": "A six-axis arm lifts each capped speaker from its tray into a test box for a sound test; good speakers go back in their tray on the output belt, failed ones slide down a red chute into a reject bin.",
+    "status": "approved",
+    "revision": 1,
+    "line": {
+      "id": "bluetooth-speaker-line",
+      "name": "Bluetooth speaker assembly line",
+      "order": 3
+    },
+    "color": "#8e5bd6",
+    "units": {
+      "length": "m",
+      "time": "s",
+      "angle": "deg"
+    },
+    "notes": [
+      "Station 3 of 3 of the Bluetooth speaker assembly line (last station).",
+      "The arm carries the whole speaker object. The housing's end pose is its start pose (a good speaker returns upright to its tray); a rejected speaker never returns to its tray.",
+      "Line build copy: meta.id set to bluetooth-speaker-line-opus-st3."
+    ]
+  },
+  "layout": {
+    "footprint": {
+      "shape": "rectangle",
+      "center": [
+        0,
+        0
+      ],
+      "size": [
+        4.5,
+        3.2
+      ]
+    },
+    "maxHeight": 3.2,
+    "flowDirection": "+X",
+    "operatorSide": "+Z",
+    "workPosition": [
+      0,
+      0.94,
+      0
+    ],
+    "ports": {
+      "input": {
+        "at": [
+          -0.3,
+          0.9,
+          0
+        ],
+        "edge": [
+          -2.25,
+          0.9,
+          0
+        ],
+        "details": [
+          "Where a tray stops when it arrives on the belt; it then moves on 0.3 m to the work position."
+        ]
+      },
+      "output": {
+        "at": [
+          0.3,
+          0.9,
+          0
+        ],
+        "edge": [
+          2.25,
+          0.9,
+          0
+        ],
+        "details": [
+          "Where a tray stops after leaving the work position; the output belt (good speakers only) takes it from here."
+        ]
+      }
+    },
+    "zones": [
+      {
+        "id": "Walkway",
+        "name": "Operator walkway",
+        "x": [
+          -2.25,
+          2.25
+        ],
+        "z": [
+          0.9,
+          1.6
+        ]
+      },
+      {
+        "id": "TestArea",
+        "name": "Test box area",
+        "x": [
+          -1.05,
+          -0.55
+        ],
+        "z": [
+          -0.61,
+          -0.19
+        ]
+      },
+      {
+        "id": "RejectArea",
+        "name": "Reject chute and bin",
+        "x": [
+          0.69,
+          1.8
+        ],
+        "z": [
+          -0.6,
+          -0.2
+        ]
+      }
+    ],
+    "details": [
+      "The belt runs along the centre line (z = 0) at 0.9 m; the work position is at x = 0.",
+      "The arm stands behind the belt at the centre; the test box is on its left, the reject chute and bin on its right.",
+      "Operator walkway and control panel are along the front (+Z, the outside of the U); the guard fence is at the back (-Z, facing the inside of the U)."
+    ]
+  },
+  "products": [
+    {
+      "id": "BluetoothSpeaker",
+      "name": "Bluetooth speaker",
+      "description": "A cylindrical portable speaker, 0.08 m across and 0.18 m tall, standing upright with its open end up (now closed by the end cap) in a small grey tray. At this station it is lifted into a test box and back out.",
+      "size": [
+        0.08,
+        0.18,
+        0.08
+      ],
+      "madeHere": false,
+      "arrives": {
+        "stage": "capped",
+        "description": "End cap fitted and fixed with 4 screws."
+      },
+      "leaves": {
+        "stage": "tested",
+        "description": "Sound test done: good speakers go on in their tray, failed ones go to the reject bin."
+      },
+      "carrier": {
+        "id": "SpeakerTray",
+        "name": "Grey plastic tray",
+        "size": [
+          0.14,
+          0.04,
+          0.14
+        ],
+        "details": [
+          "Grey plastic plate with rounded edges and a shallow round recess 0.085 across in the middle for the speaker; its origin is the centre of its underside.",
+          "It rides loose on the belt, its underside on the belt top (0.9 m)."
+        ]
+      },
+      "frame": {
+        "description": "Speaker space: origin at the bottom centre of the speaker, on the tray's top, standing upright. Axes as the station's.",
+        "originAtWork": [
+          0,
+          0.94,
+          0
+        ]
+      },
+      "containers": [],
+      "parts": [
+        {
+          "id": "SpeakerHousing",
+          "name": "Speaker housing",
+          "size": [
+            0.08,
+            0.16,
+            0.08
+          ],
+          "looks": "Matte dark blue plastic cylinder, open end closed by the cap above it, with a black mesh grille band 0.05 high around its lower part.",
+          "handledHere": true,
+          "start": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.08,
+              0
+            ]
+          },
+          "grasp": [
+            0,
+            0,
+            0
+          ],
+          "gripWidth": 0.08,
+          "travelHeight": 0.26,
+          "details": [
+            "Origin: the centre of the housing (0.08 across, 0.16 high); it spans y 0 to 0.16 above the product origin.",
+            "The grille band covers y 0.01 to 0.06; the gripper holds the plain blue plastic at the centre.",
+            "The arm carries the whole speaker object (housing and cap together)."
+          ],
+          "end": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.08,
+              0
+            ]
+          }
+        },
+        {
+          "id": "EndCap",
+          "name": "End cap",
+          "size": [
+            0.08,
+            0.02,
+            0.08
+          ],
+          "looks": "Light grey plastic disc with a small orange power button (0.016 across, 3 mm high) and four silver screw heads (3 mm) around its edge.",
+          "handledHere": false,
+          "details": [
+            "Origin: the centre of the cap, at y 0.17 above the product origin (spans y 0.16 to 0.18).",
+            "Fitted at ST2; only rides along here."
+          ]
+        }
+      ]
+    }
+  ],
+  "equipment": [
+    {
+      "id": "StationBase",
+      "name": "Floor slab",
+      "kind": "floor",
+      "kit": "createStationBase",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        4.5,
+        0.02,
+        3.2
+      ],
+      "options": {
+        "bounds": {
+          "minX": -2.25,
+          "maxX": 2.25,
+          "minZ": -1.6,
+          "maxZ": 1.6
+        },
+        "walkwayZ": 0.9
+      },
+      "details": [
+        "Epoxy slab with a safety-yellow walkway line at z = 0.9 and a 2 m wire-mesh guard fence along the rear (the kit draws both)."
+      ]
+    },
+    {
+      "id": "MainBelt",
+      "name": "Tray belt conveyor",
+      "kind": "beltConveyor",
+      "kit": "createLineConveyor",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        4.5,
+        0.9,
+        0.3
+      ],
+      "options": {
+        "beltHeight": 0.9,
+        "width": 0.22,
+        "speed": 0.2,
+        "from": -2.25,
+        "to": 2.25
+      },
+      "details": [
+        "Plain straight belt along the centre line from the input edge to the output edge, belt top at 0.9 m, 0.22 m wide, with side rails, legs and end rollers.",
+        "Trays ride loose on it at 0.2 m/s."
+      ]
+    },
+    {
+      "id": "TrayStop",
+      "name": "Tray stop and locating pads",
+      "kind": "custom",
+      "position": [
+        0,
+        0.9,
+        0
+      ],
+      "size": [
+        0.2,
+        0.06,
+        0.24
+      ],
+      "details": [
+        "Stop blade: steel, 0.012 (x) × 0.05 (y) × 0.12 (z), centred at x = 0.076, z = 0. It rises through a slot in the belt: raised, its top is at y 0.95; lowered, it is flush with the belt top.",
+        "The tray's front face touches the blade when the tray centre is at x = 0.",
+        "Two locating pads, yellow plastic, 0.06 (x) × 0.03 (y) × 0.015 (z), on the belt side rails, centred at x = 0, y 0.90 to 0.93.",
+        "Open, the pads are at z = ±0.1025; closed they move in 0.025 to z = ±0.0775 and touch the tray's sides, centring it.",
+        "Each pad has a short grey air cylinder (0.012 radius, 0.05 long) behind it on the rail."
+      ]
+    },
+    {
+      "id": "TestBox",
+      "name": "Sound test box",
+      "kind": "custom",
+      "position": [
+        -0.8,
+        0,
+        -0.4
+      ],
+      "size": [
+        0.5,
+        1.3,
+        0.42
+      ],
+      "details": [
+        "Origin: on the floor under the centre of the box; station position of the centre is [-0.8, -0.4].",
+        "Stand: four grey steel legs 0.04 × 0.52 × 0.04 at x = ±0.17, z = ±0.17, with a dark grey top plate 0.42 × 0.03 × 0.42 at y 0.52 to 0.55.",
+        "Box floor: grey plate 0.35 × 0.03 × 0.35 at y 0.55 to 0.58; its top is the speaker seat (the speaker's bottom rests at y 0.58, centre of the box).",
+        "Side walls: grey plastic 0.02 × 0.40 × 0.35 at x = ±0.165, y 0.55 to 0.95. Rear wall 0.31 × 0.40 × 0.02 at z = -0.165. The inside is 0.31 × 0.31 and open at the top.",
+        "Front window: clear panel 0.31 × 0.37 × 0.02 at z = +0.165, y 0.58 to 0.95, in a thin dark frame; the speaker can be seen through it.",
+        "Lid: grey plate 0.35 × 0.02 × 0.30, closed it covers x ±0.175, z -0.175 to +0.125 at y 0.95 to 0.97. Hinged on its left edge (x = -0.175, y = 0.95, axis along z); open it stands up and leans about 10° to the left, its top at about y 1.29.",
+        "Light bar: black bar 0.35 × 0.05 × 0.05 on the front top edge, x ±0.175, z 0.125 to 0.175, y 0.95 to 1.00.",
+        "Two lamps on the bar at z = 0.15: green at x = -0.08 and red at x = +0.08, each a cylinder 0.022 in radius and 0.035 high (y 1.00 to 1.035). The lamp that shows the result glows brightly, the other stays dark.",
+        "The speaker's tool point (housing centre) in the box is [-0.8, 0.66, -0.4]."
+      ]
+    },
+    {
+      "id": "TestArm",
+      "name": "Six-axis sorting arm",
+      "kind": "sixAxisArm",
+      "kit": "createSixAxisArm",
+      "position": [
+        0,
+        0,
+        -0.9
+      ],
+      "size": [
+        0.4,
+        1.7,
+        0.4
+      ],
+      "options": {
+        "heading": -1.5708,
+        "maxGap": 0.2
+      },
+      "workspace": {
+        "x": [
+          -0.95,
+          0.95
+        ],
+        "y": [
+          0.1,
+          1.3
+        ],
+        "z": [
+          -0.45,
+          0.05
+        ],
+        "reach": 1.25
+      },
+      "home": {
+        "x": 0,
+        "y": 1.2,
+        "z": -0.3,
+        "yaw": 0
+      },
+      "tools": [
+        {
+          "id": "SpeakerGripper",
+          "name": "Parallel gripper",
+          "kind": "parallelGripper",
+          "openGap": 0.12,
+          "details": [
+            "Kit parallel gripper. It closes across the speaker's 0.08 diameter (gap 0.08) and opens to 0.12 when releasing; open it is 0.144 wide.",
+            "Used for all three places: the tray, the test box and the reject chute."
+          ]
+        }
+      ],
+      "details": [
+        "Stands on the floor behind the belt at [0, -0.9] and faces the belt (+Z).",
+        "The tool always points straight down and its yaw stays 0.",
+        "Tool points: tray [0, 1.02, 0], test box [-0.8, 0.66, -0.4], chute [0.8, 0.84, -0.4]; travel height 1.2 m. All are 0.9 to 0.95 m from the arm's axis, and no move passes closer than 0.5 m to it.",
+        "Home is [0, 1.2, -0.3], above the rear edge of the work area."
+      ]
+    },
+    {
+      "id": "RejectChute",
+      "name": "Red reject chute",
+      "kind": "custom",
+      "position": [
+        0.99,
+        0,
+        -0.4
+      ],
+      "size": [
+        0.6,
+        0.9,
+        0.24
+      ],
+      "details": [
+        "Origin: on the floor under the chute's centre line; the chute runs from its top end at x = 0.70 down towards +X to its lower end at x = 1.28.",
+        "Red (#c0392b) sloping floor plate 0.677 long × 0.012 thick × 0.20 wide: its surface is at y 0.80 at x = 0.70 and y 0.45 at x = 1.28 (about 31°).",
+        "Two side walls, 0.015 thick and 0.06 high, along both sides at z = ±0.1075 from the centre line (inner width 0.20).",
+        "An end plate 0.20 × 0.08 × 0.015 at the top end (x = 0.695) so the speaker cannot slip back.",
+        "Two grey legs 0.04 × 0.04: one at x = 0.80, 0.73 high, and one at x = 1.15, 0.52 high, joined by a thin brace under the plate.",
+        "The arm places the speaker lying on its side along X (swing 90°), cap end uphill, with its centre at [0.8, 0.84, -0.4]. After release it slides down the chute in about 1 s and drops over the lower lip into the bin."
+      ]
+    },
+    {
+      "id": "RejectBin",
+      "name": "Reject bin",
+      "kind": "custom",
+      "position": [
+        1.55,
+        0,
+        -0.4
+      ],
+      "size": [
+        0.5,
+        0.35,
+        0.4
+      ],
+      "details": [
+        "Origin: on the floor under the bin's centre.",
+        "Dark grey open-top bin 0.5 (x) × 0.35 (y) × 0.4 (z), walls 0.015 thick, with an opaque floor; x spans 1.30 to 1.80.",
+        "A red 'REJECT' label is drawn into the texture of the front face (+Z).",
+        "Speakers that fall into the bin are removed once they are below its rim."
+      ]
+    },
+    {
+      "id": "StationSign",
+      "name": "Station sign",
+      "kind": "sign",
+      "kit": "createStationSign",
+      "position": [
+        0,
+        0,
+        -1.15
+      ],
+      "size": [
+        2,
+        3.18,
+        0.08
+      ],
+      "options": {
+        "code": "ST3",
+        "title": "Sound test & sorting",
+        "color": "#8e5bd6",
+        "height": 2.95
+      },
+      "details": [
+        "Overhead sign at the back, on two posts at x = ±0.9."
+      ]
+    },
+    {
+      "id": "ControlPanel",
+      "name": "Operator panel (HMI)",
+      "kind": "controlPanel",
+      "kit": "createControlPanel",
+      "position": [
+        -1.7,
+        0,
+        0.95
+      ],
+      "yaw": 17.2,
+      "size": [
+        0.68,
+        1.44,
+        0.46
+      ],
+      "details": [
+        "Pedestal with a live screen on the operator side; see states.panel."
+      ]
+    },
+    {
+      "id": "StackLight",
+      "name": "Stack light",
+      "kind": "stackLight",
+      "kit": "createStackLight",
+      "position": [
+        1.95,
+        0,
+        -1.05
+      ],
+      "size": [
+        0.12,
+        2.11,
+        0.12
+      ],
+      "details": [
+        "At the rear right, beside the fence."
+      ]
+    }
+  ],
+  "process": {
+    "summary": "A tray with a capped speaker arrives and is stopped and centred. The arm lifts the speaker into the test box, the lid closes and the 12 s sound test runs, and the green or red lamp shows the result. The arm lifts the speaker out: a good one goes back into its tray, a failed one onto the red chute. The tray is then released and leaves on the output belt.",
+    "recipes": {
+      "pickPlace": {
+        "kit": "queuePickPlace",
+        "timing": {
+          "clear": 0.2,
+          "approach": 0.6,
+          "descend": 0.35,
+          "grip": 0.2,
+          "lift": 0.35,
+          "transfer": 0.8,
+          "place": 0.5,
+          "release": 0.2
+        },
+        "clearance": 0.12,
+        "labels": [
+          "Shows 'Gripper clearing up', 'Moving to <name>', 'Descending to <name>', 'Gripping <name>', 'Lifting <name>', 'Transferring <name>', 'Placing <name>', 'Releasing <name>' (3.2 s in all).",
+          "The names used are 'speaker in test box', 'speaker back in tray' and 'speaker on reject chute'."
+        ]
+      },
+      "conveyorTravel": {
+        "kit": "trapezoidTravel",
+        "speed": 0.2,
+        "ramp": 0.3
+      }
+    },
+    "outcomes": [
+      {
+        "id": "good",
+        "name": "Good speaker",
+        "when": "The sound test is passed (the green lamp lights).",
+        "share": 0.97
+      },
+      {
+        "id": "reject",
+        "name": "Failed speaker",
+        "when": "The sound test is failed (the red lamp lights); the speaker is scrapped and not retested.",
+        "share": 0.03
+      }
+    ],
+    "steps": [
+      {
+        "id": "stop-raise",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Stop raised · tray indexing",
+        "action": "stop",
+        "duration": 0.3,
+        "equipment": [
+          "TrayStop"
+        ],
+        "status": {
+          "conveyor": "STARTING"
+        }
+      },
+      {
+        "id": "tray-in",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Tray moving to work position",
+        "action": "conveyorTravel",
+        "distance": 0.3,
+        "duration": 1.8,
+        "equipment": [
+          "MainBelt"
+        ],
+        "status": {
+          "conveyor": "RUNNING",
+          "robot": "HOME"
+        }
+      },
+      {
+        "id": "locate",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Tray located · side pads close",
+        "action": "locate",
+        "duration": 0.4,
+        "equipment": [
+          "TrayStop"
+        ],
+        "status": {
+          "conveyor": "STOPPED"
+        }
+      },
+      {
+        "id": "load-box",
+        "phase": "work",
+        "state": "LOADING",
+        "name": "Lift speaker into test box",
+        "action": "pickPlace",
+        "duration": 3.2,
+        "robot": "TestArm",
+        "tool": "SpeakerGripper",
+        "part": "SpeakerHousing",
+        "status": {
+          "tested": 0,
+          "sorted": 0,
+          "testElapsed": 0
+        },
+        "details": [
+          "Picks the speaker at tool point [0, 1.02, 0] in the tray and places it upright at [-0.8, 0.66, -0.4] in the test box; the recipe name is 'speaker in test box'.",
+          "The lid is open at this point. It is already open when the arm arrives."
+        ]
+      },
+      {
+        "id": "rise-box",
+        "phase": "work",
+        "state": "LOADING",
+        "name": "Gripper rising from test box",
+        "action": "toolMove",
+        "duration": 0.3,
+        "robot": "TestArm",
+        "status": {
+          "robot": "CLEAR",
+          "gripper": "OPEN"
+        },
+        "details": [
+          "Rises straight up to the travel height 1.2 m, clear of the box."
+        ]
+      },
+      {
+        "id": "sound-test",
+        "phase": "work",
+        "state": "TESTING",
+        "name": "Sound test running",
+        "action": "inspect",
+        "duration": 12,
+        "equipment": [
+          "TestBox"
+        ],
+        "status": {
+          "result": "TESTING",
+          "lid": "CLOSED"
+        },
+        "details": [
+          "The lid closes in the first 0.6 s. testElapsed counts up from 0 to 12 s during the step.",
+          "Both lamps are dark during the test."
+        ]
+      },
+      {
+        "id": "result-light",
+        "phase": "work",
+        "state": "TESTING",
+        "name": "Result light shows green or red",
+        "action": "inspect",
+        "duration": 0.5,
+        "equipment": [
+          "TestBox"
+        ],
+        "status": {
+          "tested": 1,
+          "lid": "OPEN"
+        },
+        "details": [
+          "The result is set here: result becomes GOOD (green lamp) or FAILED (red lamp). The lamp stays lit until the next speaker's test starts.",
+          "In the 3D run the 2nd speaker fails, then every 33rd after it (about 3 %); all others pass.",
+          "The lid opens in this step."
+        ]
+      },
+      {
+        "id": "unload-tray",
+        "phase": "work",
+        "state": "SORTING",
+        "name": "Lift speaker out · back into tray",
+        "action": "pickPlace",
+        "duration": 3.2,
+        "robot": "TestArm",
+        "tool": "SpeakerGripper",
+        "part": "SpeakerHousing",
+        "onlyFor": "good",
+        "status": {
+          "sorted": 1
+        },
+        "details": [
+          "Picks the speaker at [-0.8, 0.66, -0.4] and places it upright at the tray's tool point [0, 1.02, 0]; the recipe name is 'speaker back in tray'."
+        ]
+      },
+      {
+        "id": "unload-chute",
+        "phase": "work",
+        "state": "SORTING",
+        "name": "Lift speaker out · onto reject chute",
+        "action": "pickPlace",
+        "duration": 3.2,
+        "robot": "TestArm",
+        "tool": "SpeakerGripper",
+        "part": "SpeakerHousing",
+        "onlyFor": "reject",
+        "status": {
+          "sorted": 1
+        },
+        "details": [
+          "Picks the speaker at [-0.8, 0.66, -0.4] and carries it, turning it to lie on its side (swing 90°, cap end towards -X), to [0.8, 0.84, -0.4] on the chute; the recipe name is 'speaker on reject chute'.",
+          "After the release the speaker slides down the chute (about 1 s, during the next two steps) and drops into the bin."
+        ]
+      },
+      {
+        "id": "rise-out",
+        "phase": "work",
+        "state": "SORTING",
+        "name": "Gripper rising",
+        "action": "toolMove",
+        "duration": 0.4,
+        "robot": "TestArm",
+        "status": {
+          "robot": "CLEAR",
+          "gripper": "OPEN"
+        },
+        "details": [
+          "Rises straight up to 1.2 m before moving away."
+        ]
+      },
+      {
+        "id": "home",
+        "phase": "work",
+        "state": "SORTING",
+        "name": "Arm returning home",
+        "action": "toolMove",
+        "duration": 0.8,
+        "robot": "TestArm",
+        "status": {
+          "robot": "HOME",
+          "gripper": "OPEN"
+        }
+      },
+      {
+        "id": "release",
+        "phase": "output",
+        "state": "OUTPUT",
+        "name": "Releasing tray",
+        "action": "release",
+        "duration": 0.3,
+        "equipment": [
+          "TrayStop"
+        ],
+        "status": {
+          "conveyor": "STARTING"
+        },
+        "details": [
+          "The pads open and the stop blade lowers."
+        ]
+      },
+      {
+        "id": "tray-out",
+        "phase": "output",
+        "state": "OUTPUT",
+        "name": "Tray moving to output belt",
+        "action": "conveyorTravel",
+        "distance": 0.3,
+        "duration": 1.8,
+        "equipment": [
+          "MainBelt"
+        ],
+        "status": {
+          "conveyor": "RUNNING"
+        },
+        "details": [
+          "A tray with a good speaker leaves on the output belt; the empty tray of a failed speaker leaves the same way.",
+          "The completed counter goes up at the end of this step; good goes up too when the tray carries a good speaker."
+        ]
+      }
+    ],
+    "details": [
+      "One unit takes 25 s: 2.5 s intake, 20.4 s work, 2.1 s output.",
+      "The reject counter goes up when the failed speaker is placed on the chute."
+    ]
+  },
+  "states": {
+    "list": [
+      {
+        "id": "IDLE",
+        "meaning": "Stopped, waiting for Start.",
+        "color": "#f2a516"
+      },
+      {
+        "id": "INFEED",
+        "meaning": "A tray is coming in and being located.",
+        "color": "#4fb3e8"
+      },
+      {
+        "id": "LOADING",
+        "meaning": "The arm is lifting the speaker into the test box.",
+        "color": "#e3a52b"
+      },
+      {
+        "id": "TESTING",
+        "meaning": "The sound test runs and the result lamp lights.",
+        "color": "#8e5bd6"
+      },
+      {
+        "id": "SORTING",
+        "meaning": "The arm lifts the speaker out and sorts it: tray or reject chute.",
+        "color": "#5d8de0"
+      },
+      {
+        "id": "OUTPUT",
+        "meaning": "The tray is leaving on the output belt.",
+        "color": "#39c46a"
+      },
+      {
+        "id": "WAITING",
+        "meaning": "No tray offered by the station upstream.",
+        "color": "#f2a516",
+        "lineOnly": true
+      },
+      {
+        "id": "HOLDING",
+        "meaning": "Finished, but the output belt is full.",
+        "color": "#f2a516",
+        "lineOnly": true
+      }
+    ],
+    "status": [
+      {
+        "key": "state",
+        "name": "Process State",
+        "type": "state"
+      },
+      {
+        "key": "step",
+        "name": "Current Step",
+        "type": "text"
+      },
+      {
+        "key": "unit",
+        "name": "Unit",
+        "type": "text",
+        "meaning": "Serial of the speaker at the station (S-0001…), or — when empty."
+      },
+      {
+        "key": "conveyor",
+        "name": "Conveyor",
+        "type": "text",
+        "values": [
+          "STOPPED",
+          "STARTING",
+          "RUNNING"
+        ]
+      },
+      {
+        "key": "robot",
+        "name": "Arm",
+        "type": "text",
+        "values": [
+          "HOME",
+          "CLEAR",
+          "APPROACH",
+          "DESCEND",
+          "GRIP",
+          "LIFT",
+          "TRANSFER",
+          "PLACE",
+          "RELEASE"
+        ]
+      },
+      {
+        "key": "gripper",
+        "name": "Gripper",
+        "type": "text",
+        "values": [
+          "OPEN",
+          "CLOSING",
+          "HOLDING",
+          "OPENING"
+        ]
+      },
+      {
+        "key": "lid",
+        "name": "Test box lid",
+        "type": "text",
+        "values": [
+          "OPEN",
+          "CLOSED"
+        ]
+      },
+      {
+        "key": "result",
+        "name": "Last test result",
+        "type": "text",
+        "values": [
+          "—",
+          "TESTING",
+          "GOOD",
+          "FAILED"
+        ]
+      },
+      {
+        "key": "tested",
+        "name": "Tested",
+        "type": "count",
+        "meaning": "1 once the result of this unit is shown."
+      },
+      {
+        "key": "sorted",
+        "name": "Sorted",
+        "type": "count",
+        "meaning": "1 once the speaker is back in its tray or on the chute."
+      },
+      {
+        "key": "testElapsed",
+        "name": "Test time",
+        "type": "number",
+        "meaning": "Seconds of the current test."
+      },
+      {
+        "key": "testTotal",
+        "name": "Test length",
+        "type": "count",
+        "meaning": "Always 12."
+      },
+      {
+        "key": "good",
+        "name": "Good speakers",
+        "type": "count"
+      },
+      {
+        "key": "rejected",
+        "name": "Rejected speakers",
+        "type": "count"
+      },
+      {
+        "key": "completed",
+        "name": "Units completed",
+        "type": "count",
+        "meaning": "Trays that have left, good or empty."
+      },
+      {
+        "key": "cycles",
+        "name": "Machine cycles",
+        "type": "count"
+      },
+      {
+        "key": "speed",
+        "name": "Speed",
+        "type": "number",
+        "meaning": "Playback speed: 1, 2 or 10."
+      }
+    ],
+    "panel": {
+      "title": "ST3 · SOUND TEST & SORTING",
+      "rows": [
+        {
+          "label": "Unit",
+          "show": "{unit}"
+        },
+        {
+          "label": "Arm",
+          "show": "{robot}"
+        },
+        {
+          "label": "Last result",
+          "show": "{result}"
+        },
+        {
+          "label": "Good speakers",
+          "show": "{good}"
+        },
+        {
+          "label": "Rejected",
+          "show": "{rejected}"
+        }
+      ],
+      "bar": {
+        "value": "testElapsed",
+        "total": "testTotal",
+        "label": "Test {testElapsed} / {testTotal} s   ·   Speed {speed}×"
+      }
+    },
+    "sidebar": [
+      {
+        "label": "Process State",
+        "show": "{state}"
+      },
+      {
+        "label": "Current Step",
+        "show": "{step}"
+      },
+      {
+        "label": "Unit",
+        "show": "{unit}"
+      },
+      {
+        "label": "Conveyor",
+        "show": "{conveyor}"
+      },
+      {
+        "label": "Arm",
+        "show": "{robot}"
+      },
+      {
+        "label": "Gripper",
+        "show": "{gripper}"
+      },
+      {
+        "label": "Test Box Lid",
+        "show": "{lid}"
+      },
+      {
+        "label": "Last Test Result",
+        "show": "{result}"
+      },
+      {
+        "label": "Good Speakers",
+        "show": "{good}"
+      },
+      {
+        "label": "Rejected Speakers",
+        "show": "{rejected}"
+      },
+      {
+        "label": "Units Completed",
+        "show": "{completed}"
+      },
+      {
+        "label": "Machine Cycles",
+        "show": "{cycles}"
+      }
+    ],
+    "stackLight": {
+      "off": "Stopped",
+      "run": "Running",
+      "wait": "WAITING for a tray or HOLDING (output belt full)",
+      "alarm": "On while a failed speaker is being sorted to the reject chute"
+    }
+  },
+  "connections": {
+    "upstream": {
+      "station": "bluetooth-speaker-line-st2",
+      "name": "ST2 · Cap screwing",
+      "stage": "capped"
+    },
+    "downstream": null,
+    "interface": {
+      "kind": "beltConveyor",
+      "height": 0.9,
+      "options": {
+        "width": 0.22,
+        "speed": 0.2
+      },
+      "details": [
+        "Plain belt conveyors carry the trays at 0.9 m height and 0.2 m/s.",
+        "This is the last station: the output belt carries good speakers only, in their trays."
+      ]
+    },
+    "handshake": "One tray at a time. The station takes a tray only when the belt upstream offers one (otherwise WAITING) and sends it on only when the output belt has room (otherwise HOLDING).",
+    "standAlone": "Without neighbours, a new tray with a capped speaker appears at the input port for each cycle, numbered S-0001, S-0002, …; the tray with a good speaker is removed at the output port, and the empty tray of a failed speaker is removed there too."
+  },
+  "kpis": [
+    {
+      "id": "unitInterval",
+      "name": "Unit-to-unit time",
+      "unit": "s",
+      "target": 25,
+      "headline": true,
+      "how": "Time between two trays leaving the station."
+    },
+    {
+      "id": "goodPerShift",
+      "name": "Good speakers per shift",
+      "unit": "count",
+      "target": 800,
+      "headline": true,
+      "how": "Good speakers on the output belt in a 7.5 h running shift. At 25 s a unit this station could pass about 1,080 trays, so the slowest station of the line sets the real number."
+    },
+    {
+      "id": "firstPassYield",
+      "name": "First-pass yield",
+      "unit": "fraction",
+      "target": 0.97,
+      "how": "Good speakers divided by all speakers tested."
+    },
+    {
+      "id": "rejects",
+      "name": "Rejected speakers per shift",
+      "unit": "count",
+      "target": 32,
+      "how": "About 3 % of the speakers tested in a shift; each scrapped speaker costs 9 EUR in parts (about 290 EUR per shift)."
+    },
+    {
+      "id": "armBusy",
+      "name": "Arm busy",
+      "unit": "fraction",
+      "target": 0.32,
+      "how": "Arm moving time (7.9 s) divided by the unit-to-unit time; the rest of the cycle it waits for the test."
+    },
+    {
+      "id": "testBoxBusy",
+      "name": "Test box busy",
+      "unit": "fraction",
+      "target": 0.52,
+      "how": "Time a speaker is in the box (about 13 s) divided by the unit-to-unit time."
+    }
+  ],
+  "acceptance": [
+    {
+      "id": "AC-unit-interval",
+      "text": "A tray leaves every 25 s ±10%.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "unitInterval",
+        "counter": "completed",
+        "target": 25,
+        "tolerance": 0.1
+      }
+    },
+    {
+      "id": "AC-work-time",
+      "text": "Work per speaker (loading, testing, sorting) takes 20.4 s ±10%.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "stateTime",
+        "states": [
+          "LOADING",
+          "TESTING",
+          "SORTING"
+        ],
+        "counter": "completed",
+        "target": 20.4,
+        "tolerance": 0.1
+      }
+    },
+    {
+      "id": "AC-test-time",
+      "text": "The test (including the result light) takes 12.5 s ±10%.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "stateTime",
+        "states": [
+          "TESTING"
+        ],
+        "counter": "completed",
+        "target": 12.5,
+        "tolerance": 0.1
+      }
+    },
+    {
+      "id": "AC-order",
+      "text": "Each unit goes: tray located, speaker into the test box, sound test, result light, tray released.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "stepOrder",
+        "contains": [
+          "Tray located",
+          "Placing speaker in test box",
+          "Sound test",
+          "Result light",
+          "Releasing tray"
+        ]
+      }
+    },
+    {
+      "id": "AC-tested",
+      "text": "Every speaker gets a test result.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statusReaches",
+        "field": "tested",
+        "value": 1
+      }
+    },
+    {
+      "id": "AC-sorted",
+      "text": "Every speaker is sorted, back into its tray or onto the chute.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statusReaches",
+        "field": "sorted",
+        "value": 1
+      }
+    },
+    {
+      "id": "AC-states",
+      "text": "The station shows each of its working states.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statesSeen",
+        "states": [
+          "INFEED",
+          "LOADING",
+          "TESTING",
+          "SORTING",
+          "OUTPUT"
+        ]
+      }
+    },
+    {
+      "id": "AC-automatic",
+      "text": "The automatic checks pass: every object named, nothing below the floor or outside the footprint, no invalid positions, robots within reach, no arm flips.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "automaticChecks"
+      }
+    },
+    {
+      "id": "AC-names",
+      "text": "Every machine, tool, product, tray and part in this spec is an object of the same name in the scene.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "objectNames"
+      }
+    },
+    {
+      "id": "AC-budget",
+      "text": "At most 60,000 triangles and 600 meshes at the busiest moment.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "budget",
+        "triangles": 60000,
+        "meshes": 600
+      }
+    },
+    {
+      "id": "AC-look-speaker",
+      "text": "The speaker looks right: dark blue matte housing, black mesh grille band, light grey end cap with an orange power button and four silver screws, in a grey tray.",
+      "checkedBy": "reviewer",
+      "views": [
+        "focus:BluetoothSpeaker",
+        "iso"
+      ],
+      "times": [
+        2.4
+      ]
+    },
+    {
+      "id": "AC-look-box",
+      "text": "The test box is a small grey box on a stand with a clear front window, a hinged lid and a green and a red lamp on top.",
+      "checkedBy": "reviewer",
+      "views": [
+        "focus:TestBox",
+        "iso"
+      ],
+      "times": [
+        12,
+        37
+      ]
+    },
+    {
+      "id": "AC-light",
+      "text": "After each test exactly one lamp lights clearly: green for a good speaker (first unit), red for a failed one (second unit); the other lamp stays dark.",
+      "checkedBy": "reviewer",
+      "views": [
+        "focus:TestBox",
+        "front"
+      ],
+      "times": [
+        18.3,
+        43.3
+      ]
+    },
+    {
+      "id": "AC-handling",
+      "text": "The arm holds the speaker around its middle, carries it upright above the box, lid and lamps, and lowers it into the box without touching the walls.",
+      "checkedBy": "reviewer",
+      "views": [
+        "focus:BluetoothSpeaker",
+        "iso"
+      ],
+      "times": [
+        5,
+        20
+      ]
+    },
+    {
+      "id": "AC-reject",
+      "text": "A failed speaker is laid on the red chute, slides down it and drops into the reject bin.",
+      "checkedBy": "reviewer",
+      "views": [
+        "focus:RejectChute",
+        "iso"
+      ],
+      "times": [
+        46.8,
+        47.6
+      ]
+    },
+    {
+      "id": "AC-output",
+      "text": "A good speaker stands upright in its tray as it leaves on the output belt; after a failed speaker the empty tray leaves.",
+      "checkedBy": "reviewer",
+      "views": [
+        "front",
+        "focus:SpeakerTray"
+      ],
+      "times": [
+        23.5,
+        49
+      ]
+    },
+    {
+      "id": "AC-no-clipping",
+      "text": "No finger, speaker or arm part passes through the box, lid, lamps, chute, tray or another part at any moment.",
+      "checkedBy": "reviewer",
+      "views": [
+        "front",
+        "right",
+        "focus:TestBox"
+      ],
+      "times": [
+        4.5,
+        21,
+        46
+      ]
+    },
+    {
+      "id": "AC-placement",
+      "text": "The speaker housing ends within 5 mm of its assembled position in the tray when the work on a unit is done.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "partPlacement",
+        "parts": [
+          "SpeakerHousing"
+        ],
+        "tolerance": 0.005
+      }
+    }
+  ],
+  "simulation": {
+    "resources": [
+      {
+        "id": "cell",
+        "equipment": [
+          "MainBelt",
+          "TestArm",
+          "TestBox"
+        ],
+        "capacity": 1
+      }
+    ],
+    "phases": [
+      {
+        "phase": "intake",
+        "resource": "cell",
+        "distribution": "triangular",
+        "min": 2.5,
+        "typical": 2.5,
+        "max": 2.75
+      },
+      {
+        "phase": "work",
+        "resource": "cell",
+        "distribution": "triangular",
+        "min": 20.4,
+        "typical": 20.4,
+        "max": 22.4
+      },
+      {
+        "phase": "output",
+        "resource": "cell",
+        "distribution": "triangular",
+        "min": 2.1,
+        "typical": 2.1,
+        "max": 2.3
+      }
+    ],
+    "breakdowns": [
+      {
+        "resource": "cell",
+        "name": "Short stop (jam or sensor fault)",
+        "mtbf": 14400,
+        "mttr": 120
+      }
+    ],
+    "scrapRate": 0.03,
+    "details": [
+      "The cell holds one tray at a time, so all three phases use the same resource.",
+      "Shift for the analysis: 8 h with a 30 min break (7.5 h running). A good speaker earns 12 EUR, a scrapped one costs 9 EUR in parts, running costs 150 EUR an hour."
+    ]
+  },
+  "assumptions": [
+    {
+      "id": "A-parts",
+      "text": "No parts are added here. I gave the speaker two parts so it can be shown: a housing 0.16 m high with a black grille band low down, and a 0.02 m end cap. The arm carries the whole speaker.",
+      "refs": [
+        "/products/0/parts"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-supply",
+      "text": "No parts supply is needed, so there is no tray of parts or feeder at this station.",
+      "refs": [
+        "/products/0/containers"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-cycle-fit",
+      "text": "To fit 25 s with a 12 s test, the belt stops only 0.3 m before and after the work position (0.2 m/s), and the arm does not return home between the test and sorting. The tray is stopped by a blade and centred by two pads.",
+      "refs": [
+        "/layout/ports",
+        "/process/recipes/conveyorTravel",
+        "/equipment/2"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-test-time",
+      "text": "The sound test takes 12 s, plus 0.5 s to show the result. The lid closes at the start and opens when the result shows.",
+      "refs": [
+        "/process/steps/5",
+        "/process/steps/6"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-box",
+      "text": "The test box is 0.35 × 0.35 × 0.4 m on a 0.55 m stand with a hinged lid, a clear front window and two lamps (green and red) on the front top edge. The lid and lamps are my own design; the lamps are drawn 44 mm across so they are visible.",
+      "refs": [
+        "/equipment/3"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-layout",
+      "text": "The arm stands behind the belt at the centre, the test box on its left and the chute on its right. All three work points are about 0.9 m from the arm and no move passes within 0.5 m of its axis.",
+      "refs": [
+        "/equipment/4/position",
+        "/equipment/3/position",
+        "/equipment/5/position",
+        "/equipment/4/workspace"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-grip",
+      "text": "The gripper holds the speaker at the middle of the housing with a gap of 0.08 m and opens to 0.12 m; it carries it at 1.2 m height.",
+      "refs": [
+        "/equipment/4/tools/0",
+        "/products/0/parts/0/gripWidth",
+        "/products/0/parts/0/travelHeight"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-chute",
+      "text": "The red chute slopes about 31° and the speaker is laid on it on its side, then slides about 1 s into a 0.5 m bin. The chute and bin sizes are my own.",
+      "refs": [
+        "/equipment/5",
+        "/equipment/6"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-fail-demo",
+      "text": "In the 3D run the 2nd speaker fails and then every 33rd, so you can see the chute early; in the simulation 3 % fail at random.",
+      "refs": [
+        "/process/outcomes",
+        "/process/steps/6"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-transport",
+      "text": "The belt is a plain belt conveyor with a stop and a locate point. Trays come in from the left (second corner of the U) and good speakers leave on the output belt on the right.",
+      "refs": [
+        "/layout/ports",
+        "/equipment/1"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-controls",
+      "text": "The panel, stack light, overhead sign and the box's own lamps are included. The stack light turns red while a failed speaker is being sorted.",
+      "refs": [
+        "/states/panel",
+        "/states/sidebar",
+        "/states/stackLight"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-sign",
+      "text": "The sign is lowered to 2.95 m so the station stays under the 3.2 m height limit.",
+      "refs": [
+        "/equipment/7/options",
+        "/layout/maxHeight"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-kpis",
+      "text": "The numbers I use are 800 good speakers per shift, 97 % first-pass yield, about 32 rejects per shift, and how busy the arm and test box are. The scrap cost per reject is in the reject KPI's description.",
+      "refs": [
+        "/kpis"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-mustshow",
+      "text": "The reviewer checks the green or red lamp on each unit and the failed speaker going down the chute, with close views.",
+      "refs": [
+        "/acceptance/12",
+        "/acceptance/14"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-variation",
+      "text": "Step times vary up to 10 % longer than the 3D times. A short stop happens about every 4 h and takes about 2 min.",
+      "refs": [
+        "/simulation/phases",
+        "/simulation/breakdowns/0"
+      ],
+      "confirmed": true
+    }
+  ]
+}
