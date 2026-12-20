@@ -1,0 +1,359 @@
+{
+ "$comment": "Sample data for model.test.js: the bearing press build that was a Mock set before D52.",
+ "events": [
+  {
+   "t": 0,
+   "kind": "tool",
+   "tool": "Read",
+   "text": "Read station/kit/HANDBOOK.md",
+   "costUsd": null
+  },
+  {
+   "t": 0,
+   "kind": "tool",
+   "tool": "Read",
+   "text": "Read spec.json",
+   "costUsd": null
+  },
+  {
+   "t": 2,
+   "kind": "tool",
+   "tool": "Read",
+   "text": "Read station/kit/HANDBOOK.md",
+   "costUsd": null
+  },
+  {
+   "t": 3,
+   "kind": "tool",
+   "tool": "Bash",
+   "text": "Ran ls -la; ls ../../examples/pick-demo; cat ../../examples/pick-demo/manifest.js ../../exa…",
+   "costUsd": null
+  },
+  {
+   "t": 50,
+   "kind": "tool",
+   "tool": "Bash",
+   "text": "Ran grep -n \"stopX\\|locator\\|stop\\b\\|stop =\" Equipment.js | head -40; ls; cd /work; git sta…",
+   "costUsd": null
+  },
+  {
+   "t": 159,
+   "kind": "tool",
+   "tool": "Bash",
+   "text": "Ran sed -n 1,60p StepSequencer.js | head -80; grep -n \"export function createSixAxisArm\" -A…",
+   "costUsd": null
+  },
+  {
+   "t": 161,
+   "kind": "say",
+   "tool": null,
+   "text": "Now write the files.",
+   "costUsd": null
+  },
+  {
+   "t": 173,
+   "kind": "tool",
+   "tool": "Bash",
+   "text": "Ran cd /work/src/station/generated/bearing-press-station-sonnet cat > BearingPressDefinitio…",
+   "costUsd": null
+  },
+  {
+   "t": 208,
+   "kind": "tool",
+   "tool": "Bash",
+   "text": "Ran cd /work/src/station/generated/bearing-press-station-sonnet cat > BearingPressEquipment…",
+   "costUsd": null
+  },
+  {
+   "t": 214,
+   "kind": "tool",
+   "tool": "Bash",
+   "text": "Ran cd /work/src/station/generated/bearing-press-station-sonnet python3 - <<'EOF' p='Bearin…",
+   "costUsd": null
+  },
+  {
+   "t": 237,
+   "kind": "tool",
+   "tool": "Bash",
+   "text": "Ran cd /work/src/station/generated/bearing-press-station-sonnet cat > BearingPressCycle.js …",
+   "costUsd": null
+  },
+  {
+   "t": 371,
+   "kind": "say",
+   "tool": null,
+   "text": "Passed first time. Fix lint, then look at pictures.",
+   "costUsd": null
+  },
+  {
+   "t": 372,
+   "kind": "tool",
+   "tool": "Bash",
+   "text": "Ran sed -i \"s/import { queueToolMove, smoother,/import { smoother,/\" src/station/generated/…",
+   "costUsd": null
+  },
+  {
+   "t": 372,
+   "kind": "tool",
+   "tool": "Read",
+   "text": "Read verify-out/bearing-press-station-sonnet/t5-iso.png",
+   "costUsd": null
+  },
+  {
+   "t": 375,
+   "kind": "tool",
+   "tool": "Bash",
+   "text": "Ran (time npm run verify -- bearing-press-station-sonnet --review) 2>&1 | tail -25; ls veri…",
+   "costUsd": null
+  },
+  {
+   "t": 977,
+   "kind": "say",
+   "tool": null,
+   "text": "Meanwhile, write NOTES.",
+   "costUsd": null
+  },
+  {
+   "t": 988,
+   "kind": "tool",
+   "tool": "Bash",
+   "text": "Ran cd /work/src/station/generated/bearing-press-station-sonnet cat > NOTES.md <<'EOF' # Be…",
+   "costUsd": null
+  },
+  {
+   "t": 991,
+   "kind": "tool",
+   "tool": "Monitor",
+   "text": "Watching wait for review verify",
+   "costUsd": null
+  },
+  {
+   "t": 992,
+   "kind": "tool",
+   "tool": "Monitor",
+   "text": "Watching noop",
+   "costUsd": null
+  },
+  {
+   "t": 994,
+   "kind": "tool",
+   "tool": "Read",
+   "text": "Read verify-out/bearing-press-station-sonnet/t20-iso.png",
+   "costUsd": null
+  },
+  {
+   "t": 997,
+   "kind": "tool",
+   "tool": "Monitor",
+   "text": "Watching wait for review run end",
+   "costUsd": null
+  },
+  {
+   "t": 999,
+   "kind": "tool",
+   "tool": "ScheduleWakeup",
+   "text": "Waiting for a background task",
+   "costUsd": null
+  },
+  {
+   "t": 1003,
+   "kind": "tool",
+   "tool": "Bash",
+   "text": "Ran sleep 240; tail -5 /tmp/claude-1000/-work/d6e3e52f-e230-4566-956d-6a83a8baabb1/tasks/bw…",
+   "costUsd": null
+  },
+  {
+   "t": 1005,
+   "kind": "say",
+   "tool": null,
+   "text": "The review run is still going, and I'm waiting on the monitor I set instead of polling.",
+   "costUsd": null
+  },
+  {
+   "t": 1005,
+   "kind": "result",
+   "tool": null,
+   "text": "Finished its turn",
+   "costUsd": 0.9375908
+  },
+  {
+   "t": 1309,
+   "kind": "tool",
+   "tool": "Bash",
+   "text": "Ran cat /tmp/claude-1000/-work/d6e3e52f-e230-4566-956d-6a83a8baabb1/tasks/bwvw0v23h.output …",
+   "costUsd": null
+  },
+  {
+   "t": 1310,
+   "kind": "tool",
+   "tool": "Read",
+   "text": "Read verify-out/bearing-press-station-sonnet/review-AC-seated-t18_5-focus-ShaftAssembly.png",
+   "costUsd": null
+  },
+  {
+   "t": 1311,
+   "kind": "tool",
+   "tool": "Read",
+   "text": "Read verify-out/bearing-press-station-sonnet/review-AC-press-zone-t11-front.png",
+   "costUsd": null
+  },
+  {
+   "t": 1311,
+   "kind": "tool",
+   "tool": "Read",
+   "text": "Read verify-out/bearing-press-station-sonnet/review-AC-look-gripper-t4_2-focus-BearingGripper.png",
+   "costUsd": null
+  },
+  {
+   "t": 1316,
+   "kind": "tool",
+   "tool": "Bash",
+   "text": "Ran cat >> NOTES.md <<'EOF' ## Reviewer verdicts (from the `--review` pictures; final verif…",
+   "costUsd": null
+  },
+  {
+   "t": 1322,
+   "kind": "say",
+   "tool": null,
+   "text": "The Bearing Press station is built and passes every automatic check and all 10 `code` acceptance criteria. That is 47,430 triangles and 198 meshes, and eslint is clean. I checked the `--review` pictu…",
+   "costUsd": null
+  },
+  {
+   "t": 1322,
+   "kind": "result",
+   "tool": null,
+   "text": "Finished its turn",
+   "costUsd": 1.0237998
+  },
+  {
+   "t": 2260,
+   "kind": "say",
+   "tool": null,
+   "text": "The review verify finished earlier, so there's nothing more to wait for. Its output listed all the review screenshots, and I read three of them: the seated bearing at 18.5 s, the front view at 11 s, …",
+   "costUsd": null
+  },
+  {
+   "t": 2260,
+   "kind": "result",
+   "tool": null,
+   "text": "Finished its turn",
+   "costUsd": 1.0408654
+  }
+ ],
+ "report": {
+  "passed": true,
+  "time": 60,
+  "triangles": 47430,
+  "meshes": 198,
+  "problems": [],
+  "warnings": [],
+  "consoleErrors": 0,
+  "criteria": [
+   {
+    "id": "AC-unit-interval",
+    "text": "A pressed shaft leaves every 20.0 s ±10%.",
+    "checkedBy": "code",
+    "result": "pass",
+    "detail": "20.00 s, 20.00 s between units (target 20 s ±10%)"
+   },
+   {
+    "id": "AC-work-time",
+    "text": "Placing and pressing take 14.35 s per shaft ±10%.",
+    "checkedBy": "code",
+    "result": "pass",
+    "detail": "14.33 s, 14.33 s per unit in PLACING, PRESSING (target 14.35 s ±10%)"
+   },
+   {
+    "id": "AC-order",
+    "text": "The steps happen in order: bearing placed, press down, pressing, press up, pallet released.",
+    "checkedBy": "code",
+    "result": "pass",
+    "detail": "5 steps in order, in 2 unit(s)"
+   },
+   {
+    "id": "AC-placed",
+    "text": "The bearing is placed on every shaft.",
+    "checkedBy": "code",
+    "result": "pass",
+    "detail": "'placed' reached 1 in 2 unit(s)"
+   },
+   {
+    "id": "AC-pressed",
+    "text": "The bearing is pressed on every shaft.",
+    "checkedBy": "code",
+    "result": "pass",
+    "detail": "'pressed' reached 1 in 2 unit(s)"
+   },
+   {
+    "id": "AC-states",
+    "text": "The station shows each of its working states.",
+    "checkedBy": "code",
+    "result": "pass",
+    "detail": "all 4 shown"
+   },
+   {
+    "id": "AC-automatic",
+    "text": "The automatic checks pass: every object named, nothing below the floor or outside the footprint, robot within reach, no arm flips.",
+    "checkedBy": "code",
+    "result": "pass",
+    "detail": "no problems found"
+   },
+   {
+    "id": "AC-names",
+    "text": "Every machine, tool, product, pallet and part in this spec is an object of the same name in the scene.",
+    "checkedBy": "code",
+    "result": "pass",
+    "detail": "every equipment, tool, product, carrier, container and part id names an object"
+   },
+   {
+    "id": "AC-budget",
+    "text": "At most 60,000 triangles and 600 meshes at the busiest moment.",
+    "checkedBy": "code",
+    "result": "pass",
+    "detail": "47430 triangles, 198 meshes (limit 60000, 600)"
+   },
+   {
+    "id": "AC-placement",
+    "text": "The bearing ends within 5 mm of its assembled position.",
+    "checkedBy": "code",
+    "result": "pass",
+    "detail": "1 parts in 3 unit(s); worst Bearing, 0.0 mm off (limit 5.0 mm)"
+   },
+   {
+    "id": "AC-seated",
+    "text": "After pressing, the bearing sits fully seated on the shaft's collar, its top face 40 mm below the shaft's top end, level and not tilted.",
+    "checkedBy": "reviewer",
+    "result": "notChecked",
+    "detail": "for the visual reviewer"
+   },
+   {
+    "id": "AC-press-zone",
+    "text": "While the ram moves, the arm is parked at its home pose outside the press zone; the ram, sleeve and shaft do not pass through each other.",
+    "checkedBy": "reviewer",
+    "result": "notChecked",
+    "detail": "for the visual reviewer"
+   },
+   {
+    "id": "AC-look-press",
+    "text": "The press is a blue-grey frame with a head over the shaft, a vertical cylinder, a chrome ram with a pressing sleeve and a power unit with hoses that all end in fittings.",
+    "checkedBy": "reviewer",
+    "result": "notChecked",
+    "detail": "for the visual reviewer"
+   },
+   {
+    "id": "AC-look-gripper",
+    "text": "The arm holds the bearing by its rim in a parallel gripper, and the tray shows six bearings in a grid.",
+    "checkedBy": "reviewer",
+    "result": "notChecked",
+    "detail": "for the visual reviewer"
+   },
+   {
+    "id": "AC-look-materials",
+    "text": "The bearing is bright polished steel, the shaft darker machined steel, the pallet and fixture grey, and the press blue-grey.",
+    "checkedBy": "reviewer",
+    "result": "notChecked",
+    "detail": "for the visual reviewer"
+   }
+  ]
+ }
+}

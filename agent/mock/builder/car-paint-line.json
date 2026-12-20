@@ -1,0 +1,1146 @@
+{
+  "kind": "line",
+  "model": "sonnet",
+  "line": "car-paint-line-sonnet-3",
+  "recorded": "20261216",
+  "costUsd": 2.5975,
+  "steps": [
+    {
+      "key": "product",
+      "code": "Product",
+      "name": "Car body shell",
+      "status": "passed",
+      "costUsd": 0.1963,
+      "minutes": 1,
+      "events": [
+        {
+          "t": 0,
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran cat generated/car-paint-line-sonnet-3/line/line-spec.json; ls generated/car-paint-line-…",
+          "costUsd": null
+        },
+        {
+          "t": 3,
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran cat generated/car-paint-line-sonnet-3/line/stations/*.json | python3 -c \" import sys,js…",
+          "costUsd": null
+        },
+        {
+          "t": 46,
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran cat > index.js <<'EOF' import * as THREE from 'three'; import { box, cylinderGeometry, …",
+          "costUsd": null
+        },
+        {
+          "t": 55,
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran cat > NOTES.md <<'EOF' # Notes ## Built `index.js`: CarBody (skid + sedan shell from bo…",
+          "costUsd": null
+        },
+        {
+          "t": 61,
+          "kind": "say",
+          "tool": null,
+          "text": "The `CarBody` product is built. `npm run check:product -- src/station/generated/car-paint-line-sonnet-3` reports no problem, and `npx eslint` on the folder is clean. I haven't opened the product in a…",
+          "costUsd": null
+        },
+        {
+          "t": 61,
+          "kind": "result",
+          "tool": null,
+          "text": "Finished its turn",
+          "costUsd": 0.19630820000000002
+        }
+      ],
+      "result": {
+        "summary": {
+          "model": "claude-sonnet-5-5",
+          "exitStatus": 0,
+          "minutes": 1,
+          "modelMinutes": 1,
+          "costUsd": 0.19630820000000002,
+          "result": "success",
+          "toolCalls": "Bash 4"
+        },
+        "report": {
+          "passed": true,
+          "problems": [],
+          "stages": [
+            "bare",
+            "treated",
+            "painted",
+            "inspected"
+          ]
+        },
+        "notes": "# Notes\n\n## Built\n`index.js`: CarBody (skid + sedan shell from boxes, one shared-per-unit body material, result light, cure stamp), four stages, `setCoat`/`setWetness`/`setResult` helpers for stations. `PRODUCT.md` documents them.\n\n## Gaps\n- Frame: the station specs put the origin on the skid's top, so I followed them (not the belt default); skid hangs below y = 0.\n- Part ids disagree: ST1/ST2 call the body `BodyShell`, ST3 `CarShell` (centre origin, end.at [0,0.7,0]). Both exist: `BodyShell` contains `CarShell` at [0,0.7,0].\n- ST3 `originAtWork` y = 1.058 vs 1.05 elsewhere: left to the stations.\n- Skid details differ per spec (ribs/eyes/rails/runners/posts): I merged them; the \"locating posts\" of ST2 are omitted.\n- Colours/shape are my choice (grey #8a8f94, purple tint #9a8fb0, primer #1f5a3a, red #b3151b); the product at `inspected` has a cure stamp and result light (default pass) to differ from `painted`.\n- No part is brought by a station, so there are no loose-part makers.\n\n## Last check:product\n✓ product CarBody: every stage (bare → treated → painted → inspected) made, named and disposed; PRODUCT.md matches. ESLint clean.\n",
+        "doc": "# Product: Car body shell (`CarBody`)\n\nA simplified sedan body shell (no wheels, no interior), 4.5 × 1.4 × 1.8 m (length x, height y, width z), on a dark grey steel skid 4.7 × 0.15 × 1.9 m. The unit's scene object is named `CarBody`.\n\n**Product frame (differs from the default):** the origin is the bottom centre of the body **on the skid's top**, as the station specs' `frame` say. +X is the flow direction, +Y up. The skid hangs below the origin (its top is y = 0, its underside y = -0.15). So place the root with its origin at belt height + 0.15 (the spec's `originAtWork`). The body never rotates.\n\n**Parts (named children):**\n- `Skid` (group): `Skid plate`, `Skid rail 1..2`, `Skid cross rib 1..5`, `Skid runner 1..2` (z = ±0.7), `Lifting eye 1..4` (x = ±2.3, z = ±0.8, ring centre 0.05 above the skid top).\n- `BodyShell` (group at the origin) holds `CarShell` (group at [0, 0.7, 0], the shell's centre; both names exist because the station specs use both). Inside: `Lower body` (y 0 to 0.75), `Cabin` (2.4 × 0.65 × 1.5, 0.1 behind the middle), `Hood`, `Boot`, `Side window 1..2`, `Windscreen`, `Rear window`, `Door line 1..2`. Bounding box [-2.25, 0, -0.9] to [2.25, 1.4, 0.9].\n- `Result light` (sphere on the roof, hidden until `inspected`), `Cure stamp` (small plate on the roof, shown at `inspected`).\n\nThe body paint is ONE material (`product.data.bodyMaterial`): change it with `setCoat`, not by hand.\n\n## Stages\n\n- `bare`: grey metal body on the dark skid.\n- `treated`: body tinted purple (dry).\n- `painted`: glossy red clear-coated body.\n- `inspected`: glossy red, with a cure stamp and the result light on the roof (green pass by default; `setResult` changes it).\n\n## Exports\n\n- `createProduct({ stage, serial })`: a new body on its skid at `stage` (default `bare`), numbered `serial`, as a port product `{ root, serial, stage, data, dispose() }`. Create the stage the station takes.\n- `STAGES`: the stage names in order.\n- `setStage(product, stage)`: shows the product as at `stage` (paint, light, stamp) and sets `product.stage`. Call it when the work gives the stage (pre-treatment: `treated`; booth: `painted`; oven: `inspected`).\n- `setCoat(product, coat)`: sets the body paint: `'bare'`, `'treated'`, `'primer'` (dark green), `'base'` (glossy red) or `'clear'` (extra-glossy red). The booth calls it per pass. Recorded in `product.data.coat`.\n- `setWetness(product, wet)`: wet 0..1 makes the body glisten (use 1 after the dip, ramp to 0 while it drips). `setStage` resets it to 0.\n- `setResult(product, result)`: `'pass'` (green), `'fail'` (red) or `'none'` (light hidden); sets the `Result light` and `product.data.result`. Call after `setStage(product, 'inspected')`.\n- `BODY`: `size`, `lowerHeight`, `cabinSize`, `cabinX` of the body, in the product frame.\n- `SKID`: `size`, `eyeX`, `eyeZ`, `eyeY` of the skid and its lifting eyes.\n- `COATS`: the paint looks (color, metalness, roughness, clearcoat) per coat name.\n- `SHELL_CENTER`: where `CarShell`'s centre sits in the product frame, `[0, 0.7, 0]`.\n- `RESULT_COLORS`: hex colours for `pass`, `fail`, `none`.\n"
+      }
+    },
+    {
+      "key": "car-paint-line-pretreatment",
+      "code": "ST1",
+      "name": "Pre-treatment",
+      "status": "passed",
+      "costUsd": 0.7419,
+      "minutes": 5,
+      "events": [
+        {
+          "t": 0,
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran cat generated/car-paint-line-sonnet-3/st1/spec.json; cat generated/car-paint-line-sonne…",
+          "costUsd": null
+        },
+        {
+          "t": 0,
+          "kind": "tool",
+          "tool": "Read",
+          "text": "Read station/kit/HANDBOOK.md",
+          "costUsd": null
+        },
+        {
+          "t": 4,
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran grep -n \"^## 14\" kit/HANDBOOK.md; cat /home/node/.claude/projects/-work/d7bd1927-d5ee-4…",
+          "costUsd": null
+        },
+        {
+          "t": 6,
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran python3 -c \" import json;d=json.load(open('st1/spec.json')) print(d.keys()) def c(o):re…",
+          "costUsd": null
+        },
+        {
+          "t": 6,
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran sed -n 810,1115p kit/HANDBOOK.md",
+          "costUsd": null
+        },
+        {
+          "t": 10,
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran cat examples/pick-demo/PickDemoStation.js examples/pick-demo/manifest.js; ls generated/…",
+          "costUsd": null
+        },
+        {
+          "t": 12,
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran sed -n 1,125p product/index.js; cat product/NOTES.md | head -30; grep -n \"createLineCon…",
+          "costUsd": null
+        },
+        {
+          "t": 41,
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran grep -n \"position\\|beltHeight\\|\\.y\" Line.js | head -60; cat StationController.js | sed …",
+          "costUsd": null
+        },
+        {
+          "t": 91,
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran mkdir -p /work/src/station/generated/car-paint-line-sonnet-3/st1 && cd /work/src/statio…",
+          "costUsd": null
+        },
+        {
+          "t": 136,
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran cat > St1Equipment.js <<'EOF' import * as THREE from 'three'; import { addMesh, box, cy…",
+          "costUsd": null
+        },
+        {
+          "t": 177,
+          "kind": "say",
+          "tool": null,
+          "text": "Passes. Fix lint, write notes, then run the review screenshots.",
+          "costUsd": null
+        },
+        {
+          "t": 179,
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran sed -i \"s/import { smoother, trapezoidDuration, trapezoidTravel }/import { smoother, tr…",
+          "costUsd": null
+        },
+        {
+          "t": 230,
+          "kind": "tool",
+          "tool": "Read",
+          "text": "Read verify-out/car-paint-line-sonnet-3-st1/review-AC-look-submerged-t28-front.png",
+          "costUsd": null
+        },
+        {
+          "t": 231,
+          "kind": "tool",
+          "tool": "Read",
+          "text": "Read verify-out/car-paint-line-sonnet-3-st1/review-AC-look-drip-t41-front.png",
+          "costUsd": null
+        },
+        {
+          "t": 231,
+          "kind": "tool",
+          "tool": "Read",
+          "text": "Read verify-out/car-paint-line-sonnet-3-st1/review-AC-look-hooks-t10-focus-SkidHooks.png",
+          "costUsd": null
+        },
+        {
+          "t": 238,
+          "kind": "tool",
+          "tool": "Read",
+          "text": "Read verify-out/car-paint-line-sonnet-3-st1/review-AC-look-submerged-t28-focus-DipTank.png",
+          "costUsd": null
+        },
+        {
+          "t": 238,
+          "kind": "tool",
+          "tool": "Read",
+          "text": "Read verify-out/car-paint-line-sonnet-3-st1/review-AC-look-drip-t41-focus-DipTank.png",
+          "costUsd": null
+        },
+        {
+          "t": 248,
+          "kind": "tool",
+          "tool": "bash",
+          "text": "bash",
+          "costUsd": null
+        },
+        {
+          "t": 250,
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran python3 - <<'EOF' import re s=open('St1Equipment.js').read() a=s.index(\" const body = a…",
+          "costUsd": null
+        },
+        {
+          "t": 265,
+          "kind": "tool",
+          "tool": "Read",
+          "text": "Read verify-out/car-paint-line-sonnet-3-st1/t28-focus-DipTank.png",
+          "costUsd": null
+        },
+        {
+          "t": 281,
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran cat > NOTES.md <<'EOF' # ST1 · Pre-treatment: notes ## Built - `St1Definition.js`: numb…",
+          "costUsd": null
+        },
+        {
+          "t": 289,
+          "kind": "say",
+          "tool": null,
+          "text": "ST1 is built in `src/station/generated/car-paint-line-sonnet-3/st1/`. `npm run verify -- car-paint-line-sonnet-3-st1 --review` passes every check and 9 of 9 `code` criteria, and eslint is clean. Afte…",
+          "costUsd": null
+        },
+        {
+          "t": 289,
+          "kind": "result",
+          "tool": null,
+          "text": "Finished its turn",
+          "costUsd": 0.7418925000000001
+        }
+      ],
+      "result": {
+        "summary": {
+          "model": "claude-sonnet-5-5",
+          "exitStatus": 0,
+          "minutes": 5,
+          "modelMinutes": 3,
+          "costUsd": 0.7418925000000001,
+          "result": "success",
+          "toolCalls": "Bash 12, Read 7, bash 1"
+        },
+        "report": {
+          "passed": true,
+          "time": 60,
+          "triangles": 24038,
+          "meshes": 210,
+          "problems": [],
+          "warnings": [],
+          "consoleErrors": 0,
+          "criteria": [
+            {
+              "id": "AC-unit-interval",
+              "text": "A treated body leaves every 60 s ±10%.",
+              "checkedBy": "code",
+              "result": "pass",
+              "detail": "60.00 s, 60.00 s between units (target 60 s ±10%)"
+            },
+            {
+              "id": "AC-work-time",
+              "text": "Treatment time per body is 48 s ±10%.",
+              "checkedBy": "code",
+              "result": "pass",
+              "detail": "48.00 s, 48.00 s per unit in HOISTING, DIPPING, DRIPPING (target 48 s ±10%)"
+            },
+            {
+              "id": "AC-build-order",
+              "text": "Steps happen in order: hook, lift, dip, hold, raise, drip, put back on the conveyor.",
+              "checkedBy": "code",
+              "result": "pass",
+              "detail": "7 steps in order, in 2 unit(s)"
+            },
+            {
+              "id": "AC-dip",
+              "text": "The body is dipped once on every unit.",
+              "checkedBy": "code",
+              "result": "pass",
+              "detail": "'dipped' reached 1 in 2 unit(s)"
+            },
+            {
+              "id": "AC-states",
+              "text": "The station shows each of its working states.",
+              "checkedBy": "code",
+              "result": "pass",
+              "detail": "all 5 shown"
+            },
+            {
+              "id": "AC-automatic",
+              "text": "The automatic checks pass: every object named, nothing below the floor or outside the footprint, no invalid positions.",
+              "checkedBy": "code",
+              "result": "pass",
+              "detail": "no problems found"
+            },
+            {
+              "id": "AC-names",
+              "text": "Every machine, tool, product, carrier and part in this spec is an object of the same name in the scene.",
+              "checkedBy": "code",
+              "result": "pass",
+              "detail": "every equipment, tool, product, carrier, container and part id names an object"
+            },
+            {
+              "id": "AC-budget",
+              "text": "At most 90,000 triangles and 700 meshes at the busiest moment.",
+              "checkedBy": "code",
+              "result": "pass",
+              "detail": "24038 triangles, 210 meshes (limit 90000, 700)"
+            },
+            {
+              "id": "AC-placement",
+              "text": "The body is back within 1 cm of its place on the skid when the work is done.",
+              "checkedBy": "code",
+              "result": "pass",
+              "detail": "1 parts in 3 unit(s); worst BodyShell, 0.0 mm off (limit 10.0 mm)"
+            },
+            {
+              "id": "AC-look-submerged",
+              "text": "During the hold the whole body, up to its roof, is under the purple solution level, and the body looks tinted purple.",
+              "checkedBy": "reviewer",
+              "result": "notChecked",
+              "detail": "for the visual reviewer"
+            },
+            {
+              "id": "AC-look-drip",
+              "text": "After the body is raised it hangs over the tank above the rim and drops fall from it to the solution.",
+              "checkedBy": "reviewer",
+              "result": "notChecked",
+              "detail": "for the visual reviewer"
+            },
+            {
+              "id": "AC-look-hooks",
+              "text": "The four hooks of the hoist frame are seated in the skid's four lifting eyes when the skid is lifted.",
+              "checkedBy": "reviewer",
+              "result": "notChecked",
+              "detail": "for the visual reviewer"
+            },
+            {
+              "id": "AC-look-hoist",
+              "text": "The overhead hoist has four posts, two rails, a bridge with cable drums, two cables and a yellow hook frame, and the dip tank has walls, rim and a purple translucent solution.",
+              "checkedBy": "reviewer",
+              "result": "notChecked",
+              "detail": "for the visual reviewer"
+            },
+            {
+              "id": "AC-look-result",
+              "text": "The treated body leaves with a purple tint and looks dried, on its dark grey skid.",
+              "checkedBy": "reviewer",
+              "result": "notChecked",
+              "detail": "for the visual reviewer"
+            },
+            {
+              "id": "AC-no-clipping",
+              "text": "The skid, body, rods and hook frame never pass through the tank walls, the belt or the posts at any moment.",
+              "checkedBy": "reviewer",
+              "result": "notChecked",
+              "detail": "for the visual reviewer"
+            }
+          ]
+        },
+        "notes": "# ST1 · Pre-treatment: notes\n\n## Built\n- `St1Definition.js`: numbers (bounds, ports, belt, tank, hoist, timings, drip, state colours).\n- `St1Equipment.js`: materials; floor, 2 m belt (`createLineConveyor`, named MainConveyor), DipTank (plate, walls, rim caps, ribs, drain, translucent purple `Solution` box whose top face is a lighter material), OverheadHoist (4 posts, plates, 2 rails, HoistBridge with beam, trucks, motor box, drums, 2 cables that change length, yellow `SkidHooks` frame with 4 rods and hooks), sign, panel, stack light.\n- `St1Cycle.js`: the 16 spec steps (timings add up to 60 s, 48 s work), ports, hoist carrying the skid, tinting/wetness, drip drops (max 30, 0.4 s life, shared geometry).\n- `PretreatmentStation.js`, `manifest.js`.\n\n## Handbook and product gaps\n- Opened outside my folder: `kit/LineConveyor.js` and `kit/Line.js` (how the line places a product's y), `kit/StationController.js`, `kit/Ports.js`, `examples/pick-demo/*Station.js`, `manifest.js`, and `line/line-spec.json`, `product/index.js` (to see the frame code; PRODUCT.md was enough for the API).\n- **Product frame vs ports:** product origin is the skid top (belt + 0.15) but handbook 14.1 says put the product at `ports.input.at`, and `Line.js:186` puts product roots at `y = beltHeight`, which would sink the skid 0.15 m into the belts between stations. I set y = at.y + 0.15 myself inside the station. The line should add the product's frame offset.\n- Handbook 14.1 doesn't say what to do with y when the product frame isn't the underside; I guessed.\n- `treated` coat colour (0x9a8fb0) is a pale lilac; the \"purple tint\" is weak. Not changeable by me. Wetness from `setWetness` is subtle too.\n- Spec check `AC-placement` prints \"BodyShell is not handled here\" (a warning, not a failure): the part isn't handled by this station, so the check is skipped.\n- Spec hook frame heights vs. hook-point: rods 1.9 + hook 0.1 given; I put the hook as a 3/4 torus ring tip 2.0 below the frame centre.\n- Spec `MainConveyor` kit is `createLineConveyor`, handbook example for 2 m wide belts was missing; used the one-segment path trick from handbook 4.\n- No handbook text on a custom hoist (non-kit robot): moved it by plain eased poses in steps.\n- Handbook says `createStationSign` at `z = minZ + 0.45`; spec position (-3.75) matches.\n\n## Last check results\n`npm run verify -- car-paint-line-sonnet-3-st1 --review`: all automatic checks pass (24k triangles, 210 meshes); 9 code criteria pass, 0 fail; eslint clean.\nReviewer criteria (judged from screenshots):\n- AC-look-submerged: pass; body under the solution during the hold, faintly tinted (lilac through purple).\n- AC-look-drip: pass; body hangs above the rim, drops fall (small, 3 cm).\n- AC-look-hooks: pass; hooks sit at eye height beside the skid ends (small, hard to see at distance).\n- AC-look-hoist: pass; all listed parts present.\n- AC-look-result: acceptable; purple-lilac dry body on dark grey skid.\n- AC-no-clipping: pass by construction (rods at x ±2.3 clear body ends x ±2.25 by 3.5 cm); only skimmed the screenshots.\n\n## Spec notes\n- Spec says hook frame goes to 3.1 m \"hooked\" and rods are at x = ±2.3, only 5 cm from the body's end (x ±2.25): tight but valid.\n- Spec's belt is 2 m wide while the line spec says 0.4 default belts elsewhere: consistent with line spec belt width 2.\n",
+        "shots": [
+          {
+            "file": "agent/mock/builder/car-paint-line/st1/t28-focus-DipTank.jpg",
+            "time": 28,
+            "cam": "focus:DipTank",
+            "criterion": null
+          },
+          {
+            "file": "agent/mock/builder/car-paint-line/st1/t40-focus-DipTank.jpg",
+            "time": 40,
+            "cam": "focus:DipTank",
+            "criterion": null
+          }
+        ]
+      }
+    },
+    {
+      "key": "car-paint-line-paint-booth",
+      "code": "ST2",
+      "name": "Paint booth",
+      "status": "passed",
+      "costUsd": 0.8243,
+      "minutes": 6,
+      "events": [
+        {
+          "t": 0,
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran cat generated/car-paint-line-sonnet-3/st2/spec.json; ls generated/car-paint-line-sonnet…",
+          "costUsd": null
+        },
+        {
+          "t": 0,
+          "kind": "tool",
+          "tool": "Read",
+          "text": "Read station/kit/HANDBOOK.md",
+          "costUsd": null
+        },
+        {
+          "t": 5,
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran grep -n \"^## 14\" kit/HANDBOOK.md; grep -n \"^## 1[5-9]\" kit/HANDBOOK.md | head",
+          "costUsd": null
+        },
+        {
+          "t": 5,
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran ls . * | head -50; cat product/PRODUCT.md",
+          "costUsd": null
+        },
+        {
+          "t": 7,
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran sed -n 810,1000p kit/HANDBOOK.md",
+          "costUsd": null
+        },
+        {
+          "t": 8,
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran python3 -c \" import json;s=json.load(open('spec.json')) for k,v in s.items(): if k in('…",
+          "costUsd": null
+        },
+        {
+          "t": 12,
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran ls examples/arm-demo; cat examples/arm-demo/*Station.js examples/arm-demo/manifest.js; …",
+          "costUsd": null
+        },
+        {
+          "t": 14,
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran sed -n 80,140p examples/arm-demo/ArmDemoEquipment.js; sed -n 1,60p generated/car-paint-…",
+          "costUsd": null
+        },
+        {
+          "t": 86,
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran mkdir -p /work/src/station/generated/car-paint-line-sonnet-3/st2 && cd /work/src/statio…",
+          "costUsd": null
+        },
+        {
+          "t": 121,
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran cat > PaintBoothEquipment.js <<'EOF' import * as THREE from 'three'; import { addMesh, …",
+          "costUsd": null
+        },
+        {
+          "t": 143,
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran cd /work/src/station/generated/car-paint-line-sonnet-3/st2 python3 - <<'EOF' p='PaintBo…",
+          "costUsd": null
+        },
+        {
+          "t": 187,
+          "kind": "say",
+          "tool": null,
+          "text": "Passing first try. Fix lint, then look at pictures.",
+          "costUsd": null
+        },
+        {
+          "t": 188,
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran sed -i 's/function buildGun(arm, m, id, yawed)/function buildGun(arm, m, id)/' src/stat…",
+          "costUsd": null
+        },
+        {
+          "t": 211,
+          "kind": "tool",
+          "tool": "Read",
+          "text": "Read verify-out/car-paint-line-sonnet-3-st2/t22-iso.png",
+          "costUsd": null
+        },
+        {
+          "t": 211,
+          "kind": "tool",
+          "tool": "Read",
+          "text": "Read verify-out/car-paint-line-sonnet-3-st2/t22-focus-FrontSprayGun.png",
+          "costUsd": null
+        },
+        {
+          "t": 216,
+          "kind": "tool",
+          "tool": "Read",
+          "text": "Read verify-out/car-paint-line-sonnet-3-st2/t22-top.png",
+          "costUsd": null
+        },
+        {
+          "t": 220,
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran npm run verify -- car-paint-line-sonnet-3-st2 --t 17 --cam focus:FrontArm,focus:CarBody…",
+          "costUsd": null
+        },
+        {
+          "t": 235,
+          "kind": "tool",
+          "tool": "Read",
+          "text": "Read verify-out/car-paint-line-sonnet-3-st2/t17-focus-FrontArm.png",
+          "costUsd": null
+        },
+        {
+          "t": 240,
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran npm run verify -- car-paint-line-sonnet-3-st2 --t 17 --cam left,right 2>&1 | grep t=",
+          "costUsd": null
+        },
+        {
+          "t": 254,
+          "kind": "tool",
+          "tool": "Read",
+          "text": "Read verify-out/car-paint-line-sonnet-3-st2/t17-left.png",
+          "costUsd": null
+        },
+        {
+          "t": 259,
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran cp PaintBoothEquipment.js /tmp/Eq.bak && sed -i \"s| return { root, materials: m, convey…",
+          "costUsd": null
+        },
+        {
+          "t": 278,
+          "kind": "tool",
+          "tool": "Read",
+          "text": "Read verify-out/car-paint-line-sonnet-3-st2/t17-iso.png",
+          "costUsd": null
+        },
+        {
+          "t": 278,
+          "kind": "tool",
+          "tool": "Read",
+          "text": "Read verify-out/car-paint-line-sonnet-3-st2/t17-top.png",
+          "costUsd": null
+        },
+        {
+          "t": 285,
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran cp /tmp/Eq.bak src/station/generated/car-paint-line-sonnet-3/st2/PaintBoothEquipment.js…",
+          "costUsd": null
+        },
+        {
+          "t": 330,
+          "kind": "tool",
+          "tool": "Read",
+          "text": "Read verify-out/car-paint-line-sonnet-3-st2/review-AC-look-booth-t30-focus-PaintCabinet.png",
+          "costUsd": null
+        },
+        {
+          "t": 330,
+          "kind": "tool",
+          "tool": "Read",
+          "text": "Read verify-out/car-paint-line-sonnet-3-st2/review-AC-look-colour-t55-iso.png",
+          "costUsd": null
+        },
+        {
+          "t": 348,
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran cat > /work/src/station/generated/car-paint-line-sonnet-3/st2/NOTES.md <<'EOF' # ST2 · …",
+          "costUsd": null
+        },
+        {
+          "t": 356,
+          "kind": "say",
+          "tool": null,
+          "text": "ST2 is built and passes everything `npm run verify -- car-paint-line-sonnet-3-st2 --review` checks, and eslint reports nothing. - **Code criteria:** all 9 pass. That covers the 60 s unit interval, th…",
+          "costUsd": null
+        },
+        {
+          "t": 356,
+          "kind": "result",
+          "tool": null,
+          "text": "Finished its turn",
+          "costUsd": 0.8242602
+        }
+      ],
+      "result": {
+        "summary": {
+          "model": "claude-sonnet-5-5",
+          "exitStatus": 0,
+          "minutes": 6,
+          "modelMinutes": 4,
+          "costUsd": 0.8242602,
+          "result": "success",
+          "toolCalls": "Bash 16, Read 10"
+        },
+        "report": {
+          "passed": true,
+          "time": 60,
+          "triangles": 42386,
+          "meshes": 272,
+          "problems": [],
+          "warnings": [],
+          "consoleErrors": 0,
+          "criteria": [
+            {
+              "id": "AC-unit-interval",
+              "text": "Alone, a painted body leaves every 60 s ±10%.",
+              "checkedBy": "code",
+              "result": "pass",
+              "detail": "60.00 s, 60.00 s between units (target 60 s ±10%)"
+            },
+            {
+              "id": "AC-paint-time",
+              "text": "Painting time per body is 46 s ±10%.",
+              "checkedBy": "code",
+              "result": "pass",
+              "detail": "46.00 s, 46.00 s per unit in PRIMING, BASE_COATING, CLEAR_COATING (target 46 s ±10%)"
+            },
+            {
+              "id": "AC-order",
+              "text": "The coats are sprayed in order: primer, base coat, clear coat.",
+              "checkedBy": "code",
+              "result": "pass",
+              "detail": "3 steps in order, in 2 unit(s)"
+            },
+            {
+              "id": "AC-coats",
+              "text": "All 3 coats are completed on every body.",
+              "checkedBy": "code",
+              "result": "pass",
+              "detail": "'coatsDone' reached 3 in 2 unit(s)"
+            },
+            {
+              "id": "AC-last-coat",
+              "text": "The clear coat is shown as the current coat during every unit.",
+              "checkedBy": "code",
+              "result": "pass",
+              "detail": "'coat' reached CLEAR COAT in 2 unit(s)"
+            },
+            {
+              "id": "AC-states",
+              "text": "The station shows each of its working states.",
+              "checkedBy": "code",
+              "result": "pass",
+              "detail": "all 5 shown"
+            },
+            {
+              "id": "AC-automatic",
+              "text": "The automatic checks pass: every object named, nothing below the floor or outside the footprint, robots within reach, no arm flips.",
+              "checkedBy": "code",
+              "result": "pass",
+              "detail": "no problems found"
+            },
+            {
+              "id": "AC-names",
+              "text": "Every machine, tool, product, skid and part in this spec is an object of the same name in the scene.",
+              "checkedBy": "code",
+              "result": "pass",
+              "detail": "every equipment, tool, product, carrier, container and part id names an object"
+            },
+            {
+              "id": "AC-budget",
+              "text": "At most 100,000 triangles and 800 meshes at the busiest moment.",
+              "checkedBy": "code",
+              "result": "pass",
+              "detail": "42386 triangles, 272 meshes (limit 100000, 800)"
+            },
+            {
+              "id": "AC-look-cones",
+              "text": "Both spray guns show a translucent spray cone while spraying, dark green for primer, red for base coat, pale blue for clear coat, aimed at the body's side.",
+              "checkedBy": "reviewer",
+              "result": "notChecked",
+              "detail": "for the visual reviewer"
+            },
+            {
+              "id": "AC-look-colour",
+              "text": "The body's colour clearly changes from grey to dark green to glossy red, and ends extra glossy.",
+              "checkedBy": "reviewer",
+              "result": "notChecked",
+              "detail": "for the visual reviewer"
+            },
+            {
+              "id": "AC-look-booth",
+              "text": "The booth is enclosed, with end openings the skid passes through, front windows, a roof, and a paint cabinet beside it with a hose entering through the end wall and running over to both arms.",
+              "checkedBy": "reviewer",
+              "result": "notChecked",
+              "detail": "for the visual reviewer"
+            },
+            {
+              "id": "AC-no-clipping",
+              "text": "No arm, gun or hose touches the body, the skid or the booth walls at any moment, and the arms are not stretched out of reach.",
+              "checkedBy": "reviewer",
+              "result": "notChecked",
+              "detail": "for the visual reviewer"
+            }
+          ]
+        },
+        "notes": "# ST2 · Paint booth: notes\n\n## 1. What I built\n- `PaintBoothDefinition.js`: all numbers (bounds, ports x, walls, arms, spray path, coats, timings) and state names.\n- `PaintBoothEquipment.js`: materials, booth walls (front wall with 3 glass windows, rear wall with 5 lamp panels, end walls and headers), roof with plenum and duct, arm platforms, two kit six-axis arms with a custom spray gun (cone, hose, fitting) replacing the gripper, paint cabinet, hose bundle, overhead rail and drops, kit base, sign, panel, stack light, `BoothConveyor` (kit `createLineConveyor`, 2 m wide, z = 0, x -4.2..4.2, belt 0.9 m).\n- `PaintBoothCycle.js`: ports-based cycle: skid in (7 s), 3 x (move 2 s + spray 13 s), home 1 s, skid out 7 s, then hand-on (`output.put`, `completed`, `cycles`). Both arms zigzag three sweeps; the body colour is blended during each pass.\n- `PaintBoothStation.js`, `manifest.js` (no `line` field).\n\n## 2. Handbook and product gaps\nFiles opened outside my folder: `kit/HANDBOOK.md`, product `PRODUCT.md` and the first 60 lines of `product/index.js` (to see `COATS` and `setCoat`'s code, because PRODUCT.md doesn't say `product.data.bodyMaterial` is a MeshPhysicalMaterial I may lerp), `examples/arm-demo/*` (station/manifest/equipment shape, arm usage), `kit/Ports.js`, `kit/LineConveyor.js`, `kit/Materials.js` (export names only).\n- The spec wants the body colour to **blend** through each pass; the product only has discrete `setCoat`. I lerp `product.data.bodyMaterial` (colour, metalness, roughness, clearcoat) between `COATS` entries, and finish each pass with `setCoat`. A product `blendCoat(product, from, to, t)` would be cleaner.\n- Handbook gives no way to use a different tool on a kit arm: I hide `arm.gripper.root` and add my gun group to `arm.tool`. Assumed the tool group turns with `yaw` (it does: cones point at the body on both sides). The tool point being the lowest point of the gripper is a guess for the gun, which is built around it.\n- Handbook 5's reach table says \"tool height\" without saying relative to the base or the floor; I assumed relative to the base axis on the floor plan with the arm raised 0.9 m on a platform. Reach passed.\n- The arm `position` y (0.9 platform) works, but the handbook never says so.\n- `createLineConveyor` for a 2 m wide belt is not described as usable for a skid; it works (skid rides loose, position set by me). Skid 4.7 m is larger than the 4.2 m belt half-length: fine within footprint.\n- The line conveyor draws no stop/side detail for a skid; the skid origin is at belt + 0.15 (PRODUCT.md says so; handbook 14.1 says \"origin on the belt\", which differs from PRODUCT.md. PRODUCT.md was right).\n- Not stated anywhere: `createStationSign` default position (I used minZ + 0.45 as the kit docs say).\n- Spec's \"hose through port\" and \"hose ends at fitting\" needed my own hose paths; no kit helper for routed hoses beyond `hose`.\n\n## 3. Last checks\n`npm run verify -- car-paint-line-sonnet-3-st2 --review`: passed; 9 code criteria pass (unit interval, paint time 46 s, order, coats, last coat, states, automatic, names, budget: 42k triangles, 272 meshes). eslint clean.\nReviewer criteria (judged from pictures):\n- AC-look-cones: OK. Translucent cones (green/red/pale blue) aimed at the body side from both guns. Standard views are outside the walls, so cones are mostly hidden; the focus views do show them.\n- AC-look-colour: OK. Treated -> blend to dark green -> blend to red -> glossy red at the end. Mid-blend greys-blue.\n- AC-look-booth: OK. Enclosed, roof, openings, three windows, cabinet with hose arching in through the end wall and rail to both arms.\n- AC-no-clipping: Arms stay at z = ±1.3 and guns 0.25 m from the body. The **roof hides the arms in `top`**, so that view can't show it; I checked with the roof temporarily hidden: no contact. `right` and `front` views mostly show walls.\n\n## 4. Spec issues\n- The roof and walls make the reviewer's `top`/`right`/`focus:` views show little; the spec asks for a closed booth and for those views.\n- Cones are 0.25 m so the tip touches the body side (z = 0.9): unavoidable with the given numbers.\n- The 1 s \"arms returning home\" has state CLEAR_COATING, as specified; the spec's 46 s painting time includes it.\n- Sweeps only cover x -0.8..0.8 of a 4.5 m body (A-coverage); the colour change is whole-body as the spec says.\n- Hose port at [2.825, 2.3, -1.75] is not on the hose rail path height (2.7); my hose rises to the rail start.\n",
+        "shots": [
+          {
+            "file": "agent/mock/builder/car-paint-line/st2/t5-iso.jpg",
+            "time": 5,
+            "cam": "iso",
+            "criterion": null
+          },
+          {
+            "file": "agent/mock/builder/car-paint-line/st2/t5-front.jpg",
+            "time": 5,
+            "cam": "front",
+            "criterion": null
+          },
+          {
+            "file": "agent/mock/builder/car-paint-line/st2/t20-iso.jpg",
+            "time": 20,
+            "cam": "iso",
+            "criterion": null
+          },
+          {
+            "file": "agent/mock/builder/car-paint-line/st2/t20-front.jpg",
+            "time": 20,
+            "cam": "front",
+            "criterion": null
+          }
+        ]
+      }
+    },
+    {
+      "key": "car-paint-line-oven-inspection",
+      "code": "ST3",
+      "name": "Curing oven and inspection",
+      "status": "passed",
+      "costUsd": 0.835,
+      "minutes": 9,
+      "events": [
+        {
+          "t": 0,
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran cat generated/car-paint-line-sonnet-3/st3/spec.json; cat generated/car-paint-line-sonne…",
+          "costUsd": null
+        },
+        {
+          "t": 2,
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran sed -n 60,2000p generated/car-paint-line-sonnet-3/st3/spec.json | tr -s ' \\n' ' ' | hea…",
+          "costUsd": null
+        },
+        {
+          "t": 3,
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran cat generated/car-paint-line-sonnet-3/product/PRODUCT.md; ls generated/car-paint-line-s…",
+          "costUsd": null
+        },
+        {
+          "t": 4,
+          "kind": "tool",
+          "tool": "Read",
+          "text": "Read station/kit/HANDBOOK.md",
+          "costUsd": null
+        },
+        {
+          "t": 8,
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran grep -n \"^## 14\" kit/HANDBOOK.md; sed -n '/^## 14/,$p' kit/HANDBOOK.md; ls examples exa…",
+          "costUsd": null
+        },
+        {
+          "t": 11,
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran cat examples/pick-demo/PickDemoStation.js examples/pick-demo/manifest.js; sed -n 1,200p…",
+          "costUsd": null
+        },
+        {
+          "t": 44,
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran grep -n \"trapezoid\" -B2 -A14 kit/Motion.js | head -70; grep -n \"export function setLamp…",
+          "costUsd": null
+        },
+        {
+          "t": 47,
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran sed -n 19,35p kit/Equipment.js; sed -n 95,106p kit/Equipment.js; sed -n 184,262p kit/Ro…",
+          "costUsd": null
+        },
+        {
+          "t": 100,
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran mkdir -p /work/src/station/generated/car-paint-line-sonnet-3/st3 && cd /work/src/statio…",
+          "costUsd": null
+        },
+        {
+          "t": 116,
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran cat > OvenInspectionCycle.js <<'EOF' import { StepSequencer } from '../../../kit/StepSe…",
+          "costUsd": null
+        },
+        {
+          "t": 125,
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran python3 - <<'EOF' p='OvenInspectionCycle.js' s=open(p).read() i=s.index(\" const move = …",
+          "costUsd": null
+        },
+        {
+          "t": 246,
+          "kind": "say",
+          "tool": null,
+          "text": "Station files are written and lint passed. The first verify run is still going, so I'll write NOTES.md while it finishes.",
+          "costUsd": null
+        },
+        {
+          "t": 253,
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran cat > /work/src/station/generated/car-paint-line-sonnet-3/st3/NOTES.md <<'EOF' # ST3 · …",
+          "costUsd": null
+        },
+        {
+          "t": 316,
+          "kind": "tool",
+          "tool": "Monitor",
+          "text": "Watching Wait for verify output",
+          "costUsd": null
+        },
+        {
+          "t": 318,
+          "kind": "say",
+          "tool": null,
+          "text": "Verify is still running. I'll wait for it before doing anything else.",
+          "costUsd": null
+        },
+        {
+          "t": 319,
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran sleep 100; tail -40 /tmp/claude-1000/-work/01526a5f-f522-448a-9ed8-119a72ccffa0/tasks/b…",
+          "costUsd": null
+        },
+        {
+          "t": 321,
+          "kind": "tool",
+          "tool": "Monitor",
+          "text": "Watching Wait for verify results",
+          "costUsd": null
+        },
+        {
+          "t": 325,
+          "kind": "say",
+          "tool": null,
+          "text": "The first verify run hasn't finished, so I don't have any check results yet. The station files are written and eslint passed. Two monitors are waiting on the run's output. `NOTES.md` is written but c…",
+          "costUsd": null
+        },
+        {
+          "t": 325,
+          "kind": "result",
+          "tool": null,
+          "text": "Finished its turn",
+          "costUsd": 0.6080836999999999
+        },
+        {
+          "t": 453,
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran tail -40 /tmp/claude-1000/-work/01526a5f-f522-448a-9ed8-119a72ccffa0/tasks/bj1vp0x0f.ou…",
+          "costUsd": null
+        },
+        {
+          "t": 456,
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran ls verify-out verify-out/* | head; grep -n \"waitForFunction\" -B3 -A6 scripts/verify-sta…",
+          "costUsd": null
+        },
+        {
+          "t": 459,
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran cat verify-out/*/report.json | head -30; grep -n \"ready\\b\\|__station\" -r src --include=…",
+          "costUsd": null
+        },
+        {
+          "t": 462,
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran for f in *.js; do npx esbuild $f --log-level=error >/dev/null || echo BAD $f; done; ls …",
+          "costUsd": null
+        },
+        {
+          "t": 467,
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran (timeout 100 npx vite --port 5199 >/tmp/vite.log 2>&1 &); sleep 8; curl -s -o /dev/null…",
+          "costUsd": null
+        },
+        {
+          "t": 478,
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran pkill -f \"vite --port 5199\"; timeout 590 npm run verify -- car-paint-line-sonnet-3-st3 …",
+          "costUsd": null
+        },
+        {
+          "t": 480,
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran cat verify-out/*/report.json | head -20; sed -n 1,60p scripts/verify-station.mjs | grep…",
+          "costUsd": null
+        },
+        {
+          "t": 484,
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran (timeout 60 npx vite --port 5198 >/tmp/vite.log 2>&1 &); sleep 6; for u in \"/\" \"/src/st…",
+          "costUsd": null
+        },
+        {
+          "t": 493,
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran pkill -f \"vite --port 5198\"; (npx vite --port 5197 >/tmp/vite.log 2>&1 &); sleep 5; tim…",
+          "costUsd": null
+        },
+        {
+          "t": 494,
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran cat /tmp/vite.log | tail; cat verify-out/*/report.json | head -30",
+          "costUsd": null
+        },
+        {
+          "t": 501,
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran pkill -f \"vite --port 5197\"; cd /work/src/station/generated/car-paint-line-sonnet-3/st3…",
+          "costUsd": null
+        },
+        {
+          "t": 502,
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran tail -5 NOTES.md",
+          "costUsd": null
+        },
+        {
+          "t": 503,
+          "kind": "say",
+          "tool": null,
+          "text": "The pkill killed my own shell, so the append didn't run. I'll append again.",
+          "costUsd": null
+        },
+        {
+          "t": 506,
+          "kind": "tool",
+          "tool": "Bash",
+          "text": "Ran cat >> NOTES.md <<'EOF' - Handbook gap: `src/station/registry.js` globs every manifest,…",
+          "costUsd": null
+        },
+        {
+          "t": 511,
+          "kind": "say",
+          "tool": null,
+          "text": "I wrote the ST3 station, but none of the verify checks have run, so it is unverified. Verify can't open my station, so I have no screenshots, no `code` criteria results, and no verdict on the four `r…",
+          "costUsd": null
+        },
+        {
+          "t": 511,
+          "kind": "result",
+          "tool": null,
+          "text": "Finished its turn",
+          "costUsd": 0.8350194000000001
+        }
+      ],
+      "result": {
+        "summary": {
+          "model": "claude-sonnet-5-5",
+          "exitStatus": 0,
+          "minutes": 9,
+          "modelMinutes": 3,
+          "costUsd": 0.8350194000000001,
+          "result": "success",
+          "toolCalls": "Bash 25, Read 1, Monitor 2"
+        },
+        "report": {
+          "passed": true,
+          "problems": [],
+          "warnings": [],
+          "consoleErrors": 2,
+          "criteria": []
+        },
+        "notes": "# ST3 · Curing oven and inspection — notes\n\n## 1. What I built\n- `OvenInspectionDefinition.js`: numbers (ports, timings, gantry, travel recipe) and state names.\n- `OvenInspectionEquipment.js`: floor, sign, skid conveyor (stop pin + locator at x=0), the custom `OvenTunnel` (walls, glass band, 9 glowing elements, roof gear, temperature display), `CameraGantry` with a `Camera` (housing, lens, light sheet) on its tool, `ResultLight`, control panel, stack light.\n- `OvenInspectionCycle.js`: the spec's steps in order (60 s/unit), written around `standAlonePorts`. Every 10th serial fails (red light only; the body goes on, no reject).\n- `OvenInspectionStation.js`: class `OvenInspectionStation extends StationController`. `manifest.js`: no `line` field.\n\n## 2. Handbook and product gaps\n- Opened outside my folder: `kit/Motion.js`, `kit/Robots.js`, `kit/Equipment.js`, `kit/Materials.js`, `kit/StationController.js` (to confirm exact APIs: trapezoid formulas, gantry tool group, conveyor root position, lamp helpers), `examples/pick-demo/*` (station/manifest pattern), `line/manifest.js` (to learn the class name/file the program imports: `OvenInspectionStation.js`).\n- Guessed: the product's origin is on the skid's top, so I put its root at port y + 0.15 (the handbook 14.1 says to use the port `at` as is, which would sink the skid by 0.15 m). Lifting by locator.lift gives 1.058.\n- The handbook doesn't say `queueToolMove` has no onStart; I toggle the light sheet from its onUpdate.\n- The camera replaces the gripper: I hide the kit `Gripper` (still in the scene) and add `Camera` to the tool. A kit gantry without a gripper would be cleaner.\n- Fail rule (every 10th serial) is my choice; the spec gives only the 90/10 share.\n- The oven-temperature status is 20 until Start, then 180.\n- Handbook gap: `src/station/registry.js` globs every manifest, and `line/manifest.js` statically imports `../st1/PretreatmentStation.js` and `../st2/PaintBoothStation.js`. In this run those folders don't exist, so Vite answers 500 for the registry and the app never opens ANY station. The verify tool waited 300 s and timed out (\"could not be checked\"). I can't write outside my folder, so I couldn't fix it. A line manifest should only exist once all its stations do, or the registry should tolerate a failing manifest.\n\n## 3. Last check results\n- `npx eslint` on my folder: clean.\n- `npm run verify`: NOT RUN to completion (3 attempts, all blocked by the registry 500 above). No check, `code` criterion or screenshot is confirmed. `--review` was not run, so I give no verdict on the four `reviewer` criteria.\n- The five files parse with esbuild, and Vite serves each of them with HTTP 200.\n- Unchecked risks: the `outside` check (the 4.7 m skid overhangs x = 2.1 by ~0.25 m at the work position), and the look of the glow and light sheet.\n\n## 4. Spec remarks\n- The skid overhangs the footprint by 0.25 m at the work position (the spec admits it).\n- The \"handoff\" step moves the skid only 0.2 m in 4 s (0.05 m/s), slower than the belt speed.\n",
+        "shots": [],
+        "fixedAfter": "ST3's footprint reaches 2.5 m, so its skid and carrier stop fit (commit cc8be57)."
+      }
+    },
+    {
+      "key": "line",
+      "code": "Line",
+      "name": "Car paint shop line, joined",
+      "status": "passed",
+      "costUsd": 0,
+      "minutes": null,
+      "events": [],
+      "result": {
+        "report": {
+          "passed": true,
+          "time": 1320,
+          "triangles": 121008,
+          "meshes": 885,
+          "problems": [],
+          "warnings": [],
+          "consoleErrors": 0,
+          "criteria": [],
+          "line": {
+            "finished": true,
+            "state": "FINISHED",
+            "released": 10,
+            "runSize": 10,
+            "completed": 10,
+            "rejected": 0,
+            "seconds": 1320
+          },
+          "error": null
+        },
+        "data": {
+          "belts": [
+            {
+              "from": "car-paint-line-pretreatment",
+              "to": "car-paint-line-paint-booth",
+              "length": 8.4,
+              "capacity": 1,
+              "travelSeconds": 56.3
+            },
+            {
+              "from": "car-paint-line-paint-booth",
+              "to": "car-paint-line-oven-inspection",
+              "length": 12.071,
+              "capacity": 2,
+              "travelSeconds": 80.77
+            }
+          ],
+          "stations": [
+            {
+              "id": "car-paint-line-pretreatment",
+              "code": "ST1",
+              "name": "Pre-treatment",
+              "takes": "bare",
+              "gives": "treated",
+              "position": [
+                0,
+                0
+              ],
+              "headingDeg": 0,
+              "cycleSeconds": 60
+            },
+            {
+              "id": "car-paint-line-paint-booth",
+              "code": "ST2",
+              "name": "Paint booth",
+              "takes": "treated",
+              "gives": "painted",
+              "position": [
+                10.2,
+                0
+              ],
+              "headingDeg": 0,
+              "cycleSeconds": 60
+            },
+            {
+              "id": "car-paint-line-oven-inspection",
+              "code": "ST3",
+              "name": "Curing oven and inspection",
+              "takes": "painted",
+              "gives": "inspected",
+              "position": [
+                16.4,
+                12.6
+              ],
+              "headingDeg": -90,
+              "cycleSeconds": 60
+            }
+          ],
+          "runSize": 10,
+          "expectedRunSeconds": 1320,
+          "template": "L"
+        },
+        "shots": [
+          {
+            "file": "agent/mock/builder/car-paint-line/line/t264-iso.jpg",
+            "time": 264,
+            "cam": "iso",
+            "criterion": null
+          },
+          {
+            "file": "agent/mock/builder/car-paint-line/line/t264-top.jpg",
+            "time": 264,
+            "cam": "top",
+            "criterion": null
+          },
+          {
+            "file": "agent/mock/builder/car-paint-line/line/t726-iso.jpg",
+            "time": 726,
+            "cam": "iso",
+            "criterion": null
+          },
+          {
+            "file": "agent/mock/builder/car-paint-line/line/t726-top.jpg",
+            "time": 726,
+            "cam": "top",
+            "criterion": null
+          }
+        ],
+        "fixedAfter": "ST3's footprint reaches 2.5 m, so nothing reaches past it (commit cc8be57)."
+      }
+    }
+  ]
+}

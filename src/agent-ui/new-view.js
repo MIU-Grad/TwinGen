@@ -200,6 +200,8 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
       const station = options.find((o) => o.index === index) ?? options[0];
       if (!station) return;
       state.simWhatIf = { station: station.index, field: station.fields[0].key, value: '' };
+      // The form is on the What-ifs tab (sim-view.js): open it there.
+      state.simTab = 'lab';
       paint();
       const form = document.getElementById('ag-sim-whatif');
       form?.scrollIntoView({ behavior: 'smooth', block: 'center' });

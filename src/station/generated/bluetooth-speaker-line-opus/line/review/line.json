@@ -1,0 +1,169 @@
+{
+  "meta": {
+    "id": "bluetooth-speaker-line-opus",
+    "code": "Line",
+    "name": "Bluetooth speaker assembly line",
+    "revision": 1,
+    "summary": "Speaker housings in trays get a driver and battery, then an end cap with 4 screws, then a sound test that sorts good speakers from rejects."
+  },
+  "reviewNote": "**This is a whole production line, not one station:** 3 stations (ST1 → ST2 → ST3), each already reviewed on its own. Judge what happens between and across them: the layout, the belts and the hand-overs from belt to station and back, and contact.\n\n`spec.json` is the line spec: the product and its stages, the stations in order, the layout and the belt. Moments are seconds from the start of the line's run (the first product enters ST1 at 0 s); `Belt 1→2` joins ST1 to ST2. The panel read-out is the whole line's.",
+  "product": {
+    "id": "BluetoothSpeaker",
+    "name": "Bluetooth speaker",
+    "description": "A cylindrical portable speaker standing upright with its open end up in a small grey tray. It leaves with driver, battery, a screwed-on end cap and a test result.",
+    "size": [
+      0.08,
+      0.18,
+      0.08
+    ],
+    "carrier": {
+      "id": "SpeakerTray",
+      "name": "Grey plastic tray",
+      "size": [
+        0.14,
+        0.04,
+        0.14
+      ]
+    },
+    "stages": [
+      {
+        "stage": "open-housing",
+        "description": "Empty open housing, dark blue with a black grille, standing in its tray."
+      },
+      {
+        "stage": "loaded",
+        "description": "Driver and battery pack inside the housing, the battery behind the driver."
+      },
+      {
+        "stage": "capped",
+        "description": "End cap fitted and fixed with 4 screws."
+      },
+      {
+        "stage": "tested",
+        "description": "Sound test done: good speakers go on in their tray, failed ones go to the reject bin."
+      }
+    ],
+    "looks": [
+      "Housing: matte dark blue plastic with a black mesh front grille.",
+      "End cap: light grey with a small orange power button.",
+      "Driver: black with a silver centre; battery pack: dark grey with a white label.",
+      "Screws: silver.",
+      "Trays: grey plastic."
+    ]
+  },
+  "stations": [
+    {
+      "id": "bluetooth-speaker-line-st1",
+      "code": "ST1",
+      "name": "Driver & battery placing",
+      "does": "Puts a round driver and a rectangular battery pack into the open housing.",
+      "takes": "open-housing",
+      "gives": "loaded"
+    },
+    {
+      "id": "bluetooth-speaker-line-st2",
+      "code": "ST2",
+      "name": "Cap screwing",
+      "does": "Fits the end cap on the housing and drives 4 screws around its edge.",
+      "takes": "loaded",
+      "gives": "capped"
+    },
+    {
+      "id": "bluetooth-speaker-line-st3",
+      "code": "ST3",
+      "name": "Sound test & sorting",
+      "does": "Tests the speaker in a test box; good ones go on the output belt, failed ones down the reject chute.",
+      "takes": "capped",
+      "gives": "tested"
+    }
+  ],
+  "layout": {
+    "template": "U",
+    "turnAfter": 0,
+    "gap": 1,
+    "radius": 0.6,
+    "aisle": 1.2,
+    "floor": [
+      10,
+      8
+    ]
+  },
+  "belt": {
+    "height": 0.9,
+    "width": 0.22,
+    "speed": 0.2,
+    "pitch": 0.2
+  },
+  "runSize": 30,
+  "acceptance": [
+    {
+      "id": "LINE-layout",
+      "text": "The stations stand in line order (ST1 → ST2 → ST3) as a U line, each joined to the next by one belt; no station, belt or fence overlaps another, and nothing stands in the gaps between them.",
+      "checkedBy": "reviewer",
+      "times": [
+        702
+      ],
+      "views": [
+        "top"
+      ]
+    },
+    {
+      "id": "LINE-flow",
+      "text": "Products move through the line: several stations hold a product at once, and products ride on the belts between them, one behind the other, upright, at the stage the station before has given them (open-housing → loaded → capped → tested).",
+      "checkedBy": "reviewer",
+      "times": [
+        702
+      ],
+      "views": [
+        "iso"
+      ]
+    },
+    {
+      "id": "LINE-belt-1",
+      "text": "Belt 1→2 (ST1 → ST2): the product rides on the belt's surface in its seat, neither sunk into the belt nor above it; it leaves ST1's output and enters ST2's input at the same height, with no step, gap or jump, and doesn't pass through a fence, guide or the station's frame.",
+      "checkedBy": "reviewer",
+      "times": [
+        45.6,
+        70.2
+      ],
+      "views": [
+        "focus:Belt 1→2"
+      ]
+    },
+    {
+      "id": "LINE-belt-2",
+      "text": "Belt 2→3 (ST2 → ST3): the product rides on the belt's surface in its seat, neither sunk into the belt nor above it; it leaves ST2's output and enters ST3's input at the same height, with no step, gap or jump, and doesn't pass through a fence, guide or the station's frame.",
+      "checkedBy": "reviewer",
+      "times": [
+        110.9,
+        123.5
+      ],
+      "views": [
+        "focus:Belt 2→3"
+      ]
+    },
+    {
+      "id": "LINE-contact",
+      "text": "Nothing passes through anything and nothing floats, anywhere in the line: products sit on belts and in fixtures; a part goes into another only where a hole or seat is drawn (an axle through its hole, not through solid material); no part of one station reaches into the next station or into a belt.",
+      "checkedBy": "reviewer",
+      "times": [
+        70.2,
+        702
+      ],
+      "views": [
+        "front"
+      ]
+    },
+    {
+      "id": "LINE-rejects",
+      "text": "A product a station rejects ends in its Red reject chute and stays there: it is not left on a belt, and doesn't vanish or hang in the air on the way.",
+      "checkedBy": "reviewer",
+      "times": [
+        702
+      ],
+      "views": [
+        "focus:RejectChute"
+      ]
+    }
+  ]
+}

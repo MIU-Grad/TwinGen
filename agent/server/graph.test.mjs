@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import bearingClarifier from '../mock/clarifier/bearing-press.json';
+import pizzaClarifier from '../mock/clarifier/pizza-topping.json';
 import { defaultCrew } from './crew.mjs';
 import { GATES, GateError, NODE_OF, Orchestrator } from './graph.mjs';
 import { BusyError, Pipeline } from './pipeline.mjs';
@@ -137,7 +137,7 @@ describe('the orchestrator graph', () => {
 });
 
 describe('the orchestrator on the real pipeline, on Mock', () => {
-  it('takes the bearing press from its first message to the build gate', async () => {
+  it('takes the pizza topping station from its first message to the build gate', async () => {
     const dir = tempDir();
     const store = new Store({ dir });
     const crew = defaultCrew();
@@ -149,8 +149,8 @@ describe('the orchestrator on the real pipeline, on Mock', () => {
       'spec/approve': (build) => pipeline.specApprove(build),
     };
     const orchestrator = new Orchestrator({ store, actions, dir });
-    const build = store.add(newBuild('Bearing press'));
-    for (const entry of bearingClarifier.log) {
+    const build = store.add(newBuild('Pizza topping station'));
+    for (const entry of pizzaClarifier.log) {
       await orchestrator.act(build, 'clarifier/send', { text: entry.user });
       await orchestrator.settled(build);
     }

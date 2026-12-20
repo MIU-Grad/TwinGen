@@ -9,7 +9,7 @@ import { stationBrief } from '../clarifier/brief.mjs';
 import { Conversation } from '../clarifier/conversation.mjs';
 import { existingStations } from '../spec-writer/prompt.mjs';
 import st2Loop from '../mock/review/st2-loop.json';
-import bearingClarifier from '../mock/clarifier/bearing-press.json';
+import pizzaClarifier from '../mock/clarifier/pizza-topping.json';
 import { applyPreset, defaultCrew, MODEL_ROLES, PRESETS, presetOf, ROLES, validateCrew } from './crew.mjs';
 import { MockSpecWriter, mockAnalystCall, mockClarifierEngine, mockLineCalls, mockSets, mockSimCalls } from './mock.mjs';
 import { MAX_WHAT_IFS, Simulation, applySettings, checkSettings, playable, settleSimulation, simulationRefusal, simulationView, whatIfOptions, whatIfSet } from './simulation.mjs';
@@ -46,16 +46,17 @@ describe('the crew (D17)', () => {
   });
 
   it('keeps a mock choice that names a saved run', () => {
-    const { crew, problems } = validateCrew({ roles: { clarifier: { runsOn: 'mock', mock: 'bearing-press' } } }, { mockSets: mockSets() });
+    const { crew, problems } = validateCrew({ roles: { clarifier: { runsOn: 'mock', mock: 'pizza-topping' } } }, { mockSets: mockSets() });
     expect(problems).toEqual([]);
-    expect(crew.roles.clarifier).toMatchObject({ runsOn: 'mock', mock: 'bearing-press' });
+    expect(crew.roles.clarifier).toMatchObject({ runsOn: 'mock', mock: 'pizza-topping' });
   });
 
   it("gives each of the Clarifier's saved runs its opening description, for the Brief step on Mock", () => {
     const sets = mockSets().clarifier;
-    expect(sets.map((set) => set.id)).toEqual(['bearing-press', 'toy-car-line']);
+    expect(sets.map((set) => set.id)).toEqual(['pizza-topping', 'car-paint-line', 'toy-car-line']);
     expect(sets.find((set) => set.id === 'toy-car-line').opening).toMatch(/^I want a small line for wooden toy cars, with three stations/);
-    expect(sets.find((set) => set.id === 'bearing-press').opening).toMatch(/bearing press/);
+    expect(sets.find((set) => set.id === 'pizza-topping').opening).toMatch(/pizza topping station/);
+    expect(sets.find((set) => set.id === 'car-paint-line').opening).toMatch(/paint/i);
   });
 
   it('turns custom as soon as a row differs from every preset, and back with a preset', () => {
@@ -144,22 +145,22 @@ describe('the transcript reader', () => {
 
 describe('mock mode (D18)', () => {
   it('replays a saved conversation through the real clarifier checks', async () => {
-    const conversation = new Conversation({ engine: mockClarifierEngine({ setId: 'bearing-press', delayMs: 0 }) });
-    for (const entry of bearingClarifier.log) await conversation.send(entry.user);
+    const conversation = new Conversation({ engine: mockClarifierEngine({ setId: 'pizza-topping', delayMs: 0 }) });
+    for (const entry of pizzaClarifier.log) await conversation.send(entry.user);
     expect(conversation.done).toBe(true);
-    expect(conversation.brief.station).toBe('Bearing press station');
-    // Recorded before D40 as one station; stored as a line of one (make-mock-set.mjs, brief.mjs).
-    expect(conversation.brief.stations).toEqual([{ id: 'st1', code: 'ST1', name: 'Bearing press station' }]);
+    expect(conversation.brief.station).toBe('Pizza topping station');
+    // A station of its own is a line of one (D40); the team wrote this conversation (D52).
+    expect(conversation.brief.stations).toEqual([{ id: 'st1', code: 'PZ1', name: 'Pizza topping station' }]);
     expect(conversation.log.every((entry) => entry.costUsd === 0)).toBe(true);
   });
 
   it('replays the saved spec through the real spec checks, and declines a change it has no recording of', async () => {
-    const conversation = new Conversation({ engine: mockClarifierEngine({ setId: 'bearing-press', delayMs: 0 }) });
-    for (const entry of bearingClarifier.log) await conversation.send(entry.user);
-    const writer = new MockSpecWriter({ setId: 'bearing-press', delayMs: 0, brief: stationBrief(conversation.brief, 'st1'), stations: existingStations() });
+    const conversation = new Conversation({ engine: mockClarifierEngine({ setId: 'pizza-topping', delayMs: 0 }) });
+    for (const entry of pizzaClarifier.log) await conversation.send(entry.user);
+    const writer = new MockSpecWriter({ setId: 'pizza-topping', delayMs: 0, brief: stationBrief(conversation.brief, 'st1'), stations: existingStations() });
     const written = await writer.write();
     expect(written.problems).toEqual([]);
-    expect(writer.spec.meta.name).toBe('Bearing Press Station');
+    expect(writer.spec.meta.name).toBe('PZ1 Topping');
     // The recording asked for no change: a change on Mock is declined.
     expect((await writer.propose('Make it faster')).kind).toBe('noChange');
     expect((await writer.propose('another')).message).toMatch(/no more recorded changes/);
@@ -222,7 +223,7 @@ describe('the brief the spec writer gets', () => {
 
   it('writes a line on Mock from the saved line run, through the real checks (step 1.4)', async () => {
     const brief = toyCarClarifier.log.at(-1).turn.brief;
-    const mock = mockLineCalls({ delayMs: 0 });
+    const mock = mockLineCalls({ setId: 'toy-car-line', delayMs: 0 });
     expect(mock.setId).toBe('toy-car-line');
     const writer = new LineSpecWriter({ call: mock.call, callLine: mock.callLine, brief, stations: [] });
     await writer.write();
@@ -271,7 +272,7 @@ describe('a line build', () => {
   it('replays on Mock the saved live toy-car build: each step its own transcript and real result, the real line', async () => {
     const build = newBuild('Wooden toy car line');
     build.spec = approvedLine();
-    build.build = LineBuild.start(build, { runsOn: 'mock', model: 'sonnet', effort: null, mock: null });
+    build.build = LineBuild.start(build, { runsOn: 'mock', model: 'sonnet', effort: null, mock: 'toy-car-line' });
     const seen = [];
     const ledger = [];
     const pipeline = {
@@ -315,10 +316,26 @@ describe('a line build', () => {
     expect(build.build.steps.at(-1).result).toMatchObject({ replayOf: 'toy-car-line', report: { passed: true, line: { completed: 18, rejected: 2, runSize: 20 } } });
   });
 
+  it('replays the car paint line (D52): ST3 and the line check, fixed after the run, pass on the real line', async () => {
+    const saved = (await import('../mock/spec-writer/car-paint-line.json')).default;
+    const build = newBuild('Car paint shop line');
+    build.spec = {
+      kind: 'line',
+      current: { ...saved.line, meta: { ...saved.line.meta, status: 'approved' } },
+      stations: saved.stations.map((station) => ({ id: station.id, code: station.code, current: { ...station.spec, meta: { ...station.spec.meta, status: 'approved' } } })),
+    };
+    build.build = LineBuild.start(build, { runsOn: 'mock', model: 'sonnet', effort: null, mock: 'car-paint-line' });
+    expect(build.build.station).toBe('car-paint-line-sonnet-3');
+    await new LineBuild({ progress() {}, publish() {}, pushEvent() {}, ledger() {} }, build, { pace: 0 }).replay();
+    expect(build.build.steps.map((step) => step.status)).toEqual(['passed', 'passed', 'passed', 'passed', 'passed']);
+    expect(build.build.steps[3].result.fixedAfter).toMatch(/cc8be57/);
+    expect(build.build.status).toBe('passed');
+  }, 120_000);
+
   it('stops where the user stopped it, and marks the rest', async () => {
     const build = newBuild('Wooden toy car line');
     build.spec = approvedLine();
-    build.build = LineBuild.start(build, { runsOn: 'mock', model: 'sonnet', effort: null, mock: null });
+    build.build = LineBuild.start(build, { runsOn: 'mock', model: 'sonnet', effort: null, mock: 'toy-car-line' });
     const pipeline = {
       progress: () => {},
       publish: () => {},
@@ -370,7 +387,7 @@ describe('a line build', () => {
     it('is skipped, saying why, when no simulation crew is chosen or the line didn\'t pass', async () => {
       const build = newBuild('Wooden toy car line');
       build.spec = approvedLine();
-      build.build = LineBuild.start(build, { runsOn: 'mock', model: 'sonnet', effort: null, mock: null });
+      build.build = LineBuild.start(build, { runsOn: 'mock', model: 'sonnet', effort: null, mock: 'toy-car-line' });
       expect(build.build.sim).toMatchObject({ status: 'waiting', on: false });
       await new LineBuild(simPipeline(os.tmpdir()), build, { pace: 0 }).replay();
       expect(build.build.sim).toMatchObject({ status: 'skipped', why: expect.stringMatching(/No Sim modeller/) });
@@ -386,7 +403,7 @@ describe('a line build', () => {
         try {
           const build = newBuild('Wooden toy car line');
           build.spec = approvedLine();
-          build.build = LineBuild.start(build, { runsOn: 'mock', model: 'sonnet', effort: null, mock: null }, { simModeller: onMock('toy-car-one-fix'), simFixer: onMock('toy-car-one-fix') });
+          build.build = LineBuild.start(build, { runsOn: 'mock', model: 'sonnet', effort: null, mock: 'toy-car-line' }, { simModeller: onMock('toy-car-one-fix'), simFixer: onMock('toy-car-one-fix') });
           const seen = [];
           const ledger = [];
           await new LineBuild(simPipeline(folder, seen, ledger), build, { pace: 0 }).replay();
@@ -816,6 +833,15 @@ describe('the Simulation step (simulation crew, batches 6 and 7)', () => {
         expect(existsSync(path.join(folder, 'logs/r0-what-if-1-seed2.log.json'))).toBe(true);
         await expect(sim.log({ scenario: 'second-st3' })).rejects.toThrow(/can't show/);
         await expect(sim.log({ scenario: 'nothing' })).rejects.toThrow(/No scenario/);
+
+        // Any other question goes to the plain rules (D52): a plan, the real run, a report the check reads whole.
+        sim.analystRestart();
+        await sim.analystMessage('What if repairs at ST2 took half as long?');
+        expect(build.simulation.analyst).toMatchObject({ status: 'planned', mock: 'toy-car-second-st3', answeredBy: 'rules', problems: [] });
+        await sim.analystRun();
+        expect(build.simulation.analyst).toMatchObject({ status: 'reported', unknown: [], rounds: 1 });
+        expect(build.simulation.analyst.report.answer).toMatch(/quicker repairs at ST2/);
+        sim.analystRestart();
 
         // New settings: the numbers are stale (a new rev); the Mock's report then finds numbers it can't.
         sim.saveSettings({ economics: { currency: 'EUR', marginPerUnit: 8, scrapCostPerUnit: 2, downtimeCostPerHour: 200 } });

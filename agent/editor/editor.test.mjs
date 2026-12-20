@@ -10,6 +10,7 @@ import { runSceneCheck } from './check-run.mjs';
 import { claudeEnv, findClaude } from './claude-command.mjs';
 import { buildContext, productNames, readLine, readTarget, readTargets } from './context.mjs';
 import { PartEditing, readEditLog } from './editor.mjs';
+import { mockEditEngine } from './mock.mjs';
 import { firstMessage } from './prompt.mjs';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -282,6 +283,59 @@ describe('the saved edits (Mock)', () => {
       expect(applyReply(ORIGINAL, line, target, buildContext(ORIGINAL, line, target), saved.reply).problems, saved.request).toEqual([]);
     });
   });
+});
+
+describe('the part editor on Mock, by plain rules (D52)', () => {
+  const ask = async (body, request) => {
+    const targets = readTargets(body, line).map((target) => ({ ...target, also: [] }));
+    const context = buildContext(ORIGINAL, line, targets.length === 1 ? targets[0] : targets);
+    const { output } = await mockEditEngine({ delayMs: 0 }).send('', { line: LINE, target: targets[0], targets, request, context, read: line });
+    return { output, applied: output.kind === 'change' ? applyReply(ORIGINAL, line, targets.length === 1 ? targets[0] : targets, context, output) : null };
+  };
+
+  it('turns a colour, a finish or a size into an edit of the station that passes the file checks', async () => {
+    const red = await ask({ station: 'st1', path: [{ name: 'StationSign', index: 0 }], name: 'Sign panel' }, 'make it red instead of green');
+    expect(red.output).toMatchObject({ kind: 'change', message: 'The sign panel is now red.' });
+    expect(red.applied.problems).toEqual([]);
+    expect(Object.keys(red.applied.files)).toEqual(['st1/DrillAxleHolesStation.js']);
+    const bigger = await ask(choose('AxleTray'), 'make it 20 % bigger and shiny');
+    expect(bigger.applied.problems).toEqual([]);
+    expect(bigger.applied.files['st2/AxleInsertStation.js']).toContain("import * as THREE from 'three';");
+    expect(bigger.applied.lines.join()).toContain('Size');
+    const both = await ask({ parts: BELTS.slice(0, 2) }, 'paint them black');
+    expect(both.output.message).toBe('The 2 chosen parts are now black.');
+    expect(Object.keys(both.applied.files).sort()).toEqual(['st1/DrillAxleHolesStation.js', 'st2/AxleInsertStation.js']);
+    const belts = await ask(BETWEEN, 'paint the belts dark blue');
+    expect(belts.applied.problems).toEqual([]);
+    expect(Object.keys(belts.applied.specs)).toContain('line/manifest.js');
+  });
+
+  it('replays a recorded edit when it is asked for, and says what it can do otherwise', async () => {
+    expect((await ask(choose('AxleTable'), 'make it 15 cm taller')).output.message).toMatch(/0\.95 m high/);
+    const refused = await ask(choose('AxleTable'), 'make it faster');
+    expect(refused.output).toMatchObject({ kind: 'refuse' });
+    expect(refused.output.message).toMatch(/never what it does.*"make it 15 cm taller"/s);
+    expect((await ask({ product: true, path: [{ name: 'ToyCar', index: 0 }] }, 'paint it red')).output.message).toMatch(/not the product/);
+  });
+
+  it('passes the scene check: only the chosen part changed', async () => {
+    const drafts = path.join(REPO, 'src/station/drafts');
+    mkdirSync(drafts, { recursive: true });
+    const folder = path.join(drafts, `test-mock-${process.pid}`);
+    cpSync(ORIGINAL, folder, { recursive: true });
+    try {
+      const { applied } = await ask(choose('AxleTray'), 'paint it orange');
+      Object.entries(applied.files).forEach(([file, text]) => writeFileSync(path.join(folder, file), text));
+      const checked = await runSceneCheck({
+        before: ORIGINAL, after: folder, target: { station: 'st2', path: [{ name: 'AxleTray', index: 0 }], machine: 'AxleTray' },
+        stations: line.stations.map(({ folder: own, code, spec }) => ({ folder: own, code, machines: spec.equipment.map((item) => item.id) })),
+        products: productNames(line),
+      });
+      expect(checked.problems).toEqual([]);
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
+  }, 60_000);
 });
 
 describe('Claude Code on this computer', () => {

@@ -4,12 +4,15 @@ Saved runs that the Station Builder page (agent.html) replays when a role is on 
 no Docker. The real checks still run on what is replayed (the clarifier's turn checks, the spec
 writer's five layers), so a mock run exercises everything but the model.
 
-Two scenarios, each one real run replayed by every role that has a part in it:
+Three scenarios (D52), each replayed by every role that has a part in it:
 
 | Scenario | Clarifier | Spec writer | Builder | Visual reviewer and Fixer |
 | --- | --- | --- | --- | --- |
-| `bearing-press` (one station) | Sonnet, with two injection attempts | the spec built end to end | Sonnet, 38 min, all 10 code criteria; replayed in 40 s with its real report, screenshots and notes | no review of the bearing press was recorded: they replay `st2-loop` (Opus reviewing, Sonnet fixing ST2, accepted after 2 fix rounds) |
-| `toy-car-line` (a line of 3 stations, live run of 2026-12-15) | Haiku, 5 turns | Sonnet: the line spec and 3 station specs, replayed through the real `LineSpecWriter` and its checks | Sonnet: the product, ST1, ST2, ST3, each its own transcript, report, notes and screenshots, then the line check (20 cars, 18 done, 2 rejected by ST3) and its 4 screenshots; the twin opens `src/station/generated/toy-car-line-sonnet/` | no part: a line isn't reviewed yet |
+| `pizza-topping` (one station) | **team-made**: a two-turn conversation (`team/pizza-clarifier.json`) that leads to the pizza spec; the real checklist checks every turn | **team-made**: the approved spec of `src/station/generated/pizza-topping-opus/`, through the real checks | the real Opus run that built it (11 min), with its report, notes and six screenshots; the twin opens `pizza-topping-opus` | they replay `st2-loop` (Opus reviewing, Sonnet fixing ST2, accepted after 2 fix rounds) |
+| `car-paint-line` (a line of 3 stations, live run of 2026-12-16) | Sonnet, 4 turns | Sonnet: the line spec and 3 station specs, through the real `LineSpecWriter` | Sonnet: the product, ST1, ST2, ST3 and the line check. **ST3 and the line check failed in the recording** and were fixed by hand afterwards (commit `cc8be57`, ST3's footprint): they replay as passed and say so (`fixedAfter`). The twin opens `src/station/generated/car-paint-line-sonnet-3/` | no part: a line is reviewed inside its build |
+| `toy-car-line` (a line of 3 stations, live run of 2026-12-15) | Haiku, 5 turns | Sonnet: the line spec and 3 station specs, replayed through the real `LineSpecWriter` and its checks | Sonnet: the product, ST1, ST2, ST3, each its own transcript, report, notes and screenshots, then the line check (20 cars, 18 done, 2 rejected by ST3) and its 4 screenshots; the twin opens `src/station/generated/toy-car-line-sonnet/` | no part |
+
+The bearing press was dropped on 2026-12-20 (D52).
 
 `manifest.json` lists them with their source runs. Choose the scenario on Meet the crew and keep
 the Clarifier's suggested messages: the documents and the build are then the saved run's own. (The
@@ -39,7 +42,14 @@ number check (rightly) finds its numbers missing and the page flags them.
 
 The page and the record say which set was replayed. `make-mock-set.mjs` doesn't touch `sim/`.
 
+**Any other question, on any line (D52):** the Mock Analyst plans and reports by plain rules (`agent/sim/mock-analyst.mjs`): an investment, the bottleneck, breakdowns, the target, or one change at one station. Its report is written only from the results, so the number check passes. The saved set above still answers its own question.
+
+**The part editor** has one saved set (`part-editor/toy-car-line.json`, three recorded edits), replayed when its own request is asked on its part. Any other request about looks, on any line, is written by plain rules (`agent/editor/mock.mjs`, `looks.mjs`): a colour, darker or lighter, shiny or matte, a size, hiding a part, the colour or width of the belts between stations. The real checks run on it.
+
 ## Remaking it
+
+`node --import ./agent/spec-writer/register-json.mjs agent/mock/make-mock-set.mjs --sets` remakes the pizza and car paint sets (D52) and keeps the toy car line as it is; it needs `agent/builds/77234184` and `agent/pilot/runs/pizza-topping-opus-20261215-1601` on this machine.
+
 
 ```bash
 node --import ./agent/spec-writer/register-json.mjs agent/mock/make-mock-set.mjs

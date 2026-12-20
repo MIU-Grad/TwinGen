@@ -50,10 +50,68 @@ export function collectStations(modules) {
     full,
     stations: members.map((entry) => ({ id: entry.id, tag: entry.line.tag, short: entry.line.short })),
   }));
+  productionLines.push(...generatedLines(byId, new Set(manifests.filter((entry) => entry.line).map((entry) => entry.id))));
   const placed = productionLines.flatMap((line) => [line.full, ...line.stations.map((station) => station.id)]);
   const loose = manifests.filter((entry) => !placed.includes(entry.id)).sort((a, b) => a.id.localeCompare(b.id));
   const scenes = [...placed.map((id) => byId.get(id).manifest), ...loose];
-  return { scenes, lines: productionLines, problems };
+  return { scenes, lines: productionLines, ...looseFolders(byId, loose), problems };
+}
+
+/**
+ * Where the scenes that belong to no line go in the menu: `folders` (examples, and each `group` a
+ * manifest names, with their scene ids) and `singles` (every other one, a station on its own).
+ */
+function looseFolders(byId, loose) {
+  const natural = (a, b) => a.localeCompare(b, undefined, { numeric: true });
+  const folders = new Map();
+  const singles = [];
+  loose.forEach((entry) => {
+    const name = entry.group ?? (byId.get(entry.id).path.startsWith('./examples/') ? 'Handbook examples' : null);
+    if (!name) {
+      singles.push(entry.id);
+      return;
+    }
+    if (!folders.has(name)) folders.set(name, { id: name === 'Handbook examples' ? 'examples' : `group:${name}`, name, scenes: [] });
+    folders.get(name).scenes.push(entry);
+  });
+  const sorted = [...folders.values()].sort((a, b) => (a.id === 'examples' ? -1 : b.id === 'examples' ? 1 : natural(a.name, b.name)));
+  return {
+    folders: sorted.map(({ id, name, scenes }) => ({ id, name, scenes: scenes.sort((a, b) => natural(a.name, b.name)).map((entry) => entry.id) })),
+    singles: singles.sort((a, b) => natural(byId.get(a).manifest.name, byId.get(b).manifest.name)),
+  };
+}
+
+/**
+ * Lines the line builder wrote (src/station/generated/<line>/): their manifests carry no `line`
+ * field, so the folder says where each belongs. <line>/line/manifest.js is the full line and every
+ * other <line>/<folder>/manifest.js one of its stations, in folder order (st1, st2, … st10). A
+ * station's tag and short name come from its name, "ST2 · Cap screwing (<id>)". Listed after the
+ * hand-written lines, by name; `generated: true` tells them apart.
+ */
+function generatedLines(byId, taken) {
+  const folders = new Map();
+  byId.forEach(({ path, manifest }) => {
+    const match = path.match(/^\.\/generated\/([^/]+)\/([^/]+)\/manifest\.js$/);
+    if (!match || taken.has(manifest.id)) return;
+    const [, slug, folder] = match;
+    if (!folders.has(slug)) folders.set(slug, { full: null, members: [] });
+    if (folder === 'line') folders.get(slug).full = manifest;
+    else folders.get(slug).members.push({ folder, manifest });
+  });
+  const natural = (a, b) => a.localeCompare(b, undefined, { numeric: true });
+  return [...folders.entries()]
+    .filter(([, { full }]) => full)
+    .map(([slug, { full, members }]) => ({
+      id: slug,
+      name: full.name,
+      full: full.id,
+      generated: true,
+      stations: members.sort((a, b) => natural(a.folder, b.folder)).map(({ folder, manifest }) => {
+        const [, tag, short] = manifest.name.match(/^(\S+) · (.+?)(?: \([^)]*\))?$/) ?? [];
+        return { id: manifest.id, tag: tag ?? folder.toUpperCase(), short: short ?? manifest.name };
+      }),
+    }))
+    .sort((a, b) => natural(a.name, b.name));
 }
 
 // drafts/ holds versions of a line being edited (agent/editor/versions.mjs): not scenes of their own.
@@ -70,6 +128,12 @@ export const BUILT_IN_SCENES = found.scenes;
  * `short` the station's name inside its line's section.
  */
 export const PRODUCTION_LINES = found.lines;
+
+/** The menu's folders for scenes that belong to no line: [{ id, name, scenes: [ids] }]. */
+export const SCENE_FOLDERS = found.folders;
+
+/** Scenes that belong to no line and no folder, by name: each one a station on its own. */
+export const SINGLE_SCENES = found.singles;
 
 export const getBuiltInScene = (id) => BUILT_IN_SCENES.find((entry) => entry.id === id) || null;
 

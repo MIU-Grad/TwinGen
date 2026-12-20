@@ -14,7 +14,13 @@
  *                  the line's full-line scene  { id, name, order, full: true }   (order sorts lines)
  *                  one station of the line     { id, tag, short, order }        (tag e.g. 'ST2',
  *                                               short = its name inside the line's section)
- *                With no line the scene is listed under "Other built-in scenes".
+ *                With no line the scene is listed under "Single stations" (or its `group`), except in a
+ *                generated line (src/station/generated/<line>/), which is grouped by its folders:
+ *                <line>/line/ is the full line, every other folder one of its stations (registry.js).
+ *   group        Optional. A folder for a scene that belongs to no line, e.g. 'ST2 pilot runs': the
+ *                menu lists scenes of the same group in one folder under "Examples & tests".
+ *                Without it, examples (src/station/examples/) go in "Handbook examples" and every
+ *                other scene with no line is listed under "Single stations".
  *   robot        Optional true: the app loads the shared ABB robot and passes it to show(robot).
  *   debug        Optional true: the card offers the debug toggle (runtime.setDebug).
  *   fields       The status read-out, in order: [label, (status) => text] pairs. A field that
@@ -80,6 +86,7 @@ export function manifestProblems(manifest) {
   }
   if (!isOptionalFlag(manifest.robot)) problems.push('robot must be true, false or left out');
   if (!isOptionalFlag(manifest.debug)) problems.push('debug must be true, false or left out');
+  if (manifest.group !== undefined && !isText(manifest.group)) problems.push('group must be a non-empty string or left out');
   const { line } = manifest;
   if (line !== undefined) {
     if (!line || typeof line !== 'object') problems.push('line must be an object');

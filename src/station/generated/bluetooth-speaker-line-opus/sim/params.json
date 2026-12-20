@@ -1,0 +1,268 @@
+{
+  "format": "twinsim-params",
+  "formatVersion": 1,
+  "line": "bluetooth-speaker-line-opus",
+  "name": "Bluetooth speaker assembly line",
+  "runSize": 30,
+  "horizon": 15600,
+  "options": {
+    "variability": true,
+    "breakdowns": true,
+    "scrap": true
+  },
+  "operations": {
+    "shift": {
+      "lengthHours": 8,
+      "breaks": [
+        {
+          "name": "Break",
+          "afterHours": 4,
+          "minutes": 30
+        }
+      ]
+    },
+    "shiftsPerWeek": 10,
+    "start": "empty",
+    "warmupHours": 1,
+    "target": {
+      "perShift": 765,
+      "assumed": true
+    },
+    "assumed": true
+  },
+  "economics": {
+    "currency": "EUR",
+    "marginPerUnit": 5,
+    "scrapCostPerUnit": 2,
+    "downtimeCostPerHour": 200,
+    "investments": [
+      {
+        "id": "second-st2",
+        "name": "Second ST2 Cap screwing machine",
+        "price": 20000,
+        "set": {
+          "/stations/1/resources/cell/capacity": 2
+        }
+      }
+    ],
+    "assumed": true
+  },
+  "product": {
+    "id": "BluetoothSpeaker",
+    "stages": [
+      "open-housing",
+      "loaded",
+      "capped",
+      "tested"
+    ]
+  },
+  "belt": {
+    "speed": 0.2,
+    "pitch": 0.2,
+    "width": 0.22,
+    "height": 0.9
+  },
+  "stations": [
+    {
+      "id": "bluetooth-speaker-line-st1",
+      "code": "ST1",
+      "name": "Driver & battery placing",
+      "label": "ST1 Driver & battery placing",
+      "takes": "open-housing",
+      "gives": "loaded",
+      "resources": {
+        "cell": {
+          "capacity": 1,
+          "equipment": [
+            "StationBelt",
+            "TrayStop",
+            "PlacingRobot"
+          ]
+        }
+      },
+      "phases": {
+        "intake": {
+          "resource": "cell",
+          "distribution": "triangular",
+          "min": 4,
+          "typical": 4,
+          "max": 4.4
+        },
+        "work": {
+          "resource": "cell",
+          "distribution": "triangular",
+          "min": 14.35,
+          "typical": 14.35,
+          "max": 15.79
+        },
+        "output": {
+          "resource": "cell",
+          "distribution": "triangular",
+          "min": 3.65,
+          "typical": 3.65,
+          "max": 4.02
+        }
+      },
+      "breakdowns": [
+        {
+          "resource": "cell",
+          "name": "Missed pick or empty tray swap",
+          "mtbf": 14400,
+          "mttr": 120
+        }
+      ],
+      "scrapRate": 0,
+      "stateToPhase": {
+        "INFEED": "intake",
+        "CHECKING": "work",
+        "PLACING": "work",
+        "OUTPUT": "output"
+      }
+    },
+    {
+      "id": "bluetooth-speaker-line-st2",
+      "code": "ST2",
+      "name": "Cap screwing",
+      "label": "ST2 Cap screwing",
+      "takes": "loaded",
+      "gives": "capped",
+      "resources": {
+        "cell": {
+          "capacity": 1,
+          "equipment": [
+            "TrayConveyor",
+            "TrayLocator",
+            "CapGantry",
+            "ScrewFeeder"
+          ]
+        }
+      },
+      "phases": {
+        "intake": {
+          "resource": "cell",
+          "distribution": "triangular",
+          "min": 4.3,
+          "typical": 4.3,
+          "max": 4.73
+        },
+        "work": {
+          "resource": "cell",
+          "distribution": "triangular",
+          "min": 21.9,
+          "typical": 21.9,
+          "max": 24.09
+        },
+        "output": {
+          "resource": "cell",
+          "distribution": "triangular",
+          "min": 3.8,
+          "typical": 3.8,
+          "max": 4.18
+        }
+      },
+      "breakdowns": [
+        {
+          "resource": "cell",
+          "name": "Screw feeder jam",
+          "mtbf": 5400,
+          "mttr": 240
+        }
+      ],
+      "scrapRate": 0,
+      "stateToPhase": {
+        "INFEED": "intake",
+        "CHECKING": "work",
+        "CAP_PLACING": "work",
+        "SCREWING": "work",
+        "OUTPUT": "output"
+      }
+    },
+    {
+      "id": "bluetooth-speaker-line-st3",
+      "code": "ST3",
+      "name": "Sound test & sorting",
+      "label": "ST3 Sound test & sorting",
+      "takes": "capped",
+      "gives": "tested",
+      "resources": {
+        "cell": {
+          "capacity": 1,
+          "equipment": [
+            "MainBelt",
+            "TestArm",
+            "TestBox"
+          ]
+        }
+      },
+      "phases": {
+        "intake": {
+          "resource": "cell",
+          "distribution": "triangular",
+          "min": 2.5,
+          "typical": 2.5,
+          "max": 2.75
+        },
+        "work": {
+          "resource": "cell",
+          "distribution": "triangular",
+          "min": 20.4,
+          "typical": 20.4,
+          "max": 22.4
+        },
+        "output": {
+          "resource": "cell",
+          "distribution": "triangular",
+          "min": 2.1,
+          "typical": 2.1,
+          "max": 2.3
+        }
+      },
+      "breakdowns": [
+        {
+          "resource": "cell",
+          "name": "Short stop (jam or sensor fault)",
+          "mtbf": 14400,
+          "mttr": 120
+        }
+      ],
+      "scrapRate": 0.03,
+      "stateToPhase": {
+        "INFEED": "intake",
+        "LOADING": "work",
+        "TESTING": "work",
+        "SORTING": "work",
+        "OUTPUT": "output"
+      }
+    }
+  ],
+  "belts": [
+    {
+      "id": "belt-1",
+      "from": "bluetooth-speaker-line-st1",
+      "to": "bluetooth-speaker-line-st2",
+      "length": 9.385,
+      "capacity": 46,
+      "travelSeconds": 46.925,
+      "spacingSeconds": 1,
+      "waiting": "Waiting for ST1 Driver & battery placing"
+    },
+    {
+      "id": "belt-2",
+      "from": "bluetooth-speaker-line-st2",
+      "to": "bluetooth-speaker-line-st3",
+      "length": 4.6,
+      "capacity": 23,
+      "travelSeconds": 23,
+      "spacingSeconds": 1,
+      "waiting": "Waiting for ST2 Cap screwing"
+    }
+  ],
+  "sources": {
+    "lineJson": "src/station/generated/bluetooth-speaker-line-opus/line/line.json",
+    "stationSpecs": [
+      "src/station/generated/bluetooth-speaker-line-opus/line/stations/st1.json",
+      "src/station/generated/bluetooth-speaker-line-opus/line/stations/st2.json",
+      "src/station/generated/bluetooth-speaker-line-opus/line/stations/st3.json"
+    ]
+  }
+}

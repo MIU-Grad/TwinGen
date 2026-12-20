@@ -13,7 +13,7 @@ const payload = (crew = defaultCrew()) => ({ roles: ROLES, runsOn: RUNS_ON, effo
 
 /** A clarifier as the server's view gives it, from a saved conversation, `turns` replies in. */
 function clarifierAt(turns) {
-  const saved = json('agent/mock/clarifier/bearing-press.json');
+  const saved = json('src/agent-ui/test-data/bearing-press-clarifier.json');
   const log = saved.log.slice(0, turns).map((entry) => ({ user: entry.user, turn: entry.turn }));
   return { log, brief: log.at(-1)?.turn.brief ?? null, done: log.at(-1)?.turn.kind === 'done', questionsAsked: 2, topicTitles: { product: 'The product', space: 'Floor space' } };
 }
@@ -139,19 +139,19 @@ describe('where the work has got', () => {
 });
 
 describe('the spec', () => {
-  const spec = json('agent/mock/spec-writer/bearing-press.json').spec;
+  const spec = json('agent/mock/spec-writer/pizza-topping.json').spec;
 
   it('gives the headline figures', () => {
     const n = specNumbers(spec);
-    expect(n.perHour).toBe(180);
-    expect(n.cycle).toBe(20);
+    expect(n.perHour).toBe(360);
+    expect(n.cycle).toBe(10);
     expect(n.equipment).toBe(spec.equipment.filter((e) => e.kind !== 'floor').length);
-    expect(n.footprint).toBe('4.7 × 3.6');
+    expect(n.footprint).toBe('4.7 × 3.1');
   });
 
   it('finds the time per unit however the spec names it', () => {
-    const bearing = json('agent/mock/spec-writer/bearing-press.json').spec;
-    expect(specNumbers(bearing)).toMatchObject({ perHour: 180, cycle: 20 });
+    const pizza = json('agent/mock/spec-writer/pizza-topping.json').spec;
+    expect(specNumbers(pizza)).toMatchObject({ perHour: 360, cycle: 10 });
     expect(specNumbers({ acceptance: [{ check: { kind: 'unitInterval', target: 15 } }] })).toMatchObject({ perHour: 240, cycle: 15 });
   });
 
@@ -179,7 +179,7 @@ describe('the spec', () => {
 });
 
 describe('the build and the review', () => {
-  const saved = json('agent/mock/builder/bearing-press.json');
+  const saved = json('src/agent-ui/test-data/bearing-press-build.json');
 
   it('lights the builder’s steps from its events', () => {
     expect(buildProgress([]).at).toBe(0);
@@ -317,10 +317,10 @@ describe('Mock for the whole crew', () => {
 
   it('offers one scenario per saved conversation, saying which roles replay another one', () => {
     const scenarios = mockScenarios(full());
-    expect(scenarios.map((x) => x.id)).toEqual(['bearing-press', 'toy-car-line']);
-    const bearing = scenarios.find((x) => x.id === 'bearing-press');
-    expect(bearing.own).toEqual(['clarifier', 'specWriter', 'builder']);
-    expect(bearing.other.map((o) => o.role)).toEqual(['fixer', 'reviewer']);
+    expect(scenarios.map((x) => x.id)).toEqual(['pizza-topping', 'car-paint-line', 'toy-car-line']);
+    const pizza = scenarios.find((x) => x.id === 'pizza-topping');
+    expect(pizza.own).toEqual(['clarifier', 'specWriter', 'builder']);
+    expect(pizza.other.map((o) => o.role)).toEqual(['fixer', 'reviewer']);
     // The saved line (step 1.4): one live run for every role it has; the review of a line isn't
     // offered yet, so the Visual reviewer and Fixer have no part (not another station's review).
     const line = scenarios.find((x) => x.id === 'toy-car-line');
@@ -330,15 +330,15 @@ describe('Mock for the whole crew', () => {
     expect(mockAllCrew(full(), 'toy-car-line').roles.builder.mock).toBe('toy-car-line');
     expect(mockAllCrew(full(), 'toy-car-line').roles.simModeller.mock).toBe('toy-car-reference');
     // A station has no simulation: the simulation crew sits it out.
-    expect(bearing.none.map((o) => o.role)).toEqual(['simModeller', 'simFixer', 'analyst']);
+    expect(pizza.none.map((o) => o.role)).toEqual(['simModeller', 'simFixer', 'analyst']);
     expect(mockAllCrew(full(), 'toy-car-line').roles.analyst.mock).toBe('toy-car-second-st3');
   });
 
   it('puts every role on Mock on the same station in one step, and back live with a preset', () => {
-    const crew = mockAllCrew(full(), 'bearing-press');
+    const crew = mockAllCrew(full(), 'pizza-topping');
     expect(Object.values(crew.roles).every((r) => r.runsOn === 'mock')).toBe(true);
-    expect([crew.roles.clarifier.mock, crew.roles.specWriter.mock, crew.roles.builder.mock]).toEqual(['bearing-press', 'bearing-press', 'bearing-press']);
-    expect(mockMode(full(crew))).toMatchObject({ mode: 'mock', scenario: 'bearing-press' });
+    expect([crew.roles.clarifier.mock, crew.roles.specWriter.mock, crew.roles.builder.mock]).toEqual(['pizza-topping', 'pizza-topping', 'pizza-topping']);
+    expect(mockMode(full(crew))).toMatchObject({ mode: 'mock', scenario: 'pizza-topping' });
     expect(mockProblems(full(crew))).toEqual([]);
     const back = presetCrew(full(crew), 'quality');
     expect(mockMode(full(back)).mode).toBe('live');
@@ -346,7 +346,7 @@ describe('Mock for the whole crew', () => {
   });
 
   it('flags a Spec writer replaying another station than the Clarifier (the spec checks fail)', () => {
-    const crew = withRole(mockAllCrew(full(), 'bearing-press'), 'specWriter', { mock: 'toy-car-line' });
+    const crew = withRole(mockAllCrew(full(), 'pizza-topping'), 'specWriter', { mock: 'toy-car-line' });
     const problems = mockProblems(full(crew));
     expect(problems).toHaveLength(1);
     expect(problems[0].roles).toEqual(['specWriter']);
@@ -354,7 +354,7 @@ describe('Mock for the whole crew', () => {
   });
 
   it('flags a role changed back to live by hand, and a mocked spec under a live Clarifier', () => {
-    const crew = withRole(mockAllCrew(full(), 'bearing-press'), 'clarifier', { runsOn: 'subscription' });
+    const crew = withRole(mockAllCrew(full(), 'pizza-topping'), 'clarifier', { runsOn: 'subscription' });
     expect(mockMode(full(crew)).mode).toBe('mixed');
     const problems = mockProblems(full(crew));
     expect(problems.map((p) => p.roles)).toEqual([['specWriter'], ['clarifier']]);

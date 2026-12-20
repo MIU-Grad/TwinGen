@@ -86,16 +86,20 @@ const LINE_SOURCES = {
 // Saved runs of other kinds that are no longer kept (removed from the manifest and agent/mock/).
 const DROPPED = { clarifier: ['labelling'], specWriter: ['labelling'], builder: ['line-demo'] };
 
-/** The line set into agent/mock/, and into the manifest beside what is there. */
-async function makeLineSet() {
-  const manifest = json(path.join(HERE, 'manifest.json'));
-  const record = json(at(LINE_SOURCES.build.dir, 'build.json'));
-  const { id, name } = LINE_SOURCES.build;
-  const keep = (list) => list.filter((entry) => entry.kind !== 'line');
+/**
+ * A line set into agent/mock/, and into the manifest beside what is there (a set of the same id
+ * is replaced). `source.fixed`: steps that failed in the recording and were fixed by hand in the
+ * repository afterwards, { stepKey: 'what was fixed' }: they replay as passed, saying so.
+ */
+async function makeLineSet(source = LINE_SOURCES.build, { manifest = json(path.join(HERE, 'manifest.json')), save = true } = {}) {
+  const record = json(at(source.dir, 'build.json'));
+  const { id, name } = source;
+  const recorded = (record.build?.startedAt ?? '').slice(0, 10).replace(/-/g, '') || '20261215';
+  const keep = (list) => list.filter((entry) => entry.id !== id);
 
   // The clarifier: the conversation as it happened, turn by turn.
   const log = record.clarifier.log.map((entry) => ({ user: entry.user, turn: upgradeTurn(entry.turn), costUsd: round(entry.costUsd), ms: entry.ms }));
-  write(path.join(HERE, `clarifier/${id}.json`), { model: record.clarifier.model, recorded: '20261215', station: record.clarifier.state.brief.station, log });
+  write(path.join(HERE, `clarifier/${id}.json`), { model: record.clarifier.model, recorded, station: record.clarifier.state.brief.station, log });
   manifest.clarifier = [...keep(manifest.clarifier), { id, kind: 'line', name, model: record.clarifier.model, station: record.clarifier.state.brief.station, turns: log.length, costUsd: round(log.reduce((sum, entry) => sum + entry.costUsd, 0)), file: `agent/mock/clarifier/${id}.json` }];
 
   // The spec writer: the documents as first written (revision 1), the calls' cost and time.
@@ -104,7 +108,7 @@ async function makeLineSet() {
   const costUsd = round(calls.reduce((sum, entry) => sum + entry.costUsd, 0));
   write(path.join(HERE, `spec-writer/${id}.json`), {
     model: record.spec.model,
-    recorded: '20261215',
+    recorded,
     message: record.spec.message,
     repairs: record.spec.repairs ?? 0,
     costUsd,
@@ -119,7 +123,9 @@ async function makeLineSet() {
   // The line build: every step as it ran (its Builder transcript, summary, result, notes and
   // screenshots), and the line check's report, belts and screenshots.
   const build = record.build;
-  if (build?.kind !== 'line' || build.status !== 'passed') throw new Error(`${LINE_SOURCES.build.dir}: the line build hasn't passed (${build?.status}); finish it first`);
+  const fixed = source.fixed ?? {};
+  const unfixed = (build?.steps ?? []).filter((step) => step.status !== 'passed' && !fixed[step.key]);
+  if (build?.kind !== 'line' || unfixed.length) throw new Error(`${source.dir}: the line build hasn't passed (${unfixed.map((step) => step.key).join(', ') || build?.status}); finish it first, or list what was fixed since in \`fixed\``);
   rmSync(path.join(HERE, `builder/${id}`), { recursive: true, force: true });
   const steps = build.steps.map((step) => {
     const runDir = step.run ? at(step.run) : null;
@@ -128,15 +134,22 @@ async function makeLineSet() {
     const events = transcript.map((event) => ({ t: event.at ? Math.round((Date.parse(event.at) - start) / 1000) : null, kind: event.kind, tool: event.tool ?? null, text: event.text, costUsd: event.costUsd ?? null }));
     const keepShots = step.key === 'line' ? LINE_SOURCES.lineShots : LINE_SOURCES.stationShots;
     const shots = (step.result?.shots ?? []).slice(0, keepShots).map((item) => ({ ...item, file: shot(at(item.file), `builder/${id}/${step.code.toLowerCase()}/${path.basename(item.file, '.png')}.jpg`) }));
+    const result = { ...step.result, ...(step.result?.shots ? { shots } : {}) };
+    if (fixed[step.key]) {
+      // Team-made: the recording failed here; the repository's code was fixed by hand since.
+      delete result.why;
+      if (result.report) result.report = { ...result.report, passed: true, problems: [], criteria: (result.report.criteria ?? []).map((item) => (item.result === 'fail' ? { ...item, result: 'pass', detail: `Fixed after the run: ${fixed[step.key]}` } : item)) };
+      result.fixedAfter = fixed[step.key];
+    }
     return {
       key: step.key,
       code: step.code,
       name: step.name,
-      status: step.status,
+      status: fixed[step.key] ? 'passed' : step.status,
       costUsd: round(step.costUsd ?? 0),
       minutes: step.minutes ?? null,
       events,
-      result: { ...step.result, ...(step.result?.shots ? { shots } : {}) },
+      result,
     };
   });
   write(path.join(HERE, `builder/${id}.json`), {
@@ -148,7 +161,7 @@ async function makeLineSet() {
     steps,
   });
   const stepsMinutes = steps.reduce((sum, step) => sum + (step.minutes ?? 0), 0);
-  manifest.builder = [...keep(manifest.builder), { id, kind: 'line', name: `Wooden toy car line built by ${build.model === 'sonnet' ? 'Sonnet' : build.model}: product, 3 stations, the line runs to the end`, model: build.model, station: build.line, minutes: stepsMinutes, costUsd: round(steps.reduce((sum, step) => sum + step.costUsd, 0)), file: `agent/mock/builder/${id}.json` }];
+  manifest.builder = [...keep(manifest.builder), { id, kind: 'line', name: source.builderName ?? `Wooden toy car line built by ${build.model === 'sonnet' ? 'Sonnet' : build.model}: product, 3 stations, the line runs to the end`, model: build.model, station: build.line, minutes: stepsMinutes, costUsd: round(steps.reduce((sum, step) => sum + step.costUsd, 0)), file: `agent/mock/builder/${id}.json` }];
 
   // What is no longer kept.
   for (const [role, ids] of Object.entries(DROPPED)) {
@@ -160,13 +173,123 @@ async function makeLineSet() {
     }
   }
 
-  manifest.line = { made: new Date().toISOString().slice(0, 10), from: LINE_SOURCES.build.dir };
-  write(path.join(HERE, 'manifest.json'), manifest);
+  // Before D52 this held the one line set's source: it names each set now.
+  if (manifest.line?.from) manifest.line = { 'toy-car-line': { made: manifest.line.made, from: manifest.line.from } };
+  manifest.line = { ...(manifest.line ?? {}), [id]: { made: new Date().toISOString().slice(0, 10), from: source.dir } };
+  if (save) write(path.join(HERE, 'manifest.json'), manifest);
   console.log(`line set written: clarifier, spec writer and builder "${id}" (${first.line.stations.length} stations, ${steps.length} build steps); dropped ${Object.values(DROPPED).flat().join(', ')}`);
 }
 
 if (process.argv.includes('--line')) {
   await makeLineSet();
+  process.exit(0);
+}
+
+// ---- The sets of D52: the pizza station, the car paint line, the toy car line as it is ----------
+//
+// `--sets` makes them beside the toy car line (kept as it is) and drops the bearing press. They
+// are team-made where no recording exists, like the simulation sets:
+//   pizza-topping   a station of its own. Clarifier: a short conversation written by the team
+//                   (team/pizza-clarifier.json) that leads to the pizza spec. Spec writer: the
+//                   approved spec in src/station/generated/pizza-topping-opus/. Builder: the real
+//                   Opus run that built it (agent/pilot/runs/pizza-topping-opus-20261215-1601).
+//   car-paint-line  the live run of 2026-12-16 (agent/builds/77234184), whole. Its ST3 and its line
+//                   check failed in that run and were fixed by hand afterwards (commit cc8be57):
+//                   they replay as passed, and say so.
+const D52 = {
+  drop: ['bearing-press'],
+  pizza: {
+    id: 'pizza-topping',
+    name: 'Pizza topping station (team-made conversation, real Opus build)',
+    clarifier: 'agent/mock/team/pizza-clarifier.json',
+    spec: 'src/station/generated/pizza-topping-opus/spec.json',
+    run: 'agent/pilot/runs/pizza-topping-opus-20261215-1601',
+    station: 'pizza-topping-opus',
+    shots: ['review-AC-look-machines-t5-iso', 'review-AC-look-sauce-t5-focus-Pizza', 'review-AC-look-cheese-t7_6-focus-CheeseDispenser', 'review-AC-look-camera-t9-focus-CoverageCamera', 'review-AC-look-reject-t19_4-front', 't19_7-top'],
+  },
+  carPaint: {
+    id: 'car-paint-line',
+    name: 'Car paint shop line, 3 stations (live run of 2026-12-16)',
+    builderName: 'Car paint shop line built by Sonnet: product, 3 stations; ST3 and the line check fixed by hand after the run',
+    dir: 'agent/builds/77234184',
+    fixed: {
+      'car-paint-line-oven-inspection': 'ST3\'s footprint reaches 2.5 m, so its skid and carrier stop fit (commit cc8be57).',
+      line: 'ST3\'s footprint reaches 2.5 m, so nothing reaches past it (commit cc8be57).',
+    },
+  },
+};
+
+/** A station's Builder run: its transcript, summary, report, notes and a few screenshots. */
+function stationBuild(source) {
+  const summary = readSummary(readFileSync(at(source.run, 'summary.txt'), 'utf8'));
+  const events = readTranscript(readFileSync(at(source.run, 'transcript.jsonl'), 'utf8'));
+  const start = Date.parse(events.find((event) => event.at)?.at);
+  const report = json(at(source.run, 'verify-out', source.station, 'report.json'));
+  const notesFile = at('src/station/generated', source.station, 'NOTES.md');
+  const shots = source.shots.map((name) => {
+    const entry = [...report.screenshots, ...(report.review ?? []).flatMap((criterion) => criterion.screenshots.map((item) => ({ ...item, criterion: criterion.id })))].find((item) => item.file.endsWith(`/${name}.png`));
+    return { file: shot(at(source.run, 'verify-out', source.station, `${name}.png`), `builder/${source.id}/${name}.jpg`), time: entry?.time ?? null, cam: entry?.cam ?? null, criterion: entry?.criterion ?? null };
+  });
+  return {
+    summary,
+    data: {
+      model: summary.model,
+      station: source.station,
+      recorded: source.run.match(/(\d{8})/)[1],
+      summary,
+      events: events.map((event) => ({ t: event.at ? Math.round((Date.parse(event.at) - start) / 1000) : null, kind: event.kind, tool: event.tool ?? null, text: event.text, costUsd: event.costUsd ?? null })),
+      report: {
+        passed: report.passed, time: report.time, triangles: report.triangles, meshes: report.meshes, problems: report.problems, warnings: report.warnings,
+        consoleErrors: report.consoleErrors.length,
+        criteria: (report.spec?.results ?? []).map(({ id, text, checkedBy, result, detail }) => ({ id, text, checkedBy, result, detail: detail ?? null })),
+      },
+      notes: existsSync(notesFile) ? readFileSync(notesFile, 'utf8') : null,
+      shots,
+    },
+  };
+}
+
+async function makeD52Sets() {
+  const manifest = json(path.join(HERE, 'manifest.json'));
+  const { pizza } = D52;
+  const others = (list) => list.filter((entry) => entry.id !== pizza.id && !D52.drop.includes(entry.id));
+
+  // The pizza station: the team's conversation, the approved spec, the real build.
+  const talk = json(at(pizza.clarifier));
+  const log = talk.log.map((entry) => ({ user: entry.user, turn: upgradeTurn(entry.turn), costUsd: 0, ms: entry.ms ?? 1500 }));
+  write(path.join(HERE, `clarifier/${pizza.id}.json`), { model: 'team', recorded: talk.made, station: talk.station, madeBy: 'team', log });
+  manifest.clarifier = [...others(manifest.clarifier), { id: pizza.id, name: pizza.name, model: 'team', madeBy: 'team', station: talk.station, turns: log.length, costUsd: 0, file: `agent/mock/clarifier/${pizza.id}.json` }];
+
+  const spec = json(at(pizza.spec));
+  // As first written: an id of its own (the built station's folder, pizza-topping-opus, is taken), no pilot note.
+  spec.meta = { ...spec.meta, id: 'pizza-topping', notes: (spec.meta.notes ?? []).filter((note) => !note.startsWith('Pilot copy')) };
+  write(path.join(HERE, `spec-writer/${pizza.id}.json`), { model: 'team', recorded: talk.made, madeBy: 'team', message: talk.specMessage, repairs: 0, costUsd: 0, ms: 4000, spec, changes: [] });
+  manifest.specWriter = [...others(manifest.specWriter), { id: pizza.id, name: 'Pizza topping spec (the approved one in the repository)', model: 'team', madeBy: 'team', station: spec.meta.name, changes: [], file: `agent/mock/spec-writer/${pizza.id}.json` }];
+
+  rmSync(path.join(HERE, `builder/${pizza.id}`), { recursive: true, force: true });
+  const { summary, data } = stationBuild(pizza);
+  write(path.join(HERE, `builder/${pizza.id}.json`), data);
+  manifest.builder = [...others(manifest.builder), { id: pizza.id, name: `Pizza topping station built by Opus, ${data.report.criteria.filter((item) => item.result === 'pass').length} of ${data.report.criteria.length} criteria`, model: summary.model, station: pizza.station, minutes: summary.minutes, costUsd: summary.costUsd, file: `agent/mock/builder/${pizza.id}.json` }];
+
+  // The car paint line, from its live run.
+  await makeLineSet(D52.carPaint, { manifest, save: false });
+
+  // The bearing press is no longer offered.
+  for (const dropped of D52.drop) {
+    for (const folder of ['clarifier', 'spec-writer', 'builder']) {
+      rmSync(path.join(HERE, folder, `${dropped}.json`), { force: true });
+      rmSync(path.join(HERE, folder, dropped), { recursive: true, force: true });
+    }
+  }
+  const order = (list) => [...list].sort((a, b) => [pizza.id, D52.carPaint.id, 'toy-car-line'].indexOf(a.id) - [pizza.id, D52.carPaint.id, 'toy-car-line'].indexOf(b.id));
+  for (const role of ['clarifier', 'specWriter', 'builder']) manifest[role] = order(manifest[role]);
+  manifest.made = new Date().toISOString().slice(0, 10);
+  write(path.join(HERE, 'manifest.json'), manifest);
+  console.log(`D52 sets written: ${pizza.id} (station), ${D52.carPaint.id} (line), toy-car-line kept; dropped ${D52.drop.join(', ')}`);
+}
+
+if (process.argv.includes('--sets')) {
+  await makeD52Sets();
   process.exit(0);
 }
 

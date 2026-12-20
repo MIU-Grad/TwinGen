@@ -1,0 +1,4245 @@
+{
+  "model": "sonnet",
+  "recorded": "20261216",
+  "message": "I wrote the line spec for the car paint shop: three stations in an L with the corner after the paint booth. Skid-carried bodies run through pre-treatment, painting, then curing and inspection. I guessed the skid size, the belt width and a 1 m curve radius, so please check them on the card.\n\nST1: I wrote ST1 Pre-treatment. A skid with a bare body stops at the pick position on the belt. A custom overhead hoist hooks the skid by four lifting eyes and lifts it over the rim. It travels back over the purple dip tank, lowers the body fully under, holds it 8 s, raises it and lets it drip for 7 s. It then returns the skid to the conveyor and the skid leaves. The steps add up to 60 s per body.\n\nGuesses most worth checking:\n- The tank is 5.5 × 2.4 m and has to stand behind the conveyor, so the floor is 8 × 6.7 m instead of about 8 × 5 m.\n- The skid gets four small lifting eyes for the hoist hooks.\n- The tank is 2.05 m tall with the solution at 1.9 m, so the body (1.8 m top) is fully covered.\n- The hoist step times and the 7 s drip are my estimates, chosen to fit 60 s.\n- The skid stops 0.8 m before and after the pick position, which keeps the belt travel short.\n\nST2: I wrote the spec for ST2 Paint booth. Two six-axis arms stand on low platforms, one each side of the body inside an enclosed booth. They spray primer, base coat and clear coat in three passes of 15 s each. The cycle is 7 s in, 46 s of work and 7 s out, which makes 60 s. Guesses most worth checking: (1) The arms reach only about 2 m along the 4.5 m body, so the visible spray covers the middle section and the whole body's colour changes through each pass. (2) The skid moves only 1 m from the input point to the work position, so loading and unloading take 7 s each at the line's 0.15 m/s. (3) The footprint is 8.4 × 6.1 m, a bit larger than 8 × 5, to fit the arms inside the booth and a walkway outside it. (4) The spray guns are bent so they spray sideways, because a six-axis arm's tool always points straight down. (5) Paint comes from a cabinet beside the booth, over an overhead hose rail.\n\nST3: I wrote the ST3 spec. A skid carrying the red body enters a 6 m heated tunnel oven, stops under a camera gantry that scans it in two passes, then the result light shows green or red and the skid is released. One body takes 60 s: 2 s intake, 36 s in the oven, 17 s at the camera and light, and 5 s to hand off. Guesses most worth checking: the station needs 11.5 m × 5 m rather than about 10 m, because the tunnel and a 4.7 m skid don't fit in less. The tunnel holds one skid at a time, not several. The oven's conveyor runs at 0.2 m/s rather than 0.15 m/s so the watched body spends 36 s inside.",
+  "repairs": 3,
+  "costUsd": 1.6727,
+  "ms": 835888,
+  "calls": [
+    {
+      "what": "line write",
+      "costUsd": 0.062124,
+      "ms": 13207
+    },
+    {
+      "what": "ST1 write",
+      "costUsd": 0.61879,
+      "ms": 280400
+    },
+    {
+      "what": "ST1 repair",
+      "costUsd": 0.075723,
+      "ms": 8258
+    },
+    {
+      "what": "ST2 write",
+      "costUsd": 0.373399,
+      "ms": 252055
+    },
+    {
+      "what": "ST2 repair",
+      "costUsd": 0.066497,
+      "ms": 3145
+    },
+    {
+      "what": "ST3 write",
+      "costUsd": 0.335803,
+      "ms": 226716
+    },
+    {
+      "what": "ST3 repair",
+      "costUsd": 0.140369,
+      "ms": 52107
+    }
+  ],
+  "line": {
+    "format": "twingen-line-spec",
+    "formatVersion": 1,
+    "meta": {
+      "id": "car-paint-line",
+      "name": "Car paint shop line",
+      "summary": "Car body shells on skids are dipped in phosphate, painted in three coats and then cured and inspected, in an L-shaped line of three stations.",
+      "status": "draft",
+      "revision": 1,
+      "units": {
+        "length": "m",
+        "time": "s"
+      }
+    },
+    "product": {
+      "id": "CarBody",
+      "name": "Car body shell",
+      "description": "A simplified sedan body shell with no wheels and no interior, about 4.5 m long. It rides on a dark grey steel skid along the conveyors.",
+      "size": [
+        4.5,
+        1.4,
+        1.8
+      ],
+      "carrier": {
+        "id": "Skid",
+        "name": "Steel skid",
+        "size": [
+          4.7,
+          0.15,
+          1.9
+        ]
+      },
+      "stages": [
+        {
+          "stage": "bare",
+          "description": "Bare grey steel shell on its skid."
+        },
+        {
+          "stage": "treated",
+          "description": "Phosphate-treated: tinted purple and wet, then dripped dry."
+        },
+        {
+          "stage": "painted",
+          "description": "Dark green primer, then glossy red base coat, then clear coat: the body ends glossy red."
+        },
+        {
+          "stage": "inspected",
+          "description": "Cured in the oven and inspected, flagged pass or fail."
+        }
+      ],
+      "looks": [
+        "Bare shell: grey metal.",
+        "Phosphate solution: purple.",
+        "Primer: dark green.",
+        "Base coat: glossy red.",
+        "Clear coat: extra glossy.",
+        "Skid: dark grey steel.",
+        "Oven heating elements: glow orange.",
+        "Result light: green for pass, red for fail."
+      ]
+    },
+    "stations": [
+      {
+        "id": "car-paint-line-pretreatment",
+        "code": "ST1",
+        "name": "Pre-treatment",
+        "does": "Lowers the body into a dip tank of purple phosphate solution, holds it, raises it and lets it drip before putting it back on the conveyor.",
+        "takes": "bare",
+        "gives": "treated"
+      },
+      {
+        "id": "car-paint-line-paint-booth",
+        "code": "ST2",
+        "name": "Paint booth",
+        "does": "Two six-axis arms spray the body with primer, then base coat, then clear coat inside an enclosed booth.",
+        "takes": "treated",
+        "gives": "painted"
+      },
+      {
+        "id": "car-paint-line-oven-inspection",
+        "code": "ST3",
+        "name": "Curing oven and inspection",
+        "does": "Passes the body slowly through a heated tunnel oven, then scans it under a camera gantry and shows a pass or fail light.",
+        "takes": "painted",
+        "gives": "inspected"
+      }
+    ],
+    "layout": {
+      "template": "L",
+      "turnAfter": 1,
+      "gap": 2,
+      "radius": 1,
+      "aisle": 1.5,
+      "floor": null
+    },
+    "belt": {
+      "height": 0.9,
+      "width": 2,
+      "speed": 0.15,
+      "pitch": 5.2
+    },
+    "runSize": 10,
+    "assumptions": [
+      {
+        "id": "skidSize",
+        "text": "The skid is about 4.7 × 1.9 m and 0.15 m thick, a little bigger than the body.",
+        "refs": [
+          "/product/carrier/size"
+        ],
+        "confirmed": false
+      },
+      {
+        "id": "stageNames",
+        "text": "The body's stages are: bare, treated (after pre-treatment), painted (after the booth) and inspected (after the oven and camera).",
+        "refs": [
+          "/product/stages",
+          "/stations/0/gives",
+          "/stations/1/gives",
+          "/stations/2/gives"
+        ],
+        "confirmed": false
+      },
+      {
+        "id": "looksChoice",
+        "text": "Colours and materials are as listed: grey shell, purple solution, green primer, glossy red base coat, orange oven glow, green or red result light.",
+        "refs": [
+          "/product/looks"
+        ],
+        "confirmed": false
+      },
+      {
+        "id": "beltChoice",
+        "text": "Skid conveyors run at 0.15 m/s, 0.9 m high, 2 m long between stations, with a 90-degree turn after the paint booth. The belt is 2.0 m wide (the widest allowed) and a skid needs about 5.2 m of belt; the curve radius of 1.0 m is my guess.",
+        "refs": [
+          "/belt",
+          "/layout/gap",
+          "/layout/radius"
+        ],
+        "confirmed": false
+      },
+      {
+        "id": "runSizeChoice",
+        "text": "A run releases 10 bodies.",
+        "refs": [
+          "/runSize"
+        ],
+        "confirmed": false
+      },
+      {
+        "id": "floorChoice",
+        "text": "No floor limit was given, so none is set; each station is about 8 × 5 m (the oven station about 10 × 5 m).",
+        "refs": [
+          "/layout/floor"
+        ],
+        "confirmed": false
+      }
+    ]
+  },
+  "stations": [
+    {
+      "id": "car-paint-line-pretreatment",
+      "code": "ST1",
+      "spec": {
+        "$schema": "../../../spec/station-spec.schema.json",
+        "format": "twingen-station-spec",
+        "formatVersion": 1,
+        "meta": {
+          "id": "car-paint-line-pretreatment",
+          "code": "ST1",
+          "name": "Pre-treatment",
+          "summary": "An overhead hoist lifts a car body on its skid, lowers it into a purple phosphate dip tank, holds it, raises it, lets it drip over the tank and puts it back on the conveyor.",
+          "status": "draft",
+          "revision": 1,
+          "line": {
+            "id": "car-paint-line",
+            "name": "Car paint shop line",
+            "order": 1
+          },
+          "color": "#7b3fa8",
+          "units": {
+            "length": "m",
+            "time": "s",
+            "angle": "deg"
+          },
+          "notes": [
+            "Station 1 of 3 of the line 'Car paint shop line'; the product, skid and belt come from the line spec."
+          ]
+        },
+        "layout": {
+          "footprint": {
+            "shape": "rectangle",
+            "center": [
+              0,
+              -0.85
+            ],
+            "size": [
+              8,
+              6.7
+            ]
+          },
+          "maxHeight": 5.7,
+          "flowDirection": "+X",
+          "operatorSide": "+Z",
+          "workPosition": [
+            0,
+            1.05,
+            0
+          ],
+          "ports": {
+            "input": {
+              "at": [
+                -0.8,
+                0.9,
+                0
+              ],
+              "edge": [
+                -4,
+                0.9,
+                0
+              ],
+              "details": [
+                "Skid centre where a skid arrives and waits to be driven to the pick position (alone: where a new skid is placed on the belt)."
+              ]
+            },
+            "output": {
+              "at": [
+                0.8,
+                0.9,
+                0
+              ],
+              "edge": [
+                4,
+                0.9,
+                0
+              ],
+              "details": [
+                "Skid centre where the skid has left the pick position and is handed on (alone: where it is removed)."
+              ]
+            }
+          },
+          "zones": [
+            {
+              "id": "Walkway",
+              "name": "Operator walkway",
+              "x": [
+                -4,
+                4
+              ],
+              "z": [
+                1.9,
+                2.5
+              ]
+            },
+            {
+              "id": "TankArea",
+              "name": "Dip tank area behind the conveyor",
+              "x": [
+                -2.75,
+                2.75
+              ],
+              "z": [
+                -3.55,
+                -1.15
+              ]
+            }
+          ],
+          "details": [
+            "The belt runs along z = 0 at 0.9 m; the pick position (work position) is at x = 0.",
+            "The dip tank stands behind the belt (rear, -Z), centred on x = 0, so the hoist only has to move along Z between belt and tank.",
+            "The control panel stands at the front left beside the walkway; the stack light at the rear right."
+          ]
+        },
+        "products": [
+          {
+            "id": "CarBody",
+            "name": "Car body shell",
+            "description": "A simplified sedan body shell with no wheels and no interior, about 4.5 m long, riding on a dark grey steel skid. It arrives bare grey and leaves phosphate-treated: tinted purple and dripped dry.",
+            "size": [
+              4.5,
+              1.4,
+              1.8
+            ],
+            "madeHere": false,
+            "arrives": {
+              "stage": "bare",
+              "description": "Bare grey steel shell on its skid."
+            },
+            "leaves": {
+              "stage": "treated",
+              "description": "Phosphate-treated: tinted purple and wet, then dripped dry."
+            },
+            "carrier": {
+              "id": "Skid",
+              "name": "Steel skid",
+              "size": [
+                4.7,
+                0.15,
+                1.9
+              ],
+              "details": [
+                "Dark grey steel plate with rounded edges and cross ribs underneath; its origin is the centre of its underside.",
+                "Four lifting eyes stand on its top at x = ±2.3 and z = ±0.8 from its centre (outside the body's ends): each a steel pad 0.06 × 0.02 × 0.06 m with a vertical steel ring of 0.06 m outer diameter and 0.012 m tube, its centre 0.05 m above the skid's top."
+              ]
+            },
+            "frame": {
+              "description": "Body space: origin at the bottom centre of the body on the skid's top. Axes as the station's; the body never rotates.",
+              "originAtWork": [
+                0,
+                1.05,
+                0
+              ]
+            },
+            "parts": [
+              {
+                "id": "BodyShell",
+                "name": "Body shell",
+                "size": [
+                  4.5,
+                  1.4,
+                  1.8
+                ],
+                "looks": "Sedan shell in bare grey metal with window openings and door lines but no wheels or interior. After the dip it is tinted purple and glossy-wet; while it drips the wetness fades and it ends dried, with a purple tint.",
+                "handledHere": false,
+                "start": {
+                  "place": "assembled",
+                  "at": [
+                    0,
+                    0,
+                    0
+                  ]
+                },
+                "end": {
+                  "place": "assembled",
+                  "at": [
+                    0,
+                    0,
+                    0
+                  ]
+                },
+                "details": [
+                  "Origin: the bottom centre of the shell, on the skid's top; its bounding box runs from [-2.25, 0, -0.9] to [2.25, 1.4, 0.9].",
+                  "The hoist carries it only together with the skid; it never moves on the skid."
+                ]
+              }
+            ]
+          }
+        ],
+        "equipment": [
+          {
+            "id": "StationBase",
+            "name": "Floor slab",
+            "kind": "floor",
+            "kit": "createStationBase",
+            "position": [
+              0,
+              0,
+              -0.85
+            ],
+            "size": [
+              8,
+              0.02,
+              6.7
+            ],
+            "options": {
+              "bounds": {
+                "minX": -4,
+                "maxX": 4,
+                "minZ": -4.2,
+                "maxZ": 2.5
+              },
+              "walkwayZ": 1.9
+            },
+            "details": [
+              "Epoxy slab with a safety-yellow walkway line and the 2 m wire-mesh guard fence along the rear (the kit draws both)."
+            ]
+          },
+          {
+            "id": "MainConveyor",
+            "name": "Skid conveyor",
+            "kind": "beltConveyor",
+            "kit": "createLineConveyor",
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "size": [
+              8,
+              0.9,
+              2.1
+            ],
+            "options": {
+              "beltHeight": 0.9,
+              "width": 2,
+              "start": -4,
+              "end": 4
+            },
+            "details": [
+              "The line's skid conveyor, 2.0 m wide, belt top at 0.9 m, running straight through the station from x = -4 to x = 4 at 0.15 m/s."
+            ]
+          },
+          {
+            "id": "DipTank",
+            "name": "Phosphate dip tank",
+            "kind": "custom",
+            "position": [
+              0,
+              0,
+              -2.35
+            ],
+            "size": [
+              5.5,
+              2.05,
+              2.4
+            ],
+            "details": [
+              "Origin: the centre of the tank on the floor. Its outer size is 5.5 (x) × 2.05 (y) × 2.4 (z) m, so it spans z -3.55 to -1.15 in the station.",
+              "Floor plate: dark steel, 5.5 × 0.15 × 2.4 m, y 0 to 0.15.",
+              "Long walls: grey steel, 5.5 × 1.85 × 0.1 m, at local z = ±1.15, y 0.15 to 2.0.",
+              "End walls: grey steel, 0.1 × 1.85 × 2.2 m, at local x = ±2.7, between the long walls.",
+              "Rim caps: stainless, 0.05 m high, on top of every wall (y 2.0 to 2.05), as wide as the wall under them.",
+              "Inside it measures 5.3 (x) × 1.85 (y) × 2.2 (z) m.",
+              "Solution: one translucent purple box (#7b3fa8, about 60% opaque), 5.3 × 1.75 × 2.2 m, y 0.15 to 1.9, with a slightly lighter top face. Its top, 1.9 m, is the solution level.",
+              "Drip drops: while the body drips, small purple spheres (0.03 m across, 8 segments) appear under the skid and the body's lower edges, fall about 0.4 s and vanish at the solution level, at most 30 at once. They are made by the cycle and removed when they land.",
+              "The lowered body (top at 1.8 m) is fully under the solution level (1.9 m)."
+            ]
+          },
+          {
+            "id": "OverheadHoist",
+            "name": "Overhead bridge hoist",
+            "kind": "custom",
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "size": [
+              6.6,
+              5.7,
+              5.2
+            ],
+            "envelopeCenter": [
+              0,
+              -0.9
+            ],
+            "tools": [
+              {
+                "id": "SkidHooks",
+                "name": "Skid hook frame",
+                "kind": "custom",
+                "details": [
+                  "Yellow (safetyYellow) rectangular frame: two cross beams 0.1 × 0.1 × 1.8 m along z at x = ±2.3, joined by two long beams 4.7 × 0.1 × 0.1 m along x at z = ±0.8. Its centre height is yfr.",
+                  "Four steel rods of 0.03 m diameter hang from the frame's four corners (x = ±2.3, z = ±0.8), each 1.9 m long, ending in a small steel hook 0.04 m across; the hook point is 2.0 m below yfr.",
+                  "The hook points go through the skid's four lifting eyes: hook point height = skid top + 0.05 m.",
+                  "Frame heights: 4.4 m when travelling and at home; 3.1 m when hooked to the skid on the belt (skid underside 0.9 m); 2.45 m at the bottom of the dip (skid underside 0.25 m).",
+                  "Two cables of 0.02 m diameter (steel) run from the drums under the bridge down to the middle of each cross beam; they lengthen and shorten with the frame."
+                ]
+              }
+            ],
+            "details": [
+              "Origin: the station origin on the floor; the envelope covers the four posts, their base plates, the rails and the bridge.",
+              "Four posts: dark frame steel, 0.25 × 5.4 × 0.25 m, at x = ±3.1 and z = 1.5 (front) and z = -3.3 (rear), each on a base plate 0.4 × 0.02 × 0.4 m. Nothing else of the hoist stands in the belt area (the belt edge is at z = ±1.05).",
+              "Two rails: aluminium, 0.15 × 0.15 × 4.8 m along z at x = ±3.1, y 5.25 to 5.4, from z = -3.3 to z = 1.5, on top of the posts.",
+              "Bridge: blue (machineBlue) box beam 5.8 × 0.2 × 0.4 m along x, y 5.4 to 5.6, centred on x = 0, with an end truck 0.4 × 0.2 × 0.5 m on each rail (at x = ±3.1). It moves along z on the rails: z = 0 over the belt, z = -2.35 over the tank.",
+              "A grey motor box 0.3 × 0.25 × 0.3 m sits beside the beam at x = 0, z = 0.35, y 5.375 to 5.625.",
+              "Two cable drums (dark steel, 0.12 m radius, 0.3 m long, axis along z) hang under the bridge at x = ±2.3, centre y 5.25; the cables leave their lower side at y 5.13.",
+              "Speeds: the bridge about 0.6 m/s, the hook frame about 0.4 m/s up and down.",
+              "Home: over the belt (z = 0), frame at 4.4 m, hooks above the skid with nothing touching."
+            ]
+          },
+          {
+            "id": "StationSign",
+            "name": "Station sign",
+            "kind": "sign",
+            "kit": "createStationSign",
+            "position": [
+              0,
+              0,
+              -3.75
+            ],
+            "size": [
+              2,
+              3.33,
+              0.08
+            ],
+            "options": {
+              "code": "ST1",
+              "title": "Pre-treatment",
+              "color": "#7b3fa8"
+            }
+          },
+          {
+            "id": "ControlPanel",
+            "name": "Operator panel (HMI)",
+            "kind": "controlPanel",
+            "kit": "createControlPanel",
+            "position": [
+              -3.3,
+              0,
+              2.05
+            ],
+            "yaw": 17,
+            "size": [
+              0.68,
+              1.44,
+              0.46
+            ],
+            "details": [
+              "Pedestal with a live screen at about 1.4 m; see states.panel for what it shows."
+            ]
+          },
+          {
+            "id": "StackLight",
+            "name": "Stack light",
+            "kind": "stackLight",
+            "kit": "createStackLight",
+            "position": [
+              3.6,
+              0,
+              -3
+            ],
+            "size": [
+              0.12,
+              2.1,
+              0.12
+            ]
+          }
+        ],
+        "process": {
+          "summary": "A skid with a bare body arrives and stops at the pick position. The hoist lowers onto it, hooks the four lifting eyes and lifts it clear of the tank rim. It travels over the tank, lowers the body fully into the purple solution and holds it 8 s. It raises it, lets it drip over the tank for 7 s, travels back, lowers the skid onto the belt, releases it and goes home. The treated body leaves on the conveyor. All bodies take the same path.",
+          "recipes": {
+            "conveyorTravel": {
+              "kit": "trapezoidTravel",
+              "speed": 0.15,
+              "ramp": 0.17
+            }
+          },
+          "steps": [
+            {
+              "id": "skid-in",
+              "phase": "intake",
+              "state": "INFEED",
+              "name": "Skid transport to pick position",
+              "action": "conveyorTravel",
+              "distance": 0.8,
+              "duration": 5.5,
+              "equipment": [
+                "MainConveyor"
+              ],
+              "status": {
+                "conveyor": "RUNNING",
+                "body": "ON CONVEYOR",
+                "dipped": 0
+              }
+            },
+            {
+              "id": "skid-stop",
+              "phase": "intake",
+              "state": "INFEED",
+              "name": "Skid stopped at pick position",
+              "action": "stop",
+              "duration": 0.5,
+              "equipment": [
+                "MainConveyor"
+              ],
+              "status": {
+                "conveyor": "STOPPED"
+              }
+            },
+            {
+              "id": "hoist-lower",
+              "phase": "work",
+              "state": "HOISTING",
+              "name": "Hoist lowering to skid",
+              "action": "toolMove",
+              "duration": 3,
+              "tool": "SkidHooks",
+              "status": {
+                "hoist": "LOWERING"
+              },
+              "details": [
+                "Hook frame goes from 4.4 m to 3.1 m."
+              ],
+              "equipment": [
+                "OverheadHoist"
+              ]
+            },
+            {
+              "id": "hooks-engage",
+              "phase": "work",
+              "state": "HOISTING",
+              "name": "Hooks engaging skid",
+              "action": "custom",
+              "duration": 1,
+              "tool": "SkidHooks",
+              "status": {
+                "hoist": "HOOKING"
+              },
+              "details": [
+                "The four hooks seat in the lifting eyes."
+              ],
+              "equipment": [
+                "OverheadHoist"
+              ]
+            },
+            {
+              "id": "lift-body",
+              "phase": "work",
+              "state": "HOISTING",
+              "name": "Lifting body from conveyor",
+              "action": "toolMove",
+              "duration": 3,
+              "tool": "SkidHooks",
+              "part": "BodyShell",
+              "status": {
+                "hoist": "LIFTING",
+                "body": "LIFTED"
+              },
+              "details": [
+                "Skid underside goes from 0.9 m to 2.2 m, clear of the tank rim (2.05 m)."
+              ],
+              "equipment": [
+                "OverheadHoist"
+              ]
+            },
+            {
+              "id": "to-tank",
+              "phase": "work",
+              "state": "HOISTING",
+              "name": "Hoist travelling over tank",
+              "action": "toolMove",
+              "duration": 4,
+              "tool": "SkidHooks",
+              "part": "BodyShell",
+              "status": {
+                "hoist": "MOVING"
+              },
+              "details": [
+                "The bridge moves 2.35 m towards the rear, from z = 0 to z = -2.35."
+              ],
+              "equipment": [
+                "OverheadHoist"
+              ]
+            },
+            {
+              "id": "dip-lower",
+              "phase": "work",
+              "state": "DIPPING",
+              "name": "Lowering body into tank",
+              "action": "toolMove",
+              "duration": 5.5,
+              "tool": "SkidHooks",
+              "part": "BodyShell",
+              "status": {
+                "hoist": "LOWERING",
+                "body": "SUBMERGED"
+              },
+              "details": [
+                "Skid underside goes from 2.2 m to 0.25 m. From the moment the body goes under, it turns purple-tinted and wet."
+              ],
+              "equipment": [
+                "OverheadHoist"
+              ]
+            },
+            {
+              "id": "dip-hold",
+              "phase": "work",
+              "state": "DIPPING",
+              "name": "Holding body in solution",
+              "action": "wait",
+              "duration": 8,
+              "part": "BodyShell",
+              "status": {
+                "hoist": "HOLDING",
+                "body": "SUBMERGED",
+                "dipped": 1
+              },
+              "details": [
+                "The body hangs fully under the solution level."
+              ],
+              "equipment": [
+                "OverheadHoist"
+              ]
+            },
+            {
+              "id": "dip-raise",
+              "phase": "work",
+              "state": "DIPPING",
+              "name": "Raising body from tank",
+              "action": "toolMove",
+              "duration": 5.5,
+              "tool": "SkidHooks",
+              "part": "BodyShell",
+              "status": {
+                "hoist": "LIFTING",
+                "body": "LIFTED"
+              },
+              "details": [
+                "Skid underside goes from 0.25 m back up to 2.2 m."
+              ],
+              "equipment": [
+                "OverheadHoist"
+              ]
+            },
+            {
+              "id": "drip",
+              "phase": "work",
+              "state": "DRIPPING",
+              "name": "Dripping over tank",
+              "action": "wait",
+              "duration": 7,
+              "part": "BodyShell",
+              "status": {
+                "hoist": "HOLDING",
+                "body": "DRIPPING"
+              },
+              "details": [
+                "Drops fall from the skid and the body onto the solution; the wet look fades to dried."
+              ],
+              "equipment": [
+                "OverheadHoist"
+              ]
+            },
+            {
+              "id": "from-tank",
+              "phase": "work",
+              "state": "HOISTING",
+              "name": "Hoist travelling back to conveyor",
+              "action": "toolMove",
+              "duration": 4,
+              "tool": "SkidHooks",
+              "part": "BodyShell",
+              "status": {
+                "hoist": "MOVING"
+              },
+              "details": [
+                "The bridge moves from z = -2.35 back to z = 0."
+              ],
+              "equipment": [
+                "OverheadHoist"
+              ]
+            },
+            {
+              "id": "lower-conveyor",
+              "phase": "work",
+              "state": "HOISTING",
+              "name": "Lowering body onto conveyor",
+              "action": "toolMove",
+              "duration": 3,
+              "tool": "SkidHooks",
+              "part": "BodyShell",
+              "status": {
+                "hoist": "LOWERING"
+              },
+              "details": [
+                "Skid underside goes from 2.2 m down to the belt at 0.9 m."
+              ],
+              "equipment": [
+                "OverheadHoist"
+              ]
+            },
+            {
+              "id": "hooks-release",
+              "phase": "work",
+              "state": "HOISTING",
+              "name": "Hooks releasing skid",
+              "action": "custom",
+              "duration": 1,
+              "tool": "SkidHooks",
+              "status": {
+                "hoist": "RELEASING",
+                "body": "ON CONVEYOR"
+              },
+              "equipment": [
+                "OverheadHoist"
+              ]
+            },
+            {
+              "id": "hoist-home",
+              "phase": "work",
+              "state": "HOISTING",
+              "name": "Hoist rising to home",
+              "action": "toolMove",
+              "duration": 3,
+              "tool": "SkidHooks",
+              "status": {
+                "hoist": "RISING"
+              },
+              "details": [
+                "Hook frame goes up from 3.1 m to 4.4 m; the status shows HOME when it arrives."
+              ],
+              "equipment": [
+                "OverheadHoist"
+              ]
+            },
+            {
+              "id": "skid-release",
+              "phase": "output",
+              "state": "OUTPUT",
+              "name": "Conveyor releasing skid",
+              "action": "release",
+              "duration": 0.5,
+              "equipment": [
+                "MainConveyor"
+              ],
+              "status": {
+                "conveyor": "STARTING",
+                "hoist": "HOME"
+              }
+            },
+            {
+              "id": "skid-out",
+              "phase": "output",
+              "state": "OUTPUT",
+              "name": "Skid transport to output port",
+              "action": "conveyorTravel",
+              "distance": 0.8,
+              "duration": 5.5,
+              "equipment": [
+                "MainConveyor"
+              ],
+              "status": {
+                "conveyor": "RUNNING"
+              }
+            }
+          ],
+          "details": [
+            "A unit counts as completed when its skid has reached the output port.",
+            "The hoist works at a fixed x; the skid stops at the pick position x = 0 and the bridge only moves along z."
+          ]
+        },
+        "states": {
+          "list": [
+            {
+              "id": "IDLE",
+              "meaning": "Stopped, waiting for Start.",
+              "color": "#f2a516"
+            },
+            {
+              "id": "INFEED",
+              "meaning": "A skid with a bare body is arriving and stopping at the pick position.",
+              "color": "#4fb3e8"
+            },
+            {
+              "id": "HOISTING",
+              "meaning": "The hoist is hooking, lifting, travelling, putting the skid back or returning home.",
+              "color": "#e3a52b"
+            },
+            {
+              "id": "DIPPING",
+              "meaning": "The body is going into the solution, being held there, or coming out.",
+              "color": "#9b59d0"
+            },
+            {
+              "id": "DRIPPING",
+              "meaning": "The raised body drips over the tank.",
+              "color": "#c7a3e8"
+            },
+            {
+              "id": "OUTPUT",
+              "meaning": "The treated body is leaving on its skid.",
+              "color": "#39c46a"
+            },
+            {
+              "id": "WAITING",
+              "meaning": "No skid offered by the line upstream.",
+              "color": "#f2a516",
+              "lineOnly": true
+            },
+            {
+              "id": "HOLDING",
+              "meaning": "Finished, but the next station is not ready.",
+              "color": "#f2a516",
+              "lineOnly": true
+            }
+          ],
+          "status": [
+            {
+              "key": "state",
+              "name": "Process State",
+              "type": "state"
+            },
+            {
+              "key": "step",
+              "name": "Current Step",
+              "type": "text"
+            },
+            {
+              "key": "unit",
+              "name": "Unit",
+              "type": "text",
+              "meaning": "Serial of the body at the station (BODY-0001…), or — when empty."
+            },
+            {
+              "key": "conveyor",
+              "name": "Conveyor",
+              "type": "text",
+              "values": [
+                "STOPPED",
+                "STARTING",
+                "RUNNING"
+              ]
+            },
+            {
+              "key": "hoist",
+              "name": "Hoist",
+              "type": "text",
+              "values": [
+                "HOME",
+                "LOWERING",
+                "HOOKING",
+                "LIFTING",
+                "MOVING",
+                "HOLDING",
+                "RELEASING",
+                "RISING"
+              ]
+            },
+            {
+              "key": "body",
+              "name": "Body",
+              "type": "text",
+              "values": [
+                "ON CONVEYOR",
+                "LIFTED",
+                "SUBMERGED",
+                "DRIPPING"
+              ]
+            },
+            {
+              "key": "dipped",
+              "name": "Dip done",
+              "type": "count",
+              "meaning": "0 until the body has been held in the solution, then 1; back to 0 for the next unit."
+            },
+            {
+              "key": "completed",
+              "name": "Units completed",
+              "type": "count"
+            },
+            {
+              "key": "cycles",
+              "name": "Machine cycles",
+              "type": "count"
+            },
+            {
+              "key": "speed",
+              "name": "Speed",
+              "type": "number",
+              "meaning": "Playback speed: 1, 2 or 10."
+            }
+          ],
+          "panel": {
+            "title": "ST1 · PRE-TREATMENT",
+            "rows": [
+              {
+                "label": "Unit",
+                "show": "{unit}"
+              },
+              {
+                "label": "Hoist",
+                "show": "{hoist}"
+              },
+              {
+                "label": "Body",
+                "show": "{body}"
+              },
+              {
+                "label": "Dip done",
+                "show": "{dipped} / 1"
+              },
+              {
+                "label": "Bodies treated",
+                "show": "{completed}"
+              }
+            ],
+            "bar": {
+              "value": "dipped",
+              "total": 1,
+              "label": "Dip {dipped}/1   ·   Speed {speed}×"
+            }
+          },
+          "sidebar": [
+            {
+              "label": "Process State",
+              "show": "{state}"
+            },
+            {
+              "label": "Current Step",
+              "show": "{step}"
+            },
+            {
+              "label": "Unit",
+              "show": "{unit}"
+            },
+            {
+              "label": "Conveyor",
+              "show": "{conveyor}"
+            },
+            {
+              "label": "Hoist",
+              "show": "{hoist}"
+            },
+            {
+              "label": "Body",
+              "show": "{body}"
+            },
+            {
+              "label": "Dip Done",
+              "show": "{dipped} / 1"
+            },
+            {
+              "label": "Units Completed",
+              "show": "{completed}"
+            },
+            {
+              "label": "Machine Cycles",
+              "show": "{cycles}"
+            }
+          ],
+          "stackLight": {
+            "off": "Stopped",
+            "run": "Running",
+            "wait": "WAITING or HOLDING",
+            "alarm": "Not used by this station"
+          }
+        },
+        "connections": {
+          "upstream": null,
+          "downstream": {
+            "station": "car-paint-line-paint-booth",
+            "name": "ST2 · Paint booth",
+            "stage": "treated"
+          },
+          "interface": {
+            "kind": "palletConveyor",
+            "height": 0.9,
+            "options": {
+              "beltWidth": 2,
+              "speed": 0.15,
+              "pitch": 5.2
+            },
+            "details": [
+              "Skid conveyors at 0.9 m, 0.15 m/s; 2 m of belt between stations as a buffer."
+            ]
+          },
+          "handshake": "One skid at a time. This is the first station: the line releases a new bare body on its skid when the station is ready. The station sends a treated body on only when the next station's belt has room (otherwise HOLDING).",
+          "standAlone": "Alone, each cycle a new bare body on its skid is placed on the belt at the input port and, once treated, removed at the output port. Units are numbered BODY-0001, BODY-0002, …"
+        },
+        "kpis": [
+          {
+            "id": "throughput",
+            "name": "Bodies per hour",
+            "unit": "1/h",
+            "target": 60,
+            "headline": true,
+            "how": "3600 ÷ the unit-to-unit time."
+          },
+          {
+            "id": "unitInterval",
+            "name": "Unit-to-unit time",
+            "unit": "s",
+            "target": 60,
+            "headline": true,
+            "how": "Time between two bodies leaving the output port."
+          },
+          {
+            "id": "workTime",
+            "name": "Treatment time per body",
+            "unit": "s",
+            "target": 48,
+            "headline": true,
+            "how": "Time per unit in HOISTING, DIPPING and DRIPPING."
+          },
+          {
+            "id": "hoistUtilisation",
+            "name": "Hoist busy",
+            "unit": "fraction",
+            "target": 0.8,
+            "how": "Treatment time ÷ unit-to-unit time."
+          },
+          {
+            "id": "dipHold",
+            "name": "Dip hold time",
+            "unit": "s",
+            "target": 8,
+            "how": "Seconds the body is held fully under the solution."
+          },
+          {
+            "id": "bodiesPerCycle",
+            "name": "Bodies treated per cycle",
+            "unit": "count",
+            "target": 1,
+            "how": "Units counted when they leave."
+          }
+        ],
+        "acceptance": [
+          {
+            "id": "AC-unit-interval",
+            "text": "A treated body leaves every 60 s ±10%.",
+            "checkedBy": "code",
+            "check": {
+              "kind": "unitInterval",
+              "counter": "completed",
+              "target": 60,
+              "tolerance": 0.1
+            }
+          },
+          {
+            "id": "AC-work-time",
+            "text": "Treatment time per body is 48 s ±10%.",
+            "checkedBy": "code",
+            "check": {
+              "kind": "stateTime",
+              "states": [
+                "HOISTING",
+                "DIPPING",
+                "DRIPPING"
+              ],
+              "counter": "completed",
+              "target": 48,
+              "tolerance": 0.1
+            }
+          },
+          {
+            "id": "AC-build-order",
+            "text": "Steps happen in order: hook, lift, dip, hold, raise, drip, put back on the conveyor.",
+            "checkedBy": "code",
+            "check": {
+              "kind": "stepOrder",
+              "contains": [
+                "Hooks engaging skid",
+                "Lifting body from conveyor",
+                "Lowering body into tank",
+                "Holding body in solution",
+                "Raising body from tank",
+                "Dripping over tank",
+                "Lowering body onto conveyor"
+              ]
+            }
+          },
+          {
+            "id": "AC-dip",
+            "text": "The body is dipped once on every unit.",
+            "checkedBy": "code",
+            "check": {
+              "kind": "statusReaches",
+              "field": "dipped",
+              "value": 1
+            }
+          },
+          {
+            "id": "AC-states",
+            "text": "The station shows each of its working states.",
+            "checkedBy": "code",
+            "check": {
+              "kind": "statesSeen",
+              "states": [
+                "INFEED",
+                "HOISTING",
+                "DIPPING",
+                "DRIPPING",
+                "OUTPUT"
+              ]
+            }
+          },
+          {
+            "id": "AC-automatic",
+            "text": "The automatic checks pass: every object named, nothing below the floor or outside the footprint, no invalid positions.",
+            "checkedBy": "code",
+            "check": {
+              "kind": "automaticChecks"
+            }
+          },
+          {
+            "id": "AC-names",
+            "text": "Every machine, tool, product, carrier and part in this spec is an object of the same name in the scene.",
+            "checkedBy": "code",
+            "check": {
+              "kind": "objectNames"
+            }
+          },
+          {
+            "id": "AC-budget",
+            "text": "At most 90,000 triangles and 700 meshes at the busiest moment.",
+            "checkedBy": "code",
+            "check": {
+              "kind": "budget",
+              "triangles": 90000,
+              "meshes": 700
+            }
+          },
+          {
+            "id": "AC-placement",
+            "text": "The body is back within 1 cm of its place on the skid when the work is done.",
+            "checkedBy": "code",
+            "check": {
+              "kind": "partPlacement",
+              "parts": [
+                "BodyShell"
+              ],
+              "tolerance": 0.01
+            }
+          },
+          {
+            "id": "AC-look-submerged",
+            "text": "During the hold the whole body, up to its roof, is under the purple solution level, and the body looks tinted purple.",
+            "checkedBy": "reviewer",
+            "views": [
+              "front",
+              "focus:DipTank"
+            ],
+            "times": [
+              24,
+              28
+            ]
+          },
+          {
+            "id": "AC-look-drip",
+            "text": "After the body is raised it hangs over the tank above the rim and drops fall from it to the solution.",
+            "checkedBy": "reviewer",
+            "views": [
+              "front",
+              "focus:DipTank"
+            ],
+            "times": [
+              38,
+              41
+            ]
+          },
+          {
+            "id": "AC-look-hooks",
+            "text": "The four hooks of the hoist frame are seated in the skid's four lifting eyes when the skid is lifted.",
+            "checkedBy": "reviewer",
+            "views": [
+              "focus:SkidHooks",
+              "iso"
+            ],
+            "times": [
+              10,
+              50
+            ]
+          },
+          {
+            "id": "AC-look-hoist",
+            "text": "The overhead hoist has four posts, two rails, a bridge with cable drums, two cables and a yellow hook frame, and the dip tank has walls, rim and a purple translucent solution.",
+            "checkedBy": "reviewer",
+            "views": [
+              "iso",
+              "focus:OverheadHoist"
+            ],
+            "times": [
+              1,
+              14
+            ]
+          },
+          {
+            "id": "AC-look-result",
+            "text": "The treated body leaves with a purple tint and looks dried, on its dark grey skid.",
+            "checkedBy": "reviewer",
+            "views": [
+              "focus:CarBody",
+              "iso"
+            ],
+            "times": [
+              56
+            ]
+          },
+          {
+            "id": "AC-no-clipping",
+            "text": "The skid, body, rods and hook frame never pass through the tank walls, the belt or the posts at any moment.",
+            "checkedBy": "reviewer",
+            "views": [
+              "front",
+              "right",
+              "iso"
+            ],
+            "times": [
+              11,
+              16,
+              20,
+              34,
+              45,
+              52
+            ]
+          }
+        ],
+        "simulation": {
+          "resources": [
+            {
+              "id": "cell",
+              "equipment": [
+                "MainConveyor",
+                "OverheadHoist",
+                "DipTank"
+              ],
+              "capacity": 1
+            }
+          ],
+          "phases": [
+            {
+              "phase": "intake",
+              "resource": "cell",
+              "distribution": "triangular",
+              "min": 6,
+              "typical": 6,
+              "max": 6.3
+            },
+            {
+              "phase": "work",
+              "resource": "cell",
+              "distribution": "triangular",
+              "min": 48,
+              "typical": 48,
+              "max": 50.4
+            },
+            {
+              "phase": "output",
+              "resource": "cell",
+              "distribution": "triangular",
+              "min": 6,
+              "typical": 6,
+              "max": 6.3
+            }
+          ],
+          "breakdowns": [],
+          "scrapRate": 0,
+          "details": [
+            "The station holds one body from intake to output, so all three phases use the same resource.",
+            "Step times vary about ±5%; the 3D cycle always shows the typical times."
+          ]
+        },
+        "assumptions": [
+          {
+            "id": "A-parts",
+            "text": "The station works on the whole body on its skid. The only part is the body shell, which rides along on its skid. The hoist lifts the skid by four small lifting eyes that I added to the skid's top.",
+            "refs": [
+              "/products/0/parts/0",
+              "/products/0/carrier/details"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-supply",
+            "text": "No parts are supplied here; the phosphate solution is already in the tank.",
+            "refs": [
+              "/products/0/parts/0/start"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-looks",
+            "text": "Bare shell is grey; the dip tints it purple and wet, and it dries while dripping. The solution is translucent purple, the skid dark grey and the hook frame yellow.",
+            "refs": [
+              "/products/0/parts/0/looks",
+              "/equipment/2/details"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-handling",
+            "text": "One dedicated overhead bridge hoist, written for this station (not a kit robot), does all the lifting, travelling and dipping.",
+            "refs": [
+              "/equipment/3"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-tooling",
+            "text": "The tool is a hook frame with four rods and hooks. The solution is a level, and the drip is shown as small falling drops.",
+            "refs": [
+              "/equipment/3/tools"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-transport",
+            "text": "The skid comes in from the left and leaves to the right on the line's 2.0 m belt at 0.15 m/s. It stops 0.8 m before the pick position and is moved 0.8 m past it afterwards, which keeps the belt travel short enough for the 60 s cycle.",
+            "refs": [
+              "/layout/ports",
+              "/process/recipes/conveyorTravel",
+              "/process/steps/0",
+              "/process/steps/15"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-controls",
+            "text": "Control panel about 1.4 m high at the front left, stack light at the rear right, station sign at the back; the side card shows state, step and count.",
+            "refs": [
+              "/equipment/5",
+              "/equipment/6",
+              "/states/panel",
+              "/states/sidebar",
+              "/states/stackLight"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-space",
+            "text": "You asked for about 8 m × 5 m. The 5.5 × 2.4 m tank has to stand behind the 2 m wide conveyor, so I used 8 m × 6.7 m.",
+            "refs": [
+              "/layout/footprint",
+              "/equipment/2/size"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-tank",
+            "text": "The tank is 2.05 m tall (inner depth 1.85 m) with the solution level at 1.9 m, because a 1.4 m body on a 0.15 m skid plus clearance needs about that depth. Sunk into the floor was not used.",
+            "refs": [
+              "/equipment/2/details"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-timings",
+            "text": "The hoist's step times and the 7 s drip are my estimates, chosen so the steps add up to 60 s. The 8 s hold is as you assumed.",
+            "refs": [
+              "/process/steps/2",
+              "/process/steps/5",
+              "/process/steps/7",
+              "/process/steps/9"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-workpos",
+            "text": "The hoist works at one fixed place: the skid stops at x = 0 and the bridge only moves back and forth between the belt and the tank.",
+            "refs": [
+              "/layout/workPosition",
+              "/equipment/3/details"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-outcomes",
+            "text": "Every body takes the same path; none is rejected here.",
+            "refs": [
+              "/process/summary"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-kpis",
+            "text": "The station is judged by bodies per hour (60), how busy the hoist is (80%), the dip hold and the count of treated bodies.",
+            "refs": [
+              "/kpis"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-mustshow",
+            "text": "The checks look for a fully submerged body, a visible hold, the drip afterwards and a purple-tinted body.",
+            "refs": [
+              "/acceptance/10",
+              "/acceptance/11",
+              "/acceptance/14"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-variation",
+            "text": "Step times vary about ±5% (triangular, up to 5% longer than the 3D cycle).",
+            "refs": [
+              "/simulation/phases"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-breakdowns",
+            "text": "No breakdowns and no scrap at this station.",
+            "refs": [
+              "/simulation/breakdowns",
+              "/simulation/scrapRate"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-standalone",
+            "text": "Alone, a new bare body is always ready at the input port.",
+            "refs": [
+              "/connections/standAlone"
+            ],
+            "confirmed": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "car-paint-line-paint-booth",
+      "code": "ST2",
+      "spec": {
+        "$schema": "../../../spec/station-spec.schema.json",
+        "format": "twingen-station-spec",
+        "formatVersion": 1,
+        "meta": {
+          "id": "car-paint-line-paint-booth",
+          "code": "ST2",
+          "name": "Paint booth",
+          "summary": "Two six-axis arms spray the car body inside an enclosed booth with primer, then glossy red base coat, then clear coat, one body every 60 s.",
+          "status": "draft",
+          "revision": 1,
+          "line": {
+            "id": "car-paint-line",
+            "name": "Car paint shop line",
+            "order": 2
+          },
+          "color": "#c0392b",
+          "units": {
+            "length": "m",
+            "time": "s",
+            "angle": "deg"
+          },
+          "notes": [
+            "Station 2 of 3 of the Car paint shop line (L-shaped layout, corner after this station).",
+            "The body is far longer than the arms' reach, so spray cones sweep the middle section while the whole body's colour changes (see assumptions)."
+          ]
+        },
+        "layout": {
+          "footprint": {
+            "shape": "rectangle",
+            "center": [
+              0,
+              0.15
+            ],
+            "size": [
+              8.4,
+              6.1
+            ]
+          },
+          "maxHeight": 3.4,
+          "flowDirection": "+X",
+          "operatorSide": "+Z",
+          "workPosition": [
+            0,
+            1.05,
+            0
+          ],
+          "ports": {
+            "input": {
+              "at": [
+                -1,
+                0.9,
+                0
+              ],
+              "edge": [
+                -4.2,
+                0.9,
+                0
+              ],
+              "details": [
+                "Skid centre where a skid arrives and is taken by the station; the skid then travels 1.0 m to the work position."
+              ]
+            },
+            "output": {
+              "at": [
+                1,
+                0.9,
+                0
+              ],
+              "edge": [
+                4.2,
+                0.9,
+                0
+              ],
+              "details": [
+                "Skid centre where a finished skid is handed on to the belt towards the corner and ST3."
+              ]
+            }
+          },
+          "zones": [
+            {
+              "id": "Booth",
+              "name": "Paint booth interior",
+              "x": [
+                -2.75,
+                2.75
+              ],
+              "z": [
+                -2.2,
+                2.2
+              ]
+            },
+            {
+              "id": "Walkway",
+              "name": "Operator walkway",
+              "x": [
+                -4.2,
+                4.2
+              ],
+              "z": [
+                2.85,
+                3.2
+              ]
+            }
+          ],
+          "details": [
+            "The skid conveyor runs along z = 0 at 0.9 m belt height, straight through the booth's two end openings.",
+            "The booth is 5.8 m long, 4.6 m wide and 3.0 m high; the guard fence of the floor kit stands behind it, the walkway along the front.",
+            "The control panel stands at the front left, the stack light at the front right, the paint cabinet outside the right end of the booth at the rear."
+          ]
+        },
+        "products": [
+          {
+            "id": "CarBody",
+            "name": "Car body shell",
+            "description": "A simplified sedan body shell with no wheels and no interior, 4.5 m long, 1.8 m wide and 1.4 m high, riding on a dark grey steel skid. It arrives treated (dry, faintly purple-tinted) and leaves with three coats: dark green primer, glossy red base coat, extra-glossy clear coat.",
+            "size": [
+              4.5,
+              1.4,
+              1.8
+            ],
+            "madeHere": false,
+            "arrives": {
+              "stage": "treated",
+              "description": "Phosphate-treated: tinted purple and wet, then dripped dry."
+            },
+            "leaves": {
+              "stage": "painted",
+              "description": "Dark green primer, then glossy red base coat, then clear coat: the body ends glossy red."
+            },
+            "carrier": {
+              "id": "Skid",
+              "name": "Steel skid",
+              "size": [
+                4.7,
+                0.15,
+                1.9
+              ],
+              "details": [
+                "Dark grey steel frame: two long side rails and five cross beams, on the belt top; its origin is the centre of its underside, so its top is 0.15 m above the belt (1.05 m).",
+                "Four short locating posts at the corners of the body's seat."
+              ]
+            },
+            "frame": {
+              "description": "Body space: origin at the bottom centre of the body on the skid's top. Axes as the station's; the body never rotates.",
+              "originAtWork": [
+                0,
+                1.05,
+                0
+              ]
+            },
+            "parts": [
+              {
+                "id": "BodyShell",
+                "name": "Body shell",
+                "size": [
+                  4.5,
+                  1.4,
+                  1.8
+                ],
+                "looks": "Sedan shell of grey steel with a faint purple tint on arrival. One shared body material changes colour in each pass: dark green primer, then glossy red base coat, then extra-glossy red clear coat (clearcoat shine). Window openings are dark glass.",
+                "handledHere": false,
+                "details": [
+                  "Origin: the bottom centre of the shell; its bounding box runs from [-2.25, 0, -0.9] to [2.25, 1.4, 0.9].",
+                  "Built from about ten bevelled boxes (lower body, cabin, hood, boot, wings) sharing one body material; it is not gripped, only sprayed.",
+                  "Colours: grey #8a8f94 (tint #9a8fb0 on arrival), primer #1f5a3a, base coat #b3151b glossy, clear coat the same red with a higher clearcoat shine."
+                ]
+              }
+            ]
+          }
+        ],
+        "equipment": [
+          {
+            "id": "StationBase",
+            "name": "Floor slab",
+            "kind": "floor",
+            "kit": "createStationBase",
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "size": [
+              8.4,
+              0.02,
+              6.1
+            ],
+            "options": {
+              "bounds": {
+                "minX": -4.2,
+                "maxX": 4.2,
+                "minZ": -2.9,
+                "maxZ": 3.2
+              },
+              "walkwayZ": 3
+            },
+            "details": [
+              "The kit draws the slab, the yellow walkway line at z = 3.0 and a 2 m wire fence behind the booth at z = -2.65."
+            ],
+            "envelopeCenter": [
+              0,
+              0.15
+            ]
+          },
+          {
+            "id": "BoothConveyor",
+            "name": "Skid conveyor",
+            "kind": "beltConveyor",
+            "kit": "createLineConveyor",
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "size": [
+              8.4,
+              0.9,
+              2
+            ],
+            "options": {
+              "beltHeight": 0.9,
+              "width": 2
+            },
+            "details": [
+              "A straight line path from x = -4.2 to x = 4.2 along z = 0; belt top at 0.9 m, 2.0 m wide, with side rails and legs.",
+              "Passes through the booth's end openings (2.4 m wide, 2.6 m high). The skid rides on it; there is no stop pin or lift."
+            ]
+          },
+          {
+            "id": "BoothRearWall",
+            "name": "Booth rear wall",
+            "kind": "custom",
+            "position": [
+              0,
+              0,
+              -2.25
+            ],
+            "size": [
+              5.5,
+              2.85,
+              0.1
+            ],
+            "details": [
+              "Light grey painted steel panel wall, 5.5 × 2.85 × 0.1 m, from the floor to the roof.",
+              "Five recessed white lamp panels at 2.3 m height, 0.8 m wide, evenly spaced along it."
+            ]
+          },
+          {
+            "id": "BoothFrontWall",
+            "name": "Booth front wall",
+            "kind": "custom",
+            "position": [
+              0,
+              0,
+              2.25
+            ],
+            "size": [
+              5.5,
+              2.85,
+              0.1
+            ],
+            "details": [
+              "Light grey painted steel panel wall, 5.5 × 2.85 × 0.1 m, from the floor to the roof.",
+              "Three large glass inspection windows, 1.4 × 1.0 m, centred at x = -1.8, 0 and 1.8 and 1.7 m high (sight glass material, no shadow)."
+            ]
+          },
+          {
+            "id": "BoothRoof",
+            "name": "Booth roof",
+            "kind": "custom",
+            "position": [
+              0,
+              2.85,
+              0
+            ],
+            "size": [
+              5.8,
+              0.15,
+              4.6
+            ],
+            "details": [
+              "Flat grey steel roof, 5.8 × 0.15 × 4.6 m, on top of the walls (its underside at 2.85 m).",
+              "A square air-supply plenum 0.8 × 0.15 × 0.8 m sits on its middle and a round extraction duct (radius 0.15 m, 0.3 m high) on its right rear corner. Both stay under the 3.4 m height limit."
+            ]
+          },
+          {
+            "id": "EndWallLR",
+            "name": "Left end wall, rear",
+            "kind": "custom",
+            "position": [
+              -2.825,
+              0,
+              -1.75
+            ],
+            "size": [
+              0.15,
+              2.85,
+              1.1
+            ],
+            "details": [
+              "Grey steel panel, 0.15 m thick, beside the left opening (rear side)."
+            ]
+          },
+          {
+            "id": "EndWallLF",
+            "name": "Left end wall, front",
+            "kind": "custom",
+            "position": [
+              -2.825,
+              0,
+              1.75
+            ],
+            "size": [
+              0.15,
+              2.85,
+              1.1
+            ],
+            "details": [
+              "Grey steel panel, 0.15 m thick, beside the left opening (front side)."
+            ]
+          },
+          {
+            "id": "EndWallRR",
+            "name": "Right end wall, rear",
+            "kind": "custom",
+            "position": [
+              2.825,
+              0,
+              -1.75
+            ],
+            "size": [
+              0.15,
+              2.85,
+              1.1
+            ],
+            "details": [
+              "Grey steel panel, 0.15 m thick, beside the right opening (rear side).",
+              "A round hose port, radius 0.05 m, through it at [2.825, 2.3, -1.75], where the paint hose enters."
+            ]
+          },
+          {
+            "id": "EndWallRF",
+            "name": "Right end wall, front",
+            "kind": "custom",
+            "position": [
+              2.825,
+              0,
+              1.75
+            ],
+            "size": [
+              0.15,
+              2.85,
+              1.1
+            ],
+            "details": [
+              "Grey steel panel, 0.15 m thick, beside the right opening (front side)."
+            ]
+          },
+          {
+            "id": "EndHeaderL",
+            "name": "Left opening header",
+            "kind": "custom",
+            "position": [
+              -2.825,
+              2.6,
+              0
+            ],
+            "size": [
+              0.15,
+              0.25,
+              2.4
+            ],
+            "details": [
+              "Grey steel beam over the left opening; the opening is 2.4 m wide and 2.6 m high."
+            ]
+          },
+          {
+            "id": "EndHeaderR",
+            "name": "Right opening header",
+            "kind": "custom",
+            "position": [
+              2.825,
+              2.6,
+              0
+            ],
+            "size": [
+              0.15,
+              0.25,
+              2.4
+            ],
+            "details": [
+              "Grey steel beam over the right opening; the opening is 2.4 m wide and 2.6 m high."
+            ]
+          },
+          {
+            "id": "FrontArmPlatform",
+            "name": "Front arm platform",
+            "kind": "custom",
+            "position": [
+              0,
+              0,
+              1.9
+            ],
+            "size": [
+              0.5,
+              0.9,
+              0.5
+            ],
+            "details": [
+              "Dark steel box 0.5 × 0.9 × 0.5 m centred at z = 1.9, with a 0.6 × 0.04 × 0.6 m base plate under it (kept inside the booth's front wall) and a bolted top plate on which the front arm stands at 0.9 m."
+            ]
+          },
+          {
+            "id": "RearArmPlatform",
+            "name": "Rear arm platform",
+            "kind": "custom",
+            "position": [
+              0,
+              0,
+              -1.9
+            ],
+            "size": [
+              0.5,
+              0.9,
+              0.5
+            ],
+            "details": [
+              "Same as the front platform, centred at z = -1.9."
+            ]
+          },
+          {
+            "id": "FrontArm",
+            "name": "Front spray arm",
+            "kind": "sixAxisArm",
+            "kit": "createSixAxisArm",
+            "position": [
+              0,
+              0.9,
+              1.9
+            ],
+            "size": [
+              0.6,
+              1.8,
+              0.6
+            ],
+            "options": {
+              "heading": 1.5708,
+              "bodyMaterial": "machineWhite"
+            },
+            "workspace": {
+              "x": [
+                -0.8,
+                0.8
+              ],
+              "y": [
+                1.5,
+                2.2
+              ],
+              "z": [
+                1.25,
+                1.35
+              ],
+              "reach": 1.15
+            },
+            "home": {
+              "x": 0,
+              "y": 1.9,
+              "z": 1.3,
+              "yaw": 0
+            },
+            "tools": [
+              {
+                "id": "FrontSprayGun",
+                "name": "Front spray gun",
+                "kind": "custom",
+                "details": [
+                  "Replaces the kit gripper. A grey gun body with a bent neck on the flange: it points sideways, because the arm's tool always points down.",
+                  "The nozzle block (0.06 m) sits 0.15 m ahead of the tool point along the tool's -Z, so at yaw 0 it aims at the body (towards -Z); its tip is at z = 1.15, 0.25 m from the body side.",
+                  "A hose from the gun runs up to a fitting on the arm's wrist.",
+                  "Spray cone: a translucent cone 0.25 m long, 0.06 m radius at the nozzle widening to 0.2 m, shown only while spraying. Its colour is dark green for primer, red for base coat and a near-clear pale blue for clear coat, 40% opaque."
+                ]
+              }
+            ],
+            "details": [
+              "White kit arm facing the body (heading 90°), standing on its platform at y = 0.9.",
+              "Every tool target stays at z = 1.3 (tool point), x between -0.8 and 0.8 and height between 1.5 and 2.2 m; that is 0.6 to 1.0 m from the base axis.",
+              "A paint hose fitting sits on its shoulder housing at [0, 1.8, 1.9]."
+            ]
+          },
+          {
+            "id": "RearArm",
+            "name": "Rear spray arm",
+            "kind": "sixAxisArm",
+            "kit": "createSixAxisArm",
+            "position": [
+              0,
+              0.9,
+              -1.9
+            ],
+            "size": [
+              0.6,
+              1.8,
+              0.6
+            ],
+            "options": {
+              "heading": -1.5708,
+              "bodyMaterial": "machineWhite"
+            },
+            "workspace": {
+              "x": [
+                -0.8,
+                0.8
+              ],
+              "y": [
+                1.5,
+                2.2
+              ],
+              "z": [
+                -1.35,
+                -1.25
+              ],
+              "reach": 1.15
+            },
+            "home": {
+              "x": 0,
+              "y": 1.9,
+              "z": -1.3,
+              "yaw": 180
+            },
+            "tools": [
+              {
+                "id": "RearSprayGun",
+                "name": "Rear spray gun",
+                "kind": "custom",
+                "details": [
+                  "Same gun as the front one, turned 180° (yaw 180) so the nozzle faces +Z, towards the body; its tip is at z = -1.15.",
+                  "Same translucent spray cone, shown only while spraying, in the colour of the current coat."
+                ]
+              }
+            ],
+            "details": [
+              "Mirror image of the front arm, standing on its platform at z = -1.9 facing +Z (heading -90°).",
+              "Its paint hose fitting sits at [0, 1.8, -1.9]."
+            ]
+          },
+          {
+            "id": "PaintCabinet",
+            "name": "Paint cabinet",
+            "kind": "custom",
+            "position": [
+              3.5,
+              0,
+              -1.6
+            ],
+            "size": [
+              0.9,
+              1.9,
+              0.8
+            ],
+            "details": [
+              "Beside the booth, outside its right end: a grey steel cabinet 0.9 × 1.9 × 0.8 m with three colour-coded canisters behind a front window (dark green, red, clear) and a small pump unit on top.",
+              "One bundled hose rises from its top at [3.2, 1.9, -1.6], arches over and passes through the hose port in the right rear end wall at [2.825, 2.3, -1.75].",
+              "Inside the booth the bundle runs along a steel hose rail (radius 0.04 m) at y = 2.7 m: from x = 2.75 to x = 0 along z = -1.75, then across along x = 0 from z = -1.75 to z = 1.75. At each end a hose drops down to the arm's shoulder fitting, [0, 1.8, -1.9] and [0, 1.8, 1.9]. No hose ends in mid-air."
+            ]
+          },
+          {
+            "id": "StationSign",
+            "name": "Station sign",
+            "kind": "sign",
+            "kit": "createStationSign",
+            "position": [
+              0,
+              0,
+              -2.45
+            ],
+            "size": [
+              2,
+              3.33,
+              0.08
+            ],
+            "options": {
+              "code": "ST2",
+              "title": "Paint booth",
+              "color": "#c0392b"
+            }
+          },
+          {
+            "id": "ControlPanel",
+            "name": "Operator panel (HMI)",
+            "kind": "controlPanel",
+            "kit": "createControlPanel",
+            "position": [
+              -3.4,
+              0,
+              2.6
+            ],
+            "yaw": 17.2,
+            "size": [
+              0.68,
+              1.44,
+              0.46
+            ],
+            "details": [
+              "Pedestal at the front left beside the walkway, screen at 1.4 m; see states.panel."
+            ]
+          },
+          {
+            "id": "StackLight",
+            "name": "Stack light",
+            "kind": "stackLight",
+            "kit": "createStackLight",
+            "position": [
+              3.8,
+              0,
+              2.6
+            ],
+            "size": [
+              0.12,
+              2.11,
+              0.12
+            ]
+          }
+        ],
+        "process": {
+          "summary": "A skid with a treated body moves 1.0 m into the booth to the work position. Both arms spray primer, then base coat, then clear coat, each coat in about 15 s, while the body's colour changes with each pass. The arms go home and the skid moves 1.0 m out.",
+          "recipes": {
+            "conveyorTravel": {
+              "kit": "trapezoidTravel",
+              "speed": 0.15,
+              "ramp": 0.3
+            }
+          },
+          "steps": [
+            {
+              "id": "skid-in",
+              "phase": "intake",
+              "state": "INFEED",
+              "name": "Skid transport into booth",
+              "action": "conveyorTravel",
+              "distance": 1,
+              "duration": 7,
+              "equipment": [
+                "BoothConveyor"
+              ],
+              "status": {
+                "conveyor": "RUNNING",
+                "arms": "HOME",
+                "coat": "NONE",
+                "coatsDone": 0
+              },
+              "details": [
+                "1.0 m at 0.15 m/s with a 0.3 s ramp is 7.0 s."
+              ]
+            },
+            {
+              "id": "move-primer",
+              "phase": "work",
+              "state": "PRIMING",
+              "name": "Arms moving to primer start",
+              "action": "toolMove",
+              "duration": 2,
+              "robot": "FrontArm",
+              "equipment": [
+                "RearArm"
+              ],
+              "status": {
+                "conveyor": "STOPPED",
+                "arms": "MOVING",
+                "coat": "PRIMER",
+                "coatsDone": 0
+              },
+              "details": [
+                "Both guns go from home to x = -0.8, y = 2.2 (z = ±1.3) together."
+              ]
+            },
+            {
+              "id": "spray-primer",
+              "phase": "work",
+              "state": "PRIMING",
+              "name": "Spraying primer",
+              "action": "custom",
+              "duration": 13,
+              "robot": "FrontArm",
+              "equipment": [
+                "RearArm"
+              ],
+              "status": {
+                "arms": "SPRAYING",
+                "coat": "PRIMER"
+              },
+              "details": [
+                "Both guns zigzag along the body's side: three sweeps between x = -0.8 and x = 0.8 while stepping down from y = 2.2 to 1.85 to 1.5.",
+                "Cones are shown (dark green); the body's colour blends from grey to dark green over the pass and is fully green at its end.",
+                "coatsDone goes up to 1 at the end of the step."
+              ]
+            },
+            {
+              "id": "move-base",
+              "phase": "work",
+              "state": "BASE_COATING",
+              "name": "Arms moving to base coat start",
+              "action": "toolMove",
+              "duration": 2,
+              "robot": "FrontArm",
+              "equipment": [
+                "RearArm"
+              ],
+              "status": {
+                "arms": "MOVING",
+                "coat": "BASE COAT"
+              },
+              "details": [
+                "Cones off; both guns return to x = -0.8, y = 2.2."
+              ]
+            },
+            {
+              "id": "spray-base",
+              "phase": "work",
+              "state": "BASE_COATING",
+              "name": "Spraying base coat",
+              "action": "custom",
+              "duration": 13,
+              "robot": "FrontArm",
+              "equipment": [
+                "RearArm"
+              ],
+              "status": {
+                "arms": "SPRAYING",
+                "coat": "BASE COAT"
+              },
+              "details": [
+                "Same sweeps as the primer; red cones; the body's colour blends from dark green to glossy red.",
+                "coatsDone goes up to 2 at the end of the step."
+              ]
+            },
+            {
+              "id": "move-clear",
+              "phase": "work",
+              "state": "CLEAR_COATING",
+              "name": "Arms moving to clear coat start",
+              "action": "toolMove",
+              "duration": 2,
+              "robot": "FrontArm",
+              "equipment": [
+                "RearArm"
+              ],
+              "status": {
+                "arms": "MOVING",
+                "coat": "CLEAR COAT"
+              },
+              "details": [
+                "Cones off; both guns return to x = -0.8, y = 2.2."
+              ]
+            },
+            {
+              "id": "spray-clear",
+              "phase": "work",
+              "state": "CLEAR_COATING",
+              "name": "Spraying clear coat",
+              "action": "custom",
+              "duration": 13,
+              "robot": "FrontArm",
+              "equipment": [
+                "RearArm"
+              ],
+              "status": {
+                "arms": "SPRAYING",
+                "coat": "CLEAR COAT"
+              },
+              "details": [
+                "Same sweeps; near-clear pale blue cones; the red body's shine rises to extra glossy.",
+                "coatsDone goes up to 3 at the end of the step."
+              ]
+            },
+            {
+              "id": "arms-home",
+              "phase": "work",
+              "state": "CLEAR_COATING",
+              "name": "Arms returning home",
+              "action": "toolMove",
+              "duration": 1,
+              "robot": "FrontArm",
+              "equipment": [
+                "RearArm"
+              ],
+              "status": {
+                "arms": "HOME",
+                "coat": "CLEAR COAT"
+              },
+              "details": [
+                "Cones off. Each gun goes to its home pose (x = 0, y = 1.9, z = ±1.3), moving out sideways, clear of the body."
+              ]
+            },
+            {
+              "id": "skid-out",
+              "phase": "output",
+              "state": "OUTPUT",
+              "name": "Skid transport out of booth",
+              "action": "conveyorTravel",
+              "distance": 1,
+              "duration": 7,
+              "equipment": [
+                "BoothConveyor"
+              ],
+              "status": {
+                "conveyor": "RUNNING",
+                "coat": "NONE"
+              },
+              "details": [
+                "1.0 m at 0.15 m/s with a 0.3 s ramp is 7.0 s. The unit is counted when it has left."
+              ]
+            }
+          ],
+          "details": [
+            "7 s intake + 46 s of work (three passes of 15 s and 1 s homing) + 7 s output = 60 s.",
+            "The arms never move while the skid moves; they wait at home outside the skid's width (z = ±1.3, skid edge ±0.95)."
+          ]
+        },
+        "states": {
+          "list": [
+            {
+              "id": "IDLE",
+              "meaning": "Stopped, waiting for Start.",
+              "color": "#f2a516"
+            },
+            {
+              "id": "INFEED",
+              "meaning": "A skid with a body is moving into the booth.",
+              "color": "#4fb3e8"
+            },
+            {
+              "id": "PRIMING",
+              "meaning": "The arms spray dark green primer.",
+              "color": "#2e7d4f"
+            },
+            {
+              "id": "BASE_COATING",
+              "meaning": "The arms spray the red base coat.",
+              "color": "#d93a2f"
+            },
+            {
+              "id": "CLEAR_COATING",
+              "meaning": "The arms spray the clear coat and then go home.",
+              "color": "#9ad3f0"
+            },
+            {
+              "id": "OUTPUT",
+              "meaning": "The painted body is moving out.",
+              "color": "#39c46a"
+            },
+            {
+              "id": "WAITING",
+              "meaning": "No skid offered by the station upstream.",
+              "color": "#f2a516",
+              "lineOnly": true
+            },
+            {
+              "id": "HOLDING",
+              "meaning": "Finished, but the station downstream is not ready.",
+              "color": "#f2a516",
+              "lineOnly": true
+            }
+          ],
+          "status": [
+            {
+              "key": "state",
+              "name": "Process State",
+              "type": "state"
+            },
+            {
+              "key": "step",
+              "name": "Current Step",
+              "type": "text"
+            },
+            {
+              "key": "unit",
+              "name": "Unit",
+              "type": "text",
+              "meaning": "Serial of the body in the booth, or — when empty."
+            },
+            {
+              "key": "conveyor",
+              "name": "Conveyor",
+              "type": "text",
+              "values": [
+                "STOPPED",
+                "RUNNING"
+              ]
+            },
+            {
+              "key": "arms",
+              "name": "Arms",
+              "type": "text",
+              "values": [
+                "HOME",
+                "MOVING",
+                "SPRAYING"
+              ]
+            },
+            {
+              "key": "coat",
+              "name": "Current coat",
+              "type": "text",
+              "values": [
+                "NONE",
+                "PRIMER",
+                "BASE COAT",
+                "CLEAR COAT"
+              ]
+            },
+            {
+              "key": "coatsDone",
+              "name": "Coats completed",
+              "type": "count"
+            },
+            {
+              "key": "coatTotal",
+              "name": "Coats per body",
+              "type": "count",
+              "meaning": "Always 3."
+            },
+            {
+              "key": "completed",
+              "name": "Units completed",
+              "type": "count"
+            },
+            {
+              "key": "cycles",
+              "name": "Machine cycles",
+              "type": "count"
+            },
+            {
+              "key": "speed",
+              "name": "Speed",
+              "type": "number",
+              "meaning": "Playback speed: 1, 2 or 10."
+            }
+          ],
+          "panel": {
+            "title": "ST2 · PAINT BOOTH",
+            "rows": [
+              {
+                "label": "Unit",
+                "show": "{unit}"
+              },
+              {
+                "label": "Arms",
+                "show": "{arms}"
+              },
+              {
+                "label": "Coat",
+                "show": "{coat}"
+              },
+              {
+                "label": "Coats completed",
+                "show": "{coatsDone} / {coatTotal}"
+              },
+              {
+                "label": "Bodies painted",
+                "show": "{completed}"
+              }
+            ],
+            "bar": {
+              "value": "coatsDone",
+              "total": "coatTotal",
+              "label": "Coat {coatsDone}/{coatTotal}   ·   Speed {speed}×"
+            }
+          },
+          "sidebar": [
+            {
+              "label": "Process State",
+              "show": "{state}"
+            },
+            {
+              "label": "Current Step",
+              "show": "{step}"
+            },
+            {
+              "label": "Unit",
+              "show": "{unit}"
+            },
+            {
+              "label": "Conveyor",
+              "show": "{conveyor}"
+            },
+            {
+              "label": "Arms",
+              "show": "{arms}"
+            },
+            {
+              "label": "Current Coat",
+              "show": "{coat}"
+            },
+            {
+              "label": "Coats Completed",
+              "show": "{coatsDone} / {coatTotal}"
+            },
+            {
+              "label": "Units Completed",
+              "show": "{completed}"
+            },
+            {
+              "label": "Machine Cycles",
+              "show": "{cycles}"
+            }
+          ],
+          "stackLight": {
+            "off": "Stopped",
+            "run": "Running",
+            "wait": "WAITING or HOLDING",
+            "alarm": "Not used by this station"
+          }
+        },
+        "connections": {
+          "upstream": {
+            "station": "car-paint-line-pretreatment",
+            "name": "ST1 · Pre-treatment",
+            "stage": "treated"
+          },
+          "downstream": {
+            "station": "car-paint-line-oven-inspection",
+            "name": "ST3 · Curing oven and inspection",
+            "stage": "painted"
+          },
+          "interface": {
+            "kind": "palletConveyor",
+            "height": 0.9,
+            "options": {
+              "width": 2,
+              "speed": 0.15,
+              "pitch": 5.2
+            },
+            "details": [
+              "Skid conveyors 2.0 m wide at 0.9 m belt height, 0.15 m/s, with a 2 m gap between stations as buffer; a 90-degree transfer follows this station."
+            ]
+          },
+          "handshake": "One skid at a time. The station takes a skid only when upstream offers one (otherwise WAITING) and sends it on only when downstream is ready (otherwise HOLDING).",
+          "standAlone": "Alone, a new treated body on a skid appears at the input each cycle, and the painted one is removed at the output."
+        },
+        "kpis": [
+          {
+            "id": "throughput",
+            "name": "Bodies per hour",
+            "unit": "1/h",
+            "target": 60,
+            "headline": true,
+            "how": "3600 ÷ the unit-to-unit time."
+          },
+          {
+            "id": "unitInterval",
+            "name": "Unit-to-unit time",
+            "unit": "s",
+            "target": 60,
+            "headline": true,
+            "how": "Time between two painted bodies leaving the booth."
+          },
+          {
+            "id": "paintTime",
+            "name": "Painting time per body",
+            "unit": "s",
+            "target": 46,
+            "how": "Time per unit in PRIMING, BASE_COATING and CLEAR_COATING."
+          },
+          {
+            "id": "utilisation",
+            "name": "Arms busy",
+            "unit": "fraction",
+            "target": 0.77,
+            "how": "Painting time ÷ unit-to-unit time."
+          },
+          {
+            "id": "coatsPerBody",
+            "name": "Coats completed per body",
+            "unit": "count",
+            "target": 3,
+            "headline": true,
+            "how": "Primer, base coat and clear coat."
+          }
+        ],
+        "acceptance": [
+          {
+            "id": "AC-unit-interval",
+            "text": "Alone, a painted body leaves every 60 s ±10%.",
+            "checkedBy": "code",
+            "check": {
+              "kind": "unitInterval",
+              "counter": "completed",
+              "target": 60,
+              "tolerance": 0.1
+            }
+          },
+          {
+            "id": "AC-paint-time",
+            "text": "Painting time per body is 46 s ±10%.",
+            "checkedBy": "code",
+            "check": {
+              "kind": "stateTime",
+              "states": [
+                "PRIMING",
+                "BASE_COATING",
+                "CLEAR_COATING"
+              ],
+              "counter": "completed",
+              "target": 46,
+              "tolerance": 0.1
+            }
+          },
+          {
+            "id": "AC-order",
+            "text": "The coats are sprayed in order: primer, base coat, clear coat.",
+            "checkedBy": "code",
+            "check": {
+              "kind": "stepOrder",
+              "contains": [
+                "Spraying primer",
+                "Spraying base coat",
+                "Spraying clear coat"
+              ]
+            }
+          },
+          {
+            "id": "AC-coats",
+            "text": "All 3 coats are completed on every body.",
+            "checkedBy": "code",
+            "check": {
+              "kind": "statusReaches",
+              "field": "coatsDone",
+              "value": 3
+            }
+          },
+          {
+            "id": "AC-last-coat",
+            "text": "The clear coat is shown as the current coat during every unit.",
+            "checkedBy": "code",
+            "check": {
+              "kind": "statusReaches",
+              "field": "coat",
+              "value": "CLEAR COAT"
+            }
+          },
+          {
+            "id": "AC-states",
+            "text": "The station shows each of its working states.",
+            "checkedBy": "code",
+            "check": {
+              "kind": "statesSeen",
+              "states": [
+                "INFEED",
+                "PRIMING",
+                "BASE_COATING",
+                "CLEAR_COATING",
+                "OUTPUT"
+              ]
+            }
+          },
+          {
+            "id": "AC-automatic",
+            "text": "The automatic checks pass: every object named, nothing below the floor or outside the footprint, robots within reach, no arm flips.",
+            "checkedBy": "code",
+            "check": {
+              "kind": "automaticChecks"
+            }
+          },
+          {
+            "id": "AC-names",
+            "text": "Every machine, tool, product, skid and part in this spec is an object of the same name in the scene.",
+            "checkedBy": "code",
+            "check": {
+              "kind": "objectNames"
+            }
+          },
+          {
+            "id": "AC-budget",
+            "text": "At most 100,000 triangles and 800 meshes at the busiest moment.",
+            "checkedBy": "code",
+            "check": {
+              "kind": "budget",
+              "triangles": 100000,
+              "meshes": 800
+            }
+          },
+          {
+            "id": "AC-look-cones",
+            "text": "Both spray guns show a translucent spray cone while spraying, dark green for primer, red for base coat, pale blue for clear coat, aimed at the body's side.",
+            "checkedBy": "reviewer",
+            "views": [
+              "focus:FrontSprayGun",
+              "focus:RearSprayGun",
+              "iso"
+            ],
+            "times": [
+              15,
+              30,
+              45
+            ]
+          },
+          {
+            "id": "AC-look-colour",
+            "text": "The body's colour clearly changes from grey to dark green to glossy red, and ends extra glossy.",
+            "checkedBy": "reviewer",
+            "views": [
+              "iso",
+              "focus:CarBody"
+            ],
+            "times": [
+              8,
+              23,
+              38,
+              55
+            ]
+          },
+          {
+            "id": "AC-look-booth",
+            "text": "The booth is enclosed, with end openings the skid passes through, front windows, a roof, and a paint cabinet beside it with a hose entering through the end wall and running over to both arms.",
+            "checkedBy": "reviewer",
+            "views": [
+              "iso",
+              "front",
+              "focus:PaintCabinet"
+            ],
+            "times": [
+              30
+            ]
+          },
+          {
+            "id": "AC-no-clipping",
+            "text": "No arm, gun or hose touches the body, the skid or the booth walls at any moment, and the arms are not stretched out of reach.",
+            "checkedBy": "reviewer",
+            "views": [
+              "top",
+              "front",
+              "right"
+            ],
+            "times": [
+              10,
+              15,
+              30,
+              45,
+              53
+            ]
+          }
+        ],
+        "simulation": {
+          "resources": [
+            {
+              "id": "booth",
+              "equipment": [
+                "BoothConveyor",
+                "FrontArm",
+                "RearArm",
+                "PaintCabinet"
+              ],
+              "capacity": 1
+            }
+          ],
+          "phases": [
+            {
+              "phase": "intake",
+              "resource": "booth",
+              "distribution": "fixed",
+              "min": 7,
+              "typical": 7,
+              "max": 7
+            },
+            {
+              "phase": "work",
+              "resource": "booth",
+              "distribution": "triangular",
+              "min": 46,
+              "typical": 46,
+              "max": 48.3
+            },
+            {
+              "phase": "output",
+              "resource": "booth",
+              "distribution": "fixed",
+              "min": 7,
+              "typical": 7,
+              "max": 7
+            }
+          ],
+          "breakdowns": [
+            {
+              "resource": "booth",
+              "name": "Spray supply stop",
+              "mtbf": 12000,
+              "mttr": 120
+            }
+          ],
+          "scrapRate": 0.01,
+          "details": [
+            "The station holds one skid at a time, so all three phases share one resource.",
+            "Times are for the station in a line."
+          ]
+        },
+        "assumptions": [
+          {
+            "id": "A-parts",
+            "text": "The station works only on the body shell; the three coatings are shown as colour changes of the body, not as separate parts.",
+            "refs": [
+              "/products/0/parts"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-supply",
+            "text": "Paint comes through hoses from a cabinet beside the booth, outside its right end. The hoses enter through the end wall and run along an overhead rail to the arms.",
+            "refs": [
+              "/equipment/15"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-looks",
+            "text": "Colours: grey shell with a faint purple tint on arrival, dark green primer, glossy red base coat, extra-glossy clear coat, dark grey skid.",
+            "refs": [
+              "/products/0/parts/0/looks",
+              "/products/0/carrier/details"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-tools",
+            "text": "Each arm carries a spray gun with a translucent spray cone. The gun is bent so that it sprays sideways, because a six-axis arm's tool always points straight down.",
+            "refs": [
+              "/equipment/13/tools",
+              "/equipment/14/tools"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-platform",
+            "text": "The arms stand on 0.9 m platforms, each 0.5 m wide, so that they can reach the body's side panels (which are between 1.05 and 2.45 m high).",
+            "refs": [
+              "/equipment/11",
+              "/equipment/12",
+              "/equipment/13/position",
+              "/equipment/14/position"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-coverage",
+            "text": "The arms reach only about 2 m along the 4.5 m long body. The cones therefore sweep the middle section of each side, while the whole body's colour changes in each pass. A full-length pass would need arms that travel along the body.",
+            "refs": [
+              "/equipment/13/workspace",
+              "/equipment/14/workspace",
+              "/process/steps/2"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-transport",
+            "text": "The skid travels from the input point to the work position and from there to the output point, 1.0 m each way, at the line's 0.15 m/s with a 0.3 s ramp: 7 s each. The belt runs through the booth's two end openings.",
+            "refs": [
+              "/layout/ports",
+              "/process/recipes/conveyorTravel",
+              "/process/steps/0",
+              "/process/steps/8"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-controls",
+            "text": "The control panel is at the front left, the stack light at the front right and the sign at the back. The stack light's alarm is not used by the 3D station.",
+            "refs": [
+              "/states/stackLight",
+              "/states/panel",
+              "/equipment/17",
+              "/equipment/18"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-space",
+            "text": "The footprint is 8.4 × 6.1 m, a little more than 8 × 5 m, so that the arms fit inside the booth and the operator walkway runs along the front.",
+            "refs": [
+              "/layout/footprint"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-cycle",
+            "text": "The 60 s per body are split as 7 s in, 46 s of work (three passes of 15 s, one second of homing) and 7 s out.",
+            "refs": [
+              "/process/steps",
+              "/kpis/1"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-outcomes",
+            "text": "Every body takes the same path through the booth; the 1% scrap is only in the simulation.",
+            "refs": [
+              "/process/summary",
+              "/simulation/scrapRate"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-kpis",
+            "text": "The numbers shown are bodies per hour, time per body, arm utilisation and coats completed.",
+            "refs": [
+              "/kpis"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-mustshow",
+            "text": "I will have the reviewer check that the spray cones are visible, that the colours change from grey to green to red, and that the arms do not hit the body.",
+            "refs": [
+              "/acceptance/9",
+              "/acceptance/10",
+              "/acceptance/12"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-variation",
+            "text": "Step times vary by about 5% (work 46 to 48.3 s). The booth stops for about 2 min every 200 bodies (every 12,000 s of running), and 1% of bodies are scrapped.",
+            "refs": [
+              "/simulation/phases/1",
+              "/simulation/breakdowns/0",
+              "/simulation/scrapRate"
+            ],
+            "confirmed": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "car-paint-line-oven-inspection",
+      "code": "ST3",
+      "spec": {
+        "format": "twingen-station-spec",
+        "formatVersion": 1,
+        "meta": {
+          "id": "car-paint-line-oven-inspection",
+          "code": "ST3",
+          "name": "Curing oven and inspection",
+          "summary": "The painted body, riding on its skid, passes slowly through a heated tunnel oven, is scanned by a camera gantry, and a green or red light shows pass or fail.",
+          "status": "draft",
+          "revision": 1,
+          "line": {
+            "id": "car-paint-line",
+            "name": "Car paint shop line",
+            "order": 3
+          },
+          "color": "#d9622b",
+          "units": {
+            "length": "m",
+            "time": "s",
+            "angle": "deg"
+          },
+          "notes": [
+            "Last station of the L-shaped Car paint shop line."
+          ]
+        },
+        "layout": {
+          "footprint": {
+            "shape": "rectangle",
+            "center": [
+              -2.9,
+              0
+            ],
+            "size": [
+              10,
+              5
+            ]
+          },
+          "maxHeight": 3.8,
+          "flowDirection": "+X",
+          "operatorSide": "+Z",
+          "workPosition": [
+            0,
+            1.058,
+            0
+          ],
+          "ports": {
+            "input": {
+              "at": [
+                -5.3,
+                0.9,
+                0
+              ],
+              "edge": [
+                -7.9,
+                0.9,
+                0
+              ],
+              "details": [
+                "Skid centre where a skid arrives, inside the oven's entry end. The belt crosses the footprint's left edge at x = -7.9."
+              ]
+            },
+            "output": {
+              "at": [
+                0.2,
+                0.9,
+                0
+              ],
+              "edge": [
+                2.1,
+                0.9,
+                0
+              ],
+              "details": [
+                "Skid centre where a skid is released after the scan; the belt crosses the right edge at x = 2.1."
+              ]
+            }
+          },
+          "zones": [
+            {
+              "id": "Walkway",
+              "name": "Operator walkway",
+              "x": [
+                -7.9,
+                2.1
+              ],
+              "z": [
+                2.05,
+                2.5
+              ]
+            },
+            {
+              "id": "ScanArea",
+              "name": "Camera scan area",
+              "x": [
+                -1.9,
+                2.1
+              ],
+              "z": [
+                -1.2,
+                1.2
+              ]
+            }
+          ],
+          "details": [
+            "The skid conveyor runs along the centre line (z = 0) at belt height 0.9 m. The camera work position is at x = 0.",
+            "The oven tunnel stands on the input side, x from -7.9 to -2.3; the camera gantry stands over the work position on the output side. The 4.7 m skid at the work position overhangs the right edge by about 0.25 m.",
+            "The control panel stands at the front left of the gantry, the result light at the front right, the stack light at the rear right."
+          ]
+        },
+        "products": [
+          {
+            "id": "CarBody",
+            "name": "Car body shell",
+            "description": "A simplified sedan body shell with no wheels and no interior, about 4.5 m long, glossy red. It rides on a dark grey steel skid.",
+            "size": [
+              4.5,
+              1.4,
+              1.8
+            ],
+            "madeHere": false,
+            "arrives": {
+              "stage": "painted",
+              "description": "Dark green primer, then glossy red base coat, then clear coat: the body ends glossy red."
+            },
+            "leaves": {
+              "stage": "inspected",
+              "description": "Cured in the oven and inspected, flagged pass or fail."
+            },
+            "carrier": {
+              "id": "Skid",
+              "name": "Steel skid",
+              "size": [
+                4.7,
+                0.15,
+                1.9
+              ],
+              "details": [
+                "Dark grey steel skid: a flat frame 4.7 × 1.9 m, 0.15 m thick, with two longer runners underneath over the conveyor strands (z = ±0.7).",
+                "Its origin is the centre of its underside."
+              ]
+            },
+            "frame": {
+              "description": "Body space: origin at the bottom centre of the body on the skid's top, at the work position. Axes as the station's; the body never rotates.",
+              "originAtWork": [
+                0,
+                1.058,
+                0
+              ]
+            },
+            "parts": [
+              {
+                "id": "CarShell",
+                "name": "Painted body shell",
+                "size": [
+                  4.5,
+                  1.4,
+                  1.8
+                ],
+                "looks": "Glossy red clear-coated sedan shell (extra glossy, light reflections visible), dark glass-coloured window openings, no wheels, no interior.",
+                "handledHere": false,
+                "start": {
+                  "place": "assembled",
+                  "at": [
+                    0,
+                    0.7,
+                    0
+                  ]
+                },
+                "end": {
+                  "place": "assembled",
+                  "at": [
+                    0,
+                    0.7,
+                    0
+                  ]
+                },
+                "details": [
+                  "Origin: the centre of the shell; its bounding box runs from [-2.25, -0.7, -0.9] to [2.25, 0.7, 0.9].",
+                  "Simplified sedan: a lower body 4.5 × 0.75 × 1.8 m (y from -0.7 to 0.05) and a cabin 2.4 × 0.65 × 1.5 m on top (y from 0.05 to 0.7), centred 0.1 m behind the middle.",
+                  "Rides along; nothing is fitted or removed here. The roof top is 2.45 m above the floor."
+                ]
+              }
+            ]
+          }
+        ],
+        "equipment": [
+          {
+            "id": "StationBase",
+            "name": "Floor slab",
+            "kind": "floor",
+            "kit": "createStationBase",
+            "position": [
+              -2.9,
+              0,
+              0
+            ],
+            "size": [
+              10,
+              0.02,
+              5
+            ],
+            "options": {
+              "bounds": {
+                "minX": -7.9,
+                "maxX": 2.1,
+                "minZ": -2.5,
+                "maxZ": 2.5
+              },
+              "walkwayZ": 2.05
+            },
+            "details": [
+              "Epoxy slab with the yellow edge markings, the walkway line along the front and a 2 m guard fence along the rear."
+            ]
+          },
+          {
+            "id": "MainConveyor",
+            "name": "Skid conveyor",
+            "kind": "palletConveyor",
+            "kit": "createPalletConveyor",
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "envelopeCenter": [
+              -2.9,
+              0
+            ],
+            "size": [
+              10,
+              0.9,
+              1.6
+            ],
+            "options": {
+              "start": -7.9,
+              "end": 2.1,
+              "beltHeight": 0.9,
+              "strandZ": 0.7,
+              "strandWidth": 0.1,
+              "carrierLength": 4.7,
+              "stopX": 0,
+              "returnLine": false
+            },
+            "details": [
+              "Twin-strand skid conveyor through the oven and under the gantry, belt top at 0.9 m.",
+              "A stop pin and a lift-and-locate plate at x = 0 hold the skid under the camera; locating lifts it 8 mm, so the skid's top is at 1.058 m."
+            ]
+          },
+          {
+            "id": "OvenTunnel",
+            "name": "Curing oven tunnel",
+            "kind": "custom",
+            "position": [
+              -5.1,
+              0,
+              0
+            ],
+            "size": [
+              5.6,
+              3.7,
+              2.9
+            ],
+            "details": [
+              "A heated tunnel 5.6 m long over the conveyor, open at both ends, x from -7.9 to -2.3. Positions below are relative to the oven's own origin (the tunnel's centre on the floor, x = -5.1 in the station).",
+              "Two steel sills under the walls: 5.6 × 0.2 × 0.15 m at y 0.1, z = ±1.375, dark grey.",
+              "Rear wall (z = -1.375): 5.6 × 2.75 × 0.15 m, y 0.2 to 2.95, light grey painted steel.",
+              "Front wall (z = +1.375) in three bands: a solid lower panel 5.6 × 1.1 × 0.15 m (y 0.2 to 1.3), a glass band 5.6 × 1.2 × 0.04 m (y 1.3 to 2.5, clear sight glass so the glowing elements show), and a solid upper panel 5.6 × 0.45 × 0.15 m (y 2.5 to 2.95).",
+              "Roof: 5.6 × 0.15 × 2.9 m, y 2.95 to 3.1, resting on both walls.",
+              "Inside the tunnel (clear width 2.6 m, clear height 2.95 m above the floor): six side heating elements, 5.2 m long, 0.06 m square, at z = ±1.25 and y = 1.4, 1.9 and 2.4, and three roof elements 5.2 m long, 0.06 m square, at y = 2.75 and z = -0.6, 0, 0.6.",
+              "All nine elements are dark when the oven is idle and glow orange (emissive) while a skid is in the oven or the oven is running; the glow fades a little in the empty moments.",
+              "Control box on the roof: 0.8 × 0.5 × 0.6 m, dark grey, at x = +1.5, z = -0.6, y 3.1 to 3.6.",
+              "Exhaust stack: round, radius 0.18 m, 0.6 m tall, brushed steel, standing on the roof at x = -1.5, z = +0.6 (y 3.1 to 3.7).",
+              "Temperature display: a 0.3 × 0.15 × 0.04 m dark panel on the front wall's upper panel at x = -2.0, y = 2.725, z = 1.47, showing 180 °C in green digits."
+            ]
+          },
+          {
+            "id": "CameraGantry",
+            "name": "Camera gantry",
+            "kind": "cartesianGantry",
+            "kit": "createCartesianGantry",
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "size": [
+              3.64,
+              3.5,
+              2.56
+            ],
+            "options": {
+              "x": [
+                -1.4,
+                1.4
+              ],
+              "z": [
+                -0.8,
+                0.8
+              ],
+              "beamY": 3.3,
+              "minToolY": 2.6,
+              "maxGap": 0.2
+            },
+            "workspace": {
+              "x": [
+                -1.4,
+                1.4
+              ],
+              "y": [
+                2.6,
+                3.2
+              ],
+              "z": [
+                -0.8,
+                0.8
+              ]
+            },
+            "home": {
+              "x": 0,
+              "y": 3,
+              "z": 0,
+              "yaw": 0
+            },
+            "tools": [
+              {
+                "id": "Camera",
+                "name": "Inspection camera",
+                "kind": "custom",
+                "details": [
+                  "A dark grey camera housing 0.16 × 0.12 × 0.12 m on the tool, its centre 0.15 m towards +X of the tool point and level with it.",
+                  "A black lens, round, radius 0.035 m, 0.04 m long, under the housing, pointing straight down; its lowest point is 0.1 m below the tool point.",
+                  "While scanning, a thin translucent blue light sheet 0.03 m thick (x) × 0.4 m tall × 1.0 m wide (z) hangs from the lens, so the sweep is visible on the roof of the body."
+                ]
+              }
+            ],
+            "details": [
+              "Overhead gantry with four posts at x = ±1.7 and z = ±1.12 (posts 0.3 m beyond the X range and 0.32 m beyond the Z range).",
+              "The tool travels at y = 3.0 m, so the camera lens is 0.45 m above the body's roof. Two passes at z = -0.45 and z = +0.45 cover the body's whole width (each swath 1.0 m); along x they cover the middle 2.8 m of the 4.5 m body, which holds the cabin and roof."
+            ]
+          },
+          {
+            "id": "ResultLight",
+            "name": "Pass/fail result light",
+            "kind": "custom",
+            "position": [
+              1.3,
+              0,
+              1.5
+            ],
+            "size": [
+              0.7,
+              2.3,
+              0.3
+            ],
+            "details": [
+              "Stands at the front right of the work position, facing +Z so the operator sees it. Positions relative to its origin (on the floor).",
+              "Pole: round, radius 0.04 m, 1.9 m tall, grey steel, with a 0.3 × 0.02 × 0.3 m base plate at the floor.",
+              "Housing: black box 0.7 × 0.4 × 0.3 m, its centre at y = 2.1 (y 1.9 to 2.3).",
+              "Two round lenses of radius 0.12 m standing 0.02 m out of the housing's +Z face, at y = 2.1: green at x = -0.18, red at x = +0.18. Each has its own glowing lamp.",
+              "Pass: the green lens glows and the red is dim. Fail: the red lens glows and the green is dim. Both are dim when no result is shown. The result stays lit until the skid is released."
+            ]
+          },
+          {
+            "id": "StationSign",
+            "name": "Station sign",
+            "kind": "sign",
+            "kit": "createStationSign",
+            "position": [
+              -5.55,
+              0,
+              -2.05
+            ],
+            "size": [
+              2,
+              3.33,
+              0.08
+            ],
+            "options": {
+              "code": "ST3",
+              "title": "Curing oven and inspection",
+              "color": "#d9622b"
+            }
+          },
+          {
+            "id": "ControlPanel",
+            "name": "Operator panel (HMI)",
+            "kind": "controlPanel",
+            "kit": "createControlPanel",
+            "position": [
+              -1.6,
+              0,
+              1.75
+            ],
+            "yaw": 17.2,
+            "size": [
+              0.68,
+              1.44,
+              0.46
+            ],
+            "details": [
+              "Pedestal with a live screen at 1.4 m; see states.panel for what it shows."
+            ]
+          },
+          {
+            "id": "StackLight",
+            "name": "Stack light",
+            "kind": "stackLight",
+            "kit": "createStackLight",
+            "position": [
+              1.5,
+              0,
+              -1.7
+            ],
+            "size": [
+              0.12,
+              2.11,
+              0.12
+            ]
+          }
+        ],
+        "process": {
+          "summary": "A painted body on its skid is detected at the oven entry, moves slowly through the 5.6 m heated tunnel, stops under the camera gantry, is scanned in two passes, the result light shows green (pass) or red (fail), and the skid is released.",
+          "recipes": {
+            "conveyorTravel": {
+              "kit": "trapezoidTravel",
+              "speed": 0.17,
+              "ramp": 4.8
+            }
+          },
+          "outcomes": [
+            {
+              "id": "pass",
+              "name": "Pass",
+              "when": "The scan finds no defect.",
+              "share": 0.9
+            },
+            {
+              "id": "fail",
+              "name": "Fail",
+              "when": "The scan finds a defect. Only the red light shows; the body goes on like the others.",
+              "share": 0.1
+            }
+          ],
+          "steps": [
+            {
+              "id": "skid-detect",
+              "phase": "intake",
+              "state": "INFEED",
+              "name": "Skid detected · oven entry opens",
+              "action": "stop",
+              "duration": 2,
+              "equipment": [
+                "MainConveyor"
+              ],
+              "status": {
+                "conveyor": "STOPPED",
+                "result": "—",
+                "scanPasses": 0,
+                "gantry": "HOME"
+              }
+            },
+            {
+              "id": "oven-pass",
+              "phase": "work",
+              "state": "CURING",
+              "name": "Body passing slowly through oven",
+              "action": "conveyorTravel",
+              "distance": 5.3,
+              "duration": 36,
+              "equipment": [
+                "MainConveyor",
+                "OvenTunnel"
+              ],
+              "status": {
+                "conveyor": "RUNNING"
+              },
+              "details": [
+                "The skid goes from x = -5.3 to the work position at x = 0 at 0.17 m/s, with 4.8 s of ramp (36 s in all)."
+              ]
+            },
+            {
+              "id": "locate",
+              "phase": "work",
+              "state": "SCANNING",
+              "name": "Lift & locate skid under camera",
+              "action": "locate",
+              "duration": 0.4,
+              "equipment": [
+                "MainConveyor"
+              ],
+              "status": {
+                "conveyor": "STOPPED"
+              }
+            },
+            {
+              "id": "scan-start",
+              "phase": "work",
+              "state": "SCANNING",
+              "name": "Camera moving to scan start",
+              "action": "toolMove",
+              "duration": 1.5,
+              "robot": "CameraGantry",
+              "tool": "Camera",
+              "status": {
+                "gantry": "MOVING"
+              },
+              "details": [
+                "From home [0, 3.0, 0] to [-1.4, 3.0, -0.45]."
+              ]
+            },
+            {
+              "id": "scan-1",
+              "phase": "work",
+              "state": "SCANNING",
+              "name": "Scanning pass 1 · camera over body",
+              "action": "toolMove",
+              "duration": 4.5,
+              "robot": "CameraGantry",
+              "tool": "Camera",
+              "status": {
+                "gantry": "SCANNING",
+                "scanPasses": 1
+              },
+              "details": [
+                "Along x from -1.4 to +1.4 at z = -0.45, y = 3.0."
+              ]
+            },
+            {
+              "id": "scan-across",
+              "phase": "work",
+              "state": "SCANNING",
+              "name": "Camera stepping across",
+              "action": "toolMove",
+              "duration": 1,
+              "robot": "CameraGantry",
+              "tool": "Camera",
+              "status": {
+                "gantry": "MOVING"
+              },
+              "details": [
+                "At x = 1.4, from z = -0.45 to z = +0.45."
+              ]
+            },
+            {
+              "id": "scan-2",
+              "phase": "work",
+              "state": "SCANNING",
+              "name": "Scanning pass 2 · camera over body",
+              "action": "toolMove",
+              "duration": 4.5,
+              "robot": "CameraGantry",
+              "tool": "Camera",
+              "status": {
+                "gantry": "SCANNING",
+                "scanPasses": 2
+              },
+              "details": [
+                "Along x from +1.4 back to -1.4 at z = +0.45, y = 3.0."
+              ]
+            },
+            {
+              "id": "evaluate",
+              "phase": "work",
+              "state": "RESULT",
+              "name": "Evaluating scan",
+              "action": "inspect",
+              "duration": 2,
+              "robot": "CameraGantry",
+              "tool": "Camera",
+              "status": {
+                "gantry": "HOLD"
+              }
+            },
+            {
+              "id": "light-pass",
+              "phase": "work",
+              "state": "RESULT",
+              "name": "Result light green · PASS",
+              "action": "inspect",
+              "duration": 1.5,
+              "onlyFor": "pass",
+              "status": {
+                "result": "PASS"
+              },
+              "details": [
+                "The green lens glows."
+              ]
+            },
+            {
+              "id": "light-fail",
+              "phase": "work",
+              "state": "RESULT",
+              "name": "Result light red · FAIL",
+              "action": "inspect",
+              "duration": 1.5,
+              "onlyFor": "fail",
+              "status": {
+                "result": "FAIL"
+              },
+              "details": [
+                "The red lens glows."
+              ]
+            },
+            {
+              "id": "gantry-home",
+              "phase": "work",
+              "state": "RESULT",
+              "name": "Camera returning home",
+              "action": "toolMove",
+              "duration": 1.6,
+              "robot": "CameraGantry",
+              "tool": "Camera",
+              "status": {
+                "gantry": "MOVING"
+              }
+            },
+            {
+              "id": "release",
+              "phase": "output",
+              "state": "OUTPUT",
+              "name": "Releasing skid",
+              "action": "release",
+              "duration": 1,
+              "equipment": [
+                "MainConveyor"
+              ],
+              "status": {
+                "conveyor": "STARTING",
+                "gantry": "HOME"
+              }
+            },
+            {
+              "id": "handoff",
+              "phase": "output",
+              "state": "OUTPUT",
+              "name": "Skid handed to outgoing belt",
+              "action": "custom",
+              "duration": 4,
+              "equipment": [
+                "MainConveyor"
+              ],
+              "status": {
+                "conveyor": "RUNNING"
+              },
+              "details": [
+                "The skid moves 0.2 m to the output port and rides on; a unit is counted (completed, and passed or failed) when this step ends."
+              ]
+            }
+          ],
+          "details": [
+            "The oven holds one skid at a time; the unit's steps add up to 60 s."
+          ]
+        },
+        "states": {
+          "list": [
+            {
+              "id": "IDLE",
+              "meaning": "Stopped, waiting for Start.",
+              "color": "#f2a516"
+            },
+            {
+              "id": "INFEED",
+              "meaning": "A skid has arrived at the oven entry.",
+              "color": "#4fb3e8"
+            },
+            {
+              "id": "CURING",
+              "meaning": "The body is moving slowly through the heated oven.",
+              "color": "#e8742a"
+            },
+            {
+              "id": "SCANNING",
+              "meaning": "The body is located and the camera sweeps over it.",
+              "color": "#5d8de0"
+            },
+            {
+              "id": "RESULT",
+              "meaning": "The scan is judged and the pass or fail light shows.",
+              "color": "#d6e4ec"
+            },
+            {
+              "id": "OUTPUT",
+              "meaning": "The inspected body is leaving.",
+              "color": "#39c46a"
+            },
+            {
+              "id": "WAITING",
+              "meaning": "No skid offered by the station upstream.",
+              "color": "#f2a516",
+              "lineOnly": true
+            }
+          ],
+          "status": [
+            {
+              "key": "state",
+              "name": "Process State",
+              "type": "state"
+            },
+            {
+              "key": "step",
+              "name": "Current Step",
+              "type": "text"
+            },
+            {
+              "key": "unit",
+              "name": "Unit",
+              "type": "text",
+              "meaning": "Serial of the body at the station, or — when empty."
+            },
+            {
+              "key": "conveyor",
+              "name": "Conveyor",
+              "type": "text",
+              "values": [
+                "STOPPED",
+                "STARTING",
+                "RUNNING"
+              ]
+            },
+            {
+              "key": "ovenTemp",
+              "name": "Oven temperature",
+              "type": "number",
+              "meaning": "Always 180 °C while running."
+            },
+            {
+              "key": "gantry",
+              "name": "Camera gantry",
+              "type": "text",
+              "values": [
+                "HOME",
+                "MOVING",
+                "SCANNING",
+                "HOLD"
+              ]
+            },
+            {
+              "key": "scanPasses",
+              "name": "Scan passes",
+              "type": "count"
+            },
+            {
+              "key": "scanTotal",
+              "name": "Passes per body",
+              "type": "count",
+              "meaning": "Always 2."
+            },
+            {
+              "key": "result",
+              "name": "Result",
+              "type": "text",
+              "values": [
+                "—",
+                "PASS",
+                "FAIL"
+              ]
+            },
+            {
+              "key": "completed",
+              "name": "Bodies completed",
+              "type": "count"
+            },
+            {
+              "key": "passed",
+              "name": "Bodies passed",
+              "type": "count"
+            },
+            {
+              "key": "failed",
+              "name": "Bodies failed",
+              "type": "count"
+            },
+            {
+              "key": "cycles",
+              "name": "Machine cycles",
+              "type": "count"
+            },
+            {
+              "key": "speed",
+              "name": "Speed",
+              "type": "number",
+              "meaning": "Playback speed: 1, 2 or 10."
+            }
+          ],
+          "panel": {
+            "title": "ST3 · OVEN & INSPECTION",
+            "rows": [
+              {
+                "label": "Unit",
+                "show": "{unit}"
+              },
+              {
+                "label": "Oven",
+                "show": "{ovenTemp} °C"
+              },
+              {
+                "label": "Gantry",
+                "show": "{gantry}"
+              },
+              {
+                "label": "Result",
+                "show": "{result}"
+              },
+              {
+                "label": "Pass / fail",
+                "show": "{passed} / {failed}"
+              },
+              {
+                "label": "Bodies done",
+                "show": "{completed}"
+              }
+            ],
+            "bar": {
+              "value": "scanPasses",
+              "total": "scanTotal",
+              "label": "Scan {scanPasses}/{scanTotal} passes   ·   Speed {speed}×"
+            }
+          },
+          "sidebar": [
+            {
+              "label": "Process State",
+              "show": "{state}"
+            },
+            {
+              "label": "Current Step",
+              "show": "{step}"
+            },
+            {
+              "label": "Unit",
+              "show": "{unit}"
+            },
+            {
+              "label": "Conveyor",
+              "show": "{conveyor}"
+            },
+            {
+              "label": "Oven Temperature",
+              "show": "{ovenTemp} °C"
+            },
+            {
+              "label": "Camera Gantry",
+              "show": "{gantry}"
+            },
+            {
+              "label": "Scan Passes",
+              "show": "{scanPasses} / {scanTotal}"
+            },
+            {
+              "label": "Result",
+              "show": "{result}"
+            },
+            {
+              "label": "Passed",
+              "show": "{passed}"
+            },
+            {
+              "label": "Failed",
+              "show": "{failed}"
+            },
+            {
+              "label": "Bodies Completed",
+              "show": "{completed}"
+            },
+            {
+              "label": "Machine Cycles",
+              "show": "{cycles}"
+            }
+          ],
+          "stackLight": {
+            "off": "Stopped",
+            "run": "Running",
+            "wait": "WAITING for a skid",
+            "alarm": "Not used; a fail shows on the result light"
+          }
+        },
+        "connections": {
+          "upstream": {
+            "station": "car-paint-line-paint-booth",
+            "name": "ST2 · Paint booth",
+            "stage": "painted"
+          },
+          "downstream": null,
+          "interface": {
+            "kind": "palletConveyor",
+            "height": 0.9,
+            "options": {
+              "strandZ": 0.7,
+              "strandWidth": 0.1,
+              "carrierLength": 4.7
+            },
+            "details": [
+              "Skid conveyors join the stations at 0.9 m belt height, 0.15 m/s, with a 2 m gap between stations as a buffer."
+            ]
+          },
+          "handshake": "One skid at a time. The station takes a skid only when upstream offers one (otherwise WAITING). It is the last station: there is nothing downstream to wait for.",
+          "standAlone": "Without neighbours, each cycle a new painted body on a skid appears at the input and is carried to the oven entry; the inspected one is removed after it is released at the output. Units are numbered 1, 2, 3, …"
+        },
+        "kpis": [
+          {
+            "id": "throughput",
+            "name": "Bodies per hour",
+            "unit": "1/h",
+            "target": 60,
+            "headline": true,
+            "how": "3600 ÷ the unit-to-unit time."
+          },
+          {
+            "id": "unitInterval",
+            "name": "Unit-to-unit time",
+            "unit": "s",
+            "target": 60,
+            "headline": true,
+            "how": "Time between two bodies leaving the station."
+          },
+          {
+            "id": "firstPassYield",
+            "name": "First-pass yield",
+            "unit": "fraction",
+            "target": 0.9,
+            "headline": true,
+            "how": "Bodies passed ÷ bodies completed."
+          },
+          {
+            "id": "passedPerHour",
+            "name": "Bodies passed per hour",
+            "unit": "1/h",
+            "target": 54,
+            "how": "Bodies per hour × first-pass yield."
+          },
+          {
+            "id": "processTime",
+            "name": "Oven and scan time per body",
+            "unit": "s",
+            "target": 53,
+            "how": "Time per unit in CURING, SCANNING and RESULT."
+          }
+        ],
+        "acceptance": [
+          {
+            "id": "AC-unit-interval",
+            "text": "A body leaves the station every 60 s ±10%.",
+            "checkedBy": "code",
+            "check": {
+              "kind": "unitInterval",
+              "counter": "completed",
+              "target": 60,
+              "tolerance": 0.1
+            }
+          },
+          {
+            "id": "AC-work-time",
+            "text": "Oven and scan time per body is 53 s ±10%.",
+            "checkedBy": "code",
+            "check": {
+              "kind": "stateTime",
+              "states": [
+                "CURING",
+                "SCANNING",
+                "RESULT"
+              ],
+              "counter": "completed",
+              "target": 53,
+              "tolerance": 0.1
+            }
+          },
+          {
+            "id": "AC-order",
+            "text": "Each body goes through the oven, then scan pass 1, then scan pass 2, then the result light.",
+            "checkedBy": "code",
+            "check": {
+              "kind": "stepOrder",
+              "contains": [
+                "through oven",
+                "Scanning pass 1",
+                "Scanning pass 2",
+                "Result light"
+              ]
+            }
+          },
+          {
+            "id": "AC-scans",
+            "text": "Both scan passes are made on every body.",
+            "checkedBy": "code",
+            "check": {
+              "kind": "statusReaches",
+              "field": "scanPasses",
+              "value": 2
+            }
+          },
+          {
+            "id": "AC-states",
+            "text": "The station shows each of its working states.",
+            "checkedBy": "code",
+            "check": {
+              "kind": "statesSeen",
+              "states": [
+                "INFEED",
+                "CURING",
+                "SCANNING",
+                "RESULT",
+                "OUTPUT"
+              ]
+            }
+          },
+          {
+            "id": "AC-automatic",
+            "text": "The automatic checks pass: every object named, nothing below the floor or outside the footprint, no invalid positions, the gantry within reach.",
+            "checkedBy": "code",
+            "check": {
+              "kind": "automaticChecks"
+            }
+          },
+          {
+            "id": "AC-names",
+            "text": "Every machine, tool, product, skid and part in this spec is an object of the same name in the scene.",
+            "checkedBy": "code",
+            "check": {
+              "kind": "objectNames"
+            }
+          },
+          {
+            "id": "AC-budget",
+            "text": "At most 80,000 triangles and 700 meshes at the busiest moment.",
+            "checkedBy": "code",
+            "check": {
+              "kind": "budget",
+              "triangles": 80000,
+              "meshes": 700
+            }
+          },
+          {
+            "id": "AC-placement",
+            "text": "The body shell stays within 1 cm of its place on the skid.",
+            "checkedBy": "code",
+            "check": {
+              "kind": "partPlacement",
+              "parts": [
+                "CarShell"
+              ],
+              "tolerance": 0.01
+            }
+          },
+          {
+            "id": "AC-look-elements",
+            "text": "The nine oven heating elements glow orange and can be seen through the front glass band while a body is in the oven.",
+            "checkedBy": "reviewer",
+            "views": [
+              "iso",
+              "focus:OvenTunnel"
+            ],
+            "times": [
+              20
+            ]
+          },
+          {
+            "id": "AC-look-scan",
+            "text": "The camera on the gantry sweeps along the body's length twice, once on each half of its width, with its blue light sheet falling on the roof.",
+            "checkedBy": "reviewer",
+            "views": [
+              "iso",
+              "top",
+              "focus:CameraGantry"
+            ],
+            "times": [
+              42,
+              47
+            ]
+          },
+          {
+            "id": "AC-look-result",
+            "text": "The result light clearly shows green for pass or red for fail, with the other lens dim.",
+            "checkedBy": "reviewer",
+            "views": [
+              "front",
+              "focus:ResultLight"
+            ],
+            "times": [
+              52.5,
+              112.5
+            ]
+          },
+          {
+            "id": "AC-look-body",
+            "text": "The glossy red body sits on its dark grey skid, inside the oven and under the camera.",
+            "checkedBy": "reviewer",
+            "views": [
+              "iso",
+              "focus:CarBody"
+            ],
+            "times": [
+              10,
+              45
+            ]
+          }
+        ],
+        "simulation": {
+          "resources": [
+            {
+              "id": "cell",
+              "equipment": [
+                "MainConveyor",
+                "OvenTunnel",
+                "CameraGantry",
+                "ResultLight"
+              ],
+              "capacity": 1
+            }
+          ],
+          "phases": [
+            {
+              "phase": "intake",
+              "resource": "cell",
+              "distribution": "triangular",
+              "min": 2,
+              "typical": 2,
+              "max": 2.1
+            },
+            {
+              "phase": "work",
+              "resource": "cell",
+              "distribution": "triangular",
+              "min": 53,
+              "typical": 53,
+              "max": 55.7
+            },
+            {
+              "phase": "output",
+              "resource": "cell",
+              "distribution": "triangular",
+              "min": 5,
+              "typical": 5,
+              "max": 5.3
+            }
+          ],
+          "breakdowns": [
+            {
+              "resource": "cell",
+              "name": "Occasional stop",
+              "mtbf": 18000,
+              "mttr": 120
+            }
+          ],
+          "scrapRate": 0,
+          "details": [
+            "Step times vary about 5% above the 3D cycle; the 3D cycle always shows its fixed times."
+          ]
+        },
+        "assumptions": [
+          {
+            "id": "A-footprint",
+            "text": "You asked for about 10 × 5 m. To fit, I made the oven 5.6 m long (you said about 6 m), slowed the belt in the oven to 0.17 m/s so the body still takes about 36 s, and shortened the camera sweep to 2.8 m along the body. The 4.7 m skid at the camera overhangs the right edge by about 0.25 m.",
+            "refs": [
+              "/layout/footprint",
+              "/equipment/2/size",
+              "/equipment/3/options",
+              "/process/recipes/conveyorTravel"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-parts",
+            "text": "The station only works on the body, nothing is fitted or removed. I took the body shell as 4.5 × 1.4 × 1.8 m.",
+            "refs": [
+              "/products/0/parts",
+              "/products/0/parts/0/size",
+              "/products/0/parts/0/handledHere"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-supply",
+            "text": "No parts are supplied or kept waiting at this station.",
+            "refs": [
+              "/products/0/parts/0/start"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-looks",
+            "text": "The body is glossy red clear coat with dark windows, on a dark grey skid, and the oven elements glow orange. I chose the exact shades.",
+            "refs": [
+              "/products/0/parts/0/looks"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-handling",
+            "text": "A slow skid conveyor carries the body through a custom-built oven, and one overhead Cartesian gantry carries the camera. Its sizes, 3.0 m of travel along the flow, and a scan height of 3.0 m are my choices.",
+            "refs": [
+              "/equipment/2",
+              "/equipment/3",
+              "/equipment/3/workspace"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-tooling",
+            "text": "The camera is a grey housing with a black lens and a thin blue light sheet. I chose its size. The oven has nine glowing elements and the result light has one green and one red lens.",
+            "refs": [
+              "/equipment/3/tools",
+              "/equipment/4"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-transport",
+            "text": "The skid comes in from the left and leaves to the right on the line's belt at 0.9 m. It moves at 0.17 m/s through the oven, with a 4.8 s ramp.",
+            "refs": [
+              "/layout/ports",
+              "/process/recipes"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-controls",
+            "text": "The control panel stands at the front, with the stack light at the rear right and the station sign at the back. The panel and side card show state, step, scan passes and pass/fail counts.",
+            "refs": [
+              "/states/list",
+              "/states/panel",
+              "/states/sidebar",
+              "/equipment/6"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-space",
+            "text": "The walkway runs along the front, and the station is 3.8 m high at most to hold the oven's exhaust stack and the gantry.",
+            "refs": [
+              "/layout/maxHeight",
+              "/layout/operatorSide",
+              "/layout/zones/0"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-outcomes",
+            "text": "90% of bodies pass. A failed body only shows the red light and goes on like the others.",
+            "refs": [
+              "/process/outcomes",
+              "/process/steps/8/onlyFor"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-kpis",
+            "text": "The station is judged by bodies per hour (60), first-pass yield (90%) and the pass and fail counts.",
+            "refs": [
+              "/kpis/0/target",
+              "/kpis/2/target"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-mustshow",
+            "text": "The checks are: glowing elements seen through the glass, the camera sweeping the body twice with its blue light sheet, and a clear green or red result light. I chose the views and moments.",
+            "refs": [
+              "/acceptance"
+            ],
+            "confirmed": false
+          },
+          {
+            "id": "A-variation",
+            "text": "Step times vary about 5% longer than the 3D cycle. An occasional stop of about 2 minutes happens every 300 bodies, and no bodies are scrapped.",
+            "refs": [
+              "/simulation/phases",
+              "/simulation/breakdowns/0",
+              "/simulation/scrapRate"
+            ],
+            "confirmed": false
+          }
+        ]
+      }
+    }
+  ],
+  "changes": []
+}

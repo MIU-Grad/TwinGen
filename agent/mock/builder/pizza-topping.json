@@ -1,0 +1,444 @@
+{
+  "model": "claude-opus-5-5",
+  "station": "pizza-topping-opus",
+  "recorded": "20261215",
+  "summary": {
+    "model": "claude-opus-5-5",
+    "exitStatus": 0,
+    "minutes": 11,
+    "modelMinutes": 9,
+    "costUsd": 2.6939197999999993,
+    "result": "success",
+    "toolCalls": "Bash 11, Read 16, Write 4"
+  },
+  "events": [
+    {
+      "t": 0,
+      "kind": "tool",
+      "tool": "Bash",
+      "text": "Ran wc -l src/station/kit/HANDBOOK.md; ls src/station/kit src/station/generated/pizza-toppi…",
+      "costUsd": null
+    },
+    {
+      "t": 2,
+      "kind": "tool",
+      "tool": "Read",
+      "text": "Read station/kit/HANDBOOK.md",
+      "costUsd": null
+    },
+    {
+      "t": 2,
+      "kind": "tool",
+      "tool": "Read",
+      "text": "Read spec.json",
+      "costUsd": null
+    },
+    {
+      "t": 4,
+      "kind": "tool",
+      "tool": "Read",
+      "text": "Read station/kit/HANDBOOK.md",
+      "costUsd": null
+    },
+    {
+      "t": 186,
+      "kind": "tool",
+      "tool": "Bash",
+      "text": "Ran cat > src/station/generated/pizza-topping-opus/NOTES.md <<'EOF' # PZ1 Topping (pizza-to…",
+      "costUsd": null
+    },
+    {
+      "t": 203,
+      "kind": "tool",
+      "tool": "Write",
+      "text": "Wrote PizzaToppingDefinition.js",
+      "costUsd": null
+    },
+    {
+      "t": 205,
+      "kind": "say",
+      "tool": null,
+      "text": "I've read the handbook and spec and written the definition. Next: the pizza product, equipment, cycle.",
+      "costUsd": null
+    },
+    {
+      "t": 231,
+      "kind": "tool",
+      "tool": "Write",
+      "text": "Wrote PizzaProduct.js",
+      "costUsd": null
+    },
+    {
+      "t": 347,
+      "kind": "tool",
+      "tool": "Write",
+      "text": "Wrote PizzaToppingEquipment.js",
+      "costUsd": null
+    },
+    {
+      "t": 350,
+      "kind": "tool",
+      "tool": "Bash",
+      "text": "Ran sed -i 's/^ addMesh, box, canvasTexture, cylinder, cylinderBetween, cylinderGeometry, g…",
+      "costUsd": null
+    },
+    {
+      "t": 406,
+      "kind": "tool",
+      "tool": "Write",
+      "text": "Wrote PizzaToppingCycle.js",
+      "costUsd": null
+    },
+    {
+      "t": 412,
+      "kind": "tool",
+      "tool": "Bash",
+      "text": "Ran cat > PizzaToppingStation.js <<'EOF' // src/station/generated/pizza-topping-opus/PizzaT…",
+      "costUsd": null
+    },
+    {
+      "t": 426,
+      "kind": "tool",
+      "tool": "Bash",
+      "text": "Ran sed -i '125{/const height = d.bodyTop - d.bodyBottom;/d}' src/station/generated/pizza-t…",
+      "costUsd": null
+    },
+    {
+      "t": 484,
+      "kind": "say",
+      "tool": null,
+      "text": "All checks and all 10 code criteria pass on the first run (40k triangles, 230 meshes). Now the pictures.",
+      "costUsd": null
+    },
+    {
+      "t": 484,
+      "kind": "tool",
+      "tool": "Read",
+      "text": "Read verify-out/pizza-topping-opus/t5-iso.png",
+      "costUsd": null
+    },
+    {
+      "t": 485,
+      "kind": "tool",
+      "tool": "Read",
+      "text": "Read verify-out/pizza-topping-opus/t20-front.png",
+      "costUsd": null
+    },
+    {
+      "t": 487,
+      "kind": "say",
+      "tool": null,
+      "text": "Station looks right in the overview. Updating NOTES, then running `--review`.",
+      "costUsd": null
+    },
+    {
+      "t": 507,
+      "kind": "tool",
+      "tool": "Bash",
+      "text": "Ran cat > src/station/generated/pizza-topping-opus/NOTES.md <<'EOF' # PZ1 Topping (pizza-to…",
+      "costUsd": null
+    },
+    {
+      "t": 537,
+      "kind": "tool",
+      "tool": "Bash",
+      "text": "Ran ls review-AC-look-sauce* review-AC-look-cheese*",
+      "costUsd": null
+    },
+    {
+      "t": 537,
+      "kind": "tool",
+      "tool": "Read",
+      "text": "Read verify-out/pizza-topping-opus/review-AC-look-sauce-t5-focus-Pizza.png",
+      "costUsd": null
+    },
+    {
+      "t": 538,
+      "kind": "tool",
+      "tool": "Read",
+      "text": "Read verify-out/pizza-topping-opus/review-AC-look-sauce-t5_9-focus-Pizza.png",
+      "costUsd": null
+    },
+    {
+      "t": 539,
+      "kind": "tool",
+      "tool": "Read",
+      "text": "Read verify-out/pizza-topping-opus/review-AC-look-cheese-t7_6-focus-CheeseDispenser.png",
+      "costUsd": null
+    },
+    {
+      "t": 539,
+      "kind": "tool",
+      "tool": "Read",
+      "text": "Read verify-out/pizza-topping-opus/review-AC-look-cheese-t8-focus-Pizza.png",
+      "costUsd": null
+    },
+    {
+      "t": 544,
+      "kind": "tool",
+      "tool": "Read",
+      "text": "Read verify-out/pizza-topping-opus/review-AC-look-cheese-t7_3-focus-Pizza.png",
+      "costUsd": null
+    },
+    {
+      "t": 544,
+      "kind": "tool",
+      "tool": "Read",
+      "text": "Read verify-out/pizza-topping-opus/review-AC-look-reject-t19_8-focus-RejectBin.png",
+      "costUsd": null
+    },
+    {
+      "t": 545,
+      "kind": "tool",
+      "tool": "Read",
+      "text": "Read verify-out/pizza-topping-opus/review-AC-look-reject-t19_4-front.png",
+      "costUsd": null
+    },
+    {
+      "t": 556,
+      "kind": "say",
+      "tool": null,
+      "text": "Sauce and cheese look right. The reject pizza isn't visible in the bin at 19.8 s, so I'm checking the timing in the report.",
+      "costUsd": null
+    },
+    {
+      "t": 557,
+      "kind": "tool",
+      "tool": "Bash",
+      "text": "Ran node -e \"const r=require('./report.json'); console.log(Object.keys(r)); const t=r.trans…",
+      "costUsd": null
+    },
+    {
+      "t": 566,
+      "kind": "say",
+      "tool": null,
+      "text": "Timing is correct (reject step 18.73–20.03 s). The pizza probably sits on the bin floor out of view behind the front wall. I'll fix cheese colour/reveal, then take closer shots of the reject.",
+      "costUsd": null
+    },
+    {
+      "t": 568,
+      "kind": "tool",
+      "tool": "Bash",
+      "text": "Ran sed -i \"s/cheese: standard({ color: 0xf3e7b0/cheese: standard({ color: 0xead48a/; s/che…",
+      "costUsd": null
+    },
+    {
+      "t": 575,
+      "kind": "tool",
+      "tool": "Bash",
+      "text": "Ran sed -i \"s/ cheese.userData = { strips: geometry, shreds: instanced, stripEdges, areas, …",
+      "costUsd": null
+    },
+    {
+      "t": 598,
+      "kind": "tool",
+      "tool": "Read",
+      "text": "Read verify-out/pizza-topping-opus/t19_55-focus-Pizza.png",
+      "costUsd": null
+    },
+    {
+      "t": 598,
+      "kind": "tool",
+      "tool": "Read",
+      "text": "Read verify-out/pizza-topping-opus/t19_9-top.png",
+      "costUsd": null
+    },
+    {
+      "t": 599,
+      "kind": "tool",
+      "tool": "Read",
+      "text": "Read verify-out/pizza-topping-opus/t7_6-focus-Pizza.png",
+      "costUsd": null
+    },
+    {
+      "t": 607,
+      "kind": "say",
+      "tool": null,
+      "text": "The reject lands in the bin (top view at 19.9 s) and the cheese now spreads strip by strip. One last look at the camera result, then I'll finish the notes.",
+      "costUsd": null
+    },
+    {
+      "t": 607,
+      "kind": "tool",
+      "tool": "Read",
+      "text": "Read verify-out/pizza-topping-opus/review-AC-look-camera-t9-focus-CoverageCamera.png",
+      "costUsd": null
+    },
+    {
+      "t": 623,
+      "kind": "tool",
+      "tool": "Bash",
+      "text": "Ran python3 - <<'EOF' p='NOTES.md' s=open(p).read() s=s.replace(\"(see below, updated after …",
+      "costUsd": null
+    },
+    {
+      "t": 640,
+      "kind": "say",
+      "tool": null,
+      "text": "The PZ1 Topping station is built and passes everything: all automatic checks and all 10 `code` criteria. The last verify ran after my final change; eslint reports nothing. It peaks at 40,286 triangle…",
+      "costUsd": null
+    },
+    {
+      "t": 640,
+      "kind": "result",
+      "tool": null,
+      "text": "Finished its turn",
+      "costUsd": 2.6939197999999993
+    }
+  ],
+  "report": {
+    "passed": true,
+    "time": 60,
+    "triangles": 40286,
+    "meshes": 230,
+    "problems": [],
+    "warnings": [],
+    "consoleErrors": 0,
+    "criteria": [
+      {
+        "id": "AC-unit-interval",
+        "text": "A pizza leaves every 10.0 s ±10%.",
+        "checkedBy": "code",
+        "result": "pass",
+        "detail": "10.00 s, 10.00 s between units (target 10 s ±10%)"
+      },
+      {
+        "id": "AC-work-time",
+        "text": "Topping time per pizza is 6.2 s ±10%.",
+        "checkedBy": "code",
+        "result": "pass",
+        "detail": "6.20 s, 6.20 s per unit in SAUCING, CHEESING, INSPECTING (target 6.2 s ±10%)"
+      },
+      {
+        "id": "AC-order",
+        "text": "The operations come in order: base arrives, sauce, cheese, camera check.",
+        "checkedBy": "code",
+        "result": "pass",
+        "detail": "4 steps in order, in 2 unit(s)"
+      },
+      {
+        "id": "AC-sauce",
+        "text": "80 g of sauce are laid on every pizza.",
+        "checkedBy": "code",
+        "result": "pass",
+        "detail": "'sauceGrams' reached 80 in 2 unit(s)"
+      },
+      {
+        "id": "AC-cheese",
+        "text": "100 g of cheese fall on every pizza.",
+        "checkedBy": "code",
+        "result": "pass",
+        "detail": "'cheeseGrams' reached 100 in 2 unit(s)"
+      },
+      {
+        "id": "AC-states",
+        "text": "The station shows each of its working states.",
+        "checkedBy": "code",
+        "result": "pass",
+        "detail": "all 5 shown"
+      },
+      {
+        "id": "AC-automatic",
+        "text": "The automatic checks pass: every object named, nothing below the floor or outside the footprint, no invalid positions.",
+        "checkedBy": "code",
+        "result": "pass",
+        "detail": "no problems found"
+      },
+      {
+        "id": "AC-names",
+        "text": "Every machine, tool, product and part in this spec is an object of the same name in the scene.",
+        "checkedBy": "code",
+        "result": "pass",
+        "detail": "every equipment, tool, product, carrier, container and part id names an object"
+      },
+      {
+        "id": "AC-budget",
+        "text": "At most 60,000 triangles and 500 meshes at the busiest moment.",
+        "checkedBy": "code",
+        "result": "pass",
+        "detail": "40286 triangles, 230 meshes (limit 60000, 500)"
+      },
+      {
+        "id": "AC-placement",
+        "text": "The base, the sauce layer and the cheese layer end within 1 cm of their positions on the finished pizza.",
+        "checkedBy": "code",
+        "result": "pass",
+        "detail": "3 parts in 3 unit(s); worst PizzaBase, 0.0 mm off (limit 10.0 mm)"
+      },
+      {
+        "id": "AC-look-sauce",
+        "text": "The sauce visibly spreads outward in a spiral from the centre and leaves a bare rim of about 2 cm.",
+        "checkedBy": "reviewer",
+        "result": "notChecked",
+        "detail": "for the visual reviewer"
+      },
+      {
+        "id": "AC-look-cheese",
+        "text": "The cheese falls as a curtain across the belt and visibly covers the sauce, strip by strip, as the pizza passes through.",
+        "checkedBy": "reviewer",
+        "result": "notChecked",
+        "detail": "for the visual reviewer"
+      },
+      {
+        "id": "AC-look-camera",
+        "text": "The camera's PASS or FAIL result and coverage % appear on the monitor and the camera's lamp strip for each pizza.",
+        "checkedBy": "reviewer",
+        "result": "notChecked",
+        "detail": "for the visual reviewer"
+      },
+      {
+        "id": "AC-look-reject",
+        "text": "The second pizza fails: the paddle sweeps it off the belt and it lands in the reject bin.",
+        "checkedBy": "reviewer",
+        "result": "notChecked",
+        "detail": "for the visual reviewer"
+      },
+      {
+        "id": "AC-look-machines",
+        "text": "The sauce head, the cheese dispenser, the sauce tank with its hose and the camera hood look like real stainless machines, and no hose ends in mid-air.",
+        "checkedBy": "reviewer",
+        "result": "notChecked",
+        "detail": "for the visual reviewer"
+      }
+    ]
+  },
+  "notes": "# PZ1 Topping (pizza-topping-opus): build notes\n\n## 1. What was built\n\n- `PizzaToppingDefinition.js`: all numbers (bounds, belt, product, every machine's positions/sizes, timings, pass limit), state names and state colours.\n- `PizzaProduct.js`: the product. `Pizza` group (origin at the bottom centre of the base, on the belt) with `PizzaBase` (dough lathe + golden rim lathe), `Sauce` (a red disc that grows with the nozzle radius + a glossy spiral tube, `TubeGeometry` revealed by draw range as it is laid), `Cheese` (26 strips across X, one non-indexed geometry revealed by draw range from the +X edge, plus 250 instanced shreds revealed with the strips).\n- `PizzaToppingEquipment.js`: materials (dough, crust, sauce, cheese, white brick-bond belt texture…), `MainBelt` (written fresh: top/return runs, rollers, side plates, legs, feet, braces, drive motor), `SauceTank` (lathe body, domed lid, hatch, legs, sight glass, pump + outlet), `SauceHead` (posts, rails, bridge with sliders/X servo, carriage with Z servo, `SauceNozzle` drop tube + cone + sauce stream, hose junction + riser + a flexible hose rebuilt each frame to follow the carriage), `CheeseDispenser` (frame, hopper with tapered section and cheese pile, `SpreadDrum` with 8 ribs on a shaft + motor, instanced falling curtain, catch tray on brackets), `CoverageCamera` (posts, arms, hood, body, lens, glowing ring light, result lamp strip, data cable to a junction box), `RejectPusher` (stand, cylinder, rod that stretches, `PusherPaddle`, air lines to a valve block), `RejectBin` (bin, feet, REJECT band, handle, chute with struts), the sauce feed hose, kit sign/panel/stack light/monitor. `update()` redraws the monitor with the last camera result.\n- `PizzaToppingCycle.js`: one pizza per `plan()`: base-in (trapezoid 1.76 m), spiral 3.5 s, head return 0.5 s, cheese pass (trapezoid 1.12 m), camera 0.5 s, then out (trapezoid 0.8 m, removed and counted) or reject (belt 0.5 s eased, paddle 0.5 s out / 0.3 s back, pizza tips off the edge and drops into the bin, renamed `Reject pizza N`, counted). Pizza 2, 52, 102… fail (84 %); others 94–99 %. Bin shows at most 3 rejects.\n- `PizzaToppingStation.js`, `manifest.js`: as the handbook's example.\n\n## 2. Handbook gaps\n\n- Files opened outside my folder: only `src/station/kit/HANDBOOK.md` and the spec. No kit source opened. The handbook was enough to build a station that passed every check and code criterion on the first verify run.\n- Guessed / not in the handbook:\n  - `canvasTexture` — whether it sets `wrapS/wrapT = RepeatWrapping` and the colour space; I set both myself for the scrolling belt texture.\n  - `disposeTree(object)` with no options object: the signature shows `{ materials = [] }` as the second argument but not whether it may be omitted (it worked).\n  - `createStatusMonitor`: whether it applies `name` to its root (I passed `name: 'StatusMonitor'`; objectNames passed so it does). Whether `update(data)` may be called every frame (handbook says it redraws only on change; I call it from `parts.update`).\n  - `parts.update(delta, cycle)`: whether `cycle` can be undefined before the cycle exists; I guard it.\n  - `createLampMaterial(color)` takes a hex number or a string? I passed a number.\n  - `hose()` / `lathe()` / `cylinder()` return values (assumed the mesh; true for those I used).\n  - `InstancedMesh.count` reveal and `geometry.setDrawRange` on a `TubeGeometry` are plain three.js, not covered by the handbook; fine.\n  - How `partPlacement` treats a part with `handledHere: false` (verify warns \"PizzaBase is not handled here\" but passes).\n  - There is no kit belt conveyor (only the pallet conveyor), so the plain belt had to be written fresh (spec says so). A generic `createBeltConveyor` would be a good kit addition.\n  - No kit helper for a moving/following hose: I rebuild a `TubeGeometry` when the carriage moves.\n- Nothing in the handbook proved wrong.\n\n## 3. Last check results\n\nLast run: `npm run verify -- pizza-topping-opus --review` (GPU, Intel Iris), then a plain run with close views after the cheese fix. `npx eslint` reports nothing.\n\n- Automatic checks: all pass (unnamed, budget, invalid, belowFloor, outside, unreachable/jump n/a, noProgress, console). 40,286 triangles, 230 meshes at the busiest moment.\n- Code criteria: 10 / 10 pass: AC-unit-interval (10.0 s), AC-work-time (6.2 s), AC-order, AC-sauce (80), AC-cheese (100), AC-states, AC-automatic, AC-names, AC-budget (≤ 60k / 500), AC-placement. One warning: \"PizzaBase is not handled here\" (the spec lists it in AC-placement though it has `handledHere: false`; harmless).\n- Reviewer criteria (my verdict from the pictures):\n  - AC-look-sauce: **pass**. At 3.5 / 5 / 5.9 s the glossy spiral grows outward from the centre with the nozzle and its red stream; the finished disc leaves a clear pale rim of about 2 cm.\n  - AC-look-cheese: **pass, with a caveat**. Falling shreds are seen over the pizza, and the layer appears strip by strip from the leading (+X) edge (7.3 s: shreds landing, 7.6 s: almost covered, 8 s: covered with shreds on top). From the `focus:CheeseDispenser` view the curtain is mostly hidden behind the hopper's tapered section and the camera hood; it reads better in `focus:Pizza`. The cheese colour is quite pale (pale yellow-white as the spec asks).\n  - AC-look-camera: **pass**. The lamp strip turns green (PASS) / red (FAIL) after the check; the monitor shows big PASS/FAIL, coverage %, unit, done and rejects (t = 20 s shows \"FAIL, Coverage 84 %, PZ-0002\").\n  - AC-look-reject: **pass**. 19.4 s: the paddle starts its stroke behind the pizza at x = 1.55; 19.55 s: the pizza tips over the front edge; 19.9 s (top view): it lies in the bin. In the spec's `focus:RejectBin` view at 19.8 s the pizza is on the bin floor, hidden behind the bin's front wall (0.45 m deep bin): use a top view to see it. While tipping, the pizza's edge dips briefly through the belt's front side plate (cosmetic).\n  - AC-look-machines: **pass**. Stainless posts, rails, bridge with servo motors, drop tube and cone nozzle; tank with domed lid, hatch, sight glass and pump; the feed hose runs from the pump outlet to the junction on the head's left rear post, and the nozzle hose from the post-top fitting to the carriage, following it as it moves. No hose ends in mid-air.\n\n## 4. Spec issues\n\n- Belt drive motor at [2.05, 0.6, -0.2], radius 0.07, 0.2 m along Z overlaps the belt leg at x = 2.0, z = -0.285. Moved it 5 cm to x = 2.10.\n- The reject step must move the pizza 0.43 m in 0.5 s, which a 0.8 m/s trapezoid with 0.3 s ramps can't do (needs ≥ 0.84 s). Used a smooth eased move (peak ≈ 1.6 m/s).\n- The spec gives the pusher rod from the cylinder front (z = -0.40) to the paddle, which at full stroke is 0.61 m for a 0.35 m cylinder: drawn as specified (a telescoping rod would be more real).\n- The camera's data cable runs \"along the right post\", but both posts are at the same x (they differ in z): took the rear (−Z) post.\n- The head hose ends \"at the top of the drop tube\", which is inside the carriage block (tube top y 1.41 = carriage bottom). It ends at a fitting on the carriage's −X face instead.\n- The sauce ribbon's centre line ends at 0.125 m so the ribbon stays inside the 0.13 m sauce disc; the nozzle itself reaches 0.13 m as specified.\n- Shreds drawn 6 × 2 × 2 mm (spec: 4 mm) so they show.\n\n## Fix round 1\n\n- **AC-look-cheese, curtain not visible (major):** `PizzaToppingEquipment.js` (`createCheeseDispenser`): the falling shreds are now 450 larger pieces (12 × 6 × 10 mm, was 120 of 6 mm), all inside the 0.03 m thick slab, plus a faint translucent pale `Cheese sheet` box (0.03 × 0.395 × 0.4 m, 30 % opaque) behind them, shown only while a pizza passes. This departs from the spec's \"120 shreds / 4 mm\", as the reviewer asked. The pizza's own shreds are unchanged.\n- **AC-look-reject, reject never seen in the bin (major):** the cycle already pushed the pizza (paddle 19.23–19.73 s, pizza tips off the edge and lands) but it lay on the bin floor hidden behind the front wall. `createRejectBin` now has a raised `Bin tray` at y = 0.40 (inside the 0.55 rim) and rejects land and stack on it, so they are visible from above/focus view (checked at 19.9 s). Timing is unchanged (spec: 0.5 s belt, 0.5 s out, 0.3 s back); the 19.4 s and 19.8 s shots are the start of the stroke and the paddle already returning.\n- **AC-look-machines, servo colour (minor):** new `servoGrey` (dark grey) material on the X and Z servo motors.\n- **Sauce colour (minor):** `sauce` 0xa8231a, `sauceGloss` 0xb8281e (deeper tomato red).\n- **SpreadDrum colour (minor):** new `drumGrey` (mid-grey) on the drum body and ribs.\n- **Cheese at 7.3 s (minor):** `PizzaToppingCycle.js`: the strip reveal now leads by 1.2 cm (`curtainX - x - 0.012`), so the first strip shows as soon as the leading edge crosses the curtain.\n\nLast checks: `npx eslint` clean; `npm run verify -- pizza-topping-opus` passed, 10/10 code criteria, 44,270 triangles, 232 meshes, same single warning (PizzaBase not handled here).\n\n## Fix round 2\n\n- **AC-look-cheese, layer appears all at once (major):** no code change to the reveal. The layer is already revealed strip by strip from the leading (+X) edge, only for the part of the pizza that has passed x = 0.65 (`PizzaToppingCycle.js`, `setCheeseFrom`). A 0.26 m pizza at the belt's 0.8 m/s passes the 0.03 m curtain in about 0.33 s (≈ 7.3–7.65 s), so a screenshot at 7.6 s sees it almost complete. The reviewer's \"complete only at 7.8 s\" assumes a slower belt than the spec's 1.12 m in 1.7 s. The counter climbs with the layer. Slowing the belt there would break the step duration (AC-work-time).\n- **Shreds too chunky and scattered (minor):** `PizzaToppingEquipment.js` (`createCheeseDispenser`): curtain shreds are now thin strands (4 × 1.5 × 14 mm, were 12 × 6 × 10 mm). Shreds that would fall outside the pizza's outline (computed from the pizza's offset to the curtain) are scaled to zero, so none land on the bare belt.\n- **AC-look-reject, paddle at 19.4 s (minor, unsure):** no change. The cycle already starts the paddle at 19.23 s, 0.5 s stroke, return afterwards (spec timing). At 19.4 s it has only just left rest. The pizza is shown in the bin at 19.8 s.\n- **SpreadDrum looks white (minor):** `drumGrey` darkened to 0x4a4e53, metalness 0.25, roughness 0.6, so it no longer reflects as white.\n- **Sauce looks coral (minor):** colour is already 0xa8231a (round 1), with slight gloss (roughness 0.4). No further change.\n\nLast checks: `npx eslint` clean; `npm run verify -- pizza-topping-opus` passed, 10/10 code criteria, 44,270 triangles, 232 meshes, one harmless warning (PizzaBase not handled here).\n",
+  "shots": [
+    {
+      "file": "agent/mock/builder/pizza-topping/review-AC-look-machines-t5-iso.jpg",
+      "time": null,
+      "cam": null,
+      "criterion": null
+    },
+    {
+      "file": "agent/mock/builder/pizza-topping/review-AC-look-sauce-t5-focus-Pizza.jpg",
+      "time": null,
+      "cam": null,
+      "criterion": null
+    },
+    {
+      "file": "agent/mock/builder/pizza-topping/review-AC-look-cheese-t7_6-focus-CheeseDispenser.jpg",
+      "time": null,
+      "cam": null,
+      "criterion": null
+    },
+    {
+      "file": "agent/mock/builder/pizza-topping/review-AC-look-camera-t9-focus-CoverageCamera.jpg",
+      "time": null,
+      "cam": null,
+      "criterion": null
+    },
+    {
+      "file": "agent/mock/builder/pizza-topping/review-AC-look-reject-t19_4-front.jpg",
+      "time": null,
+      "cam": null,
+      "criterion": null
+    },
+    {
+      "file": "agent/mock/builder/pizza-topping/t19_7-top.jpg",
+      "time": 19.7,
+      "cam": "top",
+      "criterion": null
+    }
+  ]
+}

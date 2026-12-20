@@ -1,0 +1,167 @@
+{
+  "ok": true,
+  "problems": [],
+  "warnings": [],
+  "runs": {
+    "seed A": {
+      "finished": true,
+      "makespan": 1049.9871,
+      "exited": 29,
+      "rejected": 1,
+      "throughputPerHour": 99.4298,
+      "steadyPerHour": 112.0242,
+      "bottleneck": "bluetooth-speaker-line-st2"
+    },
+    "seed A again": {
+      "finished": true,
+      "makespan": 1049.9871,
+      "exited": 29,
+      "rejected": 1,
+      "throughputPerHour": 99.4298,
+      "steadyPerHour": 112.0242,
+      "bottleneck": "bluetooth-speaker-line-st2"
+    },
+    "seed B": {
+      "finished": true,
+      "makespan": 1051.3238,
+      "exited": 30,
+      "rejected": 0,
+      "throughputPerHour": 102.7276,
+      "steadyPerHour": 115.7496,
+      "bottleneck": "bluetooth-speaker-line-st2"
+    },
+    "nominal": {
+      "finished": true,
+      "makespan": 1016.925,
+      "exited": 30,
+      "rejected": 0,
+      "throughputPerHour": 106.2025,
+      "steadyPerHour": 120,
+      "bottleneck": "bluetooth-speaker-line-st2"
+    },
+    "shift": {
+      "finished": true,
+      "makespan": 28800,
+      "exited": 799,
+      "rejected": 23,
+      "throughputPerHour": 99.875,
+      "steadyPerHour": 100.3519,
+      "bottleneck": "bluetooth-speaker-line-st2"
+    }
+  },
+  "conformance": [
+    {
+      "measure": "makespan (s)",
+      "simpy": 1016.925,
+      "twin": 1017,
+      "difference": 0.075,
+      "allowed": 20.339,
+      "ok": true
+    },
+    {
+      "measure": "units out",
+      "simpy": 30,
+      "twin": 30,
+      "difference": 0,
+      "allowed": 0,
+      "ok": true
+    },
+    {
+      "measure": "ST1 Driver & battery placing: first unit taken (s)",
+      "simpy": 0,
+      "twin": 0,
+      "difference": 0,
+      "allowed": 0.6,
+      "ok": true
+    },
+    {
+      "measure": "ST1 Driver & battery placing: intake (s, mean)",
+      "simpy": 4,
+      "twin": 4,
+      "difference": 0,
+      "allowed": 0.6,
+      "ok": true
+    },
+    {
+      "measure": "ST1 Driver & battery placing: work (s, mean)",
+      "simpy": 14.35,
+      "twin": 14.35,
+      "difference": 0,
+      "allowed": 0.6,
+      "ok": true
+    },
+    {
+      "measure": "ST1 Driver & battery placing: output (s, mean)",
+      "simpy": 3.65,
+      "twin": 3.65,
+      "difference": 0,
+      "allowed": 0.6,
+      "ok": true
+    },
+    {
+      "measure": "ST2 Cap screwing: first unit taken (s)",
+      "simpy": 68.925,
+      "twin": 69,
+      "difference": 0.075,
+      "allowed": 1.379,
+      "ok": true
+    },
+    {
+      "measure": "ST2 Cap screwing: intake (s, mean)",
+      "simpy": 4.3,
+      "twin": 4.3,
+      "difference": 0,
+      "allowed": 0.6,
+      "ok": true
+    },
+    {
+      "measure": "ST2 Cap screwing: work (s, mean)",
+      "simpy": 21.9,
+      "twin": 21.9,
+      "difference": 0,
+      "allowed": 0.6,
+      "ok": true
+    },
+    {
+      "measure": "ST2 Cap screwing: output (s, mean)",
+      "simpy": 3.8,
+      "twin": 3.8,
+      "difference": 0,
+      "allowed": 0.6,
+      "ok": true
+    },
+    {
+      "measure": "ST3 Sound test & sorting: first unit taken (s)",
+      "simpy": 121.925,
+      "twin": 122,
+      "difference": 0.075,
+      "allowed": 2.439,
+      "ok": true
+    },
+    {
+      "measure": "ST3 Sound test & sorting: intake (s, mean)",
+      "simpy": 2.5,
+      "twin": 2.5,
+      "difference": 0,
+      "allowed": 0.6,
+      "ok": true
+    },
+    {
+      "measure": "ST3 Sound test & sorting: work (s, mean)",
+      "simpy": 20.4,
+      "twin": 20.4,
+      "difference": 0,
+      "allowed": 0.6,
+      "ok": true
+    },
+    {
+      "measure": "ST3 Sound test & sorting: output (s, mean)",
+      "simpy": 2.1,
+      "twin": 2.1,
+      "difference": 0,
+      "allowed": 0.6,
+      "ok": true
+    }
+  ],
+  "round": 0
+}

@@ -34,6 +34,7 @@ import path from 'node:path';
 import { analystPrompt, analystReport, analystTurn, checkScenario, overviewOf, scenariosOf } from '../sim/analyst.mjs';
 import { applyOverrides, idealCycle, plannedSeconds, TARGET_SHARE } from '../sim/params.mjs';
 import { runExperiment, runModel } from '../sim/python.mjs';
+import { rulesAnalystCall } from '../sim/mock-analyst.mjs';
 import { mockAnalystCall, mockSets } from './mock.mjs';
 import { REPO, sandboxCall } from './sandbox.mjs';
 
@@ -41,6 +42,8 @@ import { REPO, sandboxCall } from './sandbox.mjs';
 export const OVERVIEW_RUNS = 30;
 /** What-ifs kept on the page (the oldest goes). */
 export const MAX_WHAT_IFS = 6;
+/** The Mock Analyst's plain rules (agent/sim/mock-analyst.mjs), on a line with no saved set or another question. */
+export const RULES = 'rules';
 const now = () => new Date().toISOString();
 
 // ---- The model and its params ---------------------------------------------------------------
@@ -413,19 +416,21 @@ export class Simulation {
     if (!record.analyst) {
       const config = this.pipeline.config('analyst');
       record.analyst = { ...config, status: 'idle', thread: [], plan: null, checks: [], problems: [], report: null, unknown: [], rounds: 0, compact: null, playable: {}, rev: null, why: null, costUsd: 0 };
+      // On Mock (D52): plain rules plan and report on any line; the line's saved set, if it has
+      // one, answers its own saved question as it was made.
       if (config.runsOn === 'mock') {
         const sets = (mockSets().analyst ?? []).filter((set) => set.line === this.build.build.line);
-        if (!sets.length) record.analyst.why = `There is no saved Analyst run of the line "${this.build.build.line}": the saved one is of the toy car line. Put the Analyst on a model in the crew settings to ask about this line.`;
-        else record.analyst.mock = (sets.find((set) => set.id === config.mock) ?? sets[0]).id;
+        record.analyst.mock = sets.length ? (sets.find((set) => set.id === config.mock) ?? sets[0]).id : RULES;
       }
     }
+    // A conversation from before D52 that Mock refused: the rules take it now.
+    if (record.analyst.why && record.analyst.runsOn === 'mock') Object.assign(record.analyst, { why: null, mock: RULES });
     return record.analyst;
   }
 
   /** Refuses what the Analyst can't do now. */
   analystRefusal(kind) {
     const analyst = this.analyst();
-    if (analyst.why && analyst.runsOn === 'mock') return analyst.why;
     if (['thinking', 'running', 'writing'].includes(analyst.status)) return 'The Analyst is still working: wait for it.';
     if (kind === 'run') {
       if (!analyst.plan) return 'There is no plan to run: ask the Analyst a question first.';
@@ -435,15 +440,33 @@ export class Simulation {
     return null;
   }
 
+  /** The saved set answers when the conversation started with its own question; else the rules. */
+  mockCall(analyst) {
+    const first = analyst.thread.find((turn) => turn.role === 'user')?.text ?? '';
+    if (analyst.mock !== RULES) {
+      const saved = mockAnalystCall({ setId: analyst.mock, line: this.build.build.line, pace: this.pace });
+      if (saved.suggestion && first.trim().toLowerCase() === saved.suggestion.toLowerCase()) return { call: saved.call, by: analyst.mock };
+    }
+    const record = this.record();
+    return {
+      by: RULES,
+      call: rulesAnalystCall({ params: paramsOf(this.build), thread: () => analyst.thread, saved: () => record.saved, overview: () => overviewOf(record.overview?.results), pace: this.pace }),
+    };
+  }
+
   call(analyst) {
-    if (analyst.runsOn === 'mock') return mockAnalystCall({ setId: analyst.mock, line: this.build.build.line, pace: this.pace }).call;
+    if (analyst.runsOn === 'mock') {
+      const { call, by } = this.mockCall(analyst);
+      analyst.answeredBy = by;
+      return call;
+    }
     return sandboxCall({ pool: this.pipeline.pool, buildId: this.build.id, model: analyst.model, system: analystPrompt(), effort: analyst.effort, onPreparing: this.pipeline.preparing(this.build) });
   }
 
   charge(analyst, calls, what) {
     calls.forEach((entry) => {
       analyst.costUsd += entry.costUsd ?? 0;
-      this.pipeline.ledger(this.build, { role: 'analyst', what: `${what}${entry.purpose.includes('repair') || entry.purpose.includes('rewrite') ? ` (${entry.purpose})` : ''}`, model: analyst.runsOn === 'mock' ? `mock:${analyst.mock}` : analyst.model, effort: analyst.runsOn === 'mock' ? null : analyst.effort, runsOn: analyst.runsOn, costUsd: entry.costUsd ?? 0, ms: entry.ms ?? 0 });
+      this.pipeline.ledger(this.build, { role: 'analyst', what: `${what}${entry.purpose.includes('repair') || entry.purpose.includes('rewrite') ? ` (${entry.purpose})` : ''}`, model: analyst.runsOn === 'mock' ? `mock:${analyst.answeredBy ?? analyst.mock}` : analyst.model, effort: analyst.runsOn === 'mock' ? null : analyst.effort, runsOn: analyst.runsOn, costUsd: entry.costUsd ?? 0, ms: entry.ms ?? 0 });
     });
   }
 

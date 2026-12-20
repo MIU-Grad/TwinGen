@@ -1,0 +1,1384 @@
+{
+  "model": "sonnet",
+  "recorded": "20261216",
+  "station": "Car paint shop line",
+  "log": [
+    {
+      "user": "A small car paint shop line with three stations. The product is a simplified sedan car body shell (no wheels, no interior), about 4.5 m long, carried on a skid along the conveyors.\n\nST1 Pre-treatment: the body is lowered into a dip tank of purple phosphate solution on a hoist, held for a few seconds, raised and left to drip.\nST2 Paint booth: the body stands still in an enclosed booth while two 6-axis robot arms, one on each side, spray it in three passes: dark green primer, then a glossy red base coat, then a clear coat. The spray cones are visible and the body changes color as each coat goes on.\nST3 Curing oven and inspection: the body passes slowly through a heated tunnel oven with glowing elements, then stops under a camera gantry that scans it; a green or red light shows pass or fail.\nOne body every 60 seconds.",
+      "turn": {
+        "kind": "questions",
+        "reply": "Thanks, this is clear. I've kept your three stations separate: ST1 Pre-treatment, ST2 Paint booth and ST3 Curing oven and inspection. Most of the rest I've settled with sensible defaults, which you'll see on the summary. Three things would change the build:\n\n1. Layout: should the line run straight, or turn into an L or U? Default: straight, ST1 to ST2 to ST3 left to right.\n2. Floor space: is there a limit on the floor area for the whole line? A 4.5 m body needs stations about 8 m long, so the line comes to roughly 25 m × 5 m. Default: no limit, with each station about 8 m × 5 m.\n3. Oven timing: a real oven cure takes many minutes, but you want one body every 60 s. Default: the oven tunnel holds a few bodies at once and moves them slowly. The body you watch spends about 35 s going through it, then about 15 s under the camera gantry for the scan and the pass/fail light.",
+        "questions": [
+          {
+            "topic": "layout",
+            "station": "",
+            "question": "Should the line run straight, or turn into an L or a U?",
+            "default": "Straight, ST1 to ST2 to ST3 left to right"
+          },
+          {
+            "topic": "floor",
+            "station": "",
+            "question": "Is there a floor-area limit for the whole line?",
+            "default": "No limit; each station about 8 m × 5 m"
+          },
+          {
+            "topic": "cycleTime",
+            "station": "oven-inspection",
+            "question": "How should the oven time fit the 60 s rhythm?",
+            "default": "Oven holds several bodies; the watched body takes about 35 s through the oven and about 15 s under the camera gantry"
+          }
+        ],
+        "brief": {
+          "station": "Car paint shop line",
+          "stations": [
+            {
+              "id": "pretreatment",
+              "code": "ST1",
+              "name": "Pre-treatment"
+            },
+            {
+              "id": "paint-booth",
+              "code": "ST2",
+              "name": "Paint booth"
+            },
+            {
+              "id": "oven-inspection",
+              "code": "ST3",
+              "name": "Curing oven and inspection"
+            }
+          ],
+          "topics": [
+            {
+              "id": "stations",
+              "station": "",
+              "source": "user",
+              "value": "ST1 Pre-treatment (dip tank), ST2 Paint booth (two 6-axis arms, three coats), ST3 Curing oven and inspection (tunnel oven then camera gantry); in that order"
+            },
+            {
+              "id": "product",
+              "station": "",
+              "source": "user",
+              "value": "Simplified sedan car body shell, no wheels, no interior, about 4.5 m long (assumed about 1.8 m wide, 1.4 m high), carried on a skid along the conveyors"
+            },
+            {
+              "id": "stages",
+              "station": "",
+              "source": "assumed",
+              "value": "Before ST1: bare grey steel shell on skid. After ST1: phosphate-treated, purple-tinted and wet, then dripped dry. After ST2: dark green primer, then glossy red base coat, then clear coat (body ends glossy red). After ST3: cured and inspected, flagged pass or fail."
+            },
+            {
+              "id": "looks",
+              "station": "",
+              "source": "assumed",
+              "value": "Bare shell grey metal; phosphate solution purple; primer dark green; base coat glossy red; clear coat extra glossy; skid dark grey steel; oven elements glow orange; pass light green, fail light red"
+            },
+            {
+              "id": "layout",
+              "station": "",
+              "source": "open",
+              "value": ""
+            },
+            {
+              "id": "floor",
+              "station": "",
+              "source": "open",
+              "value": ""
+            },
+            {
+              "id": "transfer",
+              "station": "",
+              "source": "assumed",
+              "value": "Skid conveyors at 0.9 m belt height, 0.15 m/s, 2 m gap between stations as buffer"
+            },
+            {
+              "id": "runSize",
+              "station": "",
+              "source": "assumed",
+              "value": "10 bodies per run"
+            },
+            {
+              "id": "purpose",
+              "station": "pretreatment",
+              "source": "user",
+              "value": "Pre-treatment: lower the body into a dip tank of purple phosphate solution, hold, raise and let it drip"
+            },
+            {
+              "id": "parts",
+              "station": "pretreatment",
+              "source": "assumed",
+              "value": "Works on the body only; dip tank about 5.5 × 2.4 m, 1.8 m deep, filled with purple phosphate solution"
+            },
+            {
+              "id": "supply",
+              "station": "pretreatment",
+              "source": "assumed",
+              "value": "No parts supplied; solution is in the tank"
+            },
+            {
+              "id": "operations",
+              "station": "pretreatment",
+              "source": "user",
+              "value": "Body arrives on skid, hoist picks it up, lowers into tank, holds a few seconds, raises, drips over the tank, releases to conveyor"
+            },
+            {
+              "id": "handling",
+              "station": "pretreatment",
+              "source": "assumed",
+              "value": "One dedicated overhead hoist machine written for the station"
+            },
+            {
+              "id": "tooling",
+              "station": "pretreatment",
+              "source": "assumed",
+              "value": "Hoist frame with skid hooks; solution shown as a level, drip as falling drops"
+            },
+            {
+              "id": "transport",
+              "station": "pretreatment",
+              "source": "assumed",
+              "value": "Skid conveyor in from the left, out to the right"
+            },
+            {
+              "id": "controls",
+              "station": "pretreatment",
+              "source": "assumed",
+              "value": "Control panel at 1.4 m on the front, stack light, station sign; side card shows state, step, count"
+            },
+            {
+              "id": "space",
+              "station": "pretreatment",
+              "source": "assumed",
+              "value": "About 8 m × 5 m, operator walkway at the front"
+            },
+            {
+              "id": "cycleTime",
+              "station": "pretreatment",
+              "source": "user",
+              "value": "60 s per body (line rate); dip hold a few seconds, assumed 8 s"
+            },
+            {
+              "id": "outcomes",
+              "station": "pretreatment",
+              "source": "assumed",
+              "value": "Every body takes the same path"
+            },
+            {
+              "id": "kpis",
+              "station": "pretreatment",
+              "source": "assumed",
+              "value": "Bodies per hour (60), utilisation, count"
+            },
+            {
+              "id": "mustShow",
+              "station": "pretreatment",
+              "source": "assumed",
+              "value": "Body fully submerged, visible hold, drip afterwards, body tinted purple"
+            },
+            {
+              "id": "variation",
+              "station": "pretreatment",
+              "source": "assumed",
+              "value": "Step times vary about ±5%; no breakdowns or scrap"
+            },
+            {
+              "id": "purpose",
+              "station": "paint-booth",
+              "source": "user",
+              "value": "Paint booth: spray the body in three passes, dark green primer, glossy red base coat, then clear coat"
+            },
+            {
+              "id": "parts",
+              "station": "paint-booth",
+              "source": "assumed",
+              "value": "Works on the body only; three coatings (primer, base, clear) shown as colour changes"
+            },
+            {
+              "id": "supply",
+              "station": "paint-booth",
+              "source": "assumed",
+              "value": "Paint supplied through hoses from a paint cabinet beside the booth"
+            },
+            {
+              "id": "operations",
+              "station": "paint-booth",
+              "source": "user",
+              "value": "Body arrives and stops in enclosed booth; both arms spray primer, then base coat, then clear coat, with visible spray cones and body colour changing each pass; body released"
+            },
+            {
+              "id": "handling",
+              "station": "paint-booth",
+              "source": "user",
+              "value": "Two six-axis arms, one on each side of the body"
+            },
+            {
+              "id": "tooling",
+              "station": "paint-booth",
+              "source": "assumed",
+              "value": "Spray gun on each arm with a visible translucent spray cone"
+            },
+            {
+              "id": "transport",
+              "station": "paint-booth",
+              "source": "assumed",
+              "value": "Skid conveyor in from the left, out to the right, through booth end openings"
+            },
+            {
+              "id": "controls",
+              "station": "paint-booth",
+              "source": "assumed",
+              "value": "Control panel at 1.4 m on the front, stack light, station sign; side card shows state, current coat, count"
+            },
+            {
+              "id": "space",
+              "station": "paint-booth",
+              "source": "assumed",
+              "value": "About 8 m × 5 m, enclosed booth, operator walkway at the front"
+            },
+            {
+              "id": "cycleTime",
+              "station": "paint-booth",
+              "source": "user",
+              "value": "60 s per body; assumed about 15 s per pass plus load and unload"
+            },
+            {
+              "id": "outcomes",
+              "station": "paint-booth",
+              "source": "assumed",
+              "value": "Every body takes the same path"
+            },
+            {
+              "id": "kpis",
+              "station": "paint-booth",
+              "source": "assumed",
+              "value": "Bodies per hour, utilisation, coats completed"
+            },
+            {
+              "id": "mustShow",
+              "station": "paint-booth",
+              "source": "assumed",
+              "value": "Spray cones visible; body colour clearly changes grey, green, red, glossy; arms stay within reach and don't hit the body"
+            },
+            {
+              "id": "variation",
+              "station": "paint-booth",
+              "source": "assumed",
+              "value": "Step times vary about ±5%; occasional stop of about 2 min every 200 bodies; 1% scrap"
+            },
+            {
+              "id": "purpose",
+              "station": "oven-inspection",
+              "source": "user",
+              "value": "Curing oven and inspection: pass the body slowly through a heated tunnel oven, then scan it under a camera gantry with a pass/fail light"
+            },
+            {
+              "id": "parts",
+              "station": "oven-inspection",
+              "source": "assumed",
+              "value": "Works on the body only; heated tunnel about 6 m long with glowing elements"
+            },
+            {
+              "id": "supply",
+              "station": "oven-inspection",
+              "source": "assumed",
+              "value": "No parts supplied"
+            },
+            {
+              "id": "operations",
+              "station": "oven-inspection",
+              "source": "user",
+              "value": "Body enters oven tunnel, moves slowly through, exits, stops under the camera gantry, is scanned, light shows green for pass or red for fail, released"
+            },
+            {
+              "id": "handling",
+              "station": "oven-inspection",
+              "source": "assumed",
+              "value": "Slow skid conveyor through the oven; one overhead Cartesian camera gantry; oven written for the station"
+            },
+            {
+              "id": "tooling",
+              "station": "oven-inspection",
+              "source": "assumed",
+              "value": "Camera on the gantry; glowing oven heating elements; green and red result light"
+            },
+            {
+              "id": "transport",
+              "station": "oven-inspection",
+              "source": "assumed",
+              "value": "Skid conveyor in from the left, out to the right; slow speed in the oven"
+            },
+            {
+              "id": "controls",
+              "station": "oven-inspection",
+              "source": "assumed",
+              "value": "Control panel at 1.4 m on the front, stack light, station sign; side card shows state, step, pass/fail counts"
+            },
+            {
+              "id": "space",
+              "station": "oven-inspection",
+              "source": "assumed",
+              "value": "About 10 m × 5 m to hold the oven tunnel and the camera gantry, operator walkway at the front"
+            },
+            {
+              "id": "cycleTime",
+              "station": "oven-inspection",
+              "source": "open",
+              "value": ""
+            },
+            {
+              "id": "outcomes",
+              "station": "oven-inspection",
+              "source": "assumed",
+              "value": "Pass or fail per body; assumed 90% pass; a fail only shows the red light and the body goes on"
+            },
+            {
+              "id": "kpis",
+              "station": "oven-inspection",
+              "source": "assumed",
+              "value": "Bodies per hour, first-pass yield, pass/fail counts"
+            },
+            {
+              "id": "mustShow",
+              "station": "oven-inspection",
+              "source": "assumed",
+              "value": "Glowing elements visible, camera scan sweeps the body, green or red light clearly shows result"
+            },
+            {
+              "id": "variation",
+              "station": "oven-inspection",
+              "source": "assumed",
+              "value": "Step times vary about ±5%; occasional stop of about 2 min every 300 bodies; scrap none"
+            }
+          ],
+          "conflicts": [],
+          "notes": [
+            "Product travels on a skid, not loose.",
+            "Line rate: one body every 60 s."
+          ]
+        }
+      },
+      "costUsd": 0.0789,
+      "ms": 30824
+    },
+    {
+      "user": "- Layout: L Shaped\n- Floor space for the line: your default is fine (No limit; each station about 8 m × 5 m).\n- ST3 Curing oven and inspection · Speed: your default is fine (Oven holds several bodies; the watched body takes about 35 s through the oven and about 15 s under the camera gantry).",
+      "turn": {
+        "kind": "questions",
+        "reply": "Thanks. I've noted the floor space (no limit, about 8 m × 5 m per station) and the oven timing as agreed. One thing is left: an L has one corner, so where should the line turn?\n\n1. After which station should the corner be? Default: after ST2, so ST1 and ST2 run along one side and ST3 runs along the other, at right angles.",
+        "questions": [
+          {
+            "topic": "layout",
+            "station": "",
+            "question": "After which station should the L turn its corner?",
+            "default": "After ST2 (Paint booth); ST3 runs at right angles to ST1 and ST2"
+          }
+        ],
+        "brief": {
+          "station": "Car paint shop line",
+          "stations": [
+            {
+              "id": "pretreatment",
+              "code": "ST1",
+              "name": "Pre-treatment"
+            },
+            {
+              "id": "paint-booth",
+              "code": "ST2",
+              "name": "Paint booth"
+            },
+            {
+              "id": "oven-inspection",
+              "code": "ST3",
+              "name": "Curing oven and inspection"
+            }
+          ],
+          "topics": [
+            {
+              "id": "stations",
+              "station": "",
+              "source": "user",
+              "value": "ST1 Pre-treatment (dip tank), ST2 Paint booth (two 6-axis arms, three coats), ST3 Curing oven and inspection (tunnel oven then camera gantry); in that order"
+            },
+            {
+              "id": "product",
+              "station": "",
+              "source": "user",
+              "value": "Simplified sedan car body shell, no wheels, no interior, about 4.5 m long (assumed about 1.8 m wide, 1.4 m high), carried on a skid along the conveyors"
+            },
+            {
+              "id": "stages",
+              "station": "",
+              "source": "assumed",
+              "value": "Before ST1: bare grey steel shell on skid. After ST1: phosphate-treated, purple-tinted and wet, then dripped dry. After ST2: dark green primer, then glossy red base coat, then clear coat (body ends glossy red). After ST3: cured and inspected, flagged pass or fail."
+            },
+            {
+              "id": "looks",
+              "station": "",
+              "source": "assumed",
+              "value": "Bare shell grey metal; phosphate solution purple; primer dark green; base coat glossy red; clear coat extra glossy; skid dark grey steel; oven elements glow orange; pass light green, fail light red"
+            },
+            {
+              "id": "layout",
+              "station": "",
+              "source": "open",
+              "value": "User wants an L shape; the corner position is not yet settled"
+            },
+            {
+              "id": "floor",
+              "station": "",
+              "source": "accepted",
+              "value": "No limit for the whole line; each station about 8 m × 5 m"
+            },
+            {
+              "id": "transfer",
+              "station": "",
+              "source": "assumed",
+              "value": "Skid conveyors at 0.9 m belt height, 0.15 m/s, 2 m gap between stations as buffer"
+            },
+            {
+              "id": "runSize",
+              "station": "",
+              "source": "assumed",
+              "value": "10 bodies per run"
+            },
+            {
+              "id": "purpose",
+              "station": "pretreatment",
+              "source": "user",
+              "value": "Pre-treatment: lower the body into a dip tank of purple phosphate solution, hold, raise and let it drip"
+            },
+            {
+              "id": "parts",
+              "station": "pretreatment",
+              "source": "assumed",
+              "value": "Works on the body only; dip tank about 5.5 × 2.4 m, 1.8 m deep, filled with purple phosphate solution"
+            },
+            {
+              "id": "supply",
+              "station": "pretreatment",
+              "source": "assumed",
+              "value": "No parts supplied; solution is in the tank"
+            },
+            {
+              "id": "operations",
+              "station": "pretreatment",
+              "source": "user",
+              "value": "Body arrives on skid, hoist picks it up, lowers into tank, holds a few seconds, raises, drips over the tank, releases to conveyor"
+            },
+            {
+              "id": "handling",
+              "station": "pretreatment",
+              "source": "assumed",
+              "value": "One dedicated overhead hoist machine written for the station"
+            },
+            {
+              "id": "tooling",
+              "station": "pretreatment",
+              "source": "assumed",
+              "value": "Hoist frame with skid hooks; solution shown as a level, drip as falling drops"
+            },
+            {
+              "id": "transport",
+              "station": "pretreatment",
+              "source": "assumed",
+              "value": "Skid conveyor in from the left, out to the right"
+            },
+            {
+              "id": "controls",
+              "station": "pretreatment",
+              "source": "assumed",
+              "value": "Control panel at 1.4 m on the front, stack light, station sign; side card shows state, step, count"
+            },
+            {
+              "id": "space",
+              "station": "pretreatment",
+              "source": "assumed",
+              "value": "About 8 m × 5 m, operator walkway at the front"
+            },
+            {
+              "id": "cycleTime",
+              "station": "pretreatment",
+              "source": "user",
+              "value": "60 s per body (line rate); dip hold a few seconds, assumed 8 s"
+            },
+            {
+              "id": "outcomes",
+              "station": "pretreatment",
+              "source": "assumed",
+              "value": "Every body takes the same path"
+            },
+            {
+              "id": "kpis",
+              "station": "pretreatment",
+              "source": "assumed",
+              "value": "Bodies per hour (60), utilisation, count"
+            },
+            {
+              "id": "mustShow",
+              "station": "pretreatment",
+              "source": "assumed",
+              "value": "Body fully submerged, visible hold, drip afterwards, body tinted purple"
+            },
+            {
+              "id": "variation",
+              "station": "pretreatment",
+              "source": "assumed",
+              "value": "Step times vary about ±5%; no breakdowns or scrap"
+            },
+            {
+              "id": "purpose",
+              "station": "paint-booth",
+              "source": "user",
+              "value": "Paint booth: spray the body in three passes, dark green primer, glossy red base coat, then clear coat"
+            },
+            {
+              "id": "parts",
+              "station": "paint-booth",
+              "source": "assumed",
+              "value": "Works on the body only; three coatings (primer, base, clear) shown as colour changes"
+            },
+            {
+              "id": "supply",
+              "station": "paint-booth",
+              "source": "assumed",
+              "value": "Paint supplied through hoses from a paint cabinet beside the booth"
+            },
+            {
+              "id": "operations",
+              "station": "paint-booth",
+              "source": "user",
+              "value": "Body arrives and stops in enclosed booth; both arms spray primer, then base coat, then clear coat, with visible spray cones and body colour changing each pass; body released"
+            },
+            {
+              "id": "handling",
+              "station": "paint-booth",
+              "source": "user",
+              "value": "Two six-axis arms, one on each side of the body"
+            },
+            {
+              "id": "tooling",
+              "station": "paint-booth",
+              "source": "assumed",
+              "value": "Spray gun on each arm with a visible translucent spray cone"
+            },
+            {
+              "id": "transport",
+              "station": "paint-booth",
+              "source": "assumed",
+              "value": "Skid conveyor in from the left, out to the right, through booth end openings"
+            },
+            {
+              "id": "controls",
+              "station": "paint-booth",
+              "source": "assumed",
+              "value": "Control panel at 1.4 m on the front, stack light, station sign; side card shows state, current coat, count"
+            },
+            {
+              "id": "space",
+              "station": "paint-booth",
+              "source": "assumed",
+              "value": "About 8 m × 5 m, enclosed booth, operator walkway at the front"
+            },
+            {
+              "id": "cycleTime",
+              "station": "paint-booth",
+              "source": "user",
+              "value": "60 s per body; assumed about 15 s per pass plus load and unload"
+            },
+            {
+              "id": "outcomes",
+              "station": "paint-booth",
+              "source": "assumed",
+              "value": "Every body takes the same path"
+            },
+            {
+              "id": "kpis",
+              "station": "paint-booth",
+              "source": "assumed",
+              "value": "Bodies per hour, utilisation, coats completed"
+            },
+            {
+              "id": "mustShow",
+              "station": "paint-booth",
+              "source": "assumed",
+              "value": "Spray cones visible; body colour clearly changes grey, green, red, glossy; arms stay within reach and don't hit the body"
+            },
+            {
+              "id": "variation",
+              "station": "paint-booth",
+              "source": "assumed",
+              "value": "Step times vary about ±5%; occasional stop of about 2 min every 200 bodies; 1% scrap"
+            },
+            {
+              "id": "purpose",
+              "station": "oven-inspection",
+              "source": "user",
+              "value": "Curing oven and inspection: pass the body slowly through a heated tunnel oven, then scan it under a camera gantry with a pass/fail light"
+            },
+            {
+              "id": "parts",
+              "station": "oven-inspection",
+              "source": "assumed",
+              "value": "Works on the body only; heated tunnel about 6 m long with glowing elements"
+            },
+            {
+              "id": "supply",
+              "station": "oven-inspection",
+              "source": "assumed",
+              "value": "No parts supplied"
+            },
+            {
+              "id": "operations",
+              "station": "oven-inspection",
+              "source": "user",
+              "value": "Body enters oven tunnel, moves slowly through, exits, stops under the camera gantry, is scanned, light shows green for pass or red for fail, released"
+            },
+            {
+              "id": "handling",
+              "station": "oven-inspection",
+              "source": "assumed",
+              "value": "Slow skid conveyor through the oven; one overhead Cartesian camera gantry; oven written for the station"
+            },
+            {
+              "id": "tooling",
+              "station": "oven-inspection",
+              "source": "assumed",
+              "value": "Camera on the gantry; glowing oven heating elements; green and red result light"
+            },
+            {
+              "id": "transport",
+              "station": "oven-inspection",
+              "source": "assumed",
+              "value": "Skid conveyor in from the left, out to the right; slow speed in the oven"
+            },
+            {
+              "id": "controls",
+              "station": "oven-inspection",
+              "source": "assumed",
+              "value": "Control panel at 1.4 m on the front, stack light, station sign; side card shows state, step, pass/fail counts"
+            },
+            {
+              "id": "space",
+              "station": "oven-inspection",
+              "source": "assumed",
+              "value": "About 10 m × 5 m to hold the oven tunnel and the camera gantry, operator walkway at the front"
+            },
+            {
+              "id": "cycleTime",
+              "station": "oven-inspection",
+              "source": "accepted",
+              "value": "60 s per body; oven holds several bodies, the watched body takes about 35 s through the oven and about 15 s under the camera gantry"
+            },
+            {
+              "id": "outcomes",
+              "station": "oven-inspection",
+              "source": "assumed",
+              "value": "Pass or fail per body; assumed 90% pass; a fail only shows the red light and the body goes on"
+            },
+            {
+              "id": "kpis",
+              "station": "oven-inspection",
+              "source": "assumed",
+              "value": "Bodies per hour, first-pass yield, pass/fail counts"
+            },
+            {
+              "id": "mustShow",
+              "station": "oven-inspection",
+              "source": "assumed",
+              "value": "Glowing elements visible, camera scan sweeps the body, green or red light clearly shows result"
+            },
+            {
+              "id": "variation",
+              "station": "oven-inspection",
+              "source": "assumed",
+              "value": "Step times vary about ±5%; occasional stop of about 2 min every 300 bodies; scrap none"
+            }
+          ],
+          "conflicts": [],
+          "notes": [
+            "Product travels on a skid, not loose.",
+            "Line rate: one body every 60 s.",
+            "User chose an L-shaped layout."
+          ]
+        }
+      },
+      "costUsd": 0.0599,
+      "ms": 20216
+    },
+    {
+      "user": "Layout: your default is fine (After ST2 (Paint booth); ST3 runs at right angles to ST1 and ST2).",
+      "turn": {
+        "kind": "summary",
+        "reply": "Here is the line. Stations in order: ST1 Pre-treatment, ST2 Paint booth, ST3 Curing oven and inspection.\n\n**Line:** A simplified sedan body shell (about 4.5 m long, no wheels or interior) rides on a skid. One body leaves every 60 s. The line is an L: ST1 and ST2 run straight, the corner comes after ST2, and ST3 runs at right angles. There is no floor limit, and each station is about 8 m × 5 m (ST3 is about 10 m × 5 m). A run is 10 bodies.\n\n**ST1 Pre-treatment:** A hoist lowers the body into a purple phosphate dip tank and holds it for about 8 s. It then raises the body and lets it drip before releasing it.\n\n**ST2 Paint booth:** The body stops in an enclosed booth. Two six-axis arms, one on each side, spray three passes: dark green primer, glossy red base coat, then clear coat. The spray cones are visible and the body changes colour with each coat.\n\n**ST3 Curing oven and inspection:** The body moves slowly through a heated tunnel oven with glowing elements. The oven holds several bodies at once, and the body you watch takes about 35 s to pass through. It then stops for about 15 s under a camera gantry that scans it, and a green or red light shows pass or fail.\n\n**Things I assumed, please check:**\n- The body is about 1.8 m wide and 1.4 m high. It is grey bare metal, turns purple-tinted after ST1, and ends glossy red.\n- Skid conveyors run at 0.9 m height and 0.15 m/s, with a 2 m gap between stations as a buffer.\n- The dip tank is about 5.5 × 2.4 m and 1.8 m deep. The hoist is a purpose-built machine.\n- Each arm in ST2 carries a spray gun, and paint comes by hose from a cabinet beside the booth. Each arm takes about 15 s per pass.\n- The oven tunnel is about 6 m long. ST3 has one camera gantry and a 90% pass rate. A failed body only shows the red light and carries on.\n- Each station has a control panel, stack light and sign, with the operator walkway at the front.\n- Step times vary by about ±5%. ST2 stops for about 2 min every 200 bodies and scraps 1%. ST3 stops for about 2 min every 300 bodies.\n\nPlease confirm, or tell me what to change.",
+        "questions": [],
+        "brief": {
+          "station": "Car paint shop line",
+          "stations": [
+            {
+              "id": "pretreatment",
+              "code": "ST1",
+              "name": "Pre-treatment"
+            },
+            {
+              "id": "paint-booth",
+              "code": "ST2",
+              "name": "Paint booth"
+            },
+            {
+              "id": "oven-inspection",
+              "code": "ST3",
+              "name": "Curing oven and inspection"
+            }
+          ],
+          "topics": [
+            {
+              "id": "stations",
+              "station": "",
+              "source": "user",
+              "value": "ST1 Pre-treatment (dip tank), ST2 Paint booth (two 6-axis arms, three coats), ST3 Curing oven and inspection (tunnel oven then camera gantry); in that order"
+            },
+            {
+              "id": "product",
+              "station": "",
+              "source": "user",
+              "value": "Simplified sedan car body shell, no wheels, no interior, about 4.5 m long (assumed about 1.8 m wide, 1.4 m high), carried on a skid along the conveyors"
+            },
+            {
+              "id": "stages",
+              "station": "",
+              "source": "assumed",
+              "value": "Before ST1: bare grey steel shell on skid. After ST1: phosphate-treated, purple-tinted and wet, then dripped dry. After ST2: dark green primer, then glossy red base coat, then clear coat (body ends glossy red). After ST3: cured and inspected, flagged pass or fail."
+            },
+            {
+              "id": "looks",
+              "station": "",
+              "source": "assumed",
+              "value": "Bare shell grey metal; phosphate solution purple; primer dark green; base coat glossy red; clear coat extra glossy; skid dark grey steel; oven elements glow orange; pass light green, fail light red"
+            },
+            {
+              "id": "layout",
+              "station": "",
+              "source": "accepted",
+              "value": "L shape: ST1 and ST2 in a straight run, corner after ST2, ST3 at right angles to ST1 and ST2"
+            },
+            {
+              "id": "floor",
+              "station": "",
+              "source": "accepted",
+              "value": "No limit for the whole line; each station about 8 m × 5 m"
+            },
+            {
+              "id": "transfer",
+              "station": "",
+              "source": "assumed",
+              "value": "Skid conveyors at 0.9 m belt height, 0.15 m/s, 2 m gap between stations as buffer; a 90-degree transfer at the corner after ST2"
+            },
+            {
+              "id": "runSize",
+              "station": "",
+              "source": "assumed",
+              "value": "10 bodies per run"
+            },
+            {
+              "id": "purpose",
+              "station": "pretreatment",
+              "source": "user",
+              "value": "Pre-treatment: lower the body into a dip tank of purple phosphate solution, hold, raise and let it drip"
+            },
+            {
+              "id": "parts",
+              "station": "pretreatment",
+              "source": "assumed",
+              "value": "Works on the body only; dip tank about 5.5 × 2.4 m, 1.8 m deep, filled with purple phosphate solution"
+            },
+            {
+              "id": "supply",
+              "station": "pretreatment",
+              "source": "assumed",
+              "value": "No parts supplied; solution is in the tank"
+            },
+            {
+              "id": "operations",
+              "station": "pretreatment",
+              "source": "user",
+              "value": "Body arrives on skid, hoist picks it up, lowers into tank, holds a few seconds, raises, drips over the tank, releases to conveyor"
+            },
+            {
+              "id": "handling",
+              "station": "pretreatment",
+              "source": "assumed",
+              "value": "One dedicated overhead hoist machine written for the station"
+            },
+            {
+              "id": "tooling",
+              "station": "pretreatment",
+              "source": "assumed",
+              "value": "Hoist frame with skid hooks; solution shown as a level, drip as falling drops"
+            },
+            {
+              "id": "transport",
+              "station": "pretreatment",
+              "source": "assumed",
+              "value": "Skid conveyor in from the left, out to the right"
+            },
+            {
+              "id": "controls",
+              "station": "pretreatment",
+              "source": "assumed",
+              "value": "Control panel at 1.4 m on the front, stack light, station sign; side card shows state, step, count"
+            },
+            {
+              "id": "space",
+              "station": "pretreatment",
+              "source": "assumed",
+              "value": "About 8 m × 5 m, operator walkway at the front"
+            },
+            {
+              "id": "cycleTime",
+              "station": "pretreatment",
+              "source": "user",
+              "value": "60 s per body (line rate); dip hold a few seconds, assumed 8 s"
+            },
+            {
+              "id": "outcomes",
+              "station": "pretreatment",
+              "source": "assumed",
+              "value": "Every body takes the same path"
+            },
+            {
+              "id": "kpis",
+              "station": "pretreatment",
+              "source": "assumed",
+              "value": "Bodies per hour (60), utilisation, count"
+            },
+            {
+              "id": "mustShow",
+              "station": "pretreatment",
+              "source": "assumed",
+              "value": "Body fully submerged, visible hold, drip afterwards, body tinted purple"
+            },
+            {
+              "id": "variation",
+              "station": "pretreatment",
+              "source": "assumed",
+              "value": "Step times vary about ±5%; no breakdowns or scrap"
+            },
+            {
+              "id": "purpose",
+              "station": "paint-booth",
+              "source": "user",
+              "value": "Paint booth: spray the body in three passes, dark green primer, glossy red base coat, then clear coat"
+            },
+            {
+              "id": "parts",
+              "station": "paint-booth",
+              "source": "assumed",
+              "value": "Works on the body only; three coatings (primer, base, clear) shown as colour changes"
+            },
+            {
+              "id": "supply",
+              "station": "paint-booth",
+              "source": "assumed",
+              "value": "Paint supplied through hoses from a paint cabinet beside the booth"
+            },
+            {
+              "id": "operations",
+              "station": "paint-booth",
+              "source": "user",
+              "value": "Body arrives and stops in enclosed booth; both arms spray primer, then base coat, then clear coat, with visible spray cones and body colour changing each pass; body released"
+            },
+            {
+              "id": "handling",
+              "station": "paint-booth",
+              "source": "user",
+              "value": "Two six-axis arms, one on each side of the body"
+            },
+            {
+              "id": "tooling",
+              "station": "paint-booth",
+              "source": "assumed",
+              "value": "Spray gun on each arm with a visible translucent spray cone"
+            },
+            {
+              "id": "transport",
+              "station": "paint-booth",
+              "source": "assumed",
+              "value": "Skid conveyor in from the left, out to the right (toward the corner), through booth end openings"
+            },
+            {
+              "id": "controls",
+              "station": "paint-booth",
+              "source": "assumed",
+              "value": "Control panel at 1.4 m on the front, stack light, station sign; side card shows state, current coat, count"
+            },
+            {
+              "id": "space",
+              "station": "paint-booth",
+              "source": "assumed",
+              "value": "About 8 m × 5 m, enclosed booth, operator walkway at the front"
+            },
+            {
+              "id": "cycleTime",
+              "station": "paint-booth",
+              "source": "user",
+              "value": "60 s per body; assumed about 15 s per pass plus load and unload"
+            },
+            {
+              "id": "outcomes",
+              "station": "paint-booth",
+              "source": "assumed",
+              "value": "Every body takes the same path"
+            },
+            {
+              "id": "kpis",
+              "station": "paint-booth",
+              "source": "assumed",
+              "value": "Bodies per hour, utilisation, coats completed"
+            },
+            {
+              "id": "mustShow",
+              "station": "paint-booth",
+              "source": "assumed",
+              "value": "Spray cones visible; body colour clearly changes grey, green, red, glossy; arms stay within reach and don't hit the body"
+            },
+            {
+              "id": "variation",
+              "station": "paint-booth",
+              "source": "assumed",
+              "value": "Step times vary about ±5%; occasional stop of about 2 min every 200 bodies; 1% scrap"
+            },
+            {
+              "id": "purpose",
+              "station": "oven-inspection",
+              "source": "user",
+              "value": "Curing oven and inspection: pass the body slowly through a heated tunnel oven, then scan it under a camera gantry with a pass/fail light"
+            },
+            {
+              "id": "parts",
+              "station": "oven-inspection",
+              "source": "assumed",
+              "value": "Works on the body only; heated tunnel about 6 m long with glowing elements"
+            },
+            {
+              "id": "supply",
+              "station": "oven-inspection",
+              "source": "assumed",
+              "value": "No parts supplied"
+            },
+            {
+              "id": "operations",
+              "station": "oven-inspection",
+              "source": "user",
+              "value": "Body enters oven tunnel, moves slowly through, exits, stops under the camera gantry, is scanned, light shows green for pass or red for fail, released"
+            },
+            {
+              "id": "handling",
+              "station": "oven-inspection",
+              "source": "assumed",
+              "value": "Slow skid conveyor through the oven; one overhead Cartesian camera gantry; oven written for the station"
+            },
+            {
+              "id": "tooling",
+              "station": "oven-inspection",
+              "source": "assumed",
+              "value": "Camera on the gantry; glowing oven heating elements; green and red result light"
+            },
+            {
+              "id": "transport",
+              "station": "oven-inspection",
+              "source": "assumed",
+              "value": "Skid conveyor in from the left, out to the right; slow speed in the oven"
+            },
+            {
+              "id": "controls",
+              "station": "oven-inspection",
+              "source": "assumed",
+              "value": "Control panel at 1.4 m on the front, stack light, station sign; side card shows state, step, pass/fail counts"
+            },
+            {
+              "id": "space",
+              "station": "oven-inspection",
+              "source": "assumed",
+              "value": "About 10 m × 5 m to hold the oven tunnel and the camera gantry, operator walkway at the front"
+            },
+            {
+              "id": "cycleTime",
+              "station": "oven-inspection",
+              "source": "accepted",
+              "value": "60 s per body; oven holds several bodies, the watched body takes about 35 s through the oven and about 15 s under the camera gantry"
+            },
+            {
+              "id": "outcomes",
+              "station": "oven-inspection",
+              "source": "assumed",
+              "value": "Pass or fail per body; assumed 90% pass; a fail only shows the red light and the body goes on"
+            },
+            {
+              "id": "kpis",
+              "station": "oven-inspection",
+              "source": "assumed",
+              "value": "Bodies per hour, first-pass yield, pass/fail counts"
+            },
+            {
+              "id": "mustShow",
+              "station": "oven-inspection",
+              "source": "assumed",
+              "value": "Glowing elements visible, camera scan sweeps the body, green or red light clearly shows result"
+            },
+            {
+              "id": "variation",
+              "station": "oven-inspection",
+              "source": "assumed",
+              "value": "Step times vary about ±5%; occasional stop of about 2 min every 300 bodies; scrap none"
+            }
+          ],
+          "conflicts": [],
+          "notes": [
+            "Product travels on a skid, not loose.",
+            "Line rate: one body every 60 s.",
+            "User chose an L-shaped layout; corner after ST2."
+          ]
+        }
+      },
+      "costUsd": 0.0619,
+      "ms": 21754
+    },
+    {
+      "user": "Yes, that is right. Go ahead.",
+      "turn": {
+        "kind": "done",
+        "reply": "Confirmed. The spec writer takes it from here.",
+        "questions": [],
+        "brief": {
+          "station": "Car paint shop line",
+          "stations": [
+            {
+              "id": "pretreatment",
+              "code": "ST1",
+              "name": "Pre-treatment"
+            },
+            {
+              "id": "paint-booth",
+              "code": "ST2",
+              "name": "Paint booth"
+            },
+            {
+              "id": "oven-inspection",
+              "code": "ST3",
+              "name": "Curing oven and inspection"
+            }
+          ],
+          "topics": [
+            {
+              "id": "stations",
+              "station": "",
+              "source": "user",
+              "value": "ST1 Pre-treatment (dip tank), ST2 Paint booth (two 6-axis arms, three coats), ST3 Curing oven and inspection (tunnel oven then camera gantry); in that order"
+            },
+            {
+              "id": "product",
+              "station": "",
+              "source": "user",
+              "value": "Simplified sedan car body shell, no wheels, no interior, about 4.5 m long (assumed about 1.8 m wide, 1.4 m high), carried on a skid along the conveyors"
+            },
+            {
+              "id": "stages",
+              "station": "",
+              "source": "assumed",
+              "value": "Before ST1: bare grey steel shell on skid. After ST1: phosphate-treated, purple-tinted and wet, then dripped dry. After ST2: dark green primer, then glossy red base coat, then clear coat (body ends glossy red). After ST3: cured and inspected, flagged pass or fail."
+            },
+            {
+              "id": "looks",
+              "station": "",
+              "source": "assumed",
+              "value": "Bare shell grey metal; phosphate solution purple; primer dark green; base coat glossy red; clear coat extra glossy; skid dark grey steel; oven elements glow orange; pass light green, fail light red"
+            },
+            {
+              "id": "layout",
+              "station": "",
+              "source": "accepted",
+              "value": "L shape: ST1 and ST2 in a straight run, corner after ST2, ST3 at right angles to ST1 and ST2"
+            },
+            {
+              "id": "floor",
+              "station": "",
+              "source": "accepted",
+              "value": "No limit for the whole line; each station about 8 m × 5 m"
+            },
+            {
+              "id": "transfer",
+              "station": "",
+              "source": "assumed",
+              "value": "Skid conveyors at 0.9 m belt height, 0.15 m/s, 2 m gap between stations as buffer; a 90-degree transfer at the corner after ST2"
+            },
+            {
+              "id": "runSize",
+              "station": "",
+              "source": "assumed",
+              "value": "10 bodies per run"
+            },
+            {
+              "id": "purpose",
+              "station": "pretreatment",
+              "source": "user",
+              "value": "Pre-treatment: lower the body into a dip tank of purple phosphate solution, hold, raise and let it drip"
+            },
+            {
+              "id": "parts",
+              "station": "pretreatment",
+              "source": "assumed",
+              "value": "Works on the body only; dip tank about 5.5 × 2.4 m, 1.8 m deep, filled with purple phosphate solution"
+            },
+            {
+              "id": "supply",
+              "station": "pretreatment",
+              "source": "assumed",
+              "value": "No parts supplied; solution is in the tank"
+            },
+            {
+              "id": "operations",
+              "station": "pretreatment",
+              "source": "user",
+              "value": "Body arrives on skid, hoist picks it up, lowers into tank, holds a few seconds, raises, drips over the tank, releases to conveyor"
+            },
+            {
+              "id": "handling",
+              "station": "pretreatment",
+              "source": "assumed",
+              "value": "One dedicated overhead hoist machine written for the station"
+            },
+            {
+              "id": "tooling",
+              "station": "pretreatment",
+              "source": "assumed",
+              "value": "Hoist frame with skid hooks; solution shown as a level, drip as falling drops"
+            },
+            {
+              "id": "transport",
+              "station": "pretreatment",
+              "source": "assumed",
+              "value": "Skid conveyor in from the left, out to the right"
+            },
+            {
+              "id": "controls",
+              "station": "pretreatment",
+              "source": "assumed",
+              "value": "Control panel at 1.4 m on the front, stack light, station sign; side card shows state, step, count"
+            },
+            {
+              "id": "space",
+              "station": "pretreatment",
+              "source": "assumed",
+              "value": "About 8 m × 5 m, operator walkway at the front"
+            },
+            {
+              "id": "cycleTime",
+              "station": "pretreatment",
+              "source": "user",
+              "value": "60 s per body (line rate); dip hold a few seconds, assumed 8 s"
+            },
+            {
+              "id": "outcomes",
+              "station": "pretreatment",
+              "source": "assumed",
+              "value": "Every body takes the same path"
+            },
+            {
+              "id": "kpis",
+              "station": "pretreatment",
+              "source": "assumed",
+              "value": "Bodies per hour (60), utilisation, count"
+            },
+            {
+              "id": "mustShow",
+              "station": "pretreatment",
+              "source": "assumed",
+              "value": "Body fully submerged, visible hold, drip afterwards, body tinted purple"
+            },
+            {
+              "id": "variation",
+              "station": "pretreatment",
+              "source": "assumed",
+              "value": "Step times vary about ±5%; no breakdowns or scrap"
+            },
+            {
+              "id": "purpose",
+              "station": "paint-booth",
+              "source": "user",
+              "value": "Paint booth: spray the body in three passes, dark green primer, glossy red base coat, then clear coat"
+            },
+            {
+              "id": "parts",
+              "station": "paint-booth",
+              "source": "assumed",
+              "value": "Works on the body only; three coatings (primer, base, clear) shown as colour changes"
+            },
+            {
+              "id": "supply",
+              "station": "paint-booth",
+              "source": "assumed",
+              "value": "Paint supplied through hoses from a paint cabinet beside the booth"
+            },
+            {
+              "id": "operations",
+              "station": "paint-booth",
+              "source": "user",
+              "value": "Body arrives and stops in enclosed booth; both arms spray primer, then base coat, then clear coat, with visible spray cones and body colour changing each pass; body released"
+            },
+            {
+              "id": "handling",
+              "station": "paint-booth",
+              "source": "user",
+              "value": "Two six-axis arms, one on each side of the body"
+            },
+            {
+              "id": "tooling",
+              "station": "paint-booth",
+              "source": "assumed",
+              "value": "Spray gun on each arm with a visible translucent spray cone"
+            },
+            {
+              "id": "transport",
+              "station": "paint-booth",
+              "source": "assumed",
+              "value": "Skid conveyor in from the left, out to the right (toward the corner), through booth end openings"
+            },
+            {
+              "id": "controls",
+              "station": "paint-booth",
+              "source": "assumed",
+              "value": "Control panel at 1.4 m on the front, stack light, station sign; side card shows state, current coat, count"
+            },
+            {
+              "id": "space",
+              "station": "paint-booth",
+              "source": "assumed",
+              "value": "About 8 m × 5 m, enclosed booth, operator walkway at the front"
+            },
+            {
+              "id": "cycleTime",
+              "station": "paint-booth",
+              "source": "user",
+              "value": "60 s per body; assumed about 15 s per pass plus load and unload"
+            },
+            {
+              "id": "outcomes",
+              "station": "paint-booth",
+              "source": "assumed",
+              "value": "Every body takes the same path"
+            },
+            {
+              "id": "kpis",
+              "station": "paint-booth",
+              "source": "assumed",
+              "value": "Bodies per hour, utilisation, coats completed"
+            },
+            {
+              "id": "mustShow",
+              "station": "paint-booth",
+              "source": "assumed",
+              "value": "Spray cones visible; body colour clearly changes grey, green, red, glossy; arms stay within reach and don't hit the body"
+            },
+            {
+              "id": "variation",
+              "station": "paint-booth",
+              "source": "assumed",
+              "value": "Step times vary about ±5%; occasional stop of about 2 min every 200 bodies; 1% scrap"
+            },
+            {
+              "id": "purpose",
+              "station": "oven-inspection",
+              "source": "user",
+              "value": "Curing oven and inspection: pass the body slowly through a heated tunnel oven, then scan it under a camera gantry with a pass/fail light"
+            },
+            {
+              "id": "parts",
+              "station": "oven-inspection",
+              "source": "assumed",
+              "value": "Works on the body only; heated tunnel about 6 m long with glowing elements"
+            },
+            {
+              "id": "supply",
+              "station": "oven-inspection",
+              "source": "assumed",
+              "value": "No parts supplied"
+            },
+            {
+              "id": "operations",
+              "station": "oven-inspection",
+              "source": "user",
+              "value": "Body enters oven tunnel, moves slowly through, exits, stops under the camera gantry, is scanned, light shows green for pass or red for fail, released"
+            },
+            {
+              "id": "handling",
+              "station": "oven-inspection",
+              "source": "assumed",
+              "value": "Slow skid conveyor through the oven; one overhead Cartesian camera gantry; oven written for the station"
+            },
+            {
+              "id": "tooling",
+              "station": "oven-inspection",
+              "source": "assumed",
+              "value": "Camera on the gantry; glowing oven heating elements; green and red result light"
+            },
+            {
+              "id": "transport",
+              "station": "oven-inspection",
+              "source": "assumed",
+              "value": "Skid conveyor in from the left, out to the right; slow speed in the oven"
+            },
+            {
+              "id": "controls",
+              "station": "oven-inspection",
+              "source": "assumed",
+              "value": "Control panel at 1.4 m on the front, stack light, station sign; side card shows state, step, pass/fail counts"
+            },
+            {
+              "id": "space",
+              "station": "oven-inspection",
+              "source": "assumed",
+              "value": "About 10 m × 5 m to hold the oven tunnel and the camera gantry, operator walkway at the front"
+            },
+            {
+              "id": "cycleTime",
+              "station": "oven-inspection",
+              "source": "accepted",
+              "value": "60 s per body; oven holds several bodies, the watched body takes about 35 s through the oven and about 15 s under the camera gantry"
+            },
+            {
+              "id": "outcomes",
+              "station": "oven-inspection",
+              "source": "assumed",
+              "value": "Pass or fail per body; assumed 90% pass; a fail only shows the red light and the body goes on"
+            },
+            {
+              "id": "kpis",
+              "station": "oven-inspection",
+              "source": "assumed",
+              "value": "Bodies per hour, first-pass yield, pass/fail counts"
+            },
+            {
+              "id": "mustShow",
+              "station": "oven-inspection",
+              "source": "assumed",
+              "value": "Glowing elements visible, camera scan sweeps the body, green or red light clearly shows result"
+            },
+            {
+              "id": "variation",
+              "station": "oven-inspection",
+              "source": "assumed",
+              "value": "Step times vary about ±5%; occasional stop of about 2 min every 300 bodies; scrap none"
+            }
+          ],
+          "conflicts": [],
+          "notes": [
+            "Product travels on a skid, not loose.",
+            "Line rate: one body every 60 s.",
+            "User chose an L-shaped layout; corner after ST2."
+          ]
+        }
+      },
+      "costUsd": 0.0559,
+      "ms": 16963
+    }
+  ]
+}

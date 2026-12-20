@@ -64,9 +64,10 @@ The controller then exposes:
 
 - `id`: lower-case letters, digits and dashes; the folder's slug. Browsers remember it, so it never changes.
 - `name` (menu card and loading screen), `type` (one line in the menu), `description` (a few sentences for the sidebar card).
-- `line` (optional): `{ id, tag, short, order }` to place the station in a production line's menu section. Without it the station is listed under "Other built-in scenes".
+- `line` (optional): `{ id, tag, short, order }` to place the station in a production line's menu section. Without it the station is listed under "Single stations". A line you build doesn't need it: its stations sit in its folder (`<line>/st1/`, …, with the full line in `<line>/line/`), and the menu groups them by that folder.
 - `create(context)`: imports the station class **inside** the function (`await import('./MyStation.js')`) and returns `cycleStation(new MyStation({ scene, renderer, cameraManager, controls }))`.
 - `fields`: the sidebar read-out, `[label, (status) => text]` pairs. Use `words(status.state)` for state names. Start with `Process State`, `Current Step`; end with the totals (`Machine Cycles`).
+- `group` (optional): a folder name for scenes that belong together but not to a line, such as `'ST2 pilot runs'`. A station you build leaves it out.
 - `robot` and `debug`: leave out (used only by hand-written stations).
 
 ### 3.3 Status

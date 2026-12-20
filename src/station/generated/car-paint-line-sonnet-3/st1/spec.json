@@ -1,0 +1,1315 @@
+{
+  "$schema": "../../../spec/station-spec.schema.json",
+  "format": "twingen-station-spec",
+  "formatVersion": 1,
+  "meta": {
+    "id": "car-paint-line-sonnet-3-st1",
+    "code": "ST1",
+    "name": "Pre-treatment",
+    "summary": "An overhead hoist lifts a car body on its skid, lowers it into a purple phosphate dip tank, holds it, raises it, lets it drip over the tank and puts it back on the conveyor.",
+    "status": "approved",
+    "revision": 1,
+    "line": {
+      "id": "car-paint-line",
+      "name": "Car paint shop line",
+      "order": 1
+    },
+    "color": "#7b3fa8",
+    "units": {
+      "length": "m",
+      "time": "s",
+      "angle": "deg"
+    },
+    "notes": [
+      "Station 1 of 3 of the line 'Car paint shop line'; the product, skid and belt come from the line spec.",
+      "Line build copy: meta.id set to car-paint-line-sonnet-3-st1."
+    ]
+  },
+  "layout": {
+    "footprint": {
+      "shape": "rectangle",
+      "center": [
+        0,
+        -0.85
+      ],
+      "size": [
+        8,
+        6.7
+      ]
+    },
+    "maxHeight": 5.7,
+    "flowDirection": "+X",
+    "operatorSide": "+Z",
+    "workPosition": [
+      0,
+      1.05,
+      0
+    ],
+    "ports": {
+      "input": {
+        "at": [
+          -0.8,
+          0.9,
+          0
+        ],
+        "edge": [
+          -4,
+          0.9,
+          0
+        ],
+        "details": [
+          "Skid centre where a skid arrives and waits to be driven to the pick position (alone: where a new skid is placed on the belt)."
+        ]
+      },
+      "output": {
+        "at": [
+          0.8,
+          0.9,
+          0
+        ],
+        "edge": [
+          4,
+          0.9,
+          0
+        ],
+        "details": [
+          "Skid centre where the skid has left the pick position and is handed on (alone: where it is removed)."
+        ]
+      }
+    },
+    "zones": [
+      {
+        "id": "Walkway",
+        "name": "Operator walkway",
+        "x": [
+          -4,
+          4
+        ],
+        "z": [
+          1.9,
+          2.5
+        ]
+      },
+      {
+        "id": "TankArea",
+        "name": "Dip tank area behind the conveyor",
+        "x": [
+          -2.75,
+          2.75
+        ],
+        "z": [
+          -3.55,
+          -1.15
+        ]
+      }
+    ],
+    "details": [
+      "The belt runs along z = 0 at 0.9 m; the pick position (work position) is at x = 0.",
+      "The dip tank stands behind the belt (rear, -Z), centred on x = 0, so the hoist only has to move along Z between belt and tank.",
+      "The control panel stands at the front left beside the walkway; the stack light at the rear right."
+    ]
+  },
+  "products": [
+    {
+      "id": "CarBody",
+      "name": "Car body shell",
+      "description": "A simplified sedan body shell with no wheels and no interior, about 4.5 m long, riding on a dark grey steel skid. It arrives bare grey and leaves phosphate-treated: tinted purple and dripped dry.",
+      "size": [
+        4.5,
+        1.4,
+        1.8
+      ],
+      "madeHere": false,
+      "arrives": {
+        "stage": "bare",
+        "description": "Bare grey steel shell on its skid."
+      },
+      "leaves": {
+        "stage": "treated",
+        "description": "Phosphate-treated: tinted purple and wet, then dripped dry."
+      },
+      "carrier": {
+        "id": "Skid",
+        "name": "Steel skid",
+        "size": [
+          4.7,
+          0.15,
+          1.9
+        ],
+        "details": [
+          "Dark grey steel plate with rounded edges and cross ribs underneath; its origin is the centre of its underside.",
+          "Four lifting eyes stand on its top at x = ±2.3 and z = ±0.8 from its centre (outside the body's ends): each a steel pad 0.06 × 0.02 × 0.06 m with a vertical steel ring of 0.06 m outer diameter and 0.012 m tube, its centre 0.05 m above the skid's top."
+        ]
+      },
+      "frame": {
+        "description": "Body space: origin at the bottom centre of the body on the skid's top. Axes as the station's; the body never rotates.",
+        "originAtWork": [
+          0,
+          1.05,
+          0
+        ]
+      },
+      "parts": [
+        {
+          "id": "BodyShell",
+          "name": "Body shell",
+          "size": [
+            4.5,
+            1.4,
+            1.8
+          ],
+          "looks": "Sedan shell in bare grey metal with window openings and door lines but no wheels or interior. After the dip it is tinted purple and glossy-wet; while it drips the wetness fades and it ends dried, with a purple tint.",
+          "handledHere": false,
+          "start": {
+            "place": "assembled",
+            "at": [
+              0,
+              0,
+              0
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              0,
+              0,
+              0
+            ]
+          },
+          "details": [
+            "Origin: the bottom centre of the shell, on the skid's top; its bounding box runs from [-2.25, 0, -0.9] to [2.25, 1.4, 0.9].",
+            "The hoist carries it only together with the skid; it never moves on the skid."
+          ]
+        }
+      ]
+    }
+  ],
+  "equipment": [
+    {
+      "id": "StationBase",
+      "name": "Floor slab",
+      "kind": "floor",
+      "kit": "createStationBase",
+      "position": [
+        0,
+        0,
+        -0.85
+      ],
+      "size": [
+        8,
+        0.02,
+        6.7
+      ],
+      "options": {
+        "bounds": {
+          "minX": -4,
+          "maxX": 4,
+          "minZ": -4.2,
+          "maxZ": 2.5
+        },
+        "walkwayZ": 1.9
+      },
+      "details": [
+        "Epoxy slab with a safety-yellow walkway line and the 2 m wire-mesh guard fence along the rear (the kit draws both)."
+      ]
+    },
+    {
+      "id": "MainConveyor",
+      "name": "Skid conveyor",
+      "kind": "beltConveyor",
+      "kit": "createLineConveyor",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        8,
+        0.9,
+        2.1
+      ],
+      "options": {
+        "beltHeight": 0.9,
+        "width": 2,
+        "start": -4,
+        "end": 4
+      },
+      "details": [
+        "The line's skid conveyor, 2.0 m wide, belt top at 0.9 m, running straight through the station from x = -4 to x = 4 at 0.15 m/s."
+      ]
+    },
+    {
+      "id": "DipTank",
+      "name": "Phosphate dip tank",
+      "kind": "custom",
+      "position": [
+        0,
+        0,
+        -2.35
+      ],
+      "size": [
+        5.5,
+        2.05,
+        2.4
+      ],
+      "details": [
+        "Origin: the centre of the tank on the floor. Its outer size is 5.5 (x) × 2.05 (y) × 2.4 (z) m, so it spans z -3.55 to -1.15 in the station.",
+        "Floor plate: dark steel, 5.5 × 0.15 × 2.4 m, y 0 to 0.15.",
+        "Long walls: grey steel, 5.5 × 1.85 × 0.1 m, at local z = ±1.15, y 0.15 to 2.0.",
+        "End walls: grey steel, 0.1 × 1.85 × 2.2 m, at local x = ±2.7, between the long walls.",
+        "Rim caps: stainless, 0.05 m high, on top of every wall (y 2.0 to 2.05), as wide as the wall under them.",
+        "Inside it measures 5.3 (x) × 1.85 (y) × 2.2 (z) m.",
+        "Solution: one translucent purple box (#7b3fa8, about 60% opaque), 5.3 × 1.75 × 2.2 m, y 0.15 to 1.9, with a slightly lighter top face. Its top, 1.9 m, is the solution level.",
+        "Drip drops: while the body drips, small purple spheres (0.03 m across, 8 segments) appear under the skid and the body's lower edges, fall about 0.4 s and vanish at the solution level, at most 30 at once. They are made by the cycle and removed when they land.",
+        "The lowered body (top at 1.8 m) is fully under the solution level (1.9 m)."
+      ]
+    },
+    {
+      "id": "OverheadHoist",
+      "name": "Overhead bridge hoist",
+      "kind": "custom",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        6.6,
+        5.7,
+        5.2
+      ],
+      "envelopeCenter": [
+        0,
+        -0.9
+      ],
+      "tools": [
+        {
+          "id": "SkidHooks",
+          "name": "Skid hook frame",
+          "kind": "custom",
+          "details": [
+            "Yellow (safetyYellow) rectangular frame: two cross beams 0.1 × 0.1 × 1.8 m along z at x = ±2.3, joined by two long beams 4.7 × 0.1 × 0.1 m along x at z = ±0.8. Its centre height is yfr.",
+            "Four steel rods of 0.03 m diameter hang from the frame's four corners (x = ±2.3, z = ±0.8), each 1.9 m long, ending in a small steel hook 0.04 m across; the hook point is 2.0 m below yfr.",
+            "The hook points go through the skid's four lifting eyes: hook point height = skid top + 0.05 m.",
+            "Frame heights: 4.4 m when travelling and at home; 3.1 m when hooked to the skid on the belt (skid underside 0.9 m); 2.45 m at the bottom of the dip (skid underside 0.25 m).",
+            "Two cables of 0.02 m diameter (steel) run from the drums under the bridge down to the middle of each cross beam; they lengthen and shorten with the frame."
+          ]
+        }
+      ],
+      "details": [
+        "Origin: the station origin on the floor; the envelope covers the four posts, their base plates, the rails and the bridge.",
+        "Four posts: dark frame steel, 0.25 × 5.4 × 0.25 m, at x = ±3.1 and z = 1.5 (front) and z = -3.3 (rear), each on a base plate 0.4 × 0.02 × 0.4 m. Nothing else of the hoist stands in the belt area (the belt edge is at z = ±1.05).",
+        "Two rails: aluminium, 0.15 × 0.15 × 4.8 m along z at x = ±3.1, y 5.25 to 5.4, from z = -3.3 to z = 1.5, on top of the posts.",
+        "Bridge: blue (machineBlue) box beam 5.8 × 0.2 × 0.4 m along x, y 5.4 to 5.6, centred on x = 0, with an end truck 0.4 × 0.2 × 0.5 m on each rail (at x = ±3.1). It moves along z on the rails: z = 0 over the belt, z = -2.35 over the tank.",
+        "A grey motor box 0.3 × 0.25 × 0.3 m sits beside the beam at x = 0, z = 0.35, y 5.375 to 5.625.",
+        "Two cable drums (dark steel, 0.12 m radius, 0.3 m long, axis along z) hang under the bridge at x = ±2.3, centre y 5.25; the cables leave their lower side at y 5.13.",
+        "Speeds: the bridge about 0.6 m/s, the hook frame about 0.4 m/s up and down.",
+        "Home: over the belt (z = 0), frame at 4.4 m, hooks above the skid with nothing touching."
+      ]
+    },
+    {
+      "id": "StationSign",
+      "name": "Station sign",
+      "kind": "sign",
+      "kit": "createStationSign",
+      "position": [
+        0,
+        0,
+        -3.75
+      ],
+      "size": [
+        2,
+        3.33,
+        0.08
+      ],
+      "options": {
+        "code": "ST1",
+        "title": "Pre-treatment",
+        "color": "#7b3fa8"
+      }
+    },
+    {
+      "id": "ControlPanel",
+      "name": "Operator panel (HMI)",
+      "kind": "controlPanel",
+      "kit": "createControlPanel",
+      "position": [
+        -3.3,
+        0,
+        2.05
+      ],
+      "yaw": 17,
+      "size": [
+        0.68,
+        1.44,
+        0.46
+      ],
+      "details": [
+        "Pedestal with a live screen at about 1.4 m; see states.panel for what it shows."
+      ]
+    },
+    {
+      "id": "StackLight",
+      "name": "Stack light",
+      "kind": "stackLight",
+      "kit": "createStackLight",
+      "position": [
+        3.6,
+        0,
+        -3
+      ],
+      "size": [
+        0.12,
+        2.1,
+        0.12
+      ]
+    }
+  ],
+  "process": {
+    "summary": "A skid with a bare body arrives and stops at the pick position. The hoist lowers onto it, hooks the four lifting eyes and lifts it clear of the tank rim. It travels over the tank, lowers the body fully into the purple solution and holds it 8 s. It raises it, lets it drip over the tank for 7 s, travels back, lowers the skid onto the belt, releases it and goes home. The treated body leaves on the conveyor. All bodies take the same path.",
+    "recipes": {
+      "conveyorTravel": {
+        "kit": "trapezoidTravel",
+        "speed": 0.15,
+        "ramp": 0.17
+      }
+    },
+    "steps": [
+      {
+        "id": "skid-in",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Skid transport to pick position",
+        "action": "conveyorTravel",
+        "distance": 0.8,
+        "duration": 5.5,
+        "equipment": [
+          "MainConveyor"
+        ],
+        "status": {
+          "conveyor": "RUNNING",
+          "body": "ON CONVEYOR",
+          "dipped": 0
+        }
+      },
+      {
+        "id": "skid-stop",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Skid stopped at pick position",
+        "action": "stop",
+        "duration": 0.5,
+        "equipment": [
+          "MainConveyor"
+        ],
+        "status": {
+          "conveyor": "STOPPED"
+        }
+      },
+      {
+        "id": "hoist-lower",
+        "phase": "work",
+        "state": "HOISTING",
+        "name": "Hoist lowering to skid",
+        "action": "toolMove",
+        "duration": 3,
+        "tool": "SkidHooks",
+        "status": {
+          "hoist": "LOWERING"
+        },
+        "details": [
+          "Hook frame goes from 4.4 m to 3.1 m."
+        ],
+        "equipment": [
+          "OverheadHoist"
+        ]
+      },
+      {
+        "id": "hooks-engage",
+        "phase": "work",
+        "state": "HOISTING",
+        "name": "Hooks engaging skid",
+        "action": "custom",
+        "duration": 1,
+        "tool": "SkidHooks",
+        "status": {
+          "hoist": "HOOKING"
+        },
+        "details": [
+          "The four hooks seat in the lifting eyes."
+        ],
+        "equipment": [
+          "OverheadHoist"
+        ]
+      },
+      {
+        "id": "lift-body",
+        "phase": "work",
+        "state": "HOISTING",
+        "name": "Lifting body from conveyor",
+        "action": "toolMove",
+        "duration": 3,
+        "tool": "SkidHooks",
+        "part": "BodyShell",
+        "status": {
+          "hoist": "LIFTING",
+          "body": "LIFTED"
+        },
+        "details": [
+          "Skid underside goes from 0.9 m to 2.2 m, clear of the tank rim (2.05 m)."
+        ],
+        "equipment": [
+          "OverheadHoist"
+        ]
+      },
+      {
+        "id": "to-tank",
+        "phase": "work",
+        "state": "HOISTING",
+        "name": "Hoist travelling over tank",
+        "action": "toolMove",
+        "duration": 4,
+        "tool": "SkidHooks",
+        "part": "BodyShell",
+        "status": {
+          "hoist": "MOVING"
+        },
+        "details": [
+          "The bridge moves 2.35 m towards the rear, from z = 0 to z = -2.35."
+        ],
+        "equipment": [
+          "OverheadHoist"
+        ]
+      },
+      {
+        "id": "dip-lower",
+        "phase": "work",
+        "state": "DIPPING",
+        "name": "Lowering body into tank",
+        "action": "toolMove",
+        "duration": 5.5,
+        "tool": "SkidHooks",
+        "part": "BodyShell",
+        "status": {
+          "hoist": "LOWERING",
+          "body": "SUBMERGED"
+        },
+        "details": [
+          "Skid underside goes from 2.2 m to 0.25 m. From the moment the body goes under, it turns purple-tinted and wet."
+        ],
+        "equipment": [
+          "OverheadHoist"
+        ]
+      },
+      {
+        "id": "dip-hold",
+        "phase": "work",
+        "state": "DIPPING",
+        "name": "Holding body in solution",
+        "action": "wait",
+        "duration": 8,
+        "part": "BodyShell",
+        "status": {
+          "hoist": "HOLDING",
+          "body": "SUBMERGED",
+          "dipped": 1
+        },
+        "details": [
+          "The body hangs fully under the solution level."
+        ],
+        "equipment": [
+          "OverheadHoist"
+        ]
+      },
+      {
+        "id": "dip-raise",
+        "phase": "work",
+        "state": "DIPPING",
+        "name": "Raising body from tank",
+        "action": "toolMove",
+        "duration": 5.5,
+        "tool": "SkidHooks",
+        "part": "BodyShell",
+        "status": {
+          "hoist": "LIFTING",
+          "body": "LIFTED"
+        },
+        "details": [
+          "Skid underside goes from 0.25 m back up to 2.2 m."
+        ],
+        "equipment": [
+          "OverheadHoist"
+        ]
+      },
+      {
+        "id": "drip",
+        "phase": "work",
+        "state": "DRIPPING",
+        "name": "Dripping over tank",
+        "action": "wait",
+        "duration": 7,
+        "part": "BodyShell",
+        "status": {
+          "hoist": "HOLDING",
+          "body": "DRIPPING"
+        },
+        "details": [
+          "Drops fall from the skid and the body onto the solution; the wet look fades to dried."
+        ],
+        "equipment": [
+          "OverheadHoist"
+        ]
+      },
+      {
+        "id": "from-tank",
+        "phase": "work",
+        "state": "HOISTING",
+        "name": "Hoist travelling back to conveyor",
+        "action": "toolMove",
+        "duration": 4,
+        "tool": "SkidHooks",
+        "part": "BodyShell",
+        "status": {
+          "hoist": "MOVING"
+        },
+        "details": [
+          "The bridge moves from z = -2.35 back to z = 0."
+        ],
+        "equipment": [
+          "OverheadHoist"
+        ]
+      },
+      {
+        "id": "lower-conveyor",
+        "phase": "work",
+        "state": "HOISTING",
+        "name": "Lowering body onto conveyor",
+        "action": "toolMove",
+        "duration": 3,
+        "tool": "SkidHooks",
+        "part": "BodyShell",
+        "status": {
+          "hoist": "LOWERING"
+        },
+        "details": [
+          "Skid underside goes from 2.2 m down to the belt at 0.9 m."
+        ],
+        "equipment": [
+          "OverheadHoist"
+        ]
+      },
+      {
+        "id": "hooks-release",
+        "phase": "work",
+        "state": "HOISTING",
+        "name": "Hooks releasing skid",
+        "action": "custom",
+        "duration": 1,
+        "tool": "SkidHooks",
+        "status": {
+          "hoist": "RELEASING",
+          "body": "ON CONVEYOR"
+        },
+        "equipment": [
+          "OverheadHoist"
+        ]
+      },
+      {
+        "id": "hoist-home",
+        "phase": "work",
+        "state": "HOISTING",
+        "name": "Hoist rising to home",
+        "action": "toolMove",
+        "duration": 3,
+        "tool": "SkidHooks",
+        "status": {
+          "hoist": "RISING"
+        },
+        "details": [
+          "Hook frame goes up from 3.1 m to 4.4 m; the status shows HOME when it arrives."
+        ],
+        "equipment": [
+          "OverheadHoist"
+        ]
+      },
+      {
+        "id": "skid-release",
+        "phase": "output",
+        "state": "OUTPUT",
+        "name": "Conveyor releasing skid",
+        "action": "release",
+        "duration": 0.5,
+        "equipment": [
+          "MainConveyor"
+        ],
+        "status": {
+          "conveyor": "STARTING",
+          "hoist": "HOME"
+        }
+      },
+      {
+        "id": "skid-out",
+        "phase": "output",
+        "state": "OUTPUT",
+        "name": "Skid transport to output port",
+        "action": "conveyorTravel",
+        "distance": 0.8,
+        "duration": 5.5,
+        "equipment": [
+          "MainConveyor"
+        ],
+        "status": {
+          "conveyor": "RUNNING"
+        }
+      }
+    ],
+    "details": [
+      "A unit counts as completed when its skid has reached the output port.",
+      "The hoist works at a fixed x; the skid stops at the pick position x = 0 and the bridge only moves along z."
+    ]
+  },
+  "states": {
+    "list": [
+      {
+        "id": "IDLE",
+        "meaning": "Stopped, waiting for Start.",
+        "color": "#f2a516"
+      },
+      {
+        "id": "INFEED",
+        "meaning": "A skid with a bare body is arriving and stopping at the pick position.",
+        "color": "#4fb3e8"
+      },
+      {
+        "id": "HOISTING",
+        "meaning": "The hoist is hooking, lifting, travelling, putting the skid back or returning home.",
+        "color": "#e3a52b"
+      },
+      {
+        "id": "DIPPING",
+        "meaning": "The body is going into the solution, being held there, or coming out.",
+        "color": "#9b59d0"
+      },
+      {
+        "id": "DRIPPING",
+        "meaning": "The raised body drips over the tank.",
+        "color": "#c7a3e8"
+      },
+      {
+        "id": "OUTPUT",
+        "meaning": "The treated body is leaving on its skid.",
+        "color": "#39c46a"
+      },
+      {
+        "id": "WAITING",
+        "meaning": "No skid offered by the line upstream.",
+        "color": "#f2a516",
+        "lineOnly": true
+      },
+      {
+        "id": "HOLDING",
+        "meaning": "Finished, but the next station is not ready.",
+        "color": "#f2a516",
+        "lineOnly": true
+      }
+    ],
+    "status": [
+      {
+        "key": "state",
+        "name": "Process State",
+        "type": "state"
+      },
+      {
+        "key": "step",
+        "name": "Current Step",
+        "type": "text"
+      },
+      {
+        "key": "unit",
+        "name": "Unit",
+        "type": "text",
+        "meaning": "Serial of the body at the station (BODY-0001…), or — when empty."
+      },
+      {
+        "key": "conveyor",
+        "name": "Conveyor",
+        "type": "text",
+        "values": [
+          "STOPPED",
+          "STARTING",
+          "RUNNING"
+        ]
+      },
+      {
+        "key": "hoist",
+        "name": "Hoist",
+        "type": "text",
+        "values": [
+          "HOME",
+          "LOWERING",
+          "HOOKING",
+          "LIFTING",
+          "MOVING",
+          "HOLDING",
+          "RELEASING",
+          "RISING"
+        ]
+      },
+      {
+        "key": "body",
+        "name": "Body",
+        "type": "text",
+        "values": [
+          "ON CONVEYOR",
+          "LIFTED",
+          "SUBMERGED",
+          "DRIPPING"
+        ]
+      },
+      {
+        "key": "dipped",
+        "name": "Dip done",
+        "type": "count",
+        "meaning": "0 until the body has been held in the solution, then 1; back to 0 for the next unit."
+      },
+      {
+        "key": "completed",
+        "name": "Units completed",
+        "type": "count"
+      },
+      {
+        "key": "cycles",
+        "name": "Machine cycles",
+        "type": "count"
+      },
+      {
+        "key": "speed",
+        "name": "Speed",
+        "type": "number",
+        "meaning": "Playback speed: 1, 2 or 10."
+      }
+    ],
+    "panel": {
+      "title": "ST1 · PRE-TREATMENT",
+      "rows": [
+        {
+          "label": "Unit",
+          "show": "{unit}"
+        },
+        {
+          "label": "Hoist",
+          "show": "{hoist}"
+        },
+        {
+          "label": "Body",
+          "show": "{body}"
+        },
+        {
+          "label": "Dip done",
+          "show": "{dipped} / 1"
+        },
+        {
+          "label": "Bodies treated",
+          "show": "{completed}"
+        }
+      ],
+      "bar": {
+        "value": "dipped",
+        "total": 1,
+        "label": "Dip {dipped}/1   ·   Speed {speed}×"
+      }
+    },
+    "sidebar": [
+      {
+        "label": "Process State",
+        "show": "{state}"
+      },
+      {
+        "label": "Current Step",
+        "show": "{step}"
+      },
+      {
+        "label": "Unit",
+        "show": "{unit}"
+      },
+      {
+        "label": "Conveyor",
+        "show": "{conveyor}"
+      },
+      {
+        "label": "Hoist",
+        "show": "{hoist}"
+      },
+      {
+        "label": "Body",
+        "show": "{body}"
+      },
+      {
+        "label": "Dip Done",
+        "show": "{dipped} / 1"
+      },
+      {
+        "label": "Units Completed",
+        "show": "{completed}"
+      },
+      {
+        "label": "Machine Cycles",
+        "show": "{cycles}"
+      }
+    ],
+    "stackLight": {
+      "off": "Stopped",
+      "run": "Running",
+      "wait": "WAITING or HOLDING",
+      "alarm": "Not used by this station"
+    }
+  },
+  "connections": {
+    "upstream": null,
+    "downstream": {
+      "station": "car-paint-line-paint-booth",
+      "name": "ST2 · Paint booth",
+      "stage": "treated"
+    },
+    "interface": {
+      "kind": "palletConveyor",
+      "height": 0.9,
+      "options": {
+        "beltWidth": 2,
+        "speed": 0.15,
+        "pitch": 5.2
+      },
+      "details": [
+        "Skid conveyors at 0.9 m, 0.15 m/s; 2 m of belt between stations as a buffer."
+      ]
+    },
+    "handshake": "One skid at a time. This is the first station: the line releases a new bare body on its skid when the station is ready. The station sends a treated body on only when the next station's belt has room (otherwise HOLDING).",
+    "standAlone": "Alone, each cycle a new bare body on its skid is placed on the belt at the input port and, once treated, removed at the output port. Units are numbered BODY-0001, BODY-0002, …"
+  },
+  "kpis": [
+    {
+      "id": "throughput",
+      "name": "Bodies per hour",
+      "unit": "1/h",
+      "target": 60,
+      "headline": true,
+      "how": "3600 ÷ the unit-to-unit time."
+    },
+    {
+      "id": "unitInterval",
+      "name": "Unit-to-unit time",
+      "unit": "s",
+      "target": 60,
+      "headline": true,
+      "how": "Time between two bodies leaving the output port."
+    },
+    {
+      "id": "workTime",
+      "name": "Treatment time per body",
+      "unit": "s",
+      "target": 48,
+      "headline": true,
+      "how": "Time per unit in HOISTING, DIPPING and DRIPPING."
+    },
+    {
+      "id": "hoistUtilisation",
+      "name": "Hoist busy",
+      "unit": "fraction",
+      "target": 0.8,
+      "how": "Treatment time ÷ unit-to-unit time."
+    },
+    {
+      "id": "dipHold",
+      "name": "Dip hold time",
+      "unit": "s",
+      "target": 8,
+      "how": "Seconds the body is held fully under the solution."
+    },
+    {
+      "id": "bodiesPerCycle",
+      "name": "Bodies treated per cycle",
+      "unit": "count",
+      "target": 1,
+      "how": "Units counted when they leave."
+    }
+  ],
+  "acceptance": [
+    {
+      "id": "AC-unit-interval",
+      "text": "A treated body leaves every 60 s ±10%.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "unitInterval",
+        "counter": "completed",
+        "target": 60,
+        "tolerance": 0.1
+      }
+    },
+    {
+      "id": "AC-work-time",
+      "text": "Treatment time per body is 48 s ±10%.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "stateTime",
+        "states": [
+          "HOISTING",
+          "DIPPING",
+          "DRIPPING"
+        ],
+        "counter": "completed",
+        "target": 48,
+        "tolerance": 0.1
+      }
+    },
+    {
+      "id": "AC-build-order",
+      "text": "Steps happen in order: hook, lift, dip, hold, raise, drip, put back on the conveyor.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "stepOrder",
+        "contains": [
+          "Hooks engaging skid",
+          "Lifting body from conveyor",
+          "Lowering body into tank",
+          "Holding body in solution",
+          "Raising body from tank",
+          "Dripping over tank",
+          "Lowering body onto conveyor"
+        ]
+      }
+    },
+    {
+      "id": "AC-dip",
+      "text": "The body is dipped once on every unit.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statusReaches",
+        "field": "dipped",
+        "value": 1
+      }
+    },
+    {
+      "id": "AC-states",
+      "text": "The station shows each of its working states.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statesSeen",
+        "states": [
+          "INFEED",
+          "HOISTING",
+          "DIPPING",
+          "DRIPPING",
+          "OUTPUT"
+        ]
+      }
+    },
+    {
+      "id": "AC-automatic",
+      "text": "The automatic checks pass: every object named, nothing below the floor or outside the footprint, no invalid positions.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "automaticChecks"
+      }
+    },
+    {
+      "id": "AC-names",
+      "text": "Every machine, tool, product, carrier and part in this spec is an object of the same name in the scene.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "objectNames"
+      }
+    },
+    {
+      "id": "AC-budget",
+      "text": "At most 90,000 triangles and 700 meshes at the busiest moment.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "budget",
+        "triangles": 90000,
+        "meshes": 700
+      }
+    },
+    {
+      "id": "AC-look-submerged",
+      "text": "During the hold the whole body, up to its roof, is under the purple solution level, and the body looks tinted purple.",
+      "checkedBy": "reviewer",
+      "views": [
+        "front",
+        "focus:DipTank"
+      ],
+      "times": [
+        24,
+        28
+      ]
+    },
+    {
+      "id": "AC-look-drip",
+      "text": "After the body is raised it hangs over the tank above the rim and drops fall from it to the solution.",
+      "checkedBy": "reviewer",
+      "views": [
+        "front",
+        "focus:DipTank"
+      ],
+      "times": [
+        38,
+        41
+      ]
+    },
+    {
+      "id": "AC-look-hooks",
+      "text": "The four hooks of the hoist frame are seated in the skid's four lifting eyes when the skid is lifted.",
+      "checkedBy": "reviewer",
+      "views": [
+        "focus:SkidHooks",
+        "iso"
+      ],
+      "times": [
+        10,
+        50
+      ]
+    },
+    {
+      "id": "AC-look-hoist",
+      "text": "The overhead hoist has four posts, two rails, a bridge with cable drums, two cables and a yellow hook frame, and the dip tank has walls, rim and a purple translucent solution.",
+      "checkedBy": "reviewer",
+      "views": [
+        "iso",
+        "focus:OverheadHoist"
+      ],
+      "times": [
+        1,
+        14
+      ]
+    },
+    {
+      "id": "AC-look-result",
+      "text": "The treated body leaves with a purple tint and looks dried, on its dark grey skid.",
+      "checkedBy": "reviewer",
+      "views": [
+        "focus:CarBody",
+        "iso"
+      ],
+      "times": [
+        56
+      ]
+    },
+    {
+      "id": "AC-no-clipping",
+      "text": "The skid, body, rods and hook frame never pass through the tank walls, the belt or the posts at any moment.",
+      "checkedBy": "reviewer",
+      "views": [
+        "front",
+        "right",
+        "iso"
+      ],
+      "times": [
+        11,
+        16,
+        20,
+        34,
+        45,
+        52
+      ]
+    }
+  ],
+  "simulation": {
+    "resources": [
+      {
+        "id": "cell",
+        "equipment": [
+          "MainConveyor",
+          "OverheadHoist",
+          "DipTank"
+        ],
+        "capacity": 1
+      }
+    ],
+    "phases": [
+      {
+        "phase": "intake",
+        "resource": "cell",
+        "distribution": "triangular",
+        "min": 6,
+        "typical": 6,
+        "max": 6.3
+      },
+      {
+        "phase": "work",
+        "resource": "cell",
+        "distribution": "triangular",
+        "min": 48,
+        "typical": 48,
+        "max": 50.4
+      },
+      {
+        "phase": "output",
+        "resource": "cell",
+        "distribution": "triangular",
+        "min": 6,
+        "typical": 6,
+        "max": 6.3
+      }
+    ],
+    "breakdowns": [],
+    "scrapRate": 0,
+    "details": [
+      "The station holds one body from intake to output, so all three phases use the same resource.",
+      "Step times vary about ±5%; the 3D cycle always shows the typical times."
+    ]
+  },
+  "assumptions": [
+    {
+      "id": "A-parts",
+      "text": "The station works on the whole body on its skid. The only part is the body shell, which rides along on its skid. The hoist lifts the skid by four small lifting eyes that I added to the skid's top.",
+      "refs": [
+        "/products/0/parts/0",
+        "/products/0/carrier/details"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-supply",
+      "text": "No parts are supplied here; the phosphate solution is already in the tank.",
+      "refs": [
+        "/products/0/parts/0/start"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-looks",
+      "text": "Bare shell is grey; the dip tints it purple and wet, and it dries while dripping. The solution is translucent purple, the skid dark grey and the hook frame yellow.",
+      "refs": [
+        "/products/0/parts/0/looks",
+        "/equipment/2/details"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-handling",
+      "text": "One dedicated overhead bridge hoist, written for this station (not a kit robot), does all the lifting, travelling and dipping.",
+      "refs": [
+        "/equipment/3"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-tooling",
+      "text": "The tool is a hook frame with four rods and hooks. The solution is a level, and the drip is shown as small falling drops.",
+      "refs": [
+        "/equipment/3/tools"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-transport",
+      "text": "The skid comes in from the left and leaves to the right on the line's 2.0 m belt at 0.15 m/s. It stops 0.8 m before the pick position and is moved 0.8 m past it afterwards, which keeps the belt travel short enough for the 60 s cycle.",
+      "refs": [
+        "/layout/ports",
+        "/process/recipes/conveyorTravel",
+        "/process/steps/0",
+        "/process/steps/15"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-controls",
+      "text": "Control panel about 1.4 m high at the front left, stack light at the rear right, station sign at the back; the side card shows state, step and count.",
+      "refs": [
+        "/equipment/5",
+        "/equipment/6",
+        "/states/panel",
+        "/states/sidebar",
+        "/states/stackLight"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-space",
+      "text": "You asked for about 8 m × 5 m. The 5.5 × 2.4 m tank has to stand behind the 2 m wide conveyor, so I used 8 m × 6.7 m.",
+      "refs": [
+        "/layout/footprint",
+        "/equipment/2/size"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-tank",
+      "text": "The tank is 2.05 m tall (inner depth 1.85 m) with the solution level at 1.9 m, because a 1.4 m body on a 0.15 m skid plus clearance needs about that depth. Sunk into the floor was not used.",
+      "refs": [
+        "/equipment/2/details"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-timings",
+      "text": "The hoist's step times and the 7 s drip are my estimates, chosen so the steps add up to 60 s. The 8 s hold is as you assumed.",
+      "refs": [
+        "/process/steps/2",
+        "/process/steps/5",
+        "/process/steps/7",
+        "/process/steps/9"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-workpos",
+      "text": "The hoist works at one fixed place: the skid stops at x = 0 and the bridge only moves back and forth between the belt and the tank.",
+      "refs": [
+        "/layout/workPosition",
+        "/equipment/3/details"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-outcomes",
+      "text": "Every body takes the same path; none is rejected here.",
+      "refs": [
+        "/process/summary"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-kpis",
+      "text": "The station is judged by bodies per hour (60), how busy the hoist is (80%), the dip hold and the count of treated bodies.",
+      "refs": [
+        "/kpis"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-mustshow",
+      "text": "The checks look for a fully submerged body, a visible hold, the drip afterwards and a purple-tinted body.",
+      "refs": [
+        "/acceptance/9",
+        "/acceptance/10",
+        "/acceptance/13"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-variation",
+      "text": "Step times vary about ±5% (triangular, up to 5% longer than the 3D cycle).",
+      "refs": [
+        "/simulation/phases"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-breakdowns",
+      "text": "No breakdowns and no scrap at this station.",
+      "refs": [
+        "/simulation/breakdowns",
+        "/simulation/scrapRate"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-standalone",
+      "text": "Alone, a new bare body is always ready at the input port.",
+      "refs": [
+        "/connections/standAlone"
+      ],
+      "confirmed": true
+    }
+  ]
+}

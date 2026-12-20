@@ -22,7 +22,8 @@ describe('station manifests', () => {
   });
 
   it('builds the production lines for the scene menu', () => {
-    expect(PRODUCTION_LINES).toEqual([
+    // Generated lines (grouped by folder, below) come and go with agent runs.
+    expect(PRODUCTION_LINES.filter((line) => !line.generated)).toEqual([
       {
         id: 'lubricant',
         name: 'Lubricant Line',
@@ -99,6 +100,60 @@ describe('collectStations', () => {
     expect(scenes.map((entry) => entry.id)).toEqual(['good']);
     expect(problems).toHaveLength(5);
     expect(problems.find((problem) => problem.startsWith('./z-copy/'))).toMatch(/already used by \.\/good\/manifest\.js/);
+  });
+
+  it('groups a generated line by its folder: the full line, then its stations in folder order', () => {
+    const named = (id, name) => station(id, { name });
+    const { scenes, lines, problems } = collectStations({
+      './generated/speaker-line/st10/manifest.js': named('speaker-line-st10', 'ST10 · Packing (speaker-line-st10)'),
+      './generated/speaker-line/st2/manifest.js': named('speaker-line-st2', 'ST2 · Cap screwing (speaker-line-st2)'),
+      './generated/speaker-line/line/manifest.js': named('speaker-line', 'Speaker line'),
+      './generated/speaker-line/st1/manifest.js': named('speaker-line-st1', 'ST1 · Sound test & sorting (speaker-line-st1)'),
+      './generated/speaker-line/product/manifest.js': named('odd', 'No tag here'),
+      './generated/half-built/st1/manifest.js': named('half-built-st1', 'ST1 · Alone (half-built-st1)'),
+      './generated/pizza/manifest.js': station('pizza'),
+    });
+    expect(problems).toEqual([]);
+    expect(lines).toEqual([{
+      id: 'speaker-line',
+      name: 'Speaker line',
+      full: 'speaker-line',
+      generated: true,
+      stations: [
+        { id: 'odd', tag: 'PRODUCT', short: 'No tag here' },
+        { id: 'speaker-line-st1', tag: 'ST1', short: 'Sound test & sorting' },
+        { id: 'speaker-line-st2', tag: 'ST2', short: 'Cap screwing' },
+        { id: 'speaker-line-st10', tag: 'ST10', short: 'Packing' },
+      ],
+    }]);
+    // A line without its full-line scene (a build that stopped) leaves its stations loose.
+    expect(scenes.map((entry) => entry.id)).toEqual(['speaker-line', 'odd', 'speaker-line-st1', 'speaker-line-st2', 'speaker-line-st10', 'half-built-st1', 'pizza']);
+  });
+
+  it('puts scenes of no line in folders (examples, a manifest\'s group) or among the single stations', () => {
+    const { folders, singles, problems } = collectStations({
+      './examples/pick/manifest.js': station('pick', { name: 'EX1 · Pick' }),
+      './examples/arm/manifest.js': station('arm', { name: 'EX2 · Arm' }),
+      './generated/pilot-b/manifest.js': station('pilot-b', { name: 'ST2 · B', group: 'Pilot runs' }),
+      './generated/pilot-a/manifest.js': station('pilot-a', { name: 'ST2 · A', group: 'Pilot runs' }),
+      './generated/pizza/manifest.js': station('pizza', { name: 'PZ1 · Pizza' }),
+      './generated/bearing/manifest.js': station('bearing', { name: 'BP · Bearing' }),
+    });
+    expect(problems).toEqual([]);
+    expect(folders).toEqual([
+      { id: 'examples', name: 'Handbook examples', scenes: ['pick', 'arm'] },
+      { id: 'group:Pilot runs', name: 'Pilot runs', scenes: ['pilot-a', 'pilot-b'] },
+    ]);
+    expect(singles).toEqual(['bearing', 'pizza']);
+    expect(manifestProblems(station('x', { group: '' }))).toEqual(['group must be a non-empty string or left out']);
+  });
+
+  it('lists hand-written lines before generated ones', () => {
+    const { lines } = collectStations({
+      './generated/a-line/line/manifest.js': station('a-line'),
+      './z/manifest.js': station('z-full', { line: { id: 'z', name: 'Z', order: 1, full: true } }),
+    });
+    expect(lines.map((line) => line.id)).toEqual(['z', 'a-line']);
   });
 
   it('lists a station whose line has no full-line scene as a loose scene', () => {

@@ -1,0 +1,155 @@
+{
+  "meta": {
+    "id": "bluetooth-speaker-line",
+    "name": "Bluetooth speaker assembly line",
+    "summary": "Speaker housings in trays get a driver and battery, then an end cap with 4 screws, then a sound test that sorts good speakers from rejects.",
+    "status": "approved",
+    "revision": 1,
+    "units": {
+      "length": "m",
+      "time": "s"
+    }
+  },
+  "product": {
+    "id": "BluetoothSpeaker",
+    "name": "Bluetooth speaker",
+    "description": "A cylindrical portable speaker standing upright with its open end up in a small grey tray. It leaves with driver, battery, a screwed-on end cap and a test result.",
+    "size": [
+      0.08,
+      0.18,
+      0.08
+    ],
+    "carrier": {
+      "id": "SpeakerTray",
+      "name": "Grey plastic tray",
+      "size": [
+        0.14,
+        0.04,
+        0.14
+      ]
+    },
+    "stages": [
+      {
+        "stage": "open-housing",
+        "description": "Empty open housing, dark blue with a black grille, standing in its tray."
+      },
+      {
+        "stage": "loaded",
+        "description": "Driver and battery pack inside the housing, the battery behind the driver."
+      },
+      {
+        "stage": "capped",
+        "description": "End cap fitted and fixed with 4 screws."
+      },
+      {
+        "stage": "tested",
+        "description": "Sound test done: good speakers go on in their tray, failed ones go to the reject bin."
+      }
+    ],
+    "looks": [
+      "Housing: matte dark blue plastic with a black mesh front grille.",
+      "End cap: light grey with a small orange power button.",
+      "Driver: black with a silver centre; battery pack: dark grey with a white label.",
+      "Screws: silver.",
+      "Trays: grey plastic."
+    ]
+  },
+  "stations": [
+    {
+      "id": "bluetooth-speaker-line-st1",
+      "code": "ST1",
+      "name": "Driver & battery placing",
+      "does": "Puts a round driver and a rectangular battery pack into the open housing.",
+      "takes": "open-housing",
+      "gives": "loaded"
+    },
+    {
+      "id": "bluetooth-speaker-line-st2",
+      "code": "ST2",
+      "name": "Cap screwing",
+      "does": "Fits the end cap on the housing and drives 4 screws around its edge.",
+      "takes": "loaded",
+      "gives": "capped"
+    },
+    {
+      "id": "bluetooth-speaker-line-st3",
+      "code": "ST3",
+      "name": "Sound test & sorting",
+      "does": "Tests the speaker in a test box; good ones go on the output belt, failed ones down the reject chute.",
+      "takes": "capped",
+      "gives": "tested"
+    }
+  ],
+  "layout": {
+    "template": "U",
+    "turnAfter": 0,
+    "gap": 1,
+    "radius": 0.6,
+    "aisle": 1.2,
+    "floor": [
+      10,
+      8
+    ]
+  },
+  "belt": {
+    "height": 0.9,
+    "width": 0.22,
+    "speed": 0.2,
+    "pitch": 0.2
+  },
+  "runSize": 30,
+  "assumptions": [
+    {
+      "id": "trayAndSpeakerSize",
+      "text": "The tray is assumed to be 0.14 × 0.14 × 0.04 m, with the speaker standing upright in it, open end up.",
+      "refs": [
+        "/product/carrier/size",
+        "/product/size"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "beltSettings",
+      "text": "Plain belts at 0.9 m height and 0.2 m/s. The belt is 0.22 m wide for the 0.14 m tray, and each tray needs 0.2 m of belt, so 1.0 m of belt holds about 5 trays.",
+      "refs": [
+        "/belt/height",
+        "/belt/speed",
+        "/belt/width",
+        "/belt/pitch",
+        "/layout/gap"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "uLayout",
+      "text": "ST1 runs along one leg, ST2 crosses the base and ST3 comes back parallel to ST1. The corner belts are about 1.0 m long with a 0.6 m curve and a 1.2 m aisle, so the line should fit the 10 × 8 m hall. If the program finds it does not fit, the gaps will be adjusted.",
+      "refs": [
+        "/layout/template",
+        "/layout/turnAfter",
+        "/layout/gap",
+        "/layout/radius",
+        "/layout/aisle",
+        "/layout/floor"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "runSizeGuess",
+      "text": "The 3D run is 30 speakers. The 8 h shift simulation (7.5 h running) is set up in the simulation, not here.",
+      "refs": [
+        "/runSize"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "looksGuess",
+      "text": "Driver black with a silver centre, battery dark grey with a white label, screws silver.",
+      "refs": [
+        "/product/looks"
+      ],
+      "confirmed": true
+    }
+  ],
+  "format": "twingen-line-spec",
+  "formatVersion": 1
+}
