@@ -1,6 +1,6 @@
 import { PickerMenu } from '../ui/PickerMenu.js';
 import { BuiltInScenes } from '../station/BuiltInScenes.js';
-import { BUILT_IN_SCENES, PRODUCTION_LINES, builtInPlace, getBuiltInScene } from '../station/registry.js';
+import { PRODUCTION_LINES, SCENE_FOLDERS, SINGLE_SCENES, builtInPlace, getBuiltInScene } from '../station/registry.js';
 import { lastSceneId, listScenes, rememberLastScene } from '../studio/SceneStore.js';
 import { isFileScene, SCENE_FILES } from '../scenes/index.js';
 import { PartEditor } from '../part-editor/PartEditor.js';
@@ -10,6 +10,28 @@ const BUILT_IN_PREFIX = 'builtin:';
 const DEFAULT_SCENE = `${BUILT_IN_PREFIX}factory`;
 
 const itemCount = (count) => `${count} item${count === 1 ? '' : 's'}`;
+
+/**
+ * A built-in scene's row in the menu, its name shortened: "PZ1 · PZ1 Topping (pizza-topping-opus)"
+ * shows as the chip PZ1 and "Topping" (the code said once, the id left out). A suffix that isn't the
+ * id ("(pilot · Opus)") stays: it tells builds apart. `taken` holds the names already shown, so two
+ * scenes that would look the same keep their ids.
+ */
+export function sceneRow(entry, taken = new Set()) {
+  const match = entry.name.match(/^(\S+) · (.+?)(?: \(([^)]*)\))?$/);
+  let tag = null;
+  let name = entry.name;
+  if (match) {
+    const [, code, rest, suffix] = match;
+    tag = code;
+    name = rest.startsWith(`${code} `) ? rest.slice(code.length + 1) : rest;
+    if (suffix && suffix !== entry.id) name = `${name} (${suffix})`;
+  }
+  const key = name.toLowerCase();
+  if (taken.has(key)) name = `${name} (${entry.id})`;
+  taken.add(key);
+  return { id: `${BUILT_IN_PREFIX}${entry.id}`, name, type: entry.type, tag };
+}
 
 // Scene tab: whole scenes, from two sources that share the header picker and the sidebar.
 //   Built-in scenes: production lines made in code (src/station), which run but can't be edited,
@@ -95,17 +117,26 @@ export class SceneTab {
         ],
       };
     });
-    // Built-in scenes that belong to no line.
-    const placed = new Set(PRODUCTION_LINES.flatMap((line) => [line.full, ...line.stations.map((station) => station.id)]));
-    const loose = BUILT_IN_SCENES.filter((entry) => !placed.has(entry.id));
+    // Scenes that belong to no line: stations on their own, then examples and old test runs.
+    const taken = new Set();
+    const singles = SINGLE_SCENES.map((id) => sceneRow(getBuiltInScene(id), taken));
+    const folders = SCENE_FOLDERS.map((folder) => ({
+      id: `folder:${folder.id}`,
+      name: folder.name,
+      type: `${folder.scenes.length} scene${folder.scenes.length === 1 ? '' : 's'}`,
+      children: folder.scenes.map((id, index) => ({
+        ...sceneRow(getBuiltInScene(id)),
+        variant: index === folder.scenes.length - 1 ? 'station last' : 'station',
+        keywords: folder.name,
+      })),
+    }));
     return [
       { title: 'Production lines', items: lineFolders },
+      { title: 'Single stations', items: singles },
+      { title: 'Examples & tests', items: folders },
       {
-        title: 'Other built-in scenes',
-        items: [
-          ...loose.map((entry) => ({ id: `${BUILT_IN_PREFIX}${entry.id}`, name: entry.name, type: entry.type })),
-          ...SCENE_FILES.map((entry) => ({ id: entry.id, name: entry.name, type: entry.description || 'Scene file · open it to play or change it' })),
-        ],
+        title: 'Scene files',
+        items: SCENE_FILES.map((entry) => ({ id: entry.id, name: entry.name, type: entry.description || 'Scene file · open it to play or change it' })),
       },
       {
         title: 'My scenes',

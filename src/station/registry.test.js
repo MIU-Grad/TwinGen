@@ -130,6 +130,24 @@ describe('collectStations', () => {
     expect(scenes.map((entry) => entry.id)).toEqual(['speaker-line', 'odd', 'speaker-line-st1', 'speaker-line-st2', 'speaker-line-st10', 'half-built-st1', 'pizza']);
   });
 
+  it('puts scenes of no line in folders (examples, a manifest\'s group) or among the single stations', () => {
+    const { folders, singles, problems } = collectStations({
+      './examples/pick/manifest.js': station('pick', { name: 'EX1 · Pick' }),
+      './examples/arm/manifest.js': station('arm', { name: 'EX2 · Arm' }),
+      './generated/pilot-b/manifest.js': station('pilot-b', { name: 'ST2 · B', group: 'Pilot runs' }),
+      './generated/pilot-a/manifest.js': station('pilot-a', { name: 'ST2 · A', group: 'Pilot runs' }),
+      './generated/pizza/manifest.js': station('pizza', { name: 'PZ1 · Pizza' }),
+      './generated/bearing/manifest.js': station('bearing', { name: 'BP · Bearing' }),
+    });
+    expect(problems).toEqual([]);
+    expect(folders).toEqual([
+      { id: 'examples', name: 'Handbook examples', scenes: ['pick', 'arm'] },
+      { id: 'group:Pilot runs', name: 'Pilot runs', scenes: ['pilot-a', 'pilot-b'] },
+    ]);
+    expect(singles).toEqual(['bearing', 'pizza']);
+    expect(manifestProblems(station('x', { group: '' }))).toEqual(['group must be a non-empty string or left out']);
+  });
+
   it('lists hand-written lines before generated ones', () => {
     const { lines } = collectStations({
       './generated/a-line/line/manifest.js': station('a-line'),
